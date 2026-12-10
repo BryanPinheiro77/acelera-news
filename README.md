@@ -126,8 +126,7 @@ tests create and remove random isolated schemas.
 
 The GitHub Actions workflow configures Go formatting/vet/race tests/build,
 frontend install/lint/types/build and isolated PostgreSQL behavior checks on main
-pushes and pull requests. The PostgreSQL job is new; its hosted validation is
-pending the approved PR run. See [CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
+pushes and pull requests. All three hosted jobs passed on the reviewed heads of PRs #29 and #30. See [CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
 Deployment/CD is not configured.
 
 Dependencies are recorded in Go and npm lockfiles. The Docker image follows the

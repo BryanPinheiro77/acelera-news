@@ -42,15 +42,16 @@ the baseline's limits. No independent maintainer sign-off or model accuracy is
 claimed. Regression anchors protect coverage, and a passing broad-span control
 explicitly demonstrates that byte coverage is not semantic completeness. The
 current public cases are development data, not a sealed unseen holdout. No paid
-call or publication is introduced. These follow-up commits remain local; request
-approval before pushing/opening a PR. The offline issue scope can be reviewed
-without a live experiment. See
+call or publication is introduced. PR #30 merged as 4858eae after Bryan approved the push and merge. All three
+hosted CI jobs passed and author-side review found no blockers for the offline
+scope. Issue #2 is closed and its remote branch was deleted. No live experiment
+was performed. See
 docs/CLAIM-EXTRACTION.md and verification/testdata/README.md.
 Local Go vet, race-enabled tests and build passed. The fixture/decoder/policy
 tests require no network; adapter replay uses only local TLS fixtures and synthetic
 credentials. No production code, prompts, schema or policy was changed. PostgreSQL
 behavior was not rerun for this fixture-only increment; those suites remain covered
-by the now-enabled CI service. Hosted checks for this branch are still pending push.
+by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed on 8efc42e.
 
 ## Current continuation state
 
@@ -220,8 +221,7 @@ original-month refunds, missing usage, expired pricing and persistent overrun
 halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
 002 through 004 were explicitly applied to the dedicated local database. There are
 zero provider attempts, zero experiment spend and 15 withheld articles; no real
-provider request was made. PostgreSQL integration was verified locally; #7 now
-configures the hosted job, with its first actual run still pending publication.
+provider request was made. PostgreSQL integration was verified locally; #7 configures the hosted job, whose execution passed in PRs #29 and #30.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
