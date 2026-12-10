@@ -97,7 +97,7 @@ follow the basic content path and agreement on settings. Hosting, recovery goals
 operational targets and budgets remain open. Live news refresh and application
 release continuity are separate problems. No deployment is authorized.
 
-## 5. Optional accounts and delivery — proposed
+## 5. Optional accounts and delivery — planned, design pending
 
 - [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17)
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
@@ -106,6 +106,13 @@ Reading remains open. Login method, account features, retention and delivery
 channel/provider need discussion. If password login is selected, store salted
 password hashes in the database. Application secrets belong in server environment
 variables. Notification consent is separate from creating an account.
+
+Accepted reader requirements: topic interests, a "Para você" feed based on those
+interests, separately enabled topic notifications, and far-right account access
+after login. #11 covers topic surfaces, #17 account/session access and #18 saved
+interests/personalization/notification preferences. Their backend and authenticated
+UI remain unimplemented. "Seguir tópico" is the recommended wording; interaction
+semantics, ranking and delivery channels still need agreement.
 
 ## Start contributing
 

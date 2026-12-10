@@ -7,6 +7,13 @@
 - Cover AI, AI models, research papers, cybersecurity, software development,
   technology business, and other technology subjects.
 - Let readers filter by the subjects they want to follow.
+- Optional accounts must support explicit topic interests, a personalized "Para
+  você" feed and separately enabled topic notifications. Following a topic must
+  not automatically subscribe the reader to notifications. The exact interest
+  action terminology (following versus liking), ranking and delivery remain open.
+- Reading navigation puts account access at the far right, after theme controls.
+  After authentication, replace sign-in/register with access to the current account.
+  These authenticated/personalized behaviors are requirements, not implemented.
 - Provide dedicated topic pages, allowing multiple topics per article.
 - Use compact three-column article cards on wide desktop screens, two at intermediate widths,
   and an editorial list on mobile,

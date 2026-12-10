@@ -1,5 +1,14 @@
 # Project Handoff
 
+Latest reader direction: theme controls precede signed-out account actions, which
+sit at the far right. The JSX order is updated locally. After real authentication,
+replace sign-in/register with account access; no signed-in preview/session is
+implemented. Bryan requires topic interests, a personalized "Para você" feed and
+separate opt-in topic notifications. "Seguir tópico" was recommended over a topic
+like, but terminology, ranking, persistence and notification delivery still need
+design. See docs/ROADMAP.md and issues #11/#17/#18. These requirements do not enable
+accounts, tracking, provider calls or notifications.
+
 ## GitHub publication preference
 
 Bryan now requires an explicit question and approval before each push. Prepare

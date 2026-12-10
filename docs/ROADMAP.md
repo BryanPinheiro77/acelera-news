@@ -93,6 +93,27 @@ contracts compatible with older open clients while a release rolls out.
 - Cookie sessions do not by themselves decide opaque server-side sessions versus
   signed tokens, an identity provider, or a login method. These choices remain open.
 
+## Explicit interests and personalized reading
+
+Bryan requested topic interest controls, a personalized "Para você" feed and
+optional topic notifications. A logged-in reader accesses their account from the
+far-right header action, replacing the signed-out sign-in/register controls.
+Theme controls precede account access. Only the signed-out ordering is implemented.
+
+Recommendation, not a selected backend design: call the topic action "Seguir"
+rather than conflating topic preferences with article likes. Exact terminology,
+guest behavior and persistence need agreement when implementing #11/#17/#18.
+Use explicit saved topic interests for the initial personalized experience; do
+not infer engagement tracking, an AI recommender or a ranking formula from this
+requirement. Those mechanisms have not been selected. Content must still pass
+the same publication policy as the public feed, irrespective of personal interests.
+
+Notification consent is independent from following or account creation. Readers
+must be able to disable it. Channel, cadence, provider, permissions and retention
+remain design work. All account interests, authorization, publication eligibility
+and delivery rules belong in Go. Do not fake a signed-in account or working
+notification controls in the preview before the corresponding backend exists.
+
 ## Increment order
 
 After the basic content path works, agree on stronger CI, required pull requests,
