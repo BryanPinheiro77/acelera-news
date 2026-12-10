@@ -23,15 +23,19 @@ An hourly cadence does not guarantee capacity for 32 attempts every hour.
 4. `Cancel` refunds only a still-reserved attempt, once, against its original run
    and day. Cancellation after dispatch cannot refund a possibly billed request.
 
-The conservative offline baseline permits one unresolved attempt globally.
-Reserved/dispatched/unknown records survive restarts and block another reservation,
-including after midnight. There is no automatic expiry or retry. A failed database
+Migration 003 replaces indefinite blocking with five-minute recovery. Reservations
+return an ownership token; Dispatch/Cancel/Finish require it. Expired reservations
+are refunded only if still unsent; expired dispatched/unknown attempts become
+`abandoned_unknown` without refunds. Recover and Dispatch serialize on the same
+gate. Reserve and Finish invoke recovery, so a separate timer is unnecessary.
+Late results append usage only, return a state error and cannot authorize success.
+A failed database
 commit never grants permission to send. Every ledger transaction has a five-second
 deadline and a separate bounded rollback cleanup.
 
-Unknown outcomes deliberately require a future reconciliation protocol. There is
-no recovery command, scheduler, live activation or manual news-review queue in this
-increment. Recovery policy must be settled before a live experiment. Application
+Recovery never retries a request or proves that remote processing stopped. Locally
+active attempts are serialized; abandoned remote work may overlap new work.
+There is no scheduler, live activation or manual news-review queue. Application
 run IDs must remain stable for a processing round; operation IDs identify individual
 attempts and must not be recreated to retry a reservation. IDs are never supplied
 by readers. Budget tables are application-owned and are not a defense against an

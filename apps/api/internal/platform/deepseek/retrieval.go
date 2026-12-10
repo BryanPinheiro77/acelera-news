@@ -167,7 +167,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	}
 	c.used++
 	c.mu.Unlock()
-	id, err := c.reserveAttempt(ctx, operation)
+	reservation, err := c.reserveAttempt(ctx, operation)
 	if err != nil {
 		return err
 	}
@@ -178,10 +178,13 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 		// an independent bounded context; storage failure leaves dispatch active.
 		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		if err := c.budget.Finish(cleanup, id, outcome, usage); err != nil {
+		if err := c.budget.Finish(cleanup, reservation.ID, reservation.Owner, outcome, usage); err != nil {
 			resultErr = budgetFailure(err)
 		}
 	}()
+	dispatchContext, dispatchCancel := context.WithDeadline(ctx, reservation.Deadline)
+	defer dispatchCancel()
+	req = req.WithContext(dispatchContext)
 	client := c.http
 	client.Timeout = 15 * time.Second
 	// Never forward authentication across a provider redirect, even same-origin.

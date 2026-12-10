@@ -4,6 +4,8 @@ package providerbudget
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -39,6 +41,8 @@ type Reservation struct {
 	RunID     string
 	Operation string
 	Day       time.Time
+	Owner     string
+	Deadline  time.Time
 }
 
 // Store must use the same application database for all provider operations.
@@ -92,7 +96,7 @@ func (s Store) transaction(ctx context.Context, f func(pgx.Tx) error) error {
 // Reserve charges the database's UTC day and the entire run atomically. Duplicate
 // IDs fail closed; they never grant another dispatch, including after cancellation.
 func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reservation, error) {
-	r := Reservation{ID: id, RunID: runID, Operation: operation}
+	r := Reservation{ID: id, RunID: runID, Operation: operation, Owner: rand.Text()}
 	if !identifier(runID) || !identifier(id) {
 		return Reservation{}, ErrInvalid
 	}
@@ -100,6 +104,9 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 	case "search", "fetch", "extract", "assess":
 	default:
 		return Reservation{}, ErrInvalid
+	}
+	if err := s.Recover(ctx); err != nil {
+		return Reservation{}, err
 	}
 	err := s.transaction(ctx, func(tx pgx.Tx) error {
 		var exists bool
@@ -138,7 +145,7 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 		if day.RowsAffected() != 1 {
 			return ErrDayLimit
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO provider_attempts(id,run_id,day,operation) VALUES($1,$2,$3,$4)`, id, runID, r.Day, operation)
+		_, err = tx.Exec(ctx, `INSERT INTO provider_attempts(id,run_id,day,operation,owner_token) VALUES($1,$2,$3,$4,$5)`, id, runID, r.Day, operation, r.Owner)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -147,17 +154,20 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 	if err != nil {
 		return Reservation{}, err
 	}
+	if err := s.Pool.QueryRow(ctx, `SELECT recover_after FROM provider_attempts WHERE id=$1`, id).Scan(&r.Deadline); err != nil {
+		return Reservation{}, ErrUnavailable
+	}
 	return r, nil
 }
 
 // Dispatch is a single-use transition. Only a successful committed transition
 // permits its caller to attempt the network operation; replay is rejected.
-func (s Store) Dispatch(ctx context.Context, id string) error {
-	if !identifier(id) {
+func (s Store) Dispatch(ctx context.Context, id, owner string) error {
+	if !identifier(id) || !identifier(owner) {
 		return ErrInvalid
 	}
 	return s.transaction(ctx, func(tx pgx.Tx) error {
-		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp() WHERE id=$1 AND state='reserved'`, id)
+		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND owner_token=$2 AND state='reserved' AND recover_after>clock_timestamp()`, id, owner)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -170,14 +180,14 @@ func (s Store) Dispatch(ctx context.Context, id string) error {
 
 // Cancel releases only a known not-dispatched reservation. It refunds the
 // originally charged day, even after midnight, without allowing ID reuse.
-func (s Store) Cancel(ctx context.Context, id string) error {
-	if !identifier(id) {
+func (s Store) Cancel(ctx context.Context, id, owner string) error {
+	if !identifier(id) || !identifier(owner) {
 		return ErrInvalid
 	}
 	return s.transaction(ctx, func(tx pgx.Tx) error {
 		var state, run string
 		var day time.Time
-		if err := tx.QueryRow(ctx, `SELECT state,run_id,day FROM provider_attempts WHERE id=$1`, id).Scan(&state, &run, &day); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT state,run_id,day FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state, &run, &day); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrState
 			}
@@ -205,8 +215,8 @@ func (s Store) Cancel(ctx context.Context, id string) error {
 // Finish records known outcomes or uncertainty without refunding an attempted
 // call. Unknown attempts keep the global gate closed until a later recovery
 // protocol exists. Missing usage is NULL, never an invented zero or currency cost.
-func (s Store) Finish(ctx context.Context, id, outcome string, usage *Usage) error {
-	if !identifier(id) || usage != nil && !usage.valid() {
+func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usage) error {
+	if !identifier(id) || !identifier(owner) || usage != nil && !usage.valid() {
 		return ErrInvalid
 	}
 	switch outcome {
@@ -218,10 +228,34 @@ func (s Store) Finish(ctx context.Context, id, outcome string, usage *Usage) err
 	if usage != nil {
 		prompt, completion, total = &usage.Prompt, &usage.Completion, &usage.Total
 	}
-	return s.transaction(ctx, func(tx pgx.Tx) error {
+	if err := s.Recover(ctx); err != nil {
+		return err
+	}
+	late := false
+	err := s.transaction(ctx, func(tx pgx.Tx) error {
+		var state string
+		if err := tx.QueryRow(ctx, `SELECT state FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state); err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrState
+			}
+			return ErrUnavailable
+		}
+		if state == "abandoned_unknown" {
+			late = true
+			if usage != nil {
+				encoded, err := json.Marshal(usage)
+				if err != nil {
+					return ErrInvalid
+				}
+				if _, err := tx.Exec(ctx, `UPDATE provider_attempts SET late_usage=COALESCE(late_usage,$2::jsonb) WHERE id=$1`, id, string(encoded)); err != nil {
+					return ErrUnavailable
+				}
+			}
+			return nil
+		}
 		// Identical completion replays are safe after an uncertain database commit.
 		var same bool
-		err := tx.QueryRow(ctx, `SELECT state=$2 AND prompt_tokens IS NOT DISTINCT FROM $3::bigint AND completion_tokens IS NOT DISTINCT FROM $4::bigint AND total_tokens IS NOT DISTINCT FROM $5::bigint FROM provider_attempts WHERE id=$1`, id, outcome, prompt, completion, total).Scan(&same)
+		err := tx.QueryRow(ctx, `SELECT state=$2 AND prompt_tokens IS NOT DISTINCT FROM $3::bigint AND completion_tokens IS NOT DISTINCT FROM $4::bigint AND total_tokens IS NOT DISTINCT FROM $5::bigint FROM provider_attempts WHERE id=$1 AND owner_token=$6`, id, outcome, prompt, completion, total, owner).Scan(&same)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrState
 		}
@@ -231,7 +265,7 @@ func (s Store) Finish(ctx context.Context, id, outcome string, usage *Usage) err
 		if same {
 			return nil
 		}
-		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state=$2,prompt_tokens=$3,completion_tokens=$4,total_tokens=$5,updated_at=clock_timestamp() WHERE id=$1 AND state='dispatched'`, id, outcome, prompt, completion, total)
+		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state=$2,prompt_tokens=$3,completion_tokens=$4,total_tokens=$5,updated_at=clock_timestamp() WHERE id=$1 AND owner_token=$6 AND state='dispatched' AND recover_after>clock_timestamp()`, id, outcome, prompt, completion, total, owner)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -240,4 +274,11 @@ func (s Store) Finish(ctx context.Context, id, outcome string, usage *Usage) err
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	if late {
+		return ErrState
+	}
+	return nil
 }

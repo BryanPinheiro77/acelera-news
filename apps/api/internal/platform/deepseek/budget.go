@@ -12,9 +12,9 @@ import (
 
 type attemptLedger interface {
 	Reserve(context.Context, string, string, string) (providerbudget.Reservation, error)
-	Dispatch(context.Context, string) error
-	Cancel(context.Context, string) error
-	Finish(context.Context, string, string, *providerbudget.Usage) error
+	Dispatch(context.Context, string, string) error
+	Cancel(context.Context, string, string) error
+	Finish(context.Context, string, string, string, *providerbudget.Usage) error
 }
 
 // NewBudgeted still returns a disabled client. The run ID is generated/retained
@@ -44,28 +44,29 @@ func budgetFailure(err error) error {
 	return &Failure{Code: code}
 }
 
-func (c *Client) reserveAttempt(ctx context.Context, operation string) (string, error) {
+func (c *Client) reserveAttempt(ctx context.Context, operation string) (providerbudget.Reservation, error) {
 	if c.budget == nil {
-		return "", budgetFailure(providerbudget.ErrUnavailable)
+		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrUnavailable)
 	}
 	id := rand.Text()
-	if _, err := c.budget.Reserve(ctx, c.runID, id, operation); err != nil {
-		return "", budgetFailure(err)
+	r, err := c.budget.Reserve(ctx, c.runID, id, operation)
+	if err != nil {
+		return providerbudget.Reservation{}, budgetFailure(err)
 	}
 	if ctx.Err() != nil {
 		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
-		if err := c.budget.Cancel(cleanup, id); err != nil {
-			return "", budgetFailure(err)
+		if err := c.budget.Cancel(cleanup, id, r.Owner); err != nil {
+			return providerbudget.Reservation{}, budgetFailure(err)
 		}
-		return "", &Failure{Code: "canceled"}
+		return providerbudget.Reservation{}, &Failure{Code: "canceled"}
 	}
-	if err := c.budget.Dispatch(ctx, id); err != nil {
+	if err := c.budget.Dispatch(ctx, id, r.Owner); err != nil {
 		// Commit uncertainty must retain the reservation, never trigger a refund
 		// or authorize sending again through an automatic retry.
-		return "", budgetFailure(err)
+		return providerbudget.Reservation{}, budgetFailure(err)
 	}
-	return id, nil
+	return r, nil
 }
 
 func completionUsage(payload []byte) *providerbudget.Usage {

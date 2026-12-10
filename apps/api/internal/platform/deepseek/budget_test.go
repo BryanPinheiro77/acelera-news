@@ -8,6 +8,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 )
@@ -31,21 +32,21 @@ func (f *fakeLedger) Reserve(_ context.Context, run, id, operation string) (prov
 	if f.onReserve != nil {
 		f.onReserve()
 	}
-	return providerbudget.Reservation{ID: id, RunID: run, Operation: operation}, f.reserveErr
+	return providerbudget.Reservation{ID: id, RunID: run, Operation: operation, Owner: "synthetic-owner", Deadline: time.Now().Add(5 * time.Minute)}, f.reserveErr
 }
-func (f *fakeLedger) Dispatch(context.Context, string) error {
+func (f *fakeLedger) Dispatch(context.Context, string, string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.dispatched++
 	return f.dispatchErr
 }
-func (f *fakeLedger) Cancel(context.Context, string) error {
+func (f *fakeLedger) Cancel(context.Context, string, string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.canceled++
 	return nil
 }
-func (f *fakeLedger) Finish(ctx context.Context, _ string, outcome string, usage *providerbudget.Usage) error {
+func (f *fakeLedger) Finish(ctx context.Context, _ string, _ string, outcome string, usage *providerbudget.Usage) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.outcomes = append(f.outcomes, outcome)

@@ -107,8 +107,8 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		if !r.Day.Equal(utcDay) {
 			t.Fatal("reservation did not use database UTC day")
 		}
-		must(t, fresh.Dispatch(ctx, id))
-		must(t, fresh.Finish(ctx, id, "failed", nil))
+		must(t, fresh.Dispatch(ctx, id, owner(t, fresh, ctx, id)))
+		must(t, fresh.Finish(ctx, id, owner(t, fresh, ctx, id), "failed", nil))
 		if i == providerbudget.PerRun-1 {
 			_, err := fresh.Reserve(ctx, run, "run-exhausted", "search")
 			want(t, err, providerbudget.ErrRunLimit)
@@ -170,13 +170,13 @@ func TestConcurrentReservationsAndSingleUseDispatch(t *testing.T) {
 	}
 	_, err := s.Reserve(ctx, "run", winner, "extract")
 	want(t, err, providerbudget.ErrDuplicate)
-	must(t, s.Dispatch(ctx, winner))
-	want(t, s.Dispatch(ctx, winner), providerbudget.ErrState)
-	want(t, s.Cancel(ctx, winner), providerbudget.ErrState)
+	must(t, s.Dispatch(ctx, winner, owner(t, s, ctx, winner)))
+	want(t, s.Dispatch(ctx, winner, owner(t, s, ctx, winner)), providerbudget.ErrState)
+	want(t, s.Cancel(ctx, winner, owner(t, s, ctx, winner)), providerbudget.ErrState)
 	usage := &providerbudget.Usage{Prompt: 100, Completion: 20, Total: 120}
-	must(t, s.Finish(ctx, winner, "succeeded", usage))
-	must(t, s.Finish(ctx, winner, "succeeded", usage))
-	want(t, s.Finish(ctx, winner, "failed", usage), providerbudget.ErrState)
+	must(t, s.Finish(ctx, winner, owner(t, s, ctx, winner), "succeeded", usage))
+	must(t, s.Finish(ctx, winner, owner(t, s, ctx, winner), "succeeded", usage))
+	want(t, s.Finish(ctx, winner, owner(t, s, ctx, winner), "failed", usage), providerbudget.ErrState)
 	var prompt, completion, total int64
 	must(t, s.Pool.QueryRow(ctx, `SELECT prompt_tokens,completion_tokens,total_tokens FROM provider_attempts WHERE id=$1`, winner).Scan(&prompt, &completion, &total))
 	if prompt != 100 || completion != 20 || total != 120 {
@@ -192,9 +192,9 @@ func TestCancellationAndUncertainDispatchAcrossRestart(t *testing.T) {
 	s, ctx := isolatedStore(t)
 	_, err := s.Reserve(ctx, "run", "cancel-before-send", "fetch")
 	must(t, err)
-	must(t, s.Cancel(ctx, "cancel-before-send"))
-	must(t, s.Cancel(ctx, "cancel-before-send"))
-	want(t, s.Dispatch(ctx, "cancel-before-send"), providerbudget.ErrState)
+	must(t, s.Cancel(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")))
+	must(t, s.Cancel(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")))
+	want(t, s.Dispatch(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")), providerbudget.ErrState)
 	_, err = s.Reserve(ctx, "run", "cancel-before-send", "fetch")
 	want(t, err, providerbudget.ErrDuplicate)
 	runs, days, attempts := counts(t, s, ctx)
@@ -203,12 +203,12 @@ func TestCancellationAndUncertainDispatchAcrossRestart(t *testing.T) {
 	}
 	_, err = s.Reserve(ctx, "run", "uncertain", "assess")
 	must(t, err)
-	must(t, s.Dispatch(ctx, "uncertain"))
+	must(t, s.Dispatch(ctx, "uncertain", owner(t, s, ctx, "uncertain")))
 	fresh := providerbudget.Store{Pool: s.Pool}
 	_, err = fresh.Reserve(ctx, "new-run", "after-restart", "search")
 	want(t, err, providerbudget.ErrBusy)
-	must(t, fresh.Finish(ctx, "uncertain", "unknown", nil))
-	want(t, fresh.Cancel(ctx, "uncertain"), providerbudget.ErrState)
+	must(t, fresh.Finish(ctx, "uncertain", owner(t, fresh, ctx, "uncertain"), "unknown", nil))
+	want(t, fresh.Cancel(ctx, "uncertain", owner(t, fresh, ctx, "uncertain")), providerbudget.ErrState)
 	_, err = fresh.Reserve(ctx, "new-run", "after-unknown", "search")
 	want(t, err, providerbudget.ErrBusy)
 	var unknownUsage bool
@@ -262,7 +262,7 @@ func TestCancellationRefundsOriginalDay(t *testing.T) {
 	must(t, err)
 	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_days SET used=0 WHERE day=$1`, r.Day)
 	must(t, err)
-	must(t, s.Cancel(ctx, "old-day"))
+	must(t, s.Cancel(ctx, "old-day", owner(t, s, ctx, "old-day")))
 	var yesterday, today int
 	must(t, s.Pool.QueryRow(ctx, `SELECT used FROM provider_budget_days WHERE day=$1`, old).Scan(&yesterday))
 	must(t, s.Pool.QueryRow(ctx, `SELECT used FROM provider_budget_days WHERE day=$1`, r.Day).Scan(&today))
@@ -288,9 +288,9 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 					id := fmt.Sprintf("last-%d", i)
 					_, err := s.Reserve(ctx, "run", id, "search")
 					if err == nil {
-						err = s.Dispatch(ctx, id)
+						err = s.Dispatch(ctx, id, owner(t, s, ctx, id))
 						if err == nil {
-							err = s.Finish(ctx, id, "succeeded", nil)
+							err = s.Finish(ctx, id, owner(t, s, ctx, id), "succeeded", nil)
 						}
 					}
 					results <- err
@@ -317,4 +317,11 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			}
 		})
 	}
+}
+
+func owner(t *testing.T, s providerbudget.Store, ctx context.Context, id string) string {
+	t.Helper()
+	var token string
+	must(t, s.Pool.QueryRow(ctx, `SELECT owner_token FROM provider_attempts WHERE id=$1`, id).Scan(&token))
+	return token
 }

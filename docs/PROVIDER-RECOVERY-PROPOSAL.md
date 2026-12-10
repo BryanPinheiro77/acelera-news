@@ -1,7 +1,8 @@
 # Provider recovery and currency budget proposal
 
-Status: Proposed; Bryan has not accepted this policy or authorized paid execution.
-Date: 2026-12-10. Extends ADR 0008 and issue #3 without changing runtime behavior.
+Status: Accepted by Bryan on 2026-12-10; paid execution remains unauthorized.
+Extends ADR 0008 and issue #3. Recovery is implemented offline in migration 003;
+currency accounting is the next local increment.
 
 ## Recovery choices
 
@@ -10,7 +11,7 @@ global unresolved-attempt rule, but a single crash can stop all future analysis.
 Automatically retrying an uncertain send risks duplicate charges and processing.
 Recommend retiring uncertainty conservatively without replaying the original send.
 
-Proposed protocol:
+Accepted protocol:
 
 - Give each reservation a database-clock dispatch deadline and single-use ownership
   token. Reserve/Dispatch/Cancel/recovery transitions must serialize on the same
@@ -33,7 +34,7 @@ Proposed protocol:
   attempt, deduplication against already processed content, and fresh capacity.
   It is not an automatic replay or a claim of provider-side exactly-once execution.
 
-## Proposed application dollar limits
+## Accepted application dollar limits
 
 - USD 0.25 per run, USD 2.00 per UTC day, USD 20.00 per UTC calendar month.
 - A separate USD 5.00 cumulative cap for the first explicitly approved experiment.

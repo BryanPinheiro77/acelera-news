@@ -18,7 +18,7 @@ func TestInvalidInputsAndMissingPoolCannotAuthorizeDispatch(t *testing.T) {
 	}
 	_, err := s.Reserve(ctx, "run", "id", "search")
 	want(t, err, providerbudget.ErrUnavailable)
-	want(t, s.Dispatch(ctx, "id"), providerbudget.ErrUnavailable)
-	want(t, s.Finish(ctx, "id", "succeeded", &providerbudget.Usage{Prompt: 10, Completion: 1, Total: 2}), providerbudget.ErrInvalid)
-	want(t, s.Finish(ctx, "id", "reserved", nil), providerbudget.ErrInvalid)
+	want(t, s.Dispatch(ctx, "id", "owner"), providerbudget.ErrUnavailable)
+	want(t, s.Finish(ctx, "id", "owner", "succeeded", &providerbudget.Usage{Prompt: 10, Completion: 1, Total: 2}), providerbudget.ErrInvalid)
+	want(t, s.Finish(ctx, "id", "owner", "reserved", nil), providerbudget.ErrInvalid)
 }
