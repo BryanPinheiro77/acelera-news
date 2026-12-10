@@ -1,5 +1,9 @@
 # UI Audit — Acelera News
 
+For the expanded review of the implemented feed, internal reader, multilingual
+preferences and development previews, see the [2026-12-10 UX/UI audit](audits/killer-ux-ui-2026-12-10.md).
+The foundation findings and scores below are historical, not current release approval.
+
 **Tier:** T2 routes · **Provisional score:** 80/100 · **Scope:** local foundation only.
 **Verdict:** suitable for source review with the limitations below; this is not a
 populated-feed, accessibility-compliance, or production-performance approval.

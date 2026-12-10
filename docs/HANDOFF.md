@@ -1,5 +1,12 @@
 # Project Handoff
 
+The [2026-12-10 UX/UI review](audits/killer-ux-ui-2026-12-10.md) records ten
+confirmed findings, screenshots and measured browser evidence. Prioritize
+light-surface link contrast and preserving the paginated feed when returning from
+reading. Header density, topic discoverability and copy refinements are proposals;
+no UI changes or product decisions were applied. Issue #23 remains open, with
+production performance and assistive-technology verification still outstanding.
+
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is
