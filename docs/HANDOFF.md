@@ -64,6 +64,17 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+The offline #6 Go increment is on feat/6-article-language-contract, based directly
+on main at 4ad1de0, in a separate checkout. It adds internal/readinglanguage for
+immutable per-tab preferences, explicit original choice, supported platform/target
+locales, platform-change reset, exact version/hash/scope/language translation keys
+and conservative readiness states with fresh permission checks. It does not add
+runtime endpoints, source rights, body storage, jobs, AI calls or publication.
+See ARTICLE-LANGUAGE-CONTRACT.md for tests and trust boundaries. Interface locale
+commits remain on the separate unpublished feat/6-platform-language-preferences
+branch. Issue #6 remains open; this backend PR must not include a closing keyword.
+PR #31 is merged, issue #5 is closed and its remote branch is deleted.
+
 Issue #5 is implemented locally on feat/5-feed-api-integration; request approval
 before pushing/opening a PR. ADR 0010 records Bryan's accepted 60-second visible-tab
 polling, explicit application of updates, two-column desktop cards and mobile list.
