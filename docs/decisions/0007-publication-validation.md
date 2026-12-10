@@ -85,6 +85,14 @@ reduce risk but cannot guarantee truth. Measure exclusions, errors, corrections,
 latency and useful coverage before loosening gates. Source discovery and source
 admission remain different responsibilities.
 
+## Initial evidence scope accepted on 2026-12-10
+
+Bryan selected official Go, PostgreSQL and Kubernetes release/feature documents.
+The registry admits exact host/path formats and identifies the related project.
+It is enforced by the dormant Fetch adapter; no paid execution, automatic primary
+flag or publication write is enabled. See docs/EVIDENCE-SOURCES.md. Kubernetes is
+an evidence subject, not an infrastructure choice for Acelera News.
+
 ## Revisit when
 
 Bryan selects the actual check/evidence policy, a bounded experiment establishes

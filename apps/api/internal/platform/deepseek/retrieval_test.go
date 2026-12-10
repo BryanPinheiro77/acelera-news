@@ -22,7 +22,7 @@ func testClient(t *testing.T, handler http.HandlerFunc) *Client {
 	c.enabled = true
 	c.endpoint = server.URL
 	c.http = *server.Client()
-	c.fetchHosts["vendor.invalid"] = true
+	c.fetchTarget = func(raw string) bool { return raw == "https://vendor.invalid/release" }
 	return c
 }
 

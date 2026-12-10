@@ -15,6 +15,8 @@ import (
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
 var ErrDisabled = errors.New("DeepSeek execution is disabled")
@@ -32,19 +34,22 @@ type Failure struct {
 func (e *Failure) Error() string { return "DeepSeek retrieval failed: " + e.Code }
 
 type Client struct {
-	mu         sync.Mutex
-	used       int
-	enabled    bool
-	apiKey     string
-	endpoint   string
-	http       http.Client
-	fetchHosts map[string]bool
+	mu          sync.Mutex
+	used        int
+	enabled     bool
+	apiKey      string
+	endpoint    string
+	http        http.Client
+	fetchTarget func(string) bool
 }
 
 // New returns a disabled client. Supplying a key does not authorize spending.
 // There is deliberately no exported activation method or environment switch yet.
 func New(apiKey string) *Client {
-	return &Client{apiKey: apiKey, endpoint: "https://api.deepseek.com", http: http.Client{Timeout: 15 * time.Second}, fetchHosts: map[string]bool{}}
+	return &Client{apiKey: apiKey, endpoint: "https://api.deepseek.com", http: http.Client{Timeout: 15 * time.Second}, fetchTarget: func(raw string) bool {
+		_, err := sources.FindEvidence(raw)
+		return err == nil
+	}}
 }
 
 type Result struct {
@@ -104,8 +109,9 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (Page, error) {
 		return Page{}, err
 	}
 	canonical, ok := candidateURL(rawURL)
-	u, _ := url.Parse(canonical)
-	if !ok || !c.fetchHosts[u.Hostname()] {
+	// Apply admission to the original spelling before generic normalization can
+	// discard a custom port or an ambiguous path component.
+	if !ok || c.fetchTarget == nil || !c.fetchTarget(rawURL) {
 		return Page{}, &Failure{Code: "unadmitted_fetch_target"}
 	}
 	var response struct {

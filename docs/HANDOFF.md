@@ -76,7 +76,10 @@ source provenance, safe retrieval and production evidence policy still pending).
 A dormant DeepSeek Search & Fetch adapter now exists in internal/platform/deepseek,
 with local TLS protocol/failure/limit tests and no exported activation mechanism.
 No runtime command creates it, no live request occurred, and no model client exists.
-See docs/DEEPSEEK-ADAPTER.md. Evidence-domain admission, final redirect provenance,
+See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
+in a versioned sources registry, enforced before dormant adapter Fetch.
+See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
+factual approval or content rights. Final redirect provenance,
 permitted evidence usage and persistent spending limits remain pending.
 
 The next content increment is to agree on and implement live automated evidence checks,

@@ -24,7 +24,7 @@ later code increment, an agreed evidence-source policy and explicit spend approv
   admission or become evidence. A present empty results array is a successful
   empty search; missing/null results and malformed records are errors.
 - `Fetch(ctx, url)` sends POST /v1/tools/fetch only for explicitly configured exact
-  candidate hosts; the default host set is empty. It returns requested URL, title,
+  document locations from the Go/PostgreSQL/Kubernetes registry. It returns requested URL, title,
   Markdown text and local retrieval time. Empty/missing/null content or content
   longer than 12,000 Unicode characters is rejected rather than silently truncated.
   The provider's documented response does not include final redirect provenance;
@@ -47,7 +47,7 @@ control. A future executor needs persisted per-run/daily budgets before live use
 The candidate URL filter requires HTTPS, rejects credentials/custom ports and
 obvious local/literal-IP destinations, and normalizes host/fragment. It does not
 resolve DNS, prove ownership, enforce content rights or establish credibility.
-Fetch additionally requires a backend-configured exact host. This is not complete
+Fetch additionally requires the exact host/path rules in sources.FindEvidence. This is not complete
 SSRF protection or redirect validation, especially when retrieval runs through a
 provider whose final target is not returned. Source admission, DNS/egress policy,
 redirect provenance and content permissions must be decided before activation.
@@ -82,8 +82,9 @@ behavior changed, and the existing InfoQ candidates remain withheld.
 
 ## Next decision
 
-Choose the first evidence domains and what qualifies as primary support for each
-claim type. A vendor release can support an attributed announcement without proving
+Go, PostgreSQL and Kubernetes are now the selected evidence projects; the exact
+location registry is implemented in docs/EVIDENCE-SOURCES.md. Define what
+qualifies as primary support for each claim type. A vendor release can support an attributed announcement without proving
 the vendor's performance claims. Then define claim extraction/model assessment,
 permitted evidence usage, persistent budgets and a small explicit live experiment.
 Only after those gates can evidence/history persistence and automatic publication
