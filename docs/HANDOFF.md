@@ -33,13 +33,24 @@ ae02ecf was pushed and its CI passed. Issue areas/status labels now support
 parallel contributions; issues marked status:needs-design require discussion.
 This work does not activate any runtime or paid integration.
 
-Issue #2 now has a local extraction-v1 contract, strict decoder and 14 synthetic
-semantic expectations exercised through the offline extraction/assessment/policy
-path. Go vet, race tests, build and decoder fuzzing passed. No actual model
-extraction or semantic accuracy was evaluated, no paid calls occurred, and no
-news was published. Those commits are now published through c4690ad; semantic
-expectation review remains open. See
+Issue #2 has a published extraction-v1 contract and strict decoder. The original
+14 synthetic cases were expanded to 22 on test/2-semantic-fixture-review after an
+author-side expectation review found missing summary and compound-proposition
+coverage. Added cases also cover alpha, preprint review status and explicit
+conflicting evidence. docs/SEMANTIC-FIXTURE-REVIEW.md records each expectation and
+the baseline's limits. No independent maintainer sign-off or model accuracy is
+claimed. Regression anchors protect coverage, and a passing broad-span control
+explicitly demonstrates that byte coverage is not semantic completeness. The
+current public cases are development data, not a sealed unseen holdout. No paid
+call or publication is introduced. These follow-up commits remain local; request
+approval before pushing/opening a PR. The offline issue scope can be reviewed
+without a live experiment. See
 docs/CLAIM-EXTRACTION.md and verification/testdata/README.md.
+Local Go vet, race-enabled tests and build passed. The fixture/decoder/policy
+tests require no network; adapter replay uses only local TLS fixtures and synthetic
+credentials. No production code, prompts, schema or policy was changed. PostgreSQL
+behavior was not rerun for this fixture-only increment; those suites remain covered
+by the now-enabled CI service. Hosted checks for this branch are still pending push.
 
 ## Current continuation state
 
@@ -113,7 +124,7 @@ with local TLS protocol/failure/limit tests and no exported activation mechanism
 No runtime command creates it and no live request occurred. Issue #14 was merged
 in PR #24 after CI passed and review was completed. It adds disabled Extract/Assess completion adapters, versioned
 baseline prompts, bounded JSON/tool-free request mapping and local TLS tests.
-All 14 synthetic cases traverse the adapters into the Go evaluator; this measures
+All supplied synthetic cases traverse the adapters into the Go evaluator; this measures
 contract behavior, not actual model reasoning. Go vet, race tests and build passed.
 No exported activation or provider-key environment switch was introduced. Issue #14
 is closed and its remote branch was deleted; the separate commits were preserved.
@@ -171,7 +182,10 @@ or in-flight outcomes from overriding newer state. Event failures roll back stat
 The technical transaction/audit scope of #4 is complete. Production
 evidence/source readmission/semantic policy and real activation are still separate
 prerequisites; do not confuse tested offline mechanics with live factual checking.
-Current work on ci/7-postgres-checks adds a disposable PostgreSQL 18 CI service
+PR #29 merged the #7 pipeline/planning increment as abe07af after CI and author-side
+review passed on a860121. Go checks, PostgreSQL checks and Frontend checks passed.
+The PostgreSQL log confirms actual article/budget/history/publication suite execution.
+Issue #7 is closed and its remote branch is deleted. The workflow adds a disposable PostgreSQL 18 CI service
 running make check-api-db, with synthetic fixture credentials, a read-only token
 and no persisted checkout credentials. actionlint v1.7.12, Make/action-reference
 checks, local documentation links and diff whitespace checks passed. After delayed
@@ -180,13 +194,13 @@ disposable PostgreSQL service was health-checked and the exact make check-api-db
 target passed for articles, budgets, history and publication. The container used
 loopback port 55432, synthetic credentials and temporary storage; it was removed
 after testing. No development database or provider was used. Local service-equivalent
-success does not prove the hosted job works. Hosted validation must be checked
-after an approved push and before merge.
+success alone did not prove the hosted job worked; its hosted run was separately
+verified before merge.
 The concrete main-protection/ownership recommendations
 are in docs/CI-AND-BRANCH-PROTECTION.md and have not been accepted or applied.
-No repository setting, deployment or paid integration is changed. Keep #7 open
-until its planning/verification scope is satisfied; do not claim protection is
-enforced merely because its proposal exists. New commits need push approval.
+No repository setting, deployment or paid integration was changed. Closing #7's
+planning scope does not enforce its proposed main protections. Discuss and approve
+those settings explicitly before applying them. New commits need push approval.
 Go vet, race-enabled tests/build and isolated PostgreSQL publication/history/article/
 budget suites passed for the follow-up. Tests cover atomic positive/negative state
 changes, stale/superseded responses, source corrections, explicit withdrawal and
