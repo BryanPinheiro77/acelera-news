@@ -75,13 +75,21 @@ selection, attachment, question input, exact snapshot/language provenance,
 grounding/privacy/budget design and offline-first tests. No assistant or paid
 activation is implemented.
 
-Next increment is prepared on feat/16-versioned-translation-storage. Proposed
-ADR 0013 compares latest-only state, projection plus attempt history (recommended)
-and full event replay. Bryan's storage/history choice is pending; no application
-code or migration has been written for #16. Keep source translation rights,
-provider/timing and production lookup disabled. The first proposed implementation
-is additive schema plus synthetic PostgreSQL concurrency/invalidation tests.
-No push is authorized for this new branch.
+Current increment is on feat/16-versioned-translation-storage. Bryan accepted
+PostgreSQL translation projection plus separate attempt history in ADR 0013.
+Migration 007 adds exact version/hash/language/scope/target identity, append-only
+attempts/results, a monotonic same-key current-attempt pointer and an internal
+state view. internal/translationstorage tests SQL constraints/projection with
+synthetic fixtures in isolated schemas. The view is NOT permission/publication-
+filtered: stale ready history remains stored, and a future Go lookup must match
+the current snapshot and fresh rights. No runtime store, worker, provider or reader
+lookup hookup is added. Source translation rights remain disabled. No push is
+authorized; migration 007 has not been applied to the ordinary development schema.
+Go formatting/vet/race/build and the full PostgreSQL isolated-schema target passed,
+including eight new translation tests. The ordinary development schema still has
+migrations 001–006, 15 withheld articles and zero provider attempts. Hosted CI has
+not run for this new increment. See TRANSLATION-STORAGE.md for tested guarantees
+and remaining protocol work.
 
 
 

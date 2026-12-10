@@ -1,6 +1,6 @@
 # 0013 — Versioned translation storage
 
-- Status: Proposed; awaiting Bryan's storage/history decision
+- Status: Accepted for PostgreSQL projection plus separate attempt history; schema/tests implemented locally
 - Date: 2026-12-10
 
 ## Context and constraints
@@ -8,7 +8,8 @@
 PR #33 merged internal summary reading and interface preferences. The Go reader
 already accepts an optional trusted translation lookup, but production leaves it
 unset. Issue #16 requires reuse, state handling, concurrency and invalidation.
-No translation schema, provider, generation timing or new source rights is selected.
+At proposal time no translation schema was selected. Provider, generation timing
+and new source rights remain unselected.
 InfoQ translation permission remains false. No API spending is authorized.
 
 ## Options
@@ -22,10 +23,10 @@ InfoQ translation permission remains false. No API spending is authorized.
 3. Derive every read from a complete translation event stream. It preserves all
    transitions but adds replay/projection complexity before live execution exists.
 
-## Recommendation — not yet accepted
+## Decision
 
-Choose option 2 using the existing PostgreSQL database and Go modules. Begin with
-an additive schema and offline synthetic behavior tests. Do not implement a
+Bryan accepted option 2: use the existing PostgreSQL database and Go modules. Begin with
+an additive schema and offline synthetic behavior tests (migration 007). Do not implement a
 provider, scheduler, public write endpoint or automatic translation trigger.
 
 The reuse identity must retain every field of readinglanguage.TranslationKey:
@@ -40,7 +41,7 @@ their history; a retry requires a new identity. No provider timeout policy is
 chosen here: translation attempts must not silently replay uncertain paid work or
 bypass the existing provider-attempt ledger and spending controls.
 
-Successful completion must bind a usable body to the exact requested key and
+Future Go completion methods must bind a usable body to the exact requested key and
 recheck current source version and scope admission in the relevant transaction.
 A stale completion may be recorded as a non-serving outcome, never offered as a
 translation of the changed article. A ready descriptor alone is insufficient.
@@ -51,9 +52,10 @@ Stored readiness cannot grant redistribution or translation rights. Old rows can
 remain for technical history without being eligible for serving; retention and
 rights-driven deletion need agreement before real translated content is stored.
 
-## Proposed first increment
+## First increment and remaining protocol work
 
-- Agree on the projection/history model before writing its migration or module.
+- The selected projection/history model is implemented as schema and SQL behavior
+  tests only; no runtime repository methods are added.
 - Specify constraints and transitions with synthetic fixtures only.
 - Test concurrent creation/completion, stale source changes, duplicate completion,
   rollback, pending/failed/unavailable states and missing/invalid bodies.
@@ -71,7 +73,12 @@ than a second budget system. No broker or new infrastructure is needed.
 
 ## Revisit when
 
-Bryan selects the storage/history model, source translation rights are admitted,
+Source translation rights are admitted,
 generation timing/provider and a concrete bounded experiment are agreed, or
 retention needs require a different representation. None of those choices is
-implied by this proposal.
+authorized by the storage decision.
+
+See [translation storage](../TRANSLATION-STORAGE.md) for table responsibilities,
+internal-view limitations and the boundary between schema tests and a future Go
+transactional repository. Existing history stays internal after source changes;
+only a future exact-key/admission lookup can decide serving eligibility.
