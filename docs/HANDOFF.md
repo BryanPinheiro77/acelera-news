@@ -64,6 +64,33 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+
+Latest local increment is on feat/13-internal-reading, branched from the unpublished
+#6 locale/preview work. Bryan approved /articles/{id}, same-tab card titles,
+summary-first reading and a Medium-style centered column. Go now reads only
+published/evidence-passed snapshots, checks fresh source/scope admission and resolves
+language states. InfoQ original metadata/summary remains the only production scope;
+translation lookup is nil. No full text, paid provider, job or real publication is
+enabled. Next.js renders the reader and keeps tab-memory overrides across client
+navigation, clearing them on locale change/full reload. Preview cards open isolated
+/feed/preview/{id} pages with authored versions; production returns 404 for both
+preview routes. See INTERNAL-READING.md and ADR 0012 for exact behavior and tests.
+
+Go vet/race/build, PostgreSQL 18 isolated-schema suites, frontend lint/13 Node
+tests/types/build passed locally. A temporary loopback Go harness verified all
+translation states, original choice, client navigation, reset and errors through
+the actual web proxy; it was stopped/removed and normal API_ORIGIN restored.
+No push/PR/merge is authorized for this new batch; #6/#13 remain open. The branch
+also includes the prior unpublished interface commits; preserve their separation.
+
+Bryan also requested a contextual assistant: select text, click "Ask AI", attach
+the quote and write a question. Recorded in root/detailed roadmaps; no popup/chat
+or model calls implemented. Grounding, quote/version provenance, privacy,
+provider and bounded spending require a later joint design decision.
+
+Earlier #6/PR #32 notes below describe their original slices; current runtime
+reading integration is as recorded above.
+
 PR #32 merged the standalone offline Go contract as 2f56159 after the reviewed
 head dbc9a97 passed Go, PostgreSQL and frontend CI and author-side review. Its
 remote branch was deleted and #6 remains open. internal/readinglanguage now defines
@@ -92,7 +119,8 @@ Platform changes reset all preview overrides; topic filters retain them. State
 is view-memory only (reload/navigation also clears it), never a saved account
 preference. Display text is separate from original source metadata; no Go runtime
 policy, provider or publication execution is enabled. The Go policy/tests are merged offline; runtime article targets and tab-override
-controls for real publications remain pending. Do not close #6 for the unpublished interface increment. Reading inside the site is a
+translation storage/execution and translated feed projection remain pending (the
+new internal reader now implements real-publication choices). Do not close #6 for the unpublished interface increment. Reading inside the site is a
 required #13 capability; start with permitted summaries and admit full text per
 source. #16 owns actual versioned translation execution. See LANGUAGE-PREFERENCES.md.
 

@@ -71,7 +71,7 @@ function PreviewPublications({ items, listRef, topicLabel }: {
   return <ul ref={listRef} className="article-list">{items.map((article) => {
     const choice = choices[article.id] ?? "platform";
     const display = selectPreviewText(article, locale, choice);
-    return <ArticleRow key={article.id} article={{ ...article, source_name: m.previewSource }} display={display} topics={article.previewTopics.map(topicLabel)} contentType={article.previewContentType}>
+    return <ArticleRow key={article.id} href={`/feed/preview/${article.id}`} article={{ ...article, source_name: m.previewSource }} display={display} topics={article.previewTopics.map(topicLabel)} contentType={article.previewContentType}>
       <div className="article-reading">
         <p className="article-reading-status" role="status">{display.demonstrationTranslation ? m.demoTranslation : m.originalText} · {names.of(display.language)}</p>
         <details className="article-language" onKeyDown={(event) => {

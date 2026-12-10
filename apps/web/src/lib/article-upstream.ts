@@ -1,3 +1,4 @@
+import { parseReading } from "./reading-contract.ts";
 import { parseArticlePage } from "./article-contract.ts";
 
 const headers = { "Cache-Control": "no-store" };
@@ -57,5 +58,31 @@ export async function forwardArticles(request: Request, origin: string): Promise
     return Response.json(parseArticlePage(await boundedJSON(response)), { headers });
   } catch {
     return Response.json({ error: "articles_unavailable" }, { status: 503, headers });
+  }
+}
+
+// Fixed ID route and explicit reading fields only. No reader cookies/headers
+// are forwarded to Go; the validated interface locale is passed by the caller.
+export async function forwardReading(request: Request, origin: string, id: string, locale: string): Promise<Response> {
+  try {
+    if (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) return Response.json({ error: "invalid_id" }, { status: 400, headers });
+    const base = new URL(origin);
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.pathname !== "/" || base.search || base.hash) throw new Error("Invalid API origin");
+    const query = new URL(request.url).searchParams;
+    if (query.getAll("choice").length > 1) return Response.json({ error: "invalid_query" }, { status: 400, headers });
+    const target = new URL(`/v1/articles/${id}/reading`, base);
+    target.searchParams.set("language", locale);
+    if (query.has("choice")) target.searchParams.set("choice", query.get("choice")!);
+    const response = await fetch(target, { cache: "no-store", redirect: "error", headers: { Accept: "application/json" }, signal: AbortSignal.any([request.signal, AbortSignal.timeout(5000)]) });
+    if (response.status === 400 || response.status === 404) {
+      await response.body?.cancel();
+      return Response.json({ error: response.status === 404 ? "not_found" : "invalid_preference" }, { status: response.status, headers });
+    }
+    if (!response.ok) { await response.body?.cancel(); throw new Error("Reading unavailable"); }
+    const document = parseReading(await boundedJSON(response));
+    if (document.id !== Number(id)) throw new Error("Reading identity mismatch");
+    return Response.json(document, { headers });
+  } catch {
+    return Response.json({ error: "reading_unavailable" }, { status: 503, headers });
   }
 }

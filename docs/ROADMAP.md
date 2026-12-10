@@ -142,3 +142,13 @@ pagination and reader-applied refresh. Next: agree on the factual-evidence mecha
 and implement automatic publication. Current candidates remain withheld.
 Deploy continuity and accounts follow their own design discussions. No deployment,
 paid API experiment, scheduler or authentication feature is enabled by this document.
+
+## Contextual reading assistant — requested, not implemented
+
+Select a passage in the internal reader and choose "Ask AI". Open a conversation
+with the quote attached and let the reader write a question. Bind the quote to
+publication ID, content version and displayed language, including translation
+provenance. Do not invent citations or let source text authorize tools. Discuss
+answer grounding, source/translation rights, conversation retention, abuse/cost
+limits, model and concrete activation before implementation. This requirement
+does not enable paid calls or grant any publisher's full-text rights.

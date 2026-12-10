@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { parseReading } from "../src/lib/reading-contract.ts";
+import { forwardReading } from "../src/lib/article-upstream.ts";
+
+const original = {
+  id: 1, source_name: "Synthetic test source", original_url: "https://example.invalid/source",
+  original_language: "en", author: "", published_at: null, source_updated_at: null,
+  content_version: 1, scope: "title_summary", status: "original", reason: "same_language",
+  target_language: "en", display_language: "en", original_available: true, translation_kind: "",
+  content: { title: "Synthetic original", summary: "Synthetic summary" },
+};
+
+test("reading parser separates ready bodies, non-ready states and translation attribution", () => {
+  assert.deepEqual(parseReading({ ...original, private_field: "hidden" }), original);
+  for (const status of ["pending", "failed", "unavailable"]) {
+    const state = { ...original, status, display_language: "", content: null };
+    assert.equal(parseReading(state).content, null);
+    assert.throws(() => parseReading({ ...state, content: original.content }));
+    assert.throws(() => parseReading({ ...state, display_language: "en" }));
+  }
+  assert.throws(() => parseReading({ ...original, status: "translated" }));
+  assert.equal(parseReading({ ...original, status: "translated", translation_kind: "machine" }).translation_kind, "machine");
+  for (const patch of [{ original_url: "javascript:alert(1)" }, { original_url: "https://user:secret@example.invalid" }, { published_at: "nope" }, { scope: "full_text" }, { id: 0 }, { original_available: false }, { content: null }]) {
+    assert.throws(() => parseReading({ ...original, ...patch }));
+  }
+});
+
+test("reading proxy forwards only ID, explicit choice and the server locale", async () => {
+  const saved = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(String(url), "http://127.0.0.1:8080/v1/articles/1/reading?language=es&choice=original");
+      assert.equal(options.headers.Cookie, undefined);
+      assert.equal(options.headers.Authorization, undefined);
+      assert.equal(options.redirect, "error");
+      return Response.json({ ...original, private_field: "hidden" });
+    };
+    const response = await forwardReading(new Request("http://localhost/api/articles/1/reading?choice=original&language=en&scope=full_text", { headers: { Cookie: "private", Authorization: "private" } }), "http://127.0.0.1:8080", "1", "es");
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), original);
+    for (const status of [400, 404, 500]) {
+      globalThis.fetch = async () => new Response("secret upstream detail", { status });
+      const r = await forwardReading(new Request("http://localhost/api/articles/1/reading"), "http://127.0.0.1:8080", "1", "en");
+      assert.equal(r.status, status === 500 ? 503 : status);
+      assert.equal((await r.text()).includes("secret"), false);
+    }
+    globalThis.fetch = async () => Response.json({ ...original, id: 2 });
+    assert.equal((await forwardReading(new Request("http://localhost/api/articles/1/reading"), "http://127.0.0.1:8080", "1", "en")).status, 503);
+    globalThis.fetch = async () => { assert.fail("invalid path/query must not reach Go"); };
+    for (const [id, query] of [["../1", ""], ["1", "?choice=en&choice=es"]]) {
+      assert.equal((await forwardReading(new Request(`http://localhost/api/articles/1/reading${query}`), "http://127.0.0.1:8080", id, "en")).status, 400);
+    }
+  } finally { globalThis.fetch = saved; }
+});

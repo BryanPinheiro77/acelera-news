@@ -56,10 +56,11 @@ Goal: a useful public feed with honest loading/error states, original attributio
 and the reader's chosen language.
 
 - [x] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
-- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
+- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13) — dedicated /articles/{id}, published-summary API, language states and source/context UI implemented locally; PR/hosted review pending
 - [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences are local/unpublished; authored demo variants and per-article controls work in the development preview; real runtime reading/override integration remains pending
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences are local/unpublished; authored demo variants and per-article controls work in the development preview; Go-backed internal reader and tab-memory overrides are now local; actual translation storage/execution and translated feed projection remain pending
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
+- [ ] Contextual reading assistant — select a passage, attach its quote and ask AI; scope, privacy, provider and spending design pending (see docs/INTERNAL-READING.md)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and

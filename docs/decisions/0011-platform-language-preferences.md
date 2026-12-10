@@ -47,8 +47,9 @@ cookie. Cookie writes occur only in a validated Next.js Server Action.
 
 The local interface increment implements localization. The Go article-language
 contract/tests merged separately in PR #32, including accepted tab-override
-semantics and version/scope-bound availability. Production runtime override controls,
-translation body loading and translation execution are not implemented. Interface
+semantics and version/scope-bound availability. The local internal reader now
+integrates runtime choices and the planner through Go; see ADR 0012. Production
+translation-body storage/execution are not implemented. Interface
 localization may proceed independently of live translation once its design is
 accepted. Never silently claim original-language text is a requested translation.
 

@@ -34,7 +34,8 @@ apps/api/
     collection/                # Bounded RSS/Atom fetching and normalization
     sources/                   # InfoQ admission and original-URL rules
     verification/              # Offline evidence contract and eligibility rules
-    readinglanguage/           # Offline per-tab preferences and translation read plans
+    readinglanguage/           # Pure preferences and translation read plans
+    reading/                   # Published summary reading, admission and language composition
     platform/deepseek/         # Dormant Search & Fetch adapter, local TLS tests
     platform/database/         # Embedded numbered migrations with checksums
     platform/config/           # Environment configuration
@@ -122,7 +123,10 @@ with per-article language overrides; see docs/ROADMAP.md.
 Secrets belong in ignored local environment files; no AI key is needed now.
 Radar Freelas is independent and untouched.
 
-The offline readinglanguage module plans per-publication targets and translation
-availability from trusted supplied metadata. It has no network/store dependencies
-and is not called by runtime commands or handlers. Permission admission and
+The pure readinglanguage module plans per-publication targets and translation
+availability from trusted supplied metadata. It has no network/store dependencies.
+The reading service now composes it with a publication-filtered PostgreSQL snapshot
+and fresh source/scope permissions for GET /v1/articles/{id}/reading. Next.js
+provides /articles/{id} through its same-origin API proxy. Production translation
+lookup remains unset; GET requests never create jobs. Permission admission and
 publication eligibility remain separate boundaries. See ARTICLE-LANGUAGE-CONTRACT.md.

@@ -10,8 +10,9 @@ full text only where source admission permits it. See ADR 0011 and issues #13/#1
 
 This interface increment implements localization and its cookie. The offline Go
 reading-target/tab-override/translation-availability contract and tests merged
-separately in PR #32; see ARTICLE-LANGUAGE-CONTRACT.md. Runtime article-language
-integration and production browser override controls remain pending under #6.
+separately in PR #32; see ARTICLE-LANGUAGE-CONTRACT.md. The local internal reader now integrates the Go language planner and production
+browser choices; see INTERNAL-READING.md. Actual translation storage/execution and
+translated feed projection remain pending under #6/#16.
 The development-only preview now demonstrates that interaction with authored
 fictional variants; it is not wired to the Go planner or a translation provider. Actual
 translation execution is #16. Do not close #6 or claim translated news for this
@@ -49,10 +50,10 @@ continue to belong in Go.
 
 ## Validation
 
-Eleven Node tests cover the existing article transport/refresh contract and the new
+Thirteen Node tests cover the existing article transport/refresh contract and the new
 preference/default validation, dictionary completeness, distinct status strings,
 complete demo variants and every platform/article-choice combination without
-mutating original fixture data.
+mutating original fixture data, plus reading-response and proxy boundaries.
 Frontend lint, TypeScript and production build passed locally. Hosted CI has not
 run for this unpushed increment.
 
@@ -97,3 +98,16 @@ filters, reset on switching to Spanish, original choice, unchanged source links,
 menu closure and focus restoration. Desktop had three columns at 1440px; mobile
 used a list at 390px without horizontal overflow. Both themes were inspected.
 These are functional/visual checks, not a translation-quality evaluation.
+
+## Internal reader integration update
+
+/articles/{id} sends the validated platform locale and optional article choice
+through the same-origin API route to Go. The reader displays Go's original,
+translated, pending, failed or unavailable state and provides an explicit original
+alternative. Current source admission and an unset translation lookup mean that
+real translated text is not yet available. The feed still projects originals.
+
+Real article choices now live in a root presentation provider so they survive
+client navigation in the tab. They clear before rendering on a platform-language
+change, and on full reload. They remain separate from fictional preview choices.
+See INTERNAL-READING.md for bounds, tests and runtime limitations.

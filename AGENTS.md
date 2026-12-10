@@ -19,7 +19,8 @@ endorsement, and a collaborative learning exercise for Bryan.
   Go-controlled DeepSeek Search/Fetch and analysis adapters exist but remain disabled.
 - Implemented foundation: probes, publication-filtered article API, landing and
   API-connected feed with initial skeletons, paginated reading and reader-applied
-  visible-tab polling, offline verification contracts, and persistent attempt/dollar
+  visible-tab polling, internal source-summary reading/language states, offline
+  verification contracts, and persistent attempt/dollar
   budgets with uncertainty recovery. These do not constitute live factual validation.
 - Pending: production evidence checks/publication automation, scheduling,
   translation execution, accounts, notifications and hosting.
@@ -63,10 +64,12 @@ decisions and tradeoffs while delivering small functioning increments.
   controls the interface and default news translation; an article can override
   its reading language without changing the platform. Preserve originals and
   original links and label translations. Interface dictionaries/preferences are
-  implemented locally using a server-set cookie and unchanged URLs. Article
-  reading-language policy is implemented offline in Go; runtime targets/overrides
-  and translation execution/provider/rights remain pending.
-  Overrides are accepted as tab-scoped and clear when the platform language changes.
+  implemented locally using a server-set cookie and unchanged URLs. Internal
+  title/summary reading now calls Go for publication visibility, fresh scope
+  admission and language/translation states. Translation storage/execution/provider
+  and source rights remain pending; production translation lookup is unset.
+  Overrides live in mounted tab memory across client navigation and clear on a
+  platform-language change or full reload.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.
 - For meaningful architecture or product choices, explain the problem, offer two or
   three realistic options, recommend one with tradeoffs, and decide with Bryan
@@ -115,6 +118,9 @@ decisions and tradeoffs while delivering small functioning increments.
   In-page news refresh and safe application updates are accepted requirements;
   60-second visible-tab polling and reader-applied updates are accepted in ADR 0010.
   Release mechanisms still need design. Preserve reading state.
+- Card titles open `/articles/{id}` in the same tab; keep a separate original-source
+  link. Internal reading starts with admitted source summaries, never an assumed
+  full-text mirror. See [internal reading](docs/INTERNAL-READING.md).
 - Use three-column compact article cards on wide desktop screens, two at intermediate
   widths, and an editorial list on mobile,
   in the feed and future topic pages. Topic pages are required; taxonomy/URLs remain

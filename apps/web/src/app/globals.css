@@ -294,3 +294,23 @@ html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
 .article-language-options button[aria-pressed="true"] { color: var(--accent); border-color: var(--line); }
 .article-language-options button:hover { background: var(--background); }
 .article-language-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.article-source-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: var(--accent); font-size: 0.875rem; text-underline-offset: 4px; }
+.article-source-link svg { width: 16px; height: 16px; }
+.reading-main { width: 100%; max-width: 720px; margin: 3rem auto 5rem; }
+.reading-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); font-size: 0.875rem; text-decoration: none; }
+.reading-back:hover { color: var(--accent); }
+.reading-back svg { width: 18px; height: 18px; }
+.reading-article h1, .reading-main > h1 { margin: 2rem 0 1.5rem; font-size: clamp(2rem, 4.5vw, 3rem); line-height: 1.15; letter-spacing: -0.03em; text-wrap: pretty; overflow-wrap: anywhere; }
+.reading-attribution { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
+.reading-tools { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 0.5rem 1.5rem; padding-block: 1rem; margin-block: 1rem 2rem; border-block: 1px solid var(--line); }
+.reading-label { color: var(--muted); font-size: 0.875rem; margin-block-end: 1.5rem; }
+.reading-prose { font-size: clamp(1.1rem, 2vw, 1.25rem); line-height: 1.9; overflow-wrap: anywhere; }
+.reading-prose p { margin: 0 0 1.5rem; }
+.reading-context { margin-block-start: 3rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; line-height: 1.8; }
+.reading-context h2 { color: var(--ink); font-size: 1rem; margin: 0 0 0.5rem; }
+.reading-context p { margin: 0.5rem 0; }
+.reading-state p { font-size: 1.125rem; line-height: 1.8; }
+.reading-recheck { min-height: 44px; margin-inline-start: 1rem; color: var(--accent); font: inherit; background: transparent; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+.reading-loading .feed-skeleton { display: block; padding-block: 2rem; }
+@media (max-width: 700px) { .reading-main { margin-block: 1.5rem 3rem; } .reading-tools { flex-direction: column; } }

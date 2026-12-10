@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
@@ -169,8 +170,9 @@ export function ArticleFeed() {
   );
 }
 
-export function ArticleRow({ article, topics = [], contentType, display, children }: {
+export function ArticleRow({ article, topics = [], contentType, display, children, href }: {
   article: Article;
+  href?: string;
   topics?: readonly string[];
   contentType?: "news" | "paper";
   display?: { title: string; summary: string; language: string };
@@ -188,10 +190,11 @@ export function ArticleRow({ article, topics = [], contentType, display, childre
     <li className="article-row" id={`article-${article.id}`}>
       <article>
         <div className="article-meta">{contentType === "paper" ? <span>{m.paperExample}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
-        <h2 lang={display?.language ?? language}><a href={article.original_url} target="_blank" rel="noopener noreferrer">{display?.title ?? article.title}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only" lang={locale}> ({m.sourceNewTab})</span></a></h2>
+        <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`}>{display?.title ?? article.title}</Link></h2>
         {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
         {topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span><ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>
     </li>

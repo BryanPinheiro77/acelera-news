@@ -204,4 +204,15 @@ The development-only feed preview demonstrates publication language using author
 fictional variants. Each card shows original/demo-translation attribution and an
 inline disclosure with platform default, original and language autonyms. The
 options expand in document flow, close on choice/Escape and restore trigger focus.
-Real feed translations and production override controls remain unavailable.
+Real feed translation projection remains unavailable. The internal reader now
+implements Go-backed language choice; translation execution/storage remain pending.
+
+Internal reading uses /articles/{id}: card titles open in the same tab, with a
+separate original-source link. A centered 720px column, Archivo heading and
+comfortable Inter body retain the existing identity rather than copying Medium's
+brand. Language/source controls precede prose; source attribution and available
+dates stay visible. A restrained scope/correction context follows the summary.
+Unavailable, pending and failed translations have honest messages and an explicit
+original alternative. No full-text or AI-chat control is implied by this layout.
+/feed/preview/{id} reuses the reading layout with clearly labeled authored fixtures;
+both preview routes are blocked in production.
