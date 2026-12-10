@@ -143,7 +143,7 @@ An available database with no published content returns HTTP 200:
 
 Database/query failures return 503, not an empty successful result. Invalid query
 parameters return 400. Error bodies never include connection details. Responses
-use no-store for this initial API. The browser frontend is not connected yet.
+use no-store for this initial API. The frontend now reads this publication-filtered API; real published content is still empty.
 
 ## Verification
 
@@ -168,11 +168,19 @@ updates, withheld/public boundaries, SQL constraints, rollback and migration
 checksum mismatch. Unit/HTTP tests cover RSS/Atom normalization, invalid XML,
 bounded bodies, redirects, unadmitted URLs, cancellation, query limits, pagination,
 empty results and controlled failures. The CI workflow adds a disposable PostgreSQL
-service running the same make target; its first hosted run is pending the approved
-#7 PR. See [CI and protection plan](../../docs/CI-AND-BRANCH-PROTECTION.md).
+service running the same make target; actual hosted runs passed in PRs #29–#31. See [CI and protection plan](../../docs/CI-AND-BRANCH-PROTECTION.md).
 
 Local verification on 2026-12-09 used PostgreSQL 18 through Colima/Compose: 15 real
 InfoQ records inserted, then zero inserted and 15 unchanged on the next collection.
 All remained withheld. Live health/readiness returned 200; the public article
 query returned an empty list, and an invalid limit returned 400. No paid calls or
 website deployment occurred.
+
+## Offline reading-language contract
+
+internal/readinglanguage defines per-tab preference changes and immutable
+publication overrides, plus exact snapshot/scope/target matching for supplied
+translation availability. It does not expose a runtime endpoint or change the
+article API, database, provider activation or publication behavior. No jobs are
+created and no API credits are spent. See the
+[contract and trust boundaries](../../docs/ARTICLE-LANGUAGE-CONTRACT.md).
