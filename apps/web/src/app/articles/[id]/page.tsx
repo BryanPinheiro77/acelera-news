@@ -6,7 +6,7 @@ import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
   const { messages: m } = await getI18n();
-  return { title: `${m.articleReading} | Acelera News`, robots: { index: false, follow: false } };
+  return { title: `${m.articleReading}: Acelera News`, robots: { index: false, follow: false } };
 }
 
 export default async function ReadingPage({ params }: { params: Promise<{ id: string }> }) {

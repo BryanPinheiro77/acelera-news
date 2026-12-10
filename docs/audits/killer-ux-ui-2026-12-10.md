@@ -1,5 +1,7 @@
 # UX/UI review: Acelera News
 
+This is the historical baseline. See the [authorized corrections and verification](ux-ui-fixes-2026-12-10.md) for the follow-up implementation.
+
 **Tier:** T2 routes, with trust-sensitive language/provenance regions.
 **Provisional Visant Killer score:** 60/100. **Verdict:** address the findings before a reader-facing release; this is not a redesign recommendation or accessibility certification.
 

@@ -206,7 +206,7 @@ export function ArticleRow({ article, topics = [], contentType, display, childre
         }}>{display?.title ?? article.title}</Link></h2>
         {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
         {topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
-        <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span><ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

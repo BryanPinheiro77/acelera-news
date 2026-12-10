@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowLeftIcon, ArrowTopRightIcon } from "@radix-ui/react-icons";
+import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
@@ -46,11 +46,11 @@ function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; c
   }, [result, restoreFocusRef]);
   if (result === "error" || result === "not_found") return <>
     <ReadingBack />
-    <h1 ref={errorHeadingRef} tabIndex={-1}>{result === "not_found" ? m.readingNotFound : m.loadFailure}</h1>
-    <p>{result === "not_found" ? m.readingNotFoundDetail : m.loadFailureDetail}</p>
+    <h1 ref={errorHeadingRef} tabIndex={-1}>{result === "not_found" ? m.readingNotFound : m.articleLoadFailure}</h1>
+    <p>{result === "not_found" ? m.readingNotFoundDetail : m.articleLoadFailureDetail}</p>
     {result === "error" ? <button className="feed-button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>{m.retry}</button> : null}
   </>;
-  if (!result) return <><ReadingBack /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
+  if (!result) return <><ReadingBack /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-meta" /><span className="skeleton-tools" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
   return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { setResult(null); setAttempt((value) => value + 1); }} />;
 }
 
@@ -97,7 +97,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       </div>
       <div className="reading-tools">
         <details className="article-language" ref={menu} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (menu.current) menu.current.open = false; summary.current?.focus(); } }}>
-          <summary ref={summary}>{m.readingLanguage}: {languageName(choice === "original" ? doc.original_language : choice ?? locale)}</summary>
+          <summary ref={summary}>{m.readingLanguage}: {languageName(choice === "original" ? doc.original_language : choice ?? locale)}<ChevronDownIcon aria-hidden="true" /></summary>
           <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
             <button type="button" aria-pressed={!choice} onClick={() => select()}>{m.usePlatformLanguage}</button>
             <button type="button" aria-pressed={choice === "original"} onClick={() => select("original")}>{m.viewOriginal}</button>
@@ -107,14 +107,15 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
       {doc.content ? <>
-        <p className="reading-label">{doc.status === "translated" ? preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation : m.originalReading} · {languageName(doc.display_language)}</p>
+        <h2 className="reading-scope">{m.summaryScope}</h2>
+        {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
         <div className="reading-prose" lang={doc.display_language}>{doc.content.summary ? doc.content.summary.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
       </> : <div className="reading-state" role="status">
         <p>{!doc.original_available ? m.originalUnavailable : doc.status === "pending" ? m.readingPending : doc.status === "failed" ? m.readingFailed : m.readingUnavailable}</p>
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
-      <aside className="reading-context"><h2>{m.summaryScope}</h2><p>{m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</aside>
+      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
 }

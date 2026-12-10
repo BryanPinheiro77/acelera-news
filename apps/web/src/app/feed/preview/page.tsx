@@ -6,7 +6,7 @@ import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages: m } = await getI18n();
-  return { title: `${m.preview} | Acelera News`, robots: { index: false, follow: false } };
+  return { title: `${m.preview}: Acelera News`, robots: { index: false, follow: false } };
 }
 
 export const dynamic = "force-dynamic";

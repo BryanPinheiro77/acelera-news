@@ -3,7 +3,7 @@ name: Acelera News
 description: An independent editorial technology hub with a community-rooted identity.
 colors:
   primary: "#65d8c6"
-  primary-light: "#087d65"
+  primary-light: "#076b57"
   background-dark: "#0b100f"
   background-light: "#f4f7f4"
   surface-dark: "#111a17"
@@ -178,8 +178,11 @@ The reading navbar is one rounded container inspired by Bryan's Fluid reference:
 wordmark, topic navigation (when available), account affordances and theme controls
 share the same header. The preview composes topic controls into SiteHeader via
 children; no second topic bar appears below it. Desktop uses a capsule outline;
-small screens keep one rounded enclosure with reflowed controls and horizontally
-scrollable topic buttons. Landing navigation is unchanged.
+small screens keep one rounded enclosure with reflowed controls and wrapping
+topic buttons. At intermediate widths, topics use a full row within the same
+header so destinations remain visible. The logo is the feed destination; an
+additional Feed-only navigation row is omitted. Account placeholders remain
+after theme controls. Landing navigation is unchanged.
 
 Navbar refinement: one surface color from the surface token, with transparent topic,
 account and theme groups. Selected topics use accent text and an animated underline,
@@ -201,7 +204,7 @@ article/source text remains original with a visible translation-unavailable noti
 The fixed Open Graph artwork remains the selected original composition.
 
 The development-only feed preview demonstrates publication language using authored
-fictional variants. Each card shows original/demo-translation attribution and an
+fictional variants. Each card consolidates original/demo-translation attribution into an
 inline disclosure with platform default, original and language autonyms. The
 options expand in document flow, close on choice/Escape and restore trigger focus.
 Real feed translation projection remains unavailable. The internal reader now
@@ -211,8 +214,23 @@ Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and
 comfortable Inter body retain the existing identity rather than copying Medium's
 brand. Language/source controls precede prose; source attribution and available
-dates stay visible. A restrained scope/correction context follows the summary.
+dates stay visible. The source-summary heading precedes prose; detailed scope/correction context
+follows in a disclosure.
 Unavailable, pending and failed translations have honest messages and an explicit
 original alternative. No full-text or AI-chat control is implied by this layout.
 /feed/preview/{id} reuses the reading layout with clearly labeled authored fixtures;
 both preview routes are blocked in production.
+
+## UX audit corrections
+
+The light accent is #076b57 to retain readable small text on both paper and card
+surfaces. Standalone text/footer links provide at least 44px of clickable height.
+Feed and reader skeletons reserve multi-line headings and summary space; reader
+skeletons also reserve attribution/tools. Their geometry approximates variable
+content and is not a zero-CLS guarantee.
+
+Development-preview notices keep fictional/demo status visible and put longer
+mechanics behind a native disclosure. Card language provenance is also a native
+disclosure, with library chevrons, preserved original-language details and working
+keyboard choices. Reader failures use article-specific copy; missing routes use
+the shared themed shell and translated recovery text.
