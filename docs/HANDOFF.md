@@ -19,10 +19,19 @@ translation, accounts, notifications, operations, hosting/recovery and community
 work. The tracking issue is only an auxiliary index. Issues do not authorize paid execution, deployment
 or branch-rule changes. Keep roadmap status honest about unpushed local work.
 
-Issue #22 now has local bug/proposal forms, a security-reporting contact link and
-a PR template. YAML syntax/basic form structure and roadmap link coverage were
-checked. GitHub form rendering awaits push; keep the implementation issue open
-until published. This work does not activate any runtime or paid integration.
+Issue #22 is published and closed: bug/proposal forms, security-reporting contact
+link and PR template. YAML syntax/basic structure and roadmap links were checked;
+GitHub form rendering has not been browser-tested. The approved batch through
+ae02ecf was pushed and its CI passed. Issue areas/status labels now support
+parallel contributions; issues marked status:needs-design require discussion.
+This work does not activate any runtime or paid integration.
+
+Issue #2 now has a local extraction-v1 contract, strict decoder and 14 synthetic
+semantic expectations exercised through the offline extraction/assessment/policy
+path. Go vet, race tests, build and decoder fuzzing passed. No actual model
+extraction or semantic accuracy was evaluated, no paid calls occurred, and no
+news was published. The new commits still require push approval. See
+docs/CLAIM-EXTRACTION.md and verification/testdata/README.md.
 
 ## Current continuation state
 

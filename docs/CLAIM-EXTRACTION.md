@@ -45,3 +45,12 @@ Tests cover valid Portuguese UTF-8 spans, missing/null offsets, unsupported fiel
 injected privilege fields, duplicate claims, uncovered text, changed article/text
 versions and malformed response bodies. The fuzz target uses malformed and valid
 synthetic seeds. All run without credentials or external requests.
+
+## Synthetic evaluation baseline
+
+`internal/verification/testdata/synthetic_cases.json` contains 14 authored cases
+with expected spans, evidence documents, assessments, outcome/reason and semantic
+explanation. The companion README explains limitations and future held-out cases.
+`TestSyntheticEvaluationFixtures` exercises extraction -> assessment -> policy with
+these supplied outputs and checks the exact outcome and reason. It does not invoke
+or score DeepSeek. Review semantic expectations before a live model experiment.
