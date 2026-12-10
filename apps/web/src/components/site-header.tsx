@@ -14,13 +14,9 @@ export function SiteHeader({ active, children }: { active: "project" | "feed"; c
     <header className={`site-header${active === "feed" ? " product-header" : ""}`}>
       <Link className="wordmark" href={active === "feed" ? "/feed" : "/"} aria-label={m.home}><Logo /></Link>
       <div className="header-controls">
-        {children ?? <nav aria-label={m.mainNav}>
-          {active === "project" ? (
-            <><a href="#project">{m.project}</a><a href="#reading">{m.reading}</a></>
-          ) : (
-            <Link href="/feed" aria-current="page">{m.feed}</Link>
-          )}
-        </nav>}
+        {children ?? (active === "project" ? <nav aria-label={m.mainNav}>
+          <a href="#project">{m.project}</a><a href="#reading">{m.reading}</a>
+        </nav> : null)}
         <div className="utility-controls">
           {active === "project" && <a className="github-link" href="https://github.com/BryanPinheiro77/acelera-news" target="_blank" rel="noreferrer" aria-label={m.github} title={m.githubTitle}><GitHubLogoIcon aria-hidden="true" /></a>}
           <LanguageControl />

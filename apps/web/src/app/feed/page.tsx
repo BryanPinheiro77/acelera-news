@@ -6,7 +6,7 @@ import { ArticleFeed } from "@/components/article-feed";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages: m } = await getI18n();
-  return { title: `${m.feed} | Acelera News`, description: m.feedDescription };
+  return { title: `${m.feed}: Acelera News`, description: m.feedDescription };
 }
 
 export default async function Feed() {

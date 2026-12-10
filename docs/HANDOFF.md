@@ -1,5 +1,13 @@
 # Project Handoff
 
+The [UX/UI correction follow-up](audits/ux-ui-fixes-2026-12-10.md) implements the
+initial audit's ten findings on `fix/23-reading-ux`, in a separate Orca worktree.
+It preserves admitted original titles, revalidates the loaded feed range on return,
+fixes light contrast, compacts navigation and language metadata, adds localized 404
+recovery and improves skeletons/touch targets. Local checks and scoped browser
+fixtures passed; real-record, assistive-technology and production-performance
+verification remain pending under issue #23. No push or deployment was authorized.
+
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is
