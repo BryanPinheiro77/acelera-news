@@ -65,4 +65,9 @@ the decisions rather than silently delivering a finished architecture.
   and tests. Keep implemented commits buildable.
 - Commit completed increments separately; do not accumulate unrelated work into
   one large commit. Keep directly related code, documentation, and checks together.
+- Ask Bryan before each push and wait for explicit approval of that concrete batch.
+  Earlier publication authorization does not authorize automatic future pushes.
+  Prepare and verify changes locally before asking; local commits can remain local.
+- Branch protection/rulesets and stronger CI are planned after the basic content
+  flow. Discuss their settings before changing GitHub repository controls.
 - Do not rewrite or force-push published history without explicit authorization.
