@@ -12,9 +12,13 @@ node_modules/
 dist/
 build/
 coverage/
+*.tsbuildinfo
+next-env.d.ts
+/bin/
 __pycache__/
 .venv/
 
 # Local tooling
 .DS_Store
 *.log
+/.impeccable/review/
