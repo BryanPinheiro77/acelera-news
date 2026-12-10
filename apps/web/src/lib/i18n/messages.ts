@@ -3,6 +3,12 @@ import type { Locale } from "./locales.ts";
 // Each tuple is pt-BR, English, Spanish. All interface locales share the same keys.
 const entries = {
   skip: ["Pular para o conteúdo", "Skip to content", "Saltar al contenido"],
+  previewTranslationNotice: ["Títulos e resumos têm versões demonstrativas em três idiomas, preparadas para esta prévia. Nenhuma tradução automática é executada. A escolha de uma publicação vale só nesta visualização e é limpa ao mudar o idioma da plataforma.", "Titles and summaries have authored demo versions in three languages. No automatic translation runs. A publication choice lasts only in this view and resets when the platform language changes.", "Los títulos y resúmenes tienen versiones de demostración en tres idiomas, preparadas para esta vista. No se ejecuta traducción automática. La elección de una publicación dura solo en esta vista y se borra al cambiar el idioma de la plataforma."],
+  demoTranslation: ["Tradução demonstrativa", "Demo translation", "Traducción de demostración"],
+  originalText: ["Texto original do exemplo", "Original example text", "Texto original del ejemplo"],
+  readingLanguage: ["Idioma desta publicação", "Publication language", "Idioma de esta publicación"],
+  usePlatformLanguage: ["Usar idioma da plataforma", "Use platform language", "Usar idioma de la plataforma"],
+  viewOriginal: ["Ver original", "View original", "Ver original"],
   language: ["Idioma", "Language", "Idioma"],
   languagePending: ["Alterando idioma…", "Changing language…", "Cambiando idioma…"],
   languageError: ["Não foi possível salvar o idioma. Tente novamente.", "Could not save your language. Try again.", "No se pudo guardar el idioma. Inténtalo de nuevo."],

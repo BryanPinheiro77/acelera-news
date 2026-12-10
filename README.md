@@ -59,7 +59,8 @@ See [architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions/README.md),
 Conversation is Portuguese. The interface now supports Portuguese (default),
 English and Spanish, with an explicit preference cookie and unchanged URLs.
 Platform language will also set default news translation, with tab-scoped per-article
-overrides cleared on a platform-language change; this article behavior is pending.
+overrides cleared on a platform-language change. The development-only preview
+demonstrates this using authored fictional variants; real runtime integration is pending.
 Code, comments and documentation are English. Originals and source links will be
 retained alongside labeled
 translations; implementation/provider decisions remain open.

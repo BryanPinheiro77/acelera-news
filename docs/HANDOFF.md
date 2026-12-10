@@ -85,9 +85,14 @@ host-only one-year HttpOnly/SameSite=Lax cookie (Secure in production). Cookies
 are not account sessions. Next.js reads the cookie for initial server rendering
 and passes only the current dictionary to client context. URLs remain unchanged;
 no browser-language auto-selection or new i18n dependency is introduced. Original
-publication content is untouched and translation unavailability is explicitly
-labeled. The Go policy/tests are merged offline; runtime article targets and tab-override
-controls remain pending. Do not close #6 for the unpublished interface increment. Reading inside the site is a
+publication content in the real API feed is untouched and translation
+unavailability is explicitly labeled. The development-only preview now has
+authored fictional PT/EN/ES title/summary variants and per-card language controls.
+Platform changes reset all preview overrides; topic filters retain them. State
+is view-memory only (reload/navigation also clears it), never a saved account
+preference. Display text is separate from original source metadata; no Go runtime
+policy, provider or publication execution is enabled. The Go policy/tests are merged offline; runtime article targets and tab-override
+controls for real publications remain pending. Do not close #6 for the unpublished interface increment. Reading inside the site is a
 required #13 capability; start with permitted summaries and admit full text per
 source. #16 owns actual versioned translation execution. See LANGUAGE-PREFERENCES.md.
 

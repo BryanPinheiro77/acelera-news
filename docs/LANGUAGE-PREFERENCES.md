@@ -11,7 +11,9 @@ full text only where source admission permits it. See ADR 0011 and issues #13/#1
 This interface increment implements localization and its cookie. The offline Go
 reading-target/tab-override/translation-availability contract and tests merged
 separately in PR #32; see ARTICLE-LANGUAGE-CONTRACT.md. Runtime article-language
-integration and browser override controls remain pending under #6. Actual
+integration and production browser override controls remain pending under #6.
+The development-only preview now demonstrates that interaction with authored
+fictional variants; it is not wired to the Go planner or a translation provider. Actual
 translation execution is #16. Do not close #6 or claim translated news for this
 first increment. No provider calls, jobs or database changes are introduced.
 
@@ -47,8 +49,10 @@ continue to belong in Go.
 
 ## Validation
 
-Nine Node tests cover the existing article transport/refresh contract and the new
-preference/default validation, dictionary completeness and distinct status strings.
+Eleven Node tests cover the existing article transport/refresh contract and the new
+preference/default validation, dictionary completeness, distinct status strings,
+complete demo variants and every platform/article-choice combination without
+mutating original fixture data.
 Frontend lint, TypeScript and production build passed locally. Hosted CI has not
 run for this unpushed increment.
 
@@ -65,3 +69,31 @@ returned the expected server-rendered html language. Production HTTP checks conf
 preferences and a 404 for the development-only preview.
 No complete accessibility, translation-quality or production performance claim
 is made. The Go suites are unchanged; no PostgreSQL validation is needed here.
+
+## Development-only publication language demonstration
+
+At /feed/preview, six fictional publications have authored title/summary versions
+in pt-BR, en and es. The development gate runs before importing those fixtures;
+production requests still return 404. The real /feed remains API-backed, showing
+original text and the translation-unavailable notice. No translation provider,
+Go runtime request, admission decision, job or database write is introduced.
+
+Changing platform language switches every demo publication to its corresponding
+version. Each card offers platform default, original, or an explicit language.
+Non-original versions say "Demo translation"; originals keep their actual locale
+and the original source URL. The shared ArticleRow receives display text separately
+from original metadata, and exposes a children slot for preview-only controls.
+
+PreviewPublications is keyed by platform locale: a change clears every temporary
+choice. Topic filters preserve its instance and hidden articles' choices. State
+lives only in the mounted view, isolated from other tabs; reload or leaving this
+view also clears it. No account/cookie/session storage of overrides is claimed.
+Production preference resolution, permission checks and exact translation-version
+matching remain Go-owned and are not reproduced by the demo text selector.
+
+Keyboard browser checks verified global PT/EN/ES titles and summaries, a Portuguese
+exception under English without affecting other cards, preservation across topic
+filters, reset on switching to Spanish, original choice, unchanged source links,
+menu closure and focus restoration. Desktop had three columns at 1440px; mobile
+used a list at 390px without horizontal overflow. Both themes were inspected.
+These are functional/visual checks, not a translation-quality evaluation.

@@ -199,3 +199,9 @@ submission, Escape to close and focus restoration after saving. It shares the
 navbar surface at rest. Static interface text and dates follow the chosen locale;
 article/source text remains original with a visible translation-unavailable notice.
 The fixed Open Graph artwork remains the selected original composition.
+
+The development-only feed preview demonstrates publication language using authored
+fictional variants. Each card shows original/demo-translation attribution and an
+inline disclosure with platform default, original and language autonyms. The
+options expand in document flow, close on choice/Escape and restore trigger focus.
+Real feed translations and production override controls remain unavailable.

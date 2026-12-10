@@ -1,18 +1,17 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type Ref } from "react";
 import { ArticleRow } from "@/components/article-feed";
 import { useI18n } from "./i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { SiteHeader } from "@/components/site-header";
-import type { Article } from "@/lib/article-contract";
-
-export type PreviewArticle = Article & { previewTopics: string[]; previewContentType: "news" | "paper" };
+import { selectPreviewText, type PreviewArticle, type PreviewChoice } from "@/lib/preview-reading";
+import { locales } from "@/lib/i18n/locales";
 
 type Selection = { kind: "all" } | { kind: "topic"; label: string } | { kind: "papers" };
 
 export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
-  const { messages: m } = useI18n();
+  const { locale, messages: m } = useI18n();
   const topicKeys: Record<string, MessageKey> = { "Todos": "all", "IA": "topicAI", "Segurança": "topicSecurity", "Desenvolvimento": "topicDevelopment", "Ciência": "topicScience", "Open source": "topicOpenSource", "Web": "topicWeb" };
   const label = (topic: string) => topicKeys[topic] ? m[topicKeys[topic]] : topic;
   const [selection, setSelection] = useState<Selection>({ kind: "all" });
@@ -48,11 +47,49 @@ export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
       <h1>{selected === "Todos" ? m.publications : label(selected)}</h1>
       <p>{m.feedDescription}</p>
     </div>
-    <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewNotice} {m.translationNotice}</p>
+    <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewNotice} {m.previewTranslationNotice}</p>
     <section className="feed-content" aria-label={m.previewRegion}>
       <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? m.previewCountOne : m.previewCount}</p>
-      <ul ref={list} className="article-list">{visible.map((article) => <ArticleRow key={article.id} article={{ ...article, source_name: m.previewSource }} topics={article.previewTopics.map(label)} contentType={article.previewContentType} />)}</ul>
+      <PreviewPublications key={locale} items={visible} listRef={list} topicLabel={label} />
     </section>
     </main>
   </>;
+}
+
+// Locale changes reset the keyed preview subtree. Topic filtering keeps this
+// instance mounted, so hidden publications retain their temporary choices.
+function PreviewPublications({ items, listRef, topicLabel }: {
+  items: PreviewArticle[];
+  listRef: Ref<HTMLUListElement>;
+  topicLabel: (topic: string) => string;
+}) {
+  const { locale, messages: m } = useI18n();
+  const [choices, setChoices] = useState<Record<number, PreviewChoice>>({});
+  const names = new Intl.DisplayNames([locale], { type: "language" });
+  const autonyms = { "pt-BR": "Português (Brasil)", en: "English", es: "Español" };
+
+  return <ul ref={listRef} className="article-list">{items.map((article) => {
+    const choice = choices[article.id] ?? "platform";
+    const display = selectPreviewText(article, locale, choice);
+    return <ArticleRow key={article.id} article={{ ...article, source_name: m.previewSource }} display={display} topics={article.previewTopics.map(topicLabel)} contentType={article.previewContentType}>
+      <div className="article-reading">
+        <p className="article-reading-status" role="status">{display.demonstrationTranslation ? m.demoTranslation : m.originalText} · {names.of(display.language)}</p>
+        <details className="article-language" onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector("summary")?.focus();
+        }}>
+          <summary>{m.readingLanguage}</summary>
+          <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
+            {(["platform", "original", ...locales] as const).map((option) => <button key={option} type="button" aria-pressed={choice === option} lang={option === "platform" || option === "original" ? locale : option} onClick={(event) => {
+              setChoices((current) => ({ ...current, [article.id]: option }));
+              const details = event.currentTarget.closest("details");
+              if (details) { details.open = false; details.querySelector("summary")?.focus(); }
+            }}>{option === "platform" ? `${m.usePlatformLanguage} (${names.of(locale)})` : option === "original" ? m.viewOriginal : autonyms[option]}</button>)}
+          </div>
+        </details>
+      </div>
+    </ArticleRow>;
+  })}</ul>;
 }
