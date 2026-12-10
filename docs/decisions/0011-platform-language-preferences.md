@@ -45,9 +45,10 @@ max-age and Secure in production. Invalid or absent preferences fall back to
 pt-BR without consulting Accept-Language. This is a non-authentication presentation
 cookie. Cookie writes occur only in a validated Next.js Server Action.
 
-The first local increment implements interface localization. Article policy,
-translation availability and accepted override lifecycle still need Go contracts
-and tests; no live article override or translation is implemented. Interface
+The local interface increment implements localization. The Go article-language
+contract/tests merged separately in PR #32, including accepted tab-override
+semantics and version/scope-bound availability. Runtime override controls,
+translation body loading and translation execution are not implemented. Interface
 localization may proceed independently of live translation once its design is
 accepted. Never silently claim original-language text is a requested translation.
 

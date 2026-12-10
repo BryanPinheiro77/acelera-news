@@ -34,6 +34,7 @@ apps/api/
     collection/                # Bounded RSS/Atom fetching and normalization
     sources/                   # InfoQ admission and original-URL rules
     verification/              # Offline evidence contract and eligibility rules
+    readinglanguage/           # Offline per-tab preferences and translation read plans
     platform/deepseek/         # Dormant Search & Fetch adapter, local TLS tests
     platform/database/         # Embedded numbered migrations with checksums
     platform/config/           # Environment configuration
@@ -120,3 +121,8 @@ proposes the validation policy. Platform language controls default news translat
 with per-article language overrides; see docs/ROADMAP.md.
 Secrets belong in ignored local environment files; no AI key is needed now.
 Radar Freelas is independent and untouched.
+
+The offline readinglanguage module plans per-publication targets and translation
+availability from trusted supplied metadata. It has no network/store dependencies
+and is not called by runtime commands or handlers. Permission admission and
+publication eligibility remain separate boundaries. See ARTICLE-LANGUAGE-CONTRACT.md.

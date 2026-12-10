@@ -55,10 +55,10 @@ approval; development can use synthetic fixtures and local transports.
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
-- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
+- [x] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
 - [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
 - [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — first local increment implements cookie-backed pt-BR/en/es interface preferences; Go article policy/override contract remains pending
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences are local/unpublished; runtime reading/override integration remains pending
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
 

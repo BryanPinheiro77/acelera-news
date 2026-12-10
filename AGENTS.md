@@ -64,7 +64,8 @@ decisions and tradeoffs while delivering small functioning increments.
   its reading language without changing the platform. Preserve originals and
   original links and label translations. Interface dictionaries/preferences are
   implemented locally using a server-set cookie and unchanged URLs. Article
-  reading targets/overrides, translation execution/provider/rights remain pending.
+  reading-language policy is implemented offline in Go; runtime targets/overrides
+  and translation execution/provider/rights remain pending.
   Overrides are accepted as tab-scoped and clear when the platform language changes.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.
 - For meaningful architecture or product choices, explain the problem, offer two or

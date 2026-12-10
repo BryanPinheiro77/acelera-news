@@ -8,9 +8,10 @@ accepted as temporary within the current tab and cleared on a platform-language
 change. Internal reading for news/papers is required: permitted summaries first,
 full text only where source admission permits it. See ADR 0011 and issues #13/#16.
 
-This increment implements interface localization and its cookie only. Article
-reading-target policy, tab-scoped overrides, source/version-bound translation
-availability and their Go contracts/tests are still pending under #6. Actual
+This interface increment implements localization and its cookie. The offline Go
+reading-target/tab-override/translation-availability contract and tests merged
+separately in PR #32; see ARTICLE-LANGUAGE-CONTRACT.md. Runtime article-language
+integration and browser override controls remain pending under #6. Actual
 translation execution is #16. Do not close #6 or claim translated news for this
 first increment. No provider calls, jobs or database changes are introduced.
 

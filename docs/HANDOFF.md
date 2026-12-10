@@ -64,6 +64,15 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+PR #32 merged the standalone offline Go contract as 2f56159 after the reviewed
+head dbc9a97 passed Go, PostgreSQL and frontend CI and author-side review. Its
+remote branch was deleted and #6 remains open. internal/readinglanguage now defines
+immutable tab preferences, original choice, exact snapshot/scope/target keys,
+fresh scope-permission checks and conservative translation-availability plans.
+No runtime endpoint, body store, job, provider activation or publication was added.
+See ARTICLE-LANGUAGE-CONTRACT.md. This local interface branch now merges that
+reviewed main state while preserving its three unpublished locale commits.
+
 Issue #6 starts on feat/6-platform-language-preferences. Bryan accepted unchanged URLs plus a preference cookie, with pt-BR as the initial
 default. Per-article overrides last only in the current tab and clear when the
 platform locale changes. ADR 0011 records these accepted boundaries.
@@ -77,8 +86,8 @@ are not account sessions. Next.js reads the cookie for initial server rendering
 and passes only the current dictionary to client context. URLs remain unchanged;
 no browser-language auto-selection or new i18n dependency is introduced. Original
 publication content is untouched and translation unavailability is explicitly
-labeled. Article targets, tab overrides and Go policy/tests are the next part of
-#6; do not close it for this interface increment. Reading inside the site is a
+labeled. The Go policy/tests are merged offline; runtime article targets and tab-override
+controls remain pending. Do not close #6 for the unpublished interface increment. Reading inside the site is a
 required #13 capability; start with permitted summaries and admit full text per
 source. #16 owns actual versioned translation execution. See LANGUAGE-PREFERENCES.md.
 
@@ -86,7 +95,8 @@ Issue #5 merged in PR #31 as 4ad1de0 after Bryan approved push/PR and merge.
 The reviewed head db9f2af passed Go, PostgreSQL and frontend CI; author-side review
 found no blockers for the integration scope. Issue #5 is closed and its remote
 branch is deleted. Logical commits were preserved. ADR 0010 records Bryan's accepted 60-second visible-tab
-polling, explicit application of updates, two-column desktop cards and mobile list.
+polling, explicit application of updates, three-column wide desktop cards
+(two at intermediate widths) and a mobile list.
 The Next.js route forwards only public reading queries to Go; API_ORIGIN is server-only.
 The browser preserves loaded content on failure and stages refreshed windows that
 include corrections/removals. Scroll anchoring uses a retained visible article,
