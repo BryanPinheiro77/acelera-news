@@ -188,3 +188,7 @@ tokens. Preview filter results animate with a short opacity/3px translation usin
 --dur-base and --ease-out, canceled on interruption and skipped for reduced motion.
 Papers is a content-type destination, independent of topical labels. Only the
 fictional preview implements this filter until the Go content model is designed.
+
+Within the reading header, theme controls precede the far-right account actions.
+After real authentication, account access replaces sign-in/register in that same
+location. Only signed-out ordering is currently implemented.
