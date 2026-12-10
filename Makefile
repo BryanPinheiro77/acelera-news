@@ -1,4 +1,4 @@
-.PHONY: install db-up db-down dev-api dev-web check
+.PHONY: install db-up db-down db-migrate collect collect-dry-run check-api-db dev-api dev-web check
 
 install:
 	cd apps/api && go mod download
@@ -9,6 +9,19 @@ db-up:
 
 db-down:
 	docker compose down
+
+db-migrate:
+	cd apps/api && go run ./cmd/migrate
+
+collect:
+	cd apps/api && go run ./cmd/collect -source infoq
+
+collect-dry-run:
+	cd apps/api && go run ./cmd/collect -source infoq -dry-run
+
+check-api-db:
+	@test -n "$$TEST_DATABASE_URL" || (echo "Set TEST_DATABASE_URL to an isolated test database"; exit 1)
+	cd apps/api && go test -race ./internal/articles -count=1
 
 dev-api:
 	cd apps/api && go run ./cmd/api

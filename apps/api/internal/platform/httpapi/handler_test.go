@@ -14,7 +14,7 @@ func TestLivenessDoesNotDependOnDatabase(t *testing.T) {
 	handler := NewHandler(func(context.Context) error {
 		t.Fatal("liveness must not query the database")
 		return nil
-	})
+	}, nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if response.Code != http.StatusOK {
@@ -39,7 +39,7 @@ func TestReadiness(t *testing.T) {
 					t.Fatal("database check must have a bounded deadline")
 				}
 				return test.err
-			})
+			}, nil)
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 			if response.Code != test.wantCode || strings.TrimSpace(response.Body.String()) != test.wantBody {
@@ -55,7 +55,7 @@ func TestReadiness(t *testing.T) {
 func TestReadinessPropagatesCancellation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	handler := NewHandler(func(ctx context.Context) error { return ctx.Err() })
+	handler := NewHandler(func(ctx context.Context) error { return ctx.Err() }, nil)
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/readyz", nil).WithContext(ctx)
 	handler.ServeHTTP(response, request)

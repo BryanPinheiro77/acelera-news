@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
 
@@ -40,7 +41,7 @@ func run() error {
 
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           httpapi.NewHandler(pool.Ping),
+		Handler:           httpapi.NewHandler(pool.Ping, articles.Store{Pool: pool}.ListPublished),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
