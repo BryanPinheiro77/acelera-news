@@ -60,6 +60,12 @@ invalid references, incomplete/blank/tool-bearing responses, token metadata and
 encoded input bounds. Prompts are new static baselines, not optimized prompts;
 local static analysis is not semantic evaluation.
 
+`model_integration_test.go` additionally replays all 14 authored verification
+cases through local TLS completion envelopes: Extract -> Assess -> Go Evaluate.
+It preserves exact expected outcome/reason and never executes a real model.
+This confirms wire/contract/policy composition, not the prompts' ability to infer
+claims or facts. No publication or database write occurs in this test path.
+
 ## Operations and defaults
 
 - `Search(ctx, query, count)` sends POST /v1/tools/search with a bounded query of
