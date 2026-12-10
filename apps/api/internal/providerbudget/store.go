@@ -63,7 +63,7 @@ func identifier(s string) bool {
 
 // transaction holds the shared gate only for database operations. Errors expose
 // no database DSN or provider content. An uncertain commit must never be dispatched.
-func (s Store) transaction(ctx context.Context, f func(pgx.Tx) error) error {
+func (s Store) transaction(ctx context.Context, f func(context.Context, pgx.Tx) error) error {
 	if s.Pool == nil {
 		return ErrUnavailable
 	}
@@ -84,7 +84,7 @@ func (s Store) transaction(ctx context.Context, f func(pgx.Tx) error) error {
 	if err := tx.QueryRow(ctx, `SELECT id FROM provider_budget_gate WHERE id=1 FOR UPDATE`).Scan(&gate); err != nil {
 		return ErrUnavailable
 	}
-	if err := f(tx); err != nil {
+	if err := f(ctx, tx); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -112,7 +112,7 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes 
 	if err := s.Recover(ctx); err != nil {
 		return Reservation{}, err
 	}
-	err := s.transaction(ctx, func(tx pgx.Tx) error {
+	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var halted bool
 		if err := tx.QueryRow(ctx, `SELECT halted FROM provider_budget_gate WHERE id=1`).Scan(&halted); err != nil {
 			return ErrUnavailable
@@ -190,7 +190,7 @@ func (s Store) Dispatch(ctx context.Context, id, owner string) error {
 	if !identifier(id) || !identifier(owner) {
 		return ErrInvalid
 	}
-	return s.transaction(ctx, func(tx pgx.Tx) error {
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND owner_token=$2 AND state='reserved' AND recover_after>clock_timestamp() AND price_expires_at>clock_timestamp() AND NOT (SELECT halted FROM provider_budget_gate WHERE id=1)`, id, owner)
 		if err != nil {
 			return ErrUnavailable
@@ -208,7 +208,7 @@ func (s Store) Cancel(ctx context.Context, id, owner string) error {
 	if !identifier(id) || !identifier(owner) {
 		return ErrInvalid
 	}
-	return s.transaction(ctx, func(tx pgx.Tx) error {
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var state, run string
 		var day time.Time
 		if err := tx.QueryRow(ctx, `SELECT state,run_id,day FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state, &run, &day); err != nil {
@@ -259,7 +259,7 @@ func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usa
 		return err
 	}
 	late, overrun := false, false
-	err := s.transaction(ctx, func(tx pgx.Tx) error {
+	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var state string
 		var recordedOverrun bool
 		if err := tx.QueryRow(ctx, `SELECT state,overrun FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state, &recordedOverrun); err != nil {

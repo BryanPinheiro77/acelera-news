@@ -138,10 +138,15 @@ must be explicitly supplied and reviewed, expires after at most 24 hours and is
 checked by the database before reservation/dispatch. The adapter's byte-based
 prompt bound is an offline estimate; tokenizer/model billing bounds and rates must
 be validated again before live use. The accepted limits do not authorize spending.
-Current local work is on feat/3-persistent-provider-budget, including the preceding
-proposal commits. Nothing from this branch has been pushed; ask for approval of
-the concrete batch before pushing/opening a PR. Review #3's acceptance criteria
-against the full offline budget/recovery increment before selecting a closing keyword.
+Current work is on feat/3-persistent-provider-budget. Bryan approved publication
+and PR #25 is open, linking Closes #3 for the offline scope. The batch through
+f6aa266 was pushed and both CI jobs passed. Author-side review then found that
+transaction callbacks captured the caller context rather than the internal
+five-second context. A new isolated PostgreSQL regression failed on the published
+head at 15 seconds; the local correction passes the bounded context explicitly to
+all callbacks. Go vet/race tests/build and PostgreSQL behavior tests pass with it.
+The correction is local pending explicit approval for its additional push. Do not
+merge the older head; publish the correction and require passing CI/review first.
 Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
 the ledger and existing article storage, including a pool reconnect and concurrent
 final-slot reservations, recovery/dispatch races, all four dollar ceilings,
@@ -149,7 +154,8 @@ original-month refunds, missing usage, expired pricing and persistent overrun
 halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
 002 through 004 were explicitly applied to the dedicated local database. There are
 zero provider attempts, zero experiment spend and 15 withheld articles; no real
-provider request was made. CI has not run for this branch.
+provider request was made. Current GitHub CI does not run PostgreSQL integration
+tests; that coverage is local until the separate #7 CI increment.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant

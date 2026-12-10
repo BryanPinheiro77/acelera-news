@@ -113,6 +113,11 @@ Database outage/restart fault injection and ambiguous commit recovery are not
 certified by these tests; reconnecting pools demonstrates persisted state without
 stopping PostgreSQL itself.
 
+The transaction deadline regression installs a slow trigger in an isolated schema
+after gate acquisition, verifying cancellation and rollback of internal SQL. The
+bounded context is passed explicitly to every transaction callback; the caller's
+background context cannot silently bypass the five-second database deadline.
+
 Additional cases cover expired ownership, recovery/dispatch serialization, late
 outcomes, each currency limit's concurrent final slot, integer settlement,
 missing/expired pricing, missing usage, overrun halt persistence, original-month

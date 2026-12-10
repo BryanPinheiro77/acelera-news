@@ -12,7 +12,7 @@ import (
 // The database clock and the dispatch gate decide which transition wins. No
 // operation ID is replayed and no provider-side cancellation is claimed.
 func (s Store) Recover(ctx context.Context) error {
-	return s.transaction(ctx, func(tx pgx.Tx) error {
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		var id, state, run string
 		var day time.Time
 		err := tx.QueryRow(ctx, `SELECT id,state,run_id,day FROM provider_attempts

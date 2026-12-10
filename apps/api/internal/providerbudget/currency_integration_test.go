@@ -1,6 +1,7 @@
 package providerbudget_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -206,4 +207,32 @@ func TestRefundUsesOriginalMonthAndExperimentNeverResets(t *testing.T) {
 	fresh := providerbudget.Store{Pool: s.Pool}
 	_, err = fresh.Reserve(ctx, "new-run", "later-month", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrDollars)
+}
+
+func TestReservationDeadlineCoversStatementsAfterGateAcquisition(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	// The trigger runs after the shared gate was acquired. This catches accidental
+	// use of the caller's unbounded context inside the transaction callback.
+	_, err := s.Pool.Exec(ctx, `CREATE FUNCTION slow_budget_insert() RETURNS trigger AS $$
+        BEGIN PERFORM pg_sleep(15); RETURN NEW; END;
+        $$ LANGUAGE plpgsql;
+        CREATE TRIGGER slow_budget_insert BEFORE INSERT ON provider_attempts
+        FOR EACH ROW EXECUTE FUNCTION slow_budget_insert();`)
+	must(t, err)
+	started := time.Now()
+	_, err = s.Reserve(context.Background(), "deadline-run", "slow-query", "search", fixtureQuote(t, "search"))
+	want(t, err, providerbudget.ErrUnavailable)
+	if elapsed := time.Since(started); elapsed > 10*time.Second {
+		t.Fatalf("transaction callback exceeded deadline: %s", elapsed)
+	}
+	runs, days, attempts := counts(t, s, ctx)
+	if runs != 0 || days != 0 || attempts != 0 {
+		t.Fatal("timed-out insert left partial charges")
+	}
+	_, err = s.Pool.Exec(ctx, `DROP TRIGGER slow_budget_insert ON provider_attempts`)
+	must(t, err)
+	// Rollback must release the gate, so later valid work can proceed.
+	r, err := s.Reserve(ctx, "after-timeout", "fast-query", "search", fixtureQuote(t, "search"))
+	must(t, err)
+	must(t, s.Cancel(ctx, r.ID, r.Owner))
 }
