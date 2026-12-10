@@ -1,6 +1,4 @@
-import Image from "next/image";
 import Link from "next/link";
-import newsStack from "../../public/brand/og-news-stack.png";
 import { Arrow } from "@/components/arrow";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -29,17 +27,18 @@ export default function Home() {
             </div>
             <p className="availability">Em construção. Primeiras fontes em preparação.</p>
           </div>
-          <figure className="editorial-cover" aria-hidden="true">
-            <Image className="cover-art" src={newsStack} alt="" sizes="(max-width: 700px) 90vw, (max-width: 1000px) 42vw, 480px" loading="eager" fetchPriority="high" />
-            <figcaption className="cover-caption"><span>Brasil + mundo</span><span>Fontes em primeiro lugar.</span></figcaption>
-          </figure>
+          <div className="editorial-cover" aria-label="Acelera News: tecnologia, pesquisa e mercado">
+            <div className="cover-top"><span>BRASIL + MUNDO</span><span>ACELERA NEWS</span></div>
+            <div className="cover-title" aria-hidden="true">TECH<br /><span>EM</span><br />PAUTA.</div>
+            <div className="cover-bottom"><span>Ideias que viram assunto.</span><span>Fontes que abrem caminhos.</span></div>
+          </div>
         </section>
 
         <section id="project" className="project-section" aria-labelledby="project-title">
           <div className="section-intro">
             <h2 id="project-title">Menos abas abertas.<br /><span>Mais contexto.</span></h2>
             <p>
-              Um projeto de estudo para reunir perspectivas sobre tecnologia.
+              Diferentes perspectivas sobre tecnologia em um só lugar.
               Para quem quer aprender, construir e acompanhar o que vem pela frente.
             </p>
           </div>
@@ -67,7 +66,7 @@ export default function Home() {
         </section>
 
         <section className="closing-section" aria-labelledby="closing-title">
-          <div><h2 id="closing-title">Da comunidade.<br /><span>Para a sua próxima ideia.</span></h2><p>Uma iniciativa independente para a comunidade AceleraDev.</p></div>
+          <div><h2 id="closing-title">Da comunidade.<br /><span>Para a sua próxima ideia.</span></h2></div>
           <Link className="button-primary" href="/feed">Ir para o feed <Arrow /></Link>
         </section>
       </main>

@@ -112,10 +112,11 @@ lead into the product. Product header and logo return to /feed; About is seconda
 
 ## Elevation & Depth
 
-The landing hero reuses the original Open Graph publication illustration in a
-rounded theme-aware panel. Next Image supplies responsive optimized sources and
-intrinsic dimensions. Its caption is decorative; no article preview is implied.
-The former rotated typography poster and its dedicated colors/styles were removed.
+The landing hero keeps the mint “TECH EM PAUTA” typography poster, with a
+20px corner radius and subtle desktop rotation. Its type scales to the panel's
+content width so the full word fits on mobile. The 3D artwork belongs only to the
+Open Graph export; it is not the landing cover. Public interface copy omits
+study-project and independent-initiative descriptions at Bryan's request.
 
 Use flat surfaces and tonal separation rather than decorative glows or glass.
 No backdrop blur is implemented. Text and controls remain visible without

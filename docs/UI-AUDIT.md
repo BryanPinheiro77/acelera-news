@@ -153,7 +153,7 @@ Tektur font and its text fit within the viewBox (right edge about 212 of 240 uni
 The refreshed 1200x630 Open Graph image was fetched and visually inspected.
 Frontend lint, types, build, and the four local skill gates passed.
 
-## Landing cover and copy refinement
+## Historical landing cover and copy refinement — superseded
 
 The landing now reuses the original 3D publication artwork in a rounded, theme-aware
 panel, with responsive Next Image sources and reserved intrinsic dimensions.
@@ -166,3 +166,19 @@ and mobile width of 390px, with both light and dark themes reviewed. Images load
 and document width equaled viewport width at both measured sizes. ESLint,
 TypeScript, build, and all four static design gates passed. These checks do not
 establish cross-browser coverage or measured Core Web Vitals.
+
+## Restored editorial cover and public copy
+
+Bryan clarified that refinement should preserve the original mint TECH EM PAUTA
+poster. It is restored with 20px corners, the original slight desktop rotation,
+and container-relative type sizing. The 3D artwork remains exclusive to Open Graph.
+The shortened copy remains, with study-project, independent-initiative, and
+mentorship-disclaimer text removed from the public landing/shared footer.
+Internal mentoring and project-boundary documentation still applies.
+
+Inspected the restored poster on desktop and at 390px in Orca: all lettering was
+visible, corners resolved to 20px, mobile document width remained 390px, and the
+removed descriptions were absent from rendered text. ESLint, TypeScript,
+production build, and all four static design gates passed. The earlier cover ink
+candidate has not been rerun through the runtime detector; no clean runtime scan
+is claimed for the restored version.

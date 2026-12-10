@@ -6,7 +6,10 @@ The kickoff is complete. Conversation/interface are Portuguese; code, comments,
 and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
 The backend is a modular monolith; Next.js is a separate presentation process.
 
-The landing at / and product at /feed have distinct navigation. The hero has no
+The landing at / and product at /feed have distinct navigation. Bryan requested
+the original mint TECH EM PAUTA cover, refined with rounded corners; the 3D
+publication artwork stays in Open Graph only. Public interface copy omits study-project
+and independent-initiative descriptions; the mentoring context remains unchanged. The hero has no
 feed button; selected CTAs later on the landing enter the product. Theme controls
 are custom, follow device preference by default, and preserve manual choice.
 Archivo/Inter match observed reference typography. /brand is an unindexed, isolated
