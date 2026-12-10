@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { DesktopIcon, SunIcon, MoonIcon } from "@radix-ui/react-icons";
+import { useThemeReveal } from "@/components/use-theme-reveal";
 
 type Theme = "system" | "light" | "dark";
 const themeKey = "acelera-news-theme";
@@ -30,7 +31,19 @@ function subscribe(onChange: () => void) {
 }
 
 export function ThemeControl() {
-  const theme = useSyncExternalStore(subscribe, getTheme, () => "system");
+  const theme = useSyncExternalStore<Theme>(subscribe, getTheme, () => "system");
+  const reveal = useThemeReveal();
+
+  function selectTheme(value: Theme, button: HTMLButtonElement) {
+    if (value === theme) return;
+    const deviceDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const isDark = (preference: Theme) => preference === "dark" || (preference === "system" && deviceDark);
+    if (isDark(value) === isDark(theme)) {
+      changeTheme(value);
+      return;
+    }
+    void reveal(() => changeTheme(value), button);
+  }
 
   function changeTheme(value: string) {
     if (!isTheme(value)) return;
@@ -59,7 +72,7 @@ export function ThemeControl() {
           aria-pressed={theme === option.value}
           data-theme-option={option.value}
           title={option.label}
-          onClick={() => changeTheme(option.value)}
+          onClick={(event) => selectTheme(option.value, event.currentTarget)}
         >
           <option.Icon aria-hidden="true" />
         </button>

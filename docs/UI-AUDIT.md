@@ -182,3 +182,20 @@ removed descriptions were absent from rendered text. ESLint, TypeScript,
 production build, and all four static design gates passed. The earlier cover ink
 candidate has not been rerun through the runtime detector; no clean runtime scan
 is claimed for the restored version.
+
+## Theme reveal
+
+Adapted the Financebot landing's circular theme reveal for the shared News control.
+The implementation uses a native root snapshot because the theme is a document
+attribute/external store, not a React-owned subtree. No experimental React or
+framework configuration was introduced. Local motion tokens preserve the 650ms
+cubic-bezier(0.22, 1, 0.36, 1) effect, with the circle originating at the button's
+center and covering the farthest viewport corner. Concurrent reveal requests are
+ignored; skipped snapshots preserve the theme update and cleanup on unmount.
+
+In the production Orca browser, trusted button clicks in both directions invoked
+the circular animation with a measured 650ms duration. Reload retained the selected
+light preference. Browser-side reduced-motion emulation and simulated absence of
+startViewTransition both changed the theme with zero animation calls. These are
+simulated fallback checks, not a separate legacy-browser/device matrix. ESLint,
+TypeScript, production build, and the four static design gates passed.

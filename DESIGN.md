@@ -120,8 +120,12 @@ study-project and independent-initiative descriptions at Bryan's request.
 
 Use flat surfaces and tonal separation rather than decorative glows or glass.
 No backdrop blur is implemented. Text and controls remain visible without
-entrance animation. Existing color/arrow transitions use shared duration/easing
-tokens and respect reduced motion.
+entrance animation. Theme changes use the Financebot landing's circular reveal:
+a circle expands from the selected button over 650ms, using the shared theme
+motion tokens. Reduced-motion preference and unsupported browsers change themes
+immediately. Selecting a preference with the same resolved color scheme does not
+animate. Device-driven and cross-tab changes remain immediate. Other color/arrow
+transitions use shared duration/easing tokens and respect reduced motion.
 
 ## Shapes
 

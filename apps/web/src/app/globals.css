@@ -16,6 +16,8 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 180ms;
   --dur-base: 220ms;
+  --dur-theme: 650ms;
+  --ease-theme: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-control: 12px;
   --radius-panel: 20px;
 }
@@ -169,6 +171,10 @@ a:hover > .arrow { transform: translateX(3px); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+html.theme-reveal-active::view-transition-old(root),
+html.theme-reveal-active::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-reveal-active::view-transition-old(root) { z-index: 1; }
+html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
 .study-main { padding: 3rem 0 5rem; }
 .study-main h1 { font-size: clamp(2rem, 5vw, 3rem); }
 .study-main > p, .study-note { max-width: 65ch; color: var(--muted); }
