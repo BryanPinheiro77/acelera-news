@@ -25,6 +25,8 @@ deployed. Implemented locally:
 - Durable PostgreSQL provider-attempt ledger (32/run, 512/UTC day) and a disabled
   DeepSeek transport guard, five-minute recovery and application dollar limits;
   no paid activation or provider invoice guarantee.
+- Immutable verification input/outcome history, stale-version checks and hashed
+  evidence references; no publication transition or runtime orchestration.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
