@@ -1,0 +1,36 @@
+name: Feature or design proposal
+description: Discuss a problem and realistic options before substantial implementation.
+title: "proposal: "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check ROADMAP.md and existing issues first. A proposal does not authorize
+        API spending, deployment, source activation or repository-rule changes.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and reader or developer need
+      description: Describe a concrete use case and link related roadmap issues.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options and tradeoffs
+      description: Explain realistic alternatives, your recommendation and the decisions needing maintainer agreement.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Scope and observable acceptance criteria
+      description: Include failure cases, dependencies and what can be tested offline. State what is outside scope.
+    validations:
+      required: true
+  - type: textarea
+    id: content
+    attributes:
+      label: Source permissions, privacy and cost considerations
+      description: If applicable, link publisher permission evidence and explain data or API requirements without credentials.

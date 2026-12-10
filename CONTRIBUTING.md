@@ -25,6 +25,11 @@ Comment on an issue before substantial work so contributors can avoid duplicatio
 A roadmap entry does not imply that a feature is already implemented or authorize
 paid calls, deployment or repository-rule changes.
 
+Use the bug/proposal forms under .github/ISSUE_TEMPLATE for ordinary reports.
+The pull request template asks for behavior, meaningful verification and scope.
+Forms have been syntax/structure checked locally; GitHub rendering can be verified
+after the approved push. Keep sensitive security reports out of public forms.
+
 ## Working conventions
 
 - Write code, identifiers, comments, documentation, and commit messages in English.

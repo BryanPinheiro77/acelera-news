@@ -19,6 +19,11 @@ translation, accounts, notifications, operations, hosting/recovery and community
 work. The tracking issue is only an auxiliary index. Issues do not authorize paid execution, deployment
 or branch-rule changes. Keep roadmap status honest about unpushed local work.
 
+Issue #22 now has local bug/proposal forms, a security-reporting contact link and
+a PR template. YAML syntax/basic form structure and roadmap link coverage were
+checked. GitHub form rendering awaits push; keep the implementation issue open
+until published. This work does not activate any runtime or paid integration.
+
 ## Current continuation state
 
 The kickoff is complete. Conversation/interface are Portuguese; code, comments,
