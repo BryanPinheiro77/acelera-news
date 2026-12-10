@@ -10,6 +10,7 @@
 | [0006 — Tektur wordmark](0006-tektur-wordmark.md) | Accepted |
 | [0007 — Publication validation](0007-publication-validation.md) | Go-controlled evidence workflow accepted; offline contract implemented; production policy pending |
 | [0008 — Persistent provider limits](0008-persistent-provider-limits.md) | PostgreSQL, cadence, attempt/dollar limits and recovery accepted; implemented offline |
+| [0009 — Verification history and publication](0009-verification-history-and-publication.md) | Proposed; history/schema and evidence-storage boundaries pending agreement |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

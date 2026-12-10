@@ -147,9 +147,13 @@ callback; a slow-query PostgreSQL regression failed on the previous head and pas
 with the correction. Issue #3 is closed, the remote feature branch is deleted and
 the logical commits are preserved. Go vet/race tests/build and PostgreSQL behavior
 tests passed. No provider activation or spending occurred.
-The current documentation increment on docs/8-agent-instructions refreshes the
-root AGENTS.md with accepted context, language rules, verification commands and
-continuation guidance. These documentation changes remain local pending push approval.
+PR #26 merged the AGENTS.md context refresh after CI and author-side review passed.
+The remote documentation branch was deleted. The next proposed increment is #4:
+ADR 0009 compares latest-only status, immutable audit records and a full event
+stream. It recommends immutable history plus the existing article reading state.
+The proposal is local on docs/4-verification-history; Bryan has not yet accepted
+the schema or evidence-storage boundaries. No application code, migration, paid
+request or real-content publication is authorized by that proposal.
 Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
 the ledger and existing article storage, including a pool reconnect and concurrent
 final-slot reservations, recovery/dispatch races, all four dollar ceilings,
