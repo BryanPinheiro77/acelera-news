@@ -167,8 +167,9 @@ and drop only those schemas. They cover repeat/concurrent collection, content
 updates, withheld/public boundaries, SQL constraints, rollback and migration
 checksum mismatch. Unit/HTTP tests cover RSS/Atom normalization, invalid XML,
 bounded bodies, redirects, unadmitted URLs, cancellation, query limits, pagination,
-empty results and controlled failures. CI currently runs the non-database suite;
-a PostgreSQL CI service is planned with the later CI improvement.
+empty results and controlled failures. The CI workflow adds a disposable PostgreSQL
+service running the same make target; its first hosted run is pending the approved
+#7 PR. See [CI and protection plan](../../docs/CI-AND-BRANCH-PROTECTION.md).
 
 Local verification on 2026-12-09 used PostgreSQL 18 through Colima/Compose: 15 real
 InfoQ records inserted, then zero inserted and 15 unchanged on the next collection.

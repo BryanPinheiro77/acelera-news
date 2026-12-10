@@ -40,6 +40,11 @@ after the approved push. Keep sensitive security reports out of public forms.
 
 ## Working conventions
 
+The CI workflow includes a disposable PostgreSQL service for the article, budget,
+history and publication behavior suites. Fork workflows use synthetic data and no
+provider/deployment credentials. See [CI and proposed main protection](docs/CI-AND-BRANCH-PROTECTION.md)
+for check names, ownership guidance and settings still awaiting agreement.
+
 - Start new work on an issue-scoped branch and submit a pull request to main.
   CI must pass before merge; passing checks do not replace review. Use `Closes #N`
   only when the PR satisfies that issue's acceptance criteria. After merge, confirm

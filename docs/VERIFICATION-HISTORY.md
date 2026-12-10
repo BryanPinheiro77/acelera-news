@@ -80,7 +80,8 @@ article/evidence data. Coverage includes immutable rows, exact snapshot/source
 preservation, idempotency/conflicts, stale results, negative and failed checks,
 concurrent completion/content updates, blocked mutation, cancellation, insertion
 rollback and a slow-query deadline. Existing article and provider-budget tests
-also run through this target. CI still lacks PostgreSQL services until issue #7.
+also run through this target. Issue #7 adds a PostgreSQL CI service; its first
+hosted validation is pending an approved push of that workflow increment.
 
 Migration 006 and the separate dormant publication module implement atomic
 transition/correction/withdrawal mechanics; see [publication transitions](PUBLICATION-TRANSITIONS.md).
