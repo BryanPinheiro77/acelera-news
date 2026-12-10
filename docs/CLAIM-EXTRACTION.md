@@ -1,0 +1,47 @@
+# Offline claim-extraction contract
+
+Issue: [#2](https://github.com/BryanPinheiro77/acelera-news/issues/2).
+Implemented in `internal/verification/extraction.go`, reusing the accepted
+assessment contract's exact UTF-8 byte spans. No model prompt, provider activation,
+database write or network request is introduced.
+
+## Input and output
+
+`ExtractionInput` includes article ID, content version and exactly the displayed
+title/summary. Its snapshot hashes these fields with extraction-v1. This snapshot
+is separate from the later assessment snapshot, which also includes the resulting
+claim manifest and retrieved evidence.
+
+The embedded `extraction.schema.json` describes the response:
+
+- contract_version: extraction-v1.
+- content_snapshot: the input snapshot supplied by Go, echoed unchanged.
+- claims: 1–12 items with unique id, field (title or summary), start and end.
+
+Offsets are zero-based UTF-8 **byte** indexes, with an exclusive end. They are not
+JavaScript UTF-16 indexes or Unicode character counts. DecodeExtraction requires
+all fields explicitly (including start=0), rejects nulls, unknown/case-mismatched
+keys, duplicate keys, oversized/deep/trailing JSON and stale snapshots. It reuses
+Request.Validate for field/span/Unicode and complete non-whitespace text coverage.
+The response cannot set evidence trust, publication flags, tool actions or rewrite
+displayed text. Reconstructed claims must still be assessed against evidence.
+
+## Semantic limits and future evaluation
+
+The manifest must cover all displayed text, including uncertainty and attribution.
+Overlapping spans are allowed where one passage contains multiple propositions.
+Complete byte coverage does not prove complete semantic extraction: a compound
+sentence can contain several claims even if one broad span covers it. A model
+could omit a negation or condition when reasoning about a structurally valid span.
+Representative semantic cases must test this separately before a live pipeline.
+
+The Go decoder checks supplied output; it does not extract claims by itself. No
+claim-extraction accuracy is measured by unit tests or fuzzing. We have not selected
+or optimized a model prompt, and the byte-offset format has not been evaluated
+against DeepSeek. If model outputs struggle with offsets, compare exact excerpts
+resolved to spans by Go as a separate versioned contract change.
+
+Tests cover valid Portuguese UTF-8 spans, missing/null offsets, unsupported fields,
+injected privilege fields, duplicate claims, uncovered text, changed article/text
+versions and malformed response bodies. The fuzz target uses malformed and valid
+synthetic seeds. All run without credentials or external requests.

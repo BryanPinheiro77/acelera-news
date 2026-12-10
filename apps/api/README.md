@@ -69,6 +69,11 @@ No full-article republication, translation or image rights are assumed.
 
 ## Offline verification contract
 
+Issue #2 adds `ExtractionInput` and `DecodeExtraction` before evidence assessment.
+The versioned manifest binds exact title/summary spans to the article's current
+content snapshot. It rejects omitted fields, stale content and invalid Unicode
+offsets without calling a model. See [claim extraction](../../docs/CLAIM-EXTRACTION.md).
+
 `internal/verification` defines a provider-neutral assessment JSON Schema,
 bounded request/response types and strict decoding. Requests bind the exact
 article/version, displayed title/summary, claim spans and backend-supplied evidence
