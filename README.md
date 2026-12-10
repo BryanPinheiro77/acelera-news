@@ -12,7 +12,8 @@ and international sources with traceable original links.
 The public source repository is available under BryanPinheiro77. No website is
 deployed. Implemented locally:
 
-- Go modular backend foundation with process/database probes.
+- Go modular backend with probes, explicit migrations, bounded InfoQ RSS collection,
+  idempotent PostgreSQL storage and a publication-filtered article API.
 - Dedicated PostgreSQL development configuration.
 - Next.js/TypeScript landing at / and main reading product at /feed.
 - Custom system/light/dark theme control, persisted manual choice, and device
@@ -21,9 +22,11 @@ deployed. Implemented locally:
 - An unindexed /brand typography study for the selected electric-N symbol.
 - Verification CI and community policies.
 
-Not implemented: article schema/API, collection, scheduling, translation, accounts,
-or notifications. The frontend does not fetch articles yet. No real or synthetic
-news, AI integration, or paid calls are enabled.
+Not implemented: factual-evidence validation/publication automation, scheduling,
+translation, accounts or notifications. The frontend does not fetch articles yet.
+Real InfoQ discovery metadata is stored locally; all candidates remain withheld
+pending evidence checks. No synthetic news appears in the product, and no AI
+integration or paid calls are enabled.
 
 ## Architecture and design
 
@@ -67,6 +70,8 @@ Start the API in one terminal. Go does not automatically load .env:
 set -a
 source .env
 set +a
+make db-migrate
+make collect
 make dev-api
 ```
 
@@ -81,15 +86,20 @@ make dev-web
 - Brand study: <http://127.0.0.1:3000/brand>
 - Liveness: <http://127.0.0.1:8080/healthz>
 - Database readiness: <http://127.0.0.1:8080/readyz>
+- Public article API: <http://127.0.0.1:8080/v1/articles>
 - PostgreSQL: 127.0.0.1:5433, bound to loopback.
 
 GET /healthz returns 200 with {"status":"ok"}, independently of PostgreSQL.
 GET /readyz checks PostgreSQL with a two-second timeout: 200 with
 {"status":"ready"}, or 503 with {"status":"unavailable"}. Connection details are
-not exposed. These are operational probes, not an article API.
+not exposed. The separate /v1/articles endpoint returns only evidence-passed published entries.
+It is currently empty because the evidence stage is not implemented. See
+[backend operation and validation](apps/api/README.md).
 
 Stop applications with Ctrl+C. `make db-down` stops PostgreSQL but retains its
-dedicated volume. No domain migrations exist yet.
+dedicated volume. Start Colima first if Docker uses it. Migrations are explicit
+and safe to rerun unchanged; collection can also run without writes via
+`make collect-dry-run`. Neither command runs on a schedule.
 
 ## Verification and CI
 
@@ -103,7 +113,8 @@ Stop `next dev` before a production build: both write to .next. After a build,
 Checks: Go vet, race-enabled behavior tests/build, ESLint, TypeScript, and Next.js
 production build. Tests cover required configuration, liveness independence,
 readiness failure/success, deadlines, and request cancellation. Live PostgreSQL
-verification is separate.
+verification is separate: set TEST_DATABASE_URL and run make check-api-db; the
+tests create and remove random isolated schemas.
 
 GitHub Actions runs Go formatting/vet/race tests/build and frontend install/lint/
 types/build on main pushes and pull requests. Deployment/CD is not configured.
@@ -115,11 +126,13 @@ Next.js lint plugins currently declare compatibility through ESLint 9. The insta
 ESLint 9.39.5 emits an end-of-support warning. Revisit when the plugins support
 ESLint 10 instead of bypassing peer requirements.
 
-Initial database validation used isolated PostgreSQL 17.11: readiness returned 200,
-then 503 after shutdown, while liveness stayed healthy. Compose configuration
-validated, but its PostgreSQL 18 container was not exercised because Docker was not
-running. See the UI audit for browser checks and their limits; no full accessibility
-or production performance certification is claimed.
+Latest database validation used PostgreSQL 18 through Colima/Compose. Migrations,
+repeat/concurrent persistence, withheld-publication boundaries, rollback and
+checksum checks passed. Real InfoQ collection inserted 15 items; the next run
+inserted zero and found 15 unchanged. Health/readiness and the public article
+endpoint were exercised locally. No evidence/translation provider is enabled.
+See the UI audit for browser checks and their limits; no full accessibility or
+production performance certification is claimed.
 
 ## Brand assets and sharing
 
@@ -162,6 +175,7 @@ validation and automatic publication without manual review are required; the
 check policy is under discussion in ADR 0007.
 See [source research](docs/SOURCES.md) and [future experience requirements](docs/ROADMAP.md).
 
-One permitted source → manual Go collection → PostgreSQL records → article API →
-open reading. Scheduling, bounded translation, and optional accounts follow after
-agreement.
+InfoQ collection, persistence and the public read API now work locally. Next,
+agree on automated evidence checks and publication, then integrate the real feed
+with loading/error states and the accepted language behavior. Scheduling,
+translation execution and optional accounts follow in their own increments.

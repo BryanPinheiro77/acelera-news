@@ -9,7 +9,9 @@ Bryan selected InfoQ RSS for the first implementation and requires source and
 content validation. He explicitly rejected a manual editorial queue because of
 its operating burden. No human approval step or review dashboard is to be built.
 Complementary DeepSeek discovery is a future experiment; paid calls remain
-unauthorized. No collector or publication validator is implemented.
+unauthorized. The collector and technical metadata checks now exist; candidates
+remain withheld with evidence_policy_pending. No factual-evidence checker or
+automatic publication policy is implemented, and no manual queue was added.
 
 Publisher reputation, content permissions, metadata validity and factual evidence
 are different dimensions. Multiple sites may repeat one unsupported claim. A

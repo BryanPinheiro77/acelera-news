@@ -52,7 +52,10 @@
 Collect a small agreed set of permitted sources on a schedule and present real
 items in a usable public feed with basic filters and source links.
 
-The stack is approved and its local foundation is implemented. InfoQ is selected for the first slice. No AI provider,
+The stack and first InfoQ backend slice are implemented locally: migrations,
+bounded collection, idempotent persistence and a publication-filtered read API.
+Collected records are withheld until automated evidence checks exist; the frontend
+is not connected yet. InfoQ is selected for the first slice. No AI provider,
 update interval, or hosting platform has been approved. Manual collection before
 scheduling remains the recommended first implementation; Go RSS/Atom collection
 is accepted in ADR 0002. Article-level publication checks are under discussion.

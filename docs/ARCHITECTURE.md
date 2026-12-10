@@ -14,22 +14,26 @@ flowchart LR
     Reader[Reader] --> Web[Next.js]
     Web -. Planned article queries .-> API[Go API]
     API --> DB[(PostgreSQL)]
-    Sources[Approved sources] -. Proposed collection .-> Collector[Go command]
-    Collector -. Proposed persistence .-> DB
+    Sources[InfoQ RSS] --> Collector[Go command]
+    Collector --> DB
 ```
 
 Solid paths represent the current foundation. Dashed paths are not implemented.
-Only the readiness probe currently accesses PostgreSQL.
+Readiness, collection/persistence and the article query access PostgreSQL.
+All collected candidates remain withheld until the evidence stage exists.
 
 ## Structure and boundaries
 
 ```text
 apps/api/
-  cmd/api/                     # Application composition and server lifecycle
+  cmd/api/                     # HTTP composition and server lifecycle
+  cmd/collect/                 # Explicit InfoQ collection command
+  cmd/migrate/                 # Explicit transactional schema migrations
   internal/
-    articles/                  # Boundary only; persistence/queries pending
-    collection/                # Boundary only; fetching/normalization pending
-    sources/                   # Boundary only; approvals/permissions pending
+    articles/                  # Candidates, PostgreSQL persistence and public query
+    collection/                # Bounded RSS/Atom fetching and normalization
+    sources/                   # InfoQ admission and original-URL rules
+    platform/database/         # Embedded numbered migrations with checksums
     platform/config/           # Environment configuration
     platform/httpapi/          # Operational probes
 apps/web/src/app/              # Landing, feed, brand study, and share metadata
@@ -37,8 +41,8 @@ docs/decisions/                # Accepted decisions and explicit proposals
 compose.yaml                   # Local PostgreSQL
 ```
 
-Sources will own approved source definitions and permission evidence. Collection
-will fetch and normalize approved inputs. Articles will own persistence and reading
+Sources own admitted publisher definitions and permission references. Collection
+fetches and normalizes admitted inputs. Articles owns persistence and public reading
 queries. HTTP handlers delegate business behavior to modules.
 
 Start with concrete functions and types. Add interfaces at real external boundaries
@@ -47,8 +51,8 @@ PostgreSQL connectivity uses pgx. These are reversible foundation details.
 There is no generic repository framework, message broker, or distributed queue.
 
 The browser must not access PostgreSQL or AI credentials. Next.js will consume the
-Go API for content rather than duplicate business rules. Current routes are static
-with isolated client controls; they do not claim a working content integration.
+Go API for content rather than duplicate business rules. Frontend routes remain static with isolated client controls; they do not fetch
+from the working backend article endpoint yet.
 
 ## Content integrity
 
@@ -70,8 +74,9 @@ remain proposals. See docs/SOURCES.md for researched candidates.
 [ADR 0003](decisions/0003-open-feed-and-optional-accounts.md) proposes open reading
 and optional accounts/notifications.
 
-InfoQ RSS is selected for the first implementation; no source is enabled.
-No refresh interval, AI provider/model, authentication mechanism,
+InfoQ RSS is admitted for the first explicit collection command; candidates are
+withheld pending factual-evidence validation. Other sources are not enabled.
+InfoQ collection is explicit, not scheduled. No refresh interval, AI provider/model, authentication mechanism,
 notification channel, hosting provider, or production budget is selected.
 
 ## Working assumptions and future measurements
@@ -95,9 +100,13 @@ These are planning assumptions, not observed metrics or accepted service promise
 
 API timeouts and graceful shutdown are implemented. Liveness and readiness are
 separate. Connection errors do not expose credentials. PostgreSQL uses a dedicated
-local volume and loopback port. No domain schema or migrations exist yet.
+local volume and loopback port. Explicit immutable migrations create sources,
+articles and collection runs. New/changed candidates are withheld automatically;
+metadata validity does not establish factual truth. See apps/api/README.md for
+bounds, identity/update rules, cursor semantics and verification.
 
-There are no enabled sources, jobs, AI calls, accounts, or notifications.
+InfoQ is admitted for explicit collection. No jobs, AI calls, accounts or
+notifications are enabled. No publication approval command exists.
 Automatic publication without manual editorial review is required; ADR 0007
 proposes the validation policy. Platform language controls default news translation,
 with per-article language overrides; see docs/ROADMAP.md.

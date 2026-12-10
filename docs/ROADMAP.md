@@ -87,8 +87,19 @@ contracts compatible with older open clients while a release rolls out.
 
 ## Increment order
 
-InfoQ RSS is the accepted first source. Next: agree on publication validation,
-then implement one source through Go, PostgreSQL, a read API and the feed. Add initial
+After the basic content path works, agree on stronger CI, required pull requests,
+required checks, review policy and main-branch protections. Public contributions
+do not confer write/merge rights. Account for Bryan being the sole maintainer
+when selecting reviewer requirements, rather than accidentally blocking all of
+his own changes. Concrete GitHub settings remain unconfigured and pending discussion.
+
+Keep coherent local commits, but ask Bryan before each push. Prepare a reviewable
+batch and wait for explicit approval; earlier source-publication permission does
+not authorize recurring pushes.
+
+InfoQ RSS collection, PostgreSQL storage and a filtered read API now work locally.
+Next: agree on the factual-evidence mechanism, implement automatic publication,
+then connect the frontend feed. Current candidates remain withheld automatically. Add initial
 loading/error states when content is integrated, then agree on refresh behavior.
 Deploy continuity and accounts follow their own design discussions. No deployment,
 paid API experiment, scheduler or authentication feature is enabled by this document.

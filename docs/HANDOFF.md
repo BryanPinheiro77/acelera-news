@@ -1,5 +1,12 @@
 # Project Handoff
 
+## GitHub publication preference
+
+Bryan now requires an explicit question and approval before each push. Prepare
+and verify changes locally, retaining coherent separate commits. Previous push
+authorization does not carry forward. After the basic content flow, discuss
+stronger CI and main-branch protection/rulesets; do not configure them yet.
+
 ## Current continuation state
 
 The kickoff is complete. Conversation/interface are Portuguese; code, comments,
@@ -23,10 +30,14 @@ About/topics are configured, and private vulnerability reporting is enabled.
 CI verifies Go/frontend. Community files are present. Publication of source does
 not authorize hosting, deployment, paid API calls, or enabling external integrations.
 
-The foundation has liveness/readiness probes and local PostgreSQL configuration.
-No article schema/API, ingestion, scheduler, translation, accounts, or notifications
-exist. DeepSeek credit does not authorize spending. Go RSS/Atom collection is accepted. Complementary DeepSeek web discovery, bounded
-translation, and optional-account details remain proposals. No provider/model is selected.
+The backend now has liveness/readiness, explicit checksum-checked migrations,
+a bounded RSS/Atom parser/fetcher, InfoQ collection command, idempotent PostgreSQL
+storage and GET /v1/articles. Collection inserted 15 real InfoQ metadata records,
+then a repeat inserted zero and found 15 unchanged. All remain withheld with
+reason evidence_policy_pending; no factual verification or publication engine
+exists. The frontend still does not fetch the API. No scheduler, translation,
+accounts, notifications or paid calls exist. DeepSeek discovery/translation and
+optional-account details remain proposals; no AI provider/model is selected.
 
 Bryan selected InfoQ RSS for the first collection increment and a later bounded
 DeepSeek-discovery experiment in principle, without paid-call authorization.
@@ -44,14 +55,20 @@ See README.md for setup, DESIGN.md for working tokens, docs/UI-AUDIT.md for scop
 verification, docs/FLUID-UI.md for the evaluated but uninstalled library, and
 docs/decisions for accepted choices versus proposals. Keep Radar Freelas untouched.
 
-The first database smoke test used isolated PostgreSQL 17.11 (ready/failure/liveness).
-That database and API were stopped. Docker was not running, so its PostgreSQL 18
-container was not exercised. Local web review uses the production build at
-http://127.0.0.1:3000. Logo exports regenerate with scripts/generate-brand-assets.py.
+Colima was started and the dedicated Compose PostgreSQL 18 container is healthy,
+using volume acelera-news_postgres_data and loopback port 5433. A new ignored
+root .env was generated with a random local password and mode 0600; never print
+its contents. PostgreSQL integration tests create/drop random isolated schemas.
+The older .local/postgres-smoke PostgreSQL 17 test instance was not reused.
+The API runs locally at http://127.0.0.1:8080 in Orca terminal
+term_43abce02-dbab-4bfd-937a-a43c102fa000. Local web review remains at
+http://127.0.0.1:3000. See apps/api/README.md for commands, bounds and limitations.
 
-The next proposed content increment is one permitted source collected manually,
-persisted, exposed through Go, and presented in the feed. Tektur is selected for the wordmark. Do not restart the kickoff questionnaire or
-assume Fluid adoption.
+The next content increment is to agree on and implement automated evidence checks,
+then publication and frontend integration with the accepted language behavior.
+There is no manual editorial review. Current technical checks must not be relabeled
+as factual verification. No AI spending or deployment is authorized. Keep the
+approved typography and poster cover; do not restart kickoff or assume Fluid adoption.
 
 ## Historical kickoff brief
 

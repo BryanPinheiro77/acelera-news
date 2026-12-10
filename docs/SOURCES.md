@@ -1,10 +1,12 @@
 # Initial source research
 
 Reviewed 2026-12-09. This is a candidate list, not an enabled source registry.
-No collector, schedule, source database records, or AI calls were introduced.
+This research did not itself introduce collection. The subsequent local increment
+implements InfoQ collection/persistence with all candidates withheld; no schedule
+or AI calls are enabled.
 RSS/Atom collection in Go is accepted. Bryan selected InfoQ RSS for the first
-implementation; publication checks are being designed in ADR 0007. No source is
-yet enabled.
+implementation; technical collection checks are implemented and evidence/publication
+checks are being designed in ADR 0007. Other sources remain disabled.
 
 ## Technical observations
 

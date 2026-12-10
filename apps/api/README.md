@@ -1,22 +1,121 @@
 # Acelera News API
 
-Go modular monolith foundation. Requires Go 1.26+ and an isolated PostgreSQL database.
+Go modular monolith. Requires Go 1.26+ and the dedicated PostgreSQL database.
+Business behavior lives in sources, collection and articles; command packages
+compose those modules. No scheduler, AI calls, translation or login is enabled.
 
-Set DATABASE_URL and optionally API_ADDR (default 127.0.0.1:8080), then run:
+## Local operation
+
+From the repository root, load the ignored local environment and start PostgreSQL:
 
 ```sh
-go run ./cmd/api
+set -a
+source .env
+set +a
+make db-up
+make db-migrate
+make collect
+make dev-api
 ```
 
-GET /healthz checks process liveness. GET /readyz checks PostgreSQL with a bounded
-timeout. Database unavailability returns 503 without exposing connection details.
+Start Colima first when it supplies your Docker daemon: `colima start`.
+Database migrations are explicit, transactional and checksum-checked. Rerunning
+an unchanged migration is safe; changing an applied migration is rejected.
+The API does not migrate implicitly on startup. Add new numbered migrations for
+later schema changes. Do not use another project's database or credentials.
+
+For a fetch without database writes or DATABASE_URL:
 
 ```sh
+make collect-dry-run
+```
+
+The first and only admitted publisher is InfoQ, using https://feed.infoq.com/.
+Collection is invoked explicitly for this increment; this is not manual editorial
+review. Scheduling the same collection behavior remains a separate step.
+
+## Collection and integrity
+
+- Bounded HTTPS fetch: 20-second request timeout, 2 MiB response cap, at most
+  three same-origin redirect hops and a maximum of 2,000 entries. Overall command
+  timeout is 60 seconds. No user-supplied feed URL or arbitrary source is accepted.
+- RSS/Atom discovery metadata only. HTML is reduced to plain text; script/style/
+  iframe content is discarded. Full-content feed fields, remote images and article
+  pages are not fetched or persisted. Summary is bounded to 1,000 Unicode characters.
+- Original URLs require the admitted publisher's exact host and HTTPS, without
+  credentials or custom ports. Fragments are removed; query strings are preserved.
+- Blank/oversized titles, malformed supplied dates, and dates over 24 hours in the
+  future are rejected. The future-date tolerance is a provisional technical rule,
+  not a freshness promise. Missing dates stay null. English is inferred from the
+  selected InfoQ edition and stored with language_evidence=source_default.
+- Source ID plus publisher entry ID and original URL protect identity. Repeated
+  entries update last_seen_at without duplicating records. Changed content advances
+  its version and invalidates previous evidence/publication state. Conflicting
+  identities are rejected instead of silently merging two records.
+- Per-source transaction locks serialize concurrent persistence. Completed runs
+  record counts; failed fetches get a controlled failure code. Persistence errors
+  roll back the batch and exit nonzero; they currently lack a separate durable
+  failed-run record when the save transaction itself fails.
+
+Technical validation is not factual verification. All new/changed candidates are
+stored with evidence_status=not_checked, publication_status=withheld and
+withheld_reason=evidence_policy_pending. No manual approval queue or publication
+command is provided. Evidence checks and automatic publication are the next design
+increment in ADR 0007. There is no AI approval or truth badge hidden in this code.
+The database also rejects published rows without passed evidence status.
+
+InfoQ metadata/summary reuse follows the scope recorded in docs/SOURCES.md.
+No full-article republication, translation or image rights are assumed.
+
+## Reading API
+
+API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.
+
+- GET /healthz: liveness, independent of PostgreSQL.
+- GET /readyz: database probe with a two-second deadline; 503 if unavailable.
+- GET /v1/articles?limit=20&before=123: public reading query, two-second deadline,
+  with limit 1–50 and optional positive integer cursor. Returns items and next_before.
+  Only published entries with passed evidence are returned. Ordering/cursors follow
+  descending internal IDs (ingestion order), not publication-date ranking; agree
+  on reader ordering when integrating the frontend.
+
+An available database with no published content returns HTTP 200:
+
+```json
+{"items":[],"next_before":null}
+```
+
+Database/query failures return 503, not an empty successful result. Invalid query
+parameters return 400. Error bodies never include connection details. Responses
+use no-store for this initial API. The browser frontend is not connected yet.
+
+## Verification
+
+```sh
+cd apps/api
 go vet ./...
 go test -race ./...
 go build ./...
 ```
 
-sources, collection, and articles currently declare intended module boundaries only.
-No content schema, ingestion, or article API exists. See the root README for local
-database setup and docs/decisions for accepted architecture versus proposals.
+Tests use clearly labeled synthetic fixtures, not live publishers. PostgreSQL
+behavior tests skip unless TEST_DATABASE_URL is explicitly set. From the root,
+with the project environment loaded:
+
+```sh
+TEST_DATABASE_URL="$DATABASE_URL" make check-api-db
+```
+
+These tests create random isolated schemas, test actual migrations/persistence,
+and drop only those schemas. They cover repeat/concurrent collection, content
+updates, withheld/public boundaries, SQL constraints, rollback and migration
+checksum mismatch. Unit/HTTP tests cover RSS/Atom normalization, invalid XML,
+bounded bodies, redirects, unadmitted URLs, cancellation, query limits, pagination,
+empty results and controlled failures. CI currently runs the non-database suite;
+a PostgreSQL CI service is planned with the later CI improvement.
+
+Local verification on 2026-12-09 used PostgreSQL 18 through Colima/Compose: 15 real
+InfoQ records inserted, then zero inserted and 15 unchanged on the next collection.
+All remained withheld. Live health/readiness returned 200; the public article
+query returned an empty list, and an invalid limit returned 400. No paid calls or
+website deployment occurred.

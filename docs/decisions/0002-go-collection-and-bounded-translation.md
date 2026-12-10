@@ -24,8 +24,9 @@ avoids spending on unread content but adds first-read latency.
 ## Decision
 
 Bryan accepted Go with RSS/Atom for collection on 2026-12-09. This is an accepted
-implementation direction, not a working collector. No source or refresh interval
-is enabled. His subsequent question reopens the tradeoff for complementary
+direction. A bounded InfoQ command, persistence and read API are now implemented
+locally; no refresh schedule is enabled. Technical validation is implemented,
+while evidence checking, automatic publication and frontend integration are pending. His subsequent question reopens the tradeoff for complementary
 DeepSeek discovery; it does not authorize paid calls or replace RSS/Atom.
 
 Recommend a manual Go collection command, then scheduling the same behavior.
