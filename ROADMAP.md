@@ -39,8 +39,8 @@ Kubernetes is a news/evidence subject, not a selected hosting dependency.
 Goal: publish only the checked version of permitted content, with traceable
 evidence and no routine manual editorial queue.
 
-- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — local contract/14-case baseline ready; push and semantic expectation review pending
-- [ ] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — branch prepared locally with TLS fixture tests; PR/CI/review/merge pending
+- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract/14-case baseline published; semantic expectation review pending
+- [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [ ] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3)
 - [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4)
 

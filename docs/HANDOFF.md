@@ -108,13 +108,17 @@ source provenance, safe retrieval and production evidence policy still pending).
 
 A dormant DeepSeek Search & Fetch adapter now exists in internal/platform/deepseek,
 with local TLS protocol/failure/limit tests and no exported activation mechanism.
-No runtime command creates it and no live request occurred. The current local
-issue #14 branch adds disabled Extract/Assess completion adapters, versioned
+No runtime command creates it and no live request occurred. Issue #14 was merged
+in PR #24 after CI passed and review was completed. It adds disabled Extract/Assess completion adapters, versioned
 baseline prompts, bounded JSON/tool-free request mapping and local TLS tests.
 All 14 synthetic cases traverse the adapters into the Go evaluator; this measures
 contract behavior, not actual model reasoning. Go vet, race tests and build passed.
-No exported activation or provider-key environment switch was introduced. New
-commits remain local on feat/deepseek-offline-model-adapters pending push approval.
+No exported activation or provider-key environment switch was introduced. Issue #14
+is closed and its remote branch was deleted; the separate commits were preserved.
+The next proposed increment is #3. ADR 0008 compares durable limit mechanisms and
+proposes PostgreSQL reservations with conservative initial limits. Bryan has not
+accepted these limits or the failure policy yet; do not implement them as agreed.
+The proposal is local on docs/3-persistent-spending-controls and needs push approval.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
