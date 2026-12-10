@@ -28,6 +28,11 @@ No article schema/API, ingestion, scheduler, translation, accounts, or notificat
 exist. DeepSeek credit does not authorize spending. Go RSS/Atom collection is accepted. Complementary DeepSeek web discovery, bounded
 translation, and optional-account details remain proposals. No provider/model is selected.
 
+Bryan selected InfoQ RSS for the first collection increment and a later bounded
+DeepSeek-discovery experiment in principle, without paid-call authorization.
+Article/source validation is required; ADR 0007 proposes an editorial queue before
+publication and awaits agreement.
+
 See docs/SOURCES.md for validated feed candidates and docs/ROADMAP.md for Bryan's
 loading, live-update, release-continuity, and authentication requirements. Distinguish
 accepted requirements from mechanisms still to discuss.

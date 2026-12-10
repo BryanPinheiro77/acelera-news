@@ -2,7 +2,9 @@
 
 Reviewed 2026-12-09. This is a candidate list, not an enabled source registry.
 No collector, schedule, source database records, or AI calls were introduced.
-RSS/Atom collection in Go is accepted; select the initial source with Bryan.
+RSS/Atom collection in Go is accepted. Bryan selected InfoQ RSS for the first
+implementation; publication checks are being designed in ADR 0007. No source is
+yet enabled.
 
 ## Technical observations
 
@@ -59,7 +61,7 @@ remain unknown instead of being fabricated.
 This evidence supports implementation scoping; it does not replace source-specific
 review of the exact fields and intended public use. No publisher was contacted.
 
-## Suggested sequence — awaiting Bryan's source choice
+## Increment sequence — InfoQ first accepted; later sources proposed
 
 1. InfoQ RSS: manual fetch, normalization, idempotent persistence, read API, feed.
 2. arXiv Atom: research identifiers, version/update handling and review-status UI.

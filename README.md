@@ -39,7 +39,8 @@ See [architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions/README.md),
 [design system](DESIGN.md), [visual research](docs/VISUAL-RESEARCH.md),
 [UI audit](docs/UI-AUDIT.md), and [Fluid UI evaluation](docs/FLUID-UI.md).
 
-Conversation and interface are Portuguese. Code, comments, and documentation are
+Conversation and the current interface are Portuguese. Independent interface and
+per-article language selection is required but not implemented. Code, comments, and documentation are
 English. Articles will retain their original language with optional, labeled
 translation; implementation/provider decisions remain open.
 
@@ -155,7 +156,8 @@ website deployment or spending API credits.
 
 ## Next proposed increment
 
-Go RSS/Atom collection is accepted; source selection remains open.
+Go RSS/Atom collection and InfoQ as the first source are accepted. Publication
+validation is required; the review workflow is under discussion in ADR 0007.
 See [source research](docs/SOURCES.md) and [future experience requirements](docs/ROADMAP.md).
 
 One permitted source → manual Go collection → PostgreSQL records → article API →

@@ -15,6 +15,28 @@ meaningful mechanisms and tradeoffs together before implementing them.
   a transport. A gentle new-items affordance can avoid moving an article while
   it is being read; exact behavior remains open.
 
+## Independent interface and article languages
+
+Bryan requires a platform language preference that translates application navigation,
+controls, dates and messages, plus an independent language choice per article.
+For example, an English interface can display a particular article in Portuguese
+without switching the rest of the platform. The original language and original
+source link remain accessible. Portuguese is implemented today; English/Spanish
+are suggested initial additions, not accepted locale choices.
+
+Keep original source text separate from optional translations. Preserve source
+language evidence and attach machine-translation labels and provenance. Unsupported
+languages, absent translations, pending work and failures need honest states, with
+the original remaining usable. A translation must not change publication evidence
+or become a separate source. Store/reuse translations by source-content version
+and target language; the concrete cache/job implementation and provider are pending.
+
+Do not translate or republish more than a source permits. The initial InfoQ scope
+is metadata/summary with attribution and the original link, not a full-article
+mirror. Interface localization can work without any AI service. Discuss locale
+selection/persistence, routing, library choice, supported languages, translation
+scope, quality review and cost controls before implementation.
+
 ## Releases while a page is open
 
 News updates and application releases are different problems. Refreshing API data
@@ -51,8 +73,8 @@ contracts compatible with older open clients while a release rolls out.
 
 ## Increment order
 
-The current task is source research and accepted collection direction. Next:
-one approved source through Go, PostgreSQL, a read API and the feed. Add initial
+InfoQ RSS is the accepted first source. Next: agree on publication validation,
+then implement one source through Go, PostgreSQL, a read API and the feed. Add initial
 loading/error states when content is integrated, then agree on refresh behavior.
 Deploy continuity and accounts follow their own design discussions. No deployment,
 paid API experiment, scheduler or authentication feature is enabled by this document.

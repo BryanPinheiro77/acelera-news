@@ -70,7 +70,8 @@ remain proposals. See docs/SOURCES.md for researched candidates.
 [ADR 0003](decisions/0003-open-feed-and-optional-accounts.md) proposes open reading
 and optional accounts/notifications.
 
-No source, refresh interval, AI provider/model, authentication mechanism,
+InfoQ RSS is selected for the first implementation; no source is enabled.
+No refresh interval, AI provider/model, authentication mechanism,
 notification channel, hosting provider, or production budget is selected.
 
 ## Working assumptions and future measurements
@@ -97,5 +98,7 @@ separate. Connection errors do not expose credentials. PostgreSQL uses a dedicat
 local volume and loopback port. No domain schema or migrations exist yet.
 
 There are no enabled sources, jobs, AI calls, accounts, or notifications.
+Publication validation is required; ADR 0007 proposes the initial review workflow.
+Interface and per-article languages must be independent; see docs/ROADMAP.md.
 Secrets belong in ignored local environment files; no AI key is needed now.
 Radar Freelas is independent and untouched.

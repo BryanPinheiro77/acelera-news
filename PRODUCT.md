@@ -10,7 +10,9 @@
 - Build as a study project with shared architecture decisions and explanations
   from Codex during implementation.
 - Use English for code, comments, README, and all project documentation.
-- Conversation and interface are in Portuguese.
+- Conversation is Portuguese. Portuguese remains the implemented interface default;
+  the product must support a chosen interface language independently of each
+  article's reading/translation language. Initial additional locales are undecided.
 - Preserve articles in their original language and offer optional translation.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
   React and TypeScript. The backend is a modular monolith; see ADR 0001.
@@ -20,7 +22,8 @@
 - System/light/dark themes; device preference applies until the reader chooses.
 - Observed AceleraDev typography (Archivo/Inter), a distinct related palette, and
   an original electric-N symbol (concept 3 selected by Bryan). Typography review remains open.
-- Go RSS/Atom collection is accepted; source selection is pending. DeepSeek search
+- Go RSS/Atom collection and InfoQ as the first source are accepted. Source/content
+  validation is required before public publication; ADR 0007 proposes the workflow. DeepSeek search
   discovery is a proposed complement, with current API capabilities verified.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
@@ -46,9 +49,10 @@
 Collect a small agreed set of permitted sources on a schedule and present real
 items in a usable public feed with basic filters and source links.
 
-The stack is approved and its local foundation is implemented. No source, provider,
+The stack is approved and its local foundation is implemented. InfoQ is selected for the first slice. No AI provider,
 update interval, or hosting platform has been approved. Manual collection before
-scheduling is the current recommendation, awaiting agreement in ADR 0002.
+scheduling remains the recommended first implementation; Go RSS/Atom collection
+is accepted in ADR 0002. Article-level publication checks are under discussion.
 
 ## Quality expectations
 
@@ -65,8 +69,8 @@ scheduling is the current recommendation, awaiting agreement in ADR 0002.
 1. Reader audience and permitted translation scope/timing/provider.
 2. Bryan's existing programming experience; architecture/backend is the learning priority.
 3. First milestone and what will deliberately wait.
-4. Initial sources and their ingestion/redistribution permissions.
-5. Initial collection source, optional AI discovery/translation and account scope; see ADRs 0002 and 0003.
+4. Exact InfoQ metadata/summary scope, publication workflow, and later source permissions.
+5. Optional AI discovery/translation and account scope; see ADRs 0002 and 0003.
 6. Hosting budget, daily volume, refresh cadence, and freshness expectations.
 7. When AI enrichment adds value and how to evaluate its factual accuracy.
 8. Tektur is the accepted wordmark font. Jersey 10 remains an optional study comparison.
