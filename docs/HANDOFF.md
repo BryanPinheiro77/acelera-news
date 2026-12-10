@@ -30,8 +30,11 @@ translation, and optional-account details remain proposals. No provider/model is
 
 Bryan selected InfoQ RSS for the first collection increment and a later bounded
 DeepSeek-discovery experiment in principle, without paid-call authorization.
-Article/source validation is required; ADR 0007 proposes an editorial queue before
-publication and awaits agreement.
+Article/source validation and automatic publication without a manual editorial
+queue are required; ADR 0007 proposes the detailed checks and failure policy.
+Portuguese, English and Spanish are selected. Platform language controls both UI
+and default news translation; individual articles can override that reading language
+without changing the platform. Preserve originals, translation labels and source links.
 
 See docs/SOURCES.md for validated feed candidates and docs/ROADMAP.md for Bryan's
 loading, live-update, release-continuity, and authentication requirements. Distinguish

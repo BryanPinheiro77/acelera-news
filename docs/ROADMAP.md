@@ -17,25 +17,39 @@ meaningful mechanisms and tradeoffs together before implementing them.
 
 ## Independent interface and article languages
 
-Bryan requires a platform language preference that translates application navigation,
-controls, dates and messages, plus an independent language choice per article.
-For example, an English interface can display a particular article in Portuguese
-without switching the rest of the platform. The original language and original
-source link remain accessible. Portuguese is implemented today; English/Spanish
-are suggested initial additions, not accepted locale choices.
+Bryan selected Portuguese, English and Spanish as the first supported languages.
+The user-selected platform language controls application navigation, controls,
+formats/messages and the default reading language for every news item. News
+should be shown in that chosen language, using translation when its original
+language differs. This is not an original-language-by-default experience.
 
-Keep original source text separate from optional translations. Preserve source
-language evidence and attach machine-translation labels and provenance. Unsupported
-languages, absent translations, pending work and failures need honest states, with
-the original remaining usable. A translation must not change publication evidence
-or become a separate source. Store/reuse translations by source-content version
-and target language; the concrete cache/job implementation and provider are pending.
+A per-article language selector overrides that default for the particular article
+without changing the platform preference. For example: platform English -> news
+English by default -> select Portuguese for one article -> navigation and other
+articles stay English. Changing the platform language resets the default reading
+target; an explicit article choice remains scoped to that article. Exact override
+persistence and precedence across later preference changes need discussion.
 
-Do not translate or republish more than a source permits. The initial InfoQ scope
-is metadata/summary with attribution and the original link, not a full-article
-mirror. Interface localization can work without any AI service. Discuss locale
-selection/persistence, routing, library choice, supported languages, translation
-scope, quality review and cost controls before implementation.
+Retain original source text/language and the original source URL. Store translations
+separately, with machine-translation labels and provenance. Translation pending,
+unsupported language and failures need honest states; do not silently present an
+untranslated story as matching the chosen language. Keep the original accessible
+as an explicit alternative, without hiding translation failure.
+
+Cache/reuse permitted translations by source-content version and target language;
+provider, timing, jobs and cache implementation are still open. Interface strings
+can be localized without AI. The initial InfoQ scope is permitted metadata/summary
+and attribution plus source link, not full-article republication. A platform language
+preference does not expand a source's redistribution/translation rights. Discuss
+routing, localization library, quality checks and cost controls before implementation.
+
+## Automated publication
+
+Bryan rejected routine manual article review. Source/content checks and publication
+must run automatically, with traceable outcomes. ADR 0007 proposes a conservative
+policy that excludes failed/inconclusive candidates without creating a manual queue.
+The actual evidence rules and AI involvement remain open; no truth guarantee is
+claimed. Source admission is separate from recurring per-article processing.
 
 ## Releases while a page is open
 

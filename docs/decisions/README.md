@@ -8,7 +8,7 @@
 | [0004 — Separate landing and reading](0004-separate-landing-and-reading-experience.md) | Accepted; final logo pending |
 | [0005 — MIT, public repository, CI](0005-mit-public-repository-and-ci.md) | Accepted |
 | [0006 — Tektur wordmark](0006-tektur-wordmark.md) | Accepted |
-| [0007 — Publication validation](0007-publication-validation.md) | Proposed workflow; integrity requirement accepted |
+| [0007 — Publication validation](0007-publication-validation.md) | Automatic publication accepted; validation policy proposed |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

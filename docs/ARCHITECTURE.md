@@ -98,7 +98,8 @@ separate. Connection errors do not expose credentials. PostgreSQL uses a dedicat
 local volume and loopback port. No domain schema or migrations exist yet.
 
 There are no enabled sources, jobs, AI calls, accounts, or notifications.
-Publication validation is required; ADR 0007 proposes the initial review workflow.
-Interface and per-article languages must be independent; see docs/ROADMAP.md.
+Automatic publication without manual editorial review is required; ADR 0007
+proposes the validation policy. Platform language controls default news translation,
+with per-article language overrides; see docs/ROADMAP.md.
 Secrets belong in ignored local environment files; no AI key is needed now.
 Radar Freelas is independent and untouched.

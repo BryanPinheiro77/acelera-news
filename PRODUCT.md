@@ -11,9 +11,11 @@
   from Codex during implementation.
 - Use English for code, comments, README, and all project documentation.
 - Conversation is Portuguese. Portuguese remains the implemented interface default;
-  the product must support a chosen interface language independently of each
-  article's reading/translation language. Initial additional locales are undecided.
-- Preserve articles in their original language and offer optional translation.
+  Portuguese, English and Spanish are accepted initial locales. The selected
+  platform language controls the interface and default news translation. A reader
+  may override the language for one article without changing the platform.
+- Preserve originals and original links. Show news in the selected platform
+  language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
   React and TypeScript. The backend is a modular monolith; see ADR 0001.
 - Independent project for the AceleraDev community, with no official endorsement.
@@ -23,7 +25,8 @@
 - Observed AceleraDev typography (Archivo/Inter), a distinct related palette, and
   an original electric-N symbol (concept 3 selected by Bryan). Typography review remains open.
 - Go RSS/Atom collection and InfoQ as the first source are accepted. Source/content
-  validation is required before public publication; ADR 0007 proposes the workflow. DeepSeek search
+  validation and automatic publication without manual editorial review are required;
+  ADR 0007 proposes the detailed validation policy. DeepSeek search
   discovery is a proposed complement, with current API capabilities verified.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.

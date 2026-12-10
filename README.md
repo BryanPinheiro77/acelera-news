@@ -39,10 +39,11 @@ See [architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions/README.md),
 [design system](DESIGN.md), [visual research](docs/VISUAL-RESEARCH.md),
 [UI audit](docs/UI-AUDIT.md), and [Fluid UI evaluation](docs/FLUID-UI.md).
 
-Conversation and the current interface are Portuguese. Independent interface and
-per-article language selection is required but not implemented. Code, comments, and documentation are
-English. Articles will retain their original language with optional, labeled
-translation; implementation/provider decisions remain open.
+Conversation and the current interface are Portuguese. Planned locales are
+Portuguese, English and Spanish. Platform language will also set default news
+translation, with per-article overrides; this behavior is not implemented. Code, comments, and documentation are
+English. Originals and source links will be retained alongside labeled
+translations; implementation/provider decisions remain open.
 
 ## Local setup
 
@@ -157,7 +158,8 @@ website deployment or spending API credits.
 ## Next proposed increment
 
 Go RSS/Atom collection and InfoQ as the first source are accepted. Publication
-validation is required; the review workflow is under discussion in ADR 0007.
+validation and automatic publication without manual review are required; the
+check policy is under discussion in ADR 0007.
 See [source research](docs/SOURCES.md) and [future experience requirements](docs/ROADMAP.md).
 
 One permitted source → manual Go collection → PostgreSQL records → article API →
