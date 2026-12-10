@@ -1,3 +1,2 @@
-// Package sources reserves the boundary for approved sources and permission evidence.
-// No external source is configured or enabled yet.
+// Package sources defines admitted publishers and original-URL rules.
 package sources

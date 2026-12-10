@@ -1,0 +1,121 @@
+package collection
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+)
+
+// All fixture headlines below are synthetic and are never used by the real feed.
+const rssFixture = `<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><item><guid>synthetic-1</guid><title>Synthetic fixture &amp; metadata</title><link>https://www.infoq.com/news/synthetic-fixture/#section</link><description><![CDATA[<p>Synthetic <b>excerpt</b>.</p><script>untrusted()</script><img src="https://invalid.test/image"/>]]></description><dc:creator>Synthetic Author</dc:creator><pubDate>Tue, 08 Dec 2026 10:00:00 +0000</pubDate></item></channel></rss>`
+
+func TestParseRSSNormalizesOnlyDiscoveryMetadata(t *testing.T) {
+	source, _ := sources.Find("infoq")
+	batch, err := Parse([]byte(rssFixture), source, time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(batch.Items) != 1 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+	item := batch.Items[0]
+	if item.Title != "Synthetic fixture & metadata" || item.Author != "Synthetic Author" || strings.ContainsAny(item.Summary, "<>") || strings.Contains(item.Summary, "untrusted") {
+		t.Fatalf("unexpected normalized item: %+v", item)
+	}
+	if item.Published == nil || item.Language != "en" || strings.Contains(item.URL, "#") {
+		t.Fatalf("missing provenance: %+v", item)
+	}
+}
+
+func TestParseAtomAndMissingDates(t *testing.T) {
+	source, _ := sources.Find("infoq")
+	body := `<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>synthetic-atom</id><title>Synthetic Atom fixture</title><link rel="self" href="https://invalid.test/"/><link rel="alternate" href="https://www.infoq.com/news/synthetic-atom/"/><summary>Synthetic excerpt.</summary><author><name>Synthetic Author</name></author></entry></feed>`
+	batch, err := Parse([]byte(body), source, time.Now())
+	if err != nil || len(batch.Items) != 1 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+	if batch.Items[0].Published != nil || batch.Items[0].Updated != nil {
+		t.Fatal("missing dates were fabricated")
+	}
+}
+
+func TestInvalidItemsAreExcludedAndDuplicatesCounted(t *testing.T) {
+	source, _ := sources.Find("infoq")
+	body := `<rss><channel>` +
+		`<item><guid>one</guid><title>Synthetic fixture</title><link>https://www.infoq.com/news/synthetic/</link></item>` +
+		`<item><guid>two</guid><title>Synthetic duplicate</title><link>https://www.infoq.com/news/synthetic/#fragment</link></item>` +
+		`<item><title>Synthetic wrong domain</title><link>https://invalid.test/</link></item>` +
+		`<item><title>Synthetic malformed date</title><link>https://www.infoq.com/news/bad-date/</link><pubDate>not a date</pubDate></item>` +
+		`<item><title>Synthetic future date</title><link>https://www.infoq.com/news/future/</link><pubDate>Thu, 09 Dec 2099 10:00:00 +0000</pubDate></item>` +
+		`</channel></rss>`
+	batch, err := Parse([]byte(body), source, time.Now())
+	if err != nil || len(batch.Items) != 1 || batch.Rejected != 3 || batch.Duplicates != 1 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+}
+
+func TestMalformedUnsupportedAndOversizedFeeds(t *testing.T) {
+	source, _ := sources.Find("infoq")
+	for _, body := range []string{`<rss>`, `<html><body>Synthetic HTML error</body></html>`, `<feed xmlns="wrong"/>`, strings.Repeat("x", maxFeedBytes+1)} {
+		if _, err := Parse([]byte(body), source, time.Now()); err == nil {
+			t.Fatal("invalid feed accepted")
+		}
+	}
+}
+
+func TestFetchBoundsRedirectsAndHTTPFailures(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		status   int
+		redirect string
+		body     string
+		wantErr  bool
+	}{
+		{"valid", 200, "", rssFixture, false},
+		{"unavailable", 503, "", "", true},
+		{"wrong-origin", 302, "https://invalid.test/", "", true},
+		{"downgrade", 302, "http://www.infoq.com/", "", true},
+		{"oversized", 200, "", strings.Repeat("x", maxFeedBytes+1), true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if test.redirect != "" {
+					w.Header().Set("Location", test.redirect)
+				}
+				w.WriteHeader(test.status)
+				_, _ = w.Write([]byte(test.body))
+			}))
+			defer server.Close()
+			source, _ := sources.Find("infoq")
+			source.FeedURL = server.URL
+			_, err := (Fetcher{Client: server.Client()}).Fetch(context.Background(), source)
+			if (err != nil) != test.wantErr {
+				t.Fatalf("error=%v wantErr=%v", err, test.wantErr)
+			}
+		})
+	}
+}
+
+func TestFetchHonorsCanceledContext(t *testing.T) {
+	source, _ := sources.Find("infoq")
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := (Fetcher{}).Fetch(ctx, source); err == nil {
+		t.Fatal("canceled fetch succeeded")
+	}
+}
+
+func TestDateOffsetsArePreservedRatherThanGuessed(t *testing.T) {
+	parsed := parseDate("Tue, 08 Dec 2026 10:00:00 -0300")
+	if parsed == nil || parsed.Hour() != 13 {
+		t.Fatal("numeric timezone offset was lost")
+	}
+	if parseDate("Tue, 08 Dec 2026 10:00:00 XYZ") != nil {
+		t.Fatal("unknown timezone was treated as UTC")
+	}
+	if parsed := parseDate("Tue, 08 Dec 2026 10:00:00 GMT"); parsed == nil || parsed.Hour() != 10 {
+		t.Fatal("GMT date was rejected")
+	}
+}
