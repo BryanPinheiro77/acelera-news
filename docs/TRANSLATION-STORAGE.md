@@ -121,3 +121,18 @@ remote execution. Do not add a second spend counter or silently replay uncertain
 paid requests. Wire the reader only after that repository's behavior is checked.
 #6/#16 remain open; source rights, provider activation and translated feed
 projection are separate unfinished work.
+
+## Completion submission identity
+
+Migration 008 adds an optional 32-byte submission_hash to immutable terminal
+results. The Go Completion input validates controlled outcomes/reasons, UTF-8 text,
+character bounds and attribution. A SHA-256 fingerprint covers the exact submitted
+outcome, text and provenance before source/policy checks can transform the result
+into stale or unavailable. This makes a repeated submission distinguishable from
+different text under the same attempt, including after a source change.
+
+The new column is nullable for existing schema-only history; that history cannot
+be backfilled through ordinary UPDATE because results are immutable. A future
+repository must reject completion replays lacking a fingerprint instead of
+guessing that two submissions were identical. Fingerprints are not provider
+idempotency tokens, spending reservations, quality checks or encryption.

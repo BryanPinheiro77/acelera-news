@@ -1,4 +1,4 @@
-package translationstorage_test
+package translationstorage
 
 import (
 	"context"
@@ -417,5 +417,19 @@ func TestSchemaNonServingTerminalOutcomesRetainHistory(t *testing.T) {
 	var count int
 	if err := f.pool.QueryRow(f.ctx, `SELECT count(*) FROM translation_results`).Scan(&count); err != nil || count != 4 {
 		t.Fatal("terminal history missing", err)
+	}
+}
+
+func TestSchemaSubmissionFingerprintBounds(t *testing.T) {
+	f := schemaFixture(t)
+	id := f.translation(t, "pt-BR")
+	for index, hash := range [][]byte{{}, {1}, make([]byte, 31), make([]byte, 33)} {
+		attempt := f.attempt(t, id, "synthetic-hash-"+strings.Repeat("x", index+1))
+		_, err := f.pool.Exec(f.ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,submission_hash) VALUES($1,'failed','provider_failure',$2)`, attempt, hash)
+		sqlState(t, err, "23514")
+	}
+	attempt := f.attempt(t, id, "synthetic-valid-fingerprint")
+	if _, err := f.pool.Exec(f.ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,submission_hash) VALUES($1,'failed','provider_failure',$2)`, attempt, f.hash[:]); err != nil {
+		t.Fatal(err)
 	}
 }
