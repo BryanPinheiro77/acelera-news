@@ -42,7 +42,7 @@ evidence and no routine manual editorial queue.
 - [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract/14-case baseline published; semantic expectation review pending
 - [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [x] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and dollar limits merged in PR #25 after CI/review; paid execution disabled
-- [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — immutable input/outcome history implemented locally; atomic publication, correction/withdrawal events and live policy pending
+- [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — history merged in PR #27; remaining atomic transition/correction/withdrawal mechanics implemented locally with synthetic PostgreSQL tests, awaiting PR/CI/review; live policy/activation remains separate
 
 Open decisions: evidence permissions/provenance, semantic acceptance criteria,
 claim extraction, retry/budget policy and a bounded live experiment. A source URL

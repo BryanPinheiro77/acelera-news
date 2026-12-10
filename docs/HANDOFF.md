@@ -155,10 +155,27 @@ state. Migration 005 and internal/verificationhistory capture exact article
 input/provenance and append offline results/failures. The store never changes
 article visibility and no command calls it. Evidence storage is limited to
 references/hashes while excerpt permissions remain open.
-Current local work is on feat/4-immutable-verification-history. Capture and outcome
-mapping are separate functioning increments; they are not pushed yet. #4 remains
-open for atomic publication and correction/withdrawal events, plus the outstanding
-production evidence/semantic policy. Never close #4 based on this history slice.
+PR #27 merged the history slice after CI and author-side review passed. Its remote
+branch was deleted and #4 remains open. GitHub briefly auto-closed #4 because a
+negated closing phrase in the PR body was parsed as a closing keyword; the body was
+corrected and the issue reopened. Avoid closing keywords even in negative prose.
+Bryan then requested completing the remaining #4 work. Current local work on
+feat/4-version-safe-publication adds migration 006 and immutable atomic article
+transition events, automatic correction invalidation and disabled Apply/Withdraw
+methods. New(pool) never enables publication; only same-package isolated synthetic
+tests activate the private gate. No runtime endpoint, command or environment switch
+enables it. Older capture orders and explicit withdrawal barriers prevent stale
+or in-flight outcomes from overriding newer state. Event failures roll back state.
+The technical transaction/audit scope of #4 is ready for PR/CI/review. Production
+evidence/source readmission/semantic policy and real activation are still separate
+prerequisites; do not confuse tested offline mechanics with live factual checking.
+These follow-up commits remain local and need separate push approval.
+Go vet, race-enabled tests/build and isolated PostgreSQL publication/history/article/
+budget suites passed for the follow-up. Tests cover atomic positive/negative state
+changes, stale/superseded responses, source corrections, explicit withdrawal and
+in-flight barriers, idempotency, event immutability, rollback and SQL deadlines.
+Migration 006 was applied locally: zero publication events/provider attempts, zero
+published real articles and the same 15 withheld real articles. No paid call occurred.
 Go vet, race-enabled tests and build passed for this increment. Isolated PostgreSQL
 history/article/budget tests also passed, including immutable rows, stale results,
 concurrent input capture/completions/content changes, invalid/negative assessments,

@@ -26,7 +26,8 @@ deployed. Implemented locally:
   DeepSeek transport guard, five-minute recovery and application dollar limits;
   no paid activation or provider invoice guarantee.
 - Immutable verification input/outcome history, stale-version checks and hashed
-  evidence references; no publication transition or runtime orchestration.
+  evidence references, plus dormant atomic publication/correction/withdrawal
+  mechanics with immutable events; no live activation or runtime orchestration.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
