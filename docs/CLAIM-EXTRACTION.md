@@ -36,9 +36,9 @@ could omit a negation or condition when reasoning about a structurally valid spa
 Representative semantic cases must test this separately before a live pipeline.
 
 The Go decoder checks supplied output; it does not extract claims by itself. No
-claim-extraction accuracy is measured by unit tests or fuzzing. We have not selected
-or optimized a model prompt, and the byte-offset format has not been evaluated
-against DeepSeek. If model outputs struggle with offsets, compare exact excerpts
+claim-extraction accuracy is measured by unit tests or fuzzing. The dormant adapter
+has static baseline prompts, but they are not optimized or live-model evaluated;
+the byte-offset format has not been evaluated against DeepSeek. If model outputs struggle with offsets, compare exact excerpts
 resolved to spans by Go as a separate versioned contract change.
 
 Tests cover valid Portuguese UTF-8 spans, missing/null offsets, unsupported fields,
@@ -48,9 +48,17 @@ synthetic seeds. All run without credentials or external requests.
 
 ## Synthetic evaluation baseline
 
-`internal/verification/testdata/synthetic_cases.json` contains 14 authored cases
+`internal/verification/testdata/synthetic_cases.json` contains 22 authored cases
 with expected spans, evidence documents, assessments, outcome/reason and semantic
 explanation. The companion README explains limitations and future held-out cases.
 `TestSyntheticEvaluationFixtures` exercises extraction -> assessment -> policy with
 these supplied outputs and checks the exact outcome and reason. It does not invoke
 or score DeepSeek. Review semantic expectations before a live model experiment.
+
+The [author-side expectation review](SEMANTIC-FIXTURE-REVIEW.md) records each case's
+semantic distinction, the added summary/compound cases and remaining limitations.
+Regression anchors retain summary and compound coverage. A deliberately passing
+control, `TestBroadCoverageDoesNotProveSemanticCompleteness`, shows that a single
+whole-title span still satisfies structural coverage for a two-proposition case.
+That acceptance is a known limitation, not a correct semantic extraction. No
+production policy or prompt behavior changes in this increment.

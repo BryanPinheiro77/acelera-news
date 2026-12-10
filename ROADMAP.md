@@ -39,7 +39,7 @@ Kubernetes is a news/evidence subject, not a selected hosting dependency.
 Goal: publish only the checked version of permitted content, with traceable
 evidence and no routine manual editorial queue.
 
-- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract/14-case baseline published; semantic expectation review pending
+- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract published; author-side semantic review and expanded 22-case baseline completed locally, with summary/compound regression anchors; PR/CI/review pending, no model-accuracy claim
 - [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [x] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and dollar limits merged in PR #25 after CI/review; paid execution disabled
 - [x] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — history and atomic transition/correction/withdrawal mechanics merged in PRs #27/#28 after CI/review; live policy/activation remains separate
@@ -85,7 +85,7 @@ and grouping still need discussion; analysis must respect shared provider limits
 ## 4. Contribution safeguards and operations — planned
 
 - [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented; YAML/basic structure checked, GitHub form rendering not browser-tested
-- [ ] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — PostgreSQL job prepared locally; hosted validation pending, concrete main-protection proposal awaits agreement in docs/CI-AND-BRANCH-PROTECTION.md
+- [x] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — merged in PR #29 with all three hosted jobs passing; main-protection settings remain a proposal awaiting separate agreement
 - [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19)
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
 - [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20)

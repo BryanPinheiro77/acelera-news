@@ -109,7 +109,7 @@ untrusted data; their text and model rationales are never executed as instructio
   unadmitted/secondary/repeated evidence.
 - `extraction.go`, `extraction.schema.json` and `extraction_test.go`: separate
   title/summary claim-manifest contract with strict input binding and UTF-8 spans.
-- `evaluation_test.go` and `testdata/synthetic_cases.json`: 14 hand-authored
+- `evaluation_test.go` and `testdata/synthetic_cases.json`: 22 hand-authored
   extraction/assessment expectations and offline policy regression checks.
 
 Run locally:
