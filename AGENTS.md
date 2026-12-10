@@ -10,7 +10,8 @@ the decisions rather than silently delivering a finished architecture.
 - Write code, identifiers, comments, commit messages, README, and documentation in English.
 - Begin conversations in clear English. Bryan may ask questions in Portuguese;
   answer in Portuguese when requested or when needed to clarify a concept.
-- Interface language and content translation policy are still undecided.
+- The interface is Brazilian Portuguese. Preserve original-language content and
+  offer optional, labeled translation; provider, scope, and timing remain undecided.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.
 - For meaningful architecture or product choices, explain the problem, offer two or
   three realistic options, recommend one with tradeoffs, and decide with Bryan

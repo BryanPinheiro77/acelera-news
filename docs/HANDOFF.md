@@ -1,4 +1,43 @@
-# Kickoff Handoff
+# Project Handoff
+
+## Current continuation state
+
+The kickoff is complete. Conversation/interface are Portuguese; code, comments,
+and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
+The backend is a modular monolith; Next.js is a separate presentation process.
+
+The landing at / and product at /feed have distinct navigation. The hero has no
+feed button; selected CTAs later on the landing enter the product. Theme controls
+are custom, follow device preference by default, and preserve manual choice.
+Archivo/Inter match observed reference typography. /brand is an unindexed, isolated
+logo/type study: Bryan selected electric-N concept 3, now reconstructed in SVG and used by the
+header, Open Graph, and SVG/ICO favicons. Jersey 10 remains a type comparison.
+
+Bryan explicitly authorized public source publication under BryanPinheiro77 and
+selected MIT. The public repository is github.com/BryanPinheiro77/acelera-news,
+About/topics are configured, and private vulnerability reporting is enabled.
+CI verifies Go/frontend. Community files are present. Publication of source does
+not authorize hosting, deployment, paid API calls, or enabling external integrations.
+
+The foundation has liveness/readiness probes and local PostgreSQL configuration.
+No article schema/API, ingestion, scheduler, translation, accounts, or notifications
+exist. DeepSeek credit does not authorize spending. Go collection/bounded translation
+and optional-account details remain proposals. No provider/model is selected.
+
+See README.md for setup, DESIGN.md for working tokens, docs/UI-AUDIT.md for scoped
+verification, docs/FLUID-UI.md for the evaluated but uninstalled library, and
+docs/decisions for accepted choices versus proposals. Keep Radar Freelas untouched.
+
+The first database smoke test used isolated PostgreSQL 17.11 (ready/failure/liveness).
+That database and API were stopped. Docker was not running, so its PostgreSQL 18
+container was not exercised. Local web review uses the production build at
+http://127.0.0.1:3000. Logo exports regenerate with scripts/generate-brand-assets.py.
+
+The next proposed content increment is one permitted source collected manually,
+persisted, exposed through Go, and presented in the feed. Continue typography review
+with Bryan; do not restart the kickoff questionnaire or assume Fluid adoption.
+
+## Historical kickoff brief
 
 ## What Bryan asked for
 
@@ -15,13 +54,13 @@ documentation; conversations can begin in accessible English.
 The earlier Acelera Freela idea evolved into this news product. Do not implement
 the freelance product or assume Radar Freelas's stack must be copied.
 
-## Current repository state
+## Repository state at original handoff
 
 Documentation-only starter. No chosen stack, working application, imported data,
 provider credentials, active scheduled tasks, or public deployment.
 README.md and PRODUCT.md distinguish confirmed requirements from proposals.
 
-## Your first turn
+## Original first-turn instructions (completed)
 
 1. Read AGENTS.md, README.md, PRODUCT.md, and this document.
 2. Introduce yourself briefly in clear English as Bryan's build partner and mentor.

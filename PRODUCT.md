@@ -9,12 +9,22 @@
 - Let readers filter by the subjects they want to follow.
 - Build as a study project with shared architecture decisions and explanations
   from Codex during implementation.
-- Use English for code, README, and all project documentation. English conversation
-  is welcomed as part of learning, with Portuguese available for clarification.
+- Use English for code, comments, README, and all project documentation.
+- Conversation and interface are in Portuguese.
+- Preserve articles in their original language and offer optional translation.
+- Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
+  React and TypeScript. The backend is a modular monolith; see ADR 0001.
+- Independent project for the AceleraDev community, with no official endorsement.
+- Landing at `/` and open reading at `/feed`, on one domain with distinct navigation.
+  Selected landing CTAs stay outside the hero.
+- System/light/dark themes; device preference applies until the reader chooses.
+- Observed AceleraDev typography (Archivo/Inter), a distinct related palette, and
+  an original electric-N symbol (concept 3 selected by Bryan). Typography review remains open.
+- Public repository under BryanPinheiro77, MIT, community policies, About/topics,
+  and verification CI. Deployment and paid calls remain separate decisions.
 
 ## Proposed reader experience — not yet approved
 
-- A public feed that can be read without an account.
 - Combine topic, content type, language, source, and date filters.
 - Each item shows source attribution, the original link, publication date, and
   clearly labeled AI enrichment when present.
@@ -29,8 +39,9 @@
 Collect a small agreed set of permitted sources on a schedule and present real
 items in a usable public feed with basic filters and source links.
 
-No particular source, provider, update interval, stack, or hosting platform has
-been approved. Start narrow enough to verify ingestion and reading end to end.
+The stack is approved and its local foundation is implemented. No source, provider,
+update interval, or hosting platform has been approved. Manual collection before
+scheduling is the current recommendation, awaiting agreement in ADR 0002.
 
 ## Quality expectations
 
@@ -44,15 +55,15 @@ been approved. Start narrow enough to verify ingestion and reading end to end.
 
 ## Open decisions
 
-1. Reader audience, interface language, and translation policy.
-2. Bryan's existing experience and desired learning priorities.
+1. Reader audience and permitted translation scope/timing/provider.
+2. Bryan's existing programming experience; architecture/backend is the learning priority.
 3. First milestone and what will deliberately wait.
 4. Initial sources and their ingestion/redistribution permissions.
-5. Architecture and stack, evaluated against learning and operating constraints.
+5. Collection strategy and optional-account scope; see proposed ADRs 0002 and 0003.
 6. Hosting budget, daily volume, refresh cadence, and freshness expectations.
 7. When AI enrichment adds value and how to evaluate its factual accuracy.
-8. Identity, colors, logo, and permission to use the Acelera community branding.
-9. Public repository license and deployment timing.
+8. Typography review; Jersey 10 remains a comparison against the current Archivo wordmark.
+9. Hosting and deployment timing; MIT and public repository publication are approved.
 
 ## Non-goals for kickoff
 
