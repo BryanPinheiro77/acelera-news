@@ -71,9 +71,12 @@ independent reviewer or the latest pusher's independent approval.
 Local checks for this increment: actionlint v1.7.12 passed, all referenced local
 documentation paths and the Make target were checked, action SHA pins and workflow
 privilege boundaries were inspected, and git diff --check passed. Colima startup
-was attempted but the guest/Docker daemon was unresponsive, so this increment's
-disposable PostgreSQL service run could not be executed locally. Existing backend
-suites passed during PR #28; the new hosted job still needs its own successful run.
+was delayed; an early local attempt ran before the database was ready and could
+not create test schemas. A fresh disposable PostgreSQL service was then created,
+its health confirmed before starting tests, and make check-api-db passed for all
+four suites (articles, budgets, verification history and publication). The temporary
+container was removed afterward. This was a local service equivalent on port 55432,
+not a GitHub runner execution; the hosted job still needs its own successful run.
 
 Validate workflow syntax, pinned action references, existing Make targets, service
 health and a local equivalent of the service/test command. Record hosted-run status

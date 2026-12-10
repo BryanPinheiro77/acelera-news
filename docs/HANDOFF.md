@@ -174,11 +174,14 @@ prerequisites; do not confuse tested offline mechanics with live factual checkin
 Current work on ci/7-postgres-checks adds a disposable PostgreSQL 18 CI service
 running make check-api-db, with synthetic fixture credentials, a read-only token
 and no persisted checkout credentials. actionlint v1.7.12, Make/action-reference
-checks, local documentation links and diff whitespace checks passed. Colima was
-started, but its guest/Docker daemon did not become responsive during validation;
-the new disposable service/test run was not executed locally in this increment.
-The prior backend suites passed before PR #28; that does not prove the new CI job
-works. Hosted validation must be checked after an approved push and before merge.
+checks, local documentation links and diff whitespace checks passed. After delayed
+Colima startup and an early test attempt before database readiness, a fresh
+disposable PostgreSQL service was health-checked and the exact make check-api-db
+target passed for articles, budgets, history and publication. The container used
+loopback port 55432, synthetic credentials and temporary storage; it was removed
+after testing. No development database or provider was used. Local service-equivalent
+success does not prove the hosted job works. Hosted validation must be checked
+after an approved push and before merge.
 The concrete main-protection/ownership recommendations
 are in docs/CI-AND-BRANCH-PROTECTION.md and have not been accepted or applied.
 No repository setting, deployment or paid integration is changed. Keep #7 open
