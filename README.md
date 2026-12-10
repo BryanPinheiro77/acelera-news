@@ -31,6 +31,8 @@ deployed. Implemented locally:
 - Immutable verification input/outcome history, stale-version checks and hashed
   evidence references, plus dormant atomic publication/correction/withdrawal
   mechanics with immutable events; no live activation or runtime orchestration.
+- Offline Go publication-language preferences and version/scope-bound translation
+  availability contract, with no provider/runtime activation.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
@@ -199,3 +201,7 @@ agree on automated evidence checks and publication, then enable real published
 content in the connected feed. Loading/error states and reader-applied polling are
 implemented locally; language behavior remains pending. Scheduling,
 translation execution and optional accounts follow in their own increments.
+
+[Publication-language contract](docs/ARTICLE-LANGUAGE-CONTRACT.md) documents the
+offline Go #6 increment, accepted per-tab exceptions and translation state/rights
+boundaries. Cookie-backed interface localization is a separate unpublished branch.
