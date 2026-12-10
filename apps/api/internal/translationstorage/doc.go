@@ -1,4 +1,4 @@
-// Package translationstorage documents the offline PostgreSQL translation schema.
-// This increment has schema/behavior tests only: no runtime store, worker,
-// provider, scheduler, permission change or translation lookup is implemented.
+// Package translationstorage stores exact-version translations and attempt
+// history. It has no provider, scheduler or HTTP mutation endpoint. Production
+// constructors use current source admission; the reader remains unwired.
 package translationstorage

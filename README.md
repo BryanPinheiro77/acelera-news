@@ -36,7 +36,8 @@ deployed. Implemented locally:
   The /articles/{id} reader has tab-memory language choices and honest translation
   states. Translation lookup/provider execution remain unset.
 - Versioned PostgreSQL translation schema and synthetic behavior tests, with
-  separate attempt/result history. Runtime repository/execution remains pending.
+  separate attempt/result history and a transactional Go repository. Reader hookup
+  and translation execution remain disabled.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

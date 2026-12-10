@@ -35,6 +35,7 @@ apps/api/
     sources/                   # InfoQ admission and original-URL rules
     verification/              # Offline evidence contract and eligibility rules
     readinglanguage/           # Pure preferences and translation read plans
+    translationstorage/        # Versioned translation schema/repository; runtime unwired
     reading/                   # Published summary reading, admission and language composition
     platform/deepseek/         # Dormant Search & Fetch adapter, local TLS tests
     platform/database/         # Embedded numbered migrations with checksums

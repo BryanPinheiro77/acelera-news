@@ -206,7 +206,10 @@ Migration 007 and internal/translationstorage add versioned translation identiti
 separate append-only attempts/results and an internal current-state view. The
 scope is title/summary with pt-BR/en/es targets. make check-api-db includes its
 synthetic isolated-schema concurrency, history, key and constraint tests.
-There is no runtime translation repository, worker or provider. The internal view
+The Go repository now provides bounded transactional Begin/Complete/Lookup, with
+request replay/conflict checks, fresh source/publication admission and exact-key
+lookup. Migration 008 stores completion fingerprints for repeat-safe outcomes.
+No runtime command or reader instantiates it; there is no worker or provider. The internal view
 must never be served directly: publication/current-version/source permissions
 still belong in Go. InfoQ translation rights stay disabled, and the reader lookup
 remains unset. See [translation storage](../../docs/TRANSLATION-STORAGE.md).

@@ -1,6 +1,6 @@
 # 0013 — Versioned translation storage
 
-- Status: Accepted for PostgreSQL projection plus separate attempt history; schema/tests implemented locally
+- Status: Accepted for PostgreSQL projection plus separate attempt history; schema and transactional Go repository implemented locally; runtime hookup disabled
 - Date: 2026-12-10
 
 ## Context and constraints
@@ -41,7 +41,7 @@ their history; a retry requires a new identity. No provider timeout policy is
 chosen here: translation attempts must not silently replay uncertain paid work or
 bypass the existing provider-attempt ledger and spending controls.
 
-Future Go completion methods must bind a usable body to the exact requested key and
+Go completion methods bind a usable body to the exact requested key and
 recheck current source version and scope admission in the relevant transaction.
 A stale completion may be recorded as a non-serving outcome, never offered as a
 translation of the changed article. A ready descriptor alone is insufficient.
@@ -54,8 +54,8 @@ rights-driven deletion need agreement before real translated content is stored.
 
 ## First increment and remaining protocol work
 
-- The selected projection/history model is implemented as schema and SQL behavior
-  tests only; no runtime repository methods are added.
+- The selected projection/history model has schema, SQL behavior tests and a
+  transactional Go repository. No command or reader instantiates it yet.
 - Specify constraints and transitions with synthetic fixtures only.
 - Test concurrent creation/completion, stale source changes, duplicate completion,
   rollback, pending/failed/unavailable states and missing/invalid bodies.
@@ -79,6 +79,14 @@ retention needs require a different representation. None of those choices is
 authorized by the storage decision.
 
 See [translation storage](../TRANSLATION-STORAGE.md) for table responsibilities,
-internal-view limitations and the boundary between schema tests and a future Go
-transactional repository. Existing history stays internal after source changes;
+internal-view limitations and the boundaries between the internal schema view, tested Go
+repository and the still-disabled runtime hookup. Existing history stays internal after source changes;
 only a future exact-key/admission lookup can decide serving eligibility.
+
+The repository uses same-request replay detection, blocks concurrent pending work
+and new attempts after uncertain execution, and compares completion submission
+fingerprints (migration 008) before applying source/policy transformations.
+It rechecks publication, exact snapshot and current source admission inside bounded
+transactions. No remote dispatch, timeout recovery, provider linkage or budget
+refund is inferred by these domain operations. Later activation still requires
+source rights and explicit agreement on timing/provider/cost boundaries.
