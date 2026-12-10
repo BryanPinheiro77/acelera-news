@@ -1,0 +1,143 @@
+---
+name: Acelera News
+description: An independent editorial technology hub with a community-rooted identity.
+colors:
+  primary: "#65d8c6"
+  primary-light: "#087d65"
+  background-dark: "#0b100f"
+  background-light: "#f4f7f4"
+  surface-dark: "#111a17"
+  surface-light: "#e7eeea"
+  ink-dark: "#f1f5ef"
+  ink-light: "#142d27"
+  muted-dark: "#a2b2aa"
+  muted-light: "#4f665e"
+  line-dark: "#2a3932"
+  line-light: "#c5d3cb"
+typography:
+  display:
+    fontFamily: "Archivo, sans-serif"
+    fontSize: "clamp(3.1rem, 5.6vw, 5.25rem)"
+    fontWeight: 900
+    lineHeight: 1.02
+    letterSpacing: "-0.04em"
+  body:
+    fontFamily: "Inter, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.75
+rounded:
+  control: "12px"
+  panel: "20px"
+spacing:
+  compact: "8px"
+  group: "16px"
+  section: "32px"
+components:
+  button-primary:
+    backgroundColor: "{colors.primary}"
+    textColor: "#08271e"
+    rounded: "{rounded.control}"
+    padding: "16px 20px"
+---
+
+# Design System: Acelera News
+
+## Overview
+
+**Creative North Star: "A community's reading desk"**
+
+The product connects Brazilian and international technology coverage to its
+original sources. It borrows visual energy from AceleraDev through confident
+typography and a green/turquoise family, while using an original identity.
+
+This file records the working implementation. Bryan selected the electric-N direction
+(concept 3); the current symbol is its first clean vector reconstruction.
+The marketing landing and reading product have distinct composition and navigation.
+A dark or light theme follows the device until a reader chooses otherwise.
+
+**Key Characteristics:**
+
+- Strong Archivo headings, quiet Inter reading text.
+- Cool mint accents with light and dark neutral surfaces.
+- Rounded controls and panels; flat editorial lists.
+- A proposed pixel lightning mark, selected from concept 3, with typography comparison at /brand.
+
+## Colors
+
+### Primary
+
+Mint is the dark-theme emphasis and the fixed cover color. Deep teal serves
+the same role on light backgrounds to preserve text contrast. Accent is reserved
+for actions, selected preferences, and a small number of identity moments.
+
+### Neutral
+
+Near-black green and cool paper are the two page grounds. Surface tones separate
+panels, while muted text carries secondary context.
+
+**The One Emphasis Rule.** Selected theme state is visible, but persistent reading
+metadata must remain quieter than article titles.
+
+## Typography
+
+Archivo is the display and current wordmark family. Inter is the body family.
+Both are self-hosted through Fontsource. The inspected AceleraDev opening uses
+Archivo 900 and Inter 400; this is observed typography, not an official brand guide.
+
+Landing display follows the frontmatter. Section headings use 700 weight and
+clamp(2rem, 3.3vw, 3rem). Feed headings are 2rem rather than a marketing display.
+Body text uses comfortable line height and bounded measures.
+
+Jersey 10 is an experimental wordmark face in the /brand study only. It approximates
+the pixel character of Bryan's Discord reference; the source font is unidentified.
+Do not use it for article text or silently treat it as an accepted wordmark.
+
+## Layout
+
+The shared container is 1280px wide with 56px desktop gutters, 32px below 1000px,
+and 20px below 700px. Landing sections may use two columns. At 700px, content
+stacks and header utilities move below the wordmark. The feed stays compact.
+
+**The Separate Experience Rule.** / explains the project; /feed is the reading
+product. The landing hero has no feed button. Selected CTAs lower on the landing
+lead into the product. Product header and logo return to /feed; About is secondary.
+
+## Elevation & Depth
+
+Use flat surfaces and tonal separation rather than decorative glows or glass.
+No backdrop blur is implemented. Text and controls remain visible without
+entrance animation. Existing color/arrow transitions use shared duration/easing
+tokens and respect reduced motion.
+
+## Shapes
+
+Controls use the control radius, panels the panel radius. GitHub access is a
+44px circular link. Theme selection is a custom three-button segmented group,
+not a native select menu. The proposed brand symbol uses crisp pixel steps.
+
+The electric-N symbol is selected; /brand retains the Archivo/Jersey 10 comparison. Do not copy the AceleraDev logo,
+Discord artwork, video, or testimonial claims.
+
+## Components
+
+- SiteHeader: surface-specific navigation, theme control, and landing GitHub link.
+- ThemeControl: system/light/dark, accessible labels, pressed state, persistence,
+  and a storage-unavailable fallback. Icons come from Radix Icons.
+- Primary link: rounded accent surface with a library arrow.
+- Feed empty state: explains missing collection without fake counts or news.
+- BrandStudy: isolated review surface, one type treatment at a time, excluded from indexing.
+- Logo: original SVG path data in src/lib/brand-marks.json, reusable in exports.
+
+**The Honest Availability Rule.** Upcoming translation, accounts, and notifications
+must not appear as functioning controls.
+
+## Do's and Don'ts
+
+- Do preserve original-language articles and clearly labeled enrichment.
+- Do test both color schemes and keyboard interaction.
+- Do keep reading dense enough to reach content quickly.
+- Do keep institutional material out of the product header.
+- Don't hide content behind a splash or animate article text.
+- Don't replace the product identity with a component library's demo styling.
+- Don't silently replace the selected electric-N direction with a new symbol.

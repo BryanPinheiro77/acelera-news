@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 2,
+  "source": "DESIGN.md",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Cool Mint",
+        "canonical": "#65d8c6"
+      },
+      "primary-light": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "canonical": "#087d65"
+      },
+      "background-dark": {
+        "role": "neutral",
+        "displayName": "Night Reading",
+        "canonical": "#0b100f"
+      },
+      "background-light": {
+        "role": "neutral",
+        "displayName": "Cool Paper",
+        "canonical": "#f4f7f4"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Archivo Display",
+        "purpose": "Landing headings; compact sizes in the feed."
+      },
+      "body": {
+        "displayName": "Inter Reading",
+        "purpose": "Descriptions, controls, and reading text."
+      }
+    },
+    "motion": [
+      {
+        "name": "fast",
+        "value": "180ms",
+        "purpose": "Color state feedback"
+      },
+      {
+        "name": "base",
+        "value": "220ms",
+        "purpose": "Small directional feedback"
+      },
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Existing interruptible feedback"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "700px"
+      },
+      {
+        "name": "medium",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary link",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "One selected CTA leading from the landing to reading.",
+      "html": "<a class=\"ds-primary\" href=\"/feed\">Ir para o feed</a>",
+      "css": ".ds-primary{display:inline-flex;padding:16px 20px;min-height:52px;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:600 14px Inter,sans-serif;text-decoration:none}.ds-primary:hover{background:var(--accent-hover)}.ds-primary:focus-visible{outline:2px solid var(--accent);outline-offset:6px}"
+    },
+    {
+      "name": "Theme selection",
+      "kind": "button",
+      "description": "Selected appearance preference, with a visible pressed state.",
+      "html": "<button class=\"ds-theme\" aria-pressed=\"true\">Claro</button>",
+      "css": ".ds-theme{padding:12px;border:0;border-radius:6px;background:var(--accent);color:var(--accent-ink);font:400 14px Inter,sans-serif;cursor:pointer}.ds-theme:focus-visible{outline:2px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Reading panel",
+      "kind": "custom",
+      "description": "Quiet tonal grouping on the landing.",
+      "html": "<section class=\"ds-reading\">A leitura \u00e9 sua. A origem tamb\u00e9m importa.</section>",
+      "css": ".ds-reading{padding:28px;background:var(--surface);color:var(--ink);border-radius:20px;font:700 24px Archivo,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "A community's reading desk",
+    "overview": "A related but independent editorial identity, with shared typography, distinct mint/teal accents, and separate landing and reading experiences.",
+    "keyCharacteristics": [
+      "Strong Archivo headings, quiet Inter reading text.",
+      "Cool mint accents with light and dark neutral surfaces.",
+      "Rounded controls and panels; flat editorial lists.",
+      "A custom electric-N symbol selected from concept 3; typography comparison at /brand."
+    ],
+    "rules": [
+      {
+        "name": "The Separate Experience Rule",
+        "body": "The landing explains the project; the feed is the reading product.",
+        "section": "layout"
+      }
+    ],
+    "dos": [
+      "Do preserve original-language articles and clearly labeled enrichment.",
+      "Do test both color schemes and keyboard interaction.",
+      "Do keep institutional material out of the product header."
+    ],
+    "donts": [
+      "Don't hide content behind a splash or animate article text.",
+      "Don't replace the product identity with a component library's demo styling.",
+      "Don't silently replace the selected electric-N direction with a new symbol."
+    ]
+  }
+}
