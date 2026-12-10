@@ -33,6 +33,7 @@ export default function FeedPreview() {
     published_at: "2026-12-10T12:00:00Z",
     source_updated_at: null,
     previewTopics: topics[index],
+    previewContentType: index === 3 ? "paper" : "news",
   }));
 
   return (

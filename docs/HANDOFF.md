@@ -311,3 +311,10 @@ Bryan refined the reading navigation to one Fluid-inspired rounded navbar. The
 preview passes topic controls as SiteHeader children; no separate topic bar remains.
 The product header has compact controls and mobile reflow in one enclosure; the
 landing keeps its original header. No topic API/authentication behavior was added.
+
+Latest navbar refinement removes nested topic/theme surfaces and account outlines.
+The user requested Visant Killer: focused navbar scan passed 4/4 detectors (token
+gate used its built-in fallback), with browser geometry checks at 390px. Papers
+filters a fictional paper by a separate previewContentType, preserving its IA and
+Ciência topics. Filter transitions reuse CSS tokens and skip reduced-motion users.
+No real paper ingestion, production taxonomy or AI processing was activated.

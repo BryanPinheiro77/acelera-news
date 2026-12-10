@@ -104,3 +104,13 @@ reading header, rather than a second bar. The logo, topics, disabled account act
 and theme control occupy one rounded enclosure. Desktop/mobile browser checks
 confirmed one header, nested topic navigation, preserved keyboard filtering and
 no page overflow. Small-screen topic overflow stays inside the navigation scroller.
+
+Navbar surface/motion follow-up: removed nested topic/theme backgrounds and account
+outlines. Papers is a separate fictional content-type filter, not a topic. Keyboard
+selection returns one paper retaining IA and Ciência labels. Visant Killer ran all
+four static detectors successfully on the two navbar components, with the built-in
+token fallback. Browser corta/ritmo checks on the 390px header returned no candidates.
+A normal filter change invoked one 220ms token-based animation; a simulated reduced-
+motion filter change invoked none. Backgrounds inside the header are transparent.
+These checks cover a fictional development preview, not live content or a complete
+route/accessibility/performance audit. See [focused review](audits/navbar-2026-12-10.md).

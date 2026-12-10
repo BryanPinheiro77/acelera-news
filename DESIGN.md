@@ -180,3 +180,11 @@ share the same header. The preview composes topic controls into SiteHeader via
 children; no second topic bar appears below it. Desktop uses a capsule outline;
 small screens keep one rounded enclosure with reflowed controls and horizontally
 scrollable topic buttons. Landing navigation is unchanged.
+
+Navbar refinement: one surface color from the surface token, with transparent topic,
+account and theme groups. Selected topics use accent text and an animated underline,
+not filled inner capsules. Hover/selection transitions use existing duration/easing
+tokens. Preview filter results animate with a short opacity/3px translation using
+--dur-base and --ease-out, canceled on interruption and skipped for reduced motion.
+Papers is a content-type destination, independent of topical labels. Only the
+fictional preview implements this filter until the Go content model is designed.
