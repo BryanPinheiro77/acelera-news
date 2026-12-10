@@ -603,6 +603,489 @@
       "expected_outcome": "withheld",
       "explanation": "A quote from an unadmitted document does not satisfy source policy.",
       "expected_reason": "insufficient_evidence"
+    },
+    {
+      "id": "summary_preserves_conditions",
+      "input": {
+        "article_id": 15,
+        "content_version": 1,
+        "title": "SyntheticCloud announces version 3.",
+        "summary": "The beta is available only in the synthetic north region."
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 35
+        },
+        {
+          "id": "summary-1",
+          "field": "summary",
+          "start": 0,
+          "end": 57
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/summary_preserves_conditions/1",
+          "text": "SyntheticCloud announces version 3. The beta is available only in the synthetic north region.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "supported",
+          "rationale": "The supplied announcement sustains the attributed announcement.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticCloud announces version 3.",
+              "relation": "supports"
+            }
+          ]
+        },
+        {
+          "claim_id": "summary-1",
+          "verdict": "supported",
+          "rationale": "Beta stage and the regional restriction are preserved.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "The beta is available only in the synthetic north region.",
+              "relation": "supports"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "eligible",
+      "expected_reason": "offline_policy_satisfied",
+      "explanation": "The summary is part of the displayed content, and its conditions must survive extraction and assessment."
+    },
+    {
+      "id": "summary_overstates_release",
+      "input": {
+        "article_id": 16,
+        "content_version": 1,
+        "title": "SyntheticCloud announces version 3.",
+        "summary": "The release is stable; it is available in every region."
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 35
+        },
+        {
+          "id": "summary-1",
+          "field": "summary",
+          "start": 0,
+          "end": 22
+        },
+        {
+          "id": "summary-2",
+          "field": "summary",
+          "start": 23,
+          "end": 55
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/summary_overstates_release/1",
+          "text": "SyntheticCloud announces version 3. Only the beta is available, and only in the synthetic north region.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "supported",
+          "rationale": "The title preserves attribution.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticCloud announces version 3.",
+              "relation": "supports"
+            }
+          ]
+        },
+        {
+          "claim_id": "summary-1",
+          "verdict": "contradicted",
+          "rationale": "The evidence explicitly states beta, not stable.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "Only the beta is available, and only in the synthetic north region.",
+              "relation": "contradicts"
+            }
+          ]
+        },
+        {
+          "claim_id": "summary-2",
+          "verdict": "contradicted",
+          "rationale": "Availability only in the synthetic north region contradicts availability everywhere.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "Only the beta is available, and only in the synthetic north region.",
+              "relation": "contradicts"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "withheld",
+      "expected_reason": "contradictory_evidence",
+      "explanation": "A supported title cannot compensate for an explicitly contradicted summary."
+    },
+    {
+      "id": "compound_partial_support",
+      "input": {
+        "article_id": 17,
+        "content_version": 1,
+        "title": "SyntheticDB 3 adds CSV export; SyntheticDB 3 encrypts every export.",
+        "summary": ""
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 30
+        },
+        {
+          "id": "title-2",
+          "field": "title",
+          "start": 31,
+          "end": 67
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/compound_partial_support/1",
+          "text": "SyntheticDB 3 adds CSV export.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "supported",
+          "rationale": "The document supports the export feature; punctuation is not a separate factual assertion.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticDB 3 adds CSV export.",
+              "relation": "supports"
+            }
+          ]
+        },
+        {
+          "claim_id": "title-2",
+          "verdict": "insufficient",
+          "rationale": "The supplied document says nothing about encryption of exports.",
+          "citations": []
+        }
+      ],
+      "expected_outcome": "withheld",
+      "expected_reason": "insufficient_evidence",
+      "explanation": "Two separately checkable propositions require separate expectations even when they share a sentence. Coverage alone cannot prove this separation."
+    },
+    {
+      "id": "compound_independent_support",
+      "input": {
+        "article_id": 18,
+        "content_version": 1,
+        "title": "SyntheticDB 3 adds CSV export; SyntheticDB 3 retains TLS validation.",
+        "summary": ""
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 30
+        },
+        {
+          "id": "title-2",
+          "field": "title",
+          "start": 31,
+          "end": 68
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/compound_independent_support/1",
+          "text": "SyntheticDB 3 adds CSV export.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        },
+        {
+          "id": "document-2",
+          "url": "https://synthetic.invalid/documents/compound_independent_support/2",
+          "text": "SyntheticDB 3 retains TLS validation.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "supported",
+          "rationale": "The supplied first project document covers the export claim.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticDB 3 adds CSV export.",
+              "relation": "supports"
+            }
+          ]
+        },
+        {
+          "claim_id": "title-2",
+          "verdict": "supported",
+          "rationale": "A separate supplied project document covers the TLS claim.",
+          "citations": [
+            {
+              "evidence_id": "document-2",
+              "quote": "SyntheticDB 3 retains TLS validation.",
+              "relation": "supports"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "eligible",
+      "expected_reason": "offline_policy_satisfied",
+      "explanation": "Every distinct claim has primary support; separate documents support separate propositions, not a fabricated corroboration count."
+    },
+    {
+      "id": "conflicting_primary_documents",
+      "input": {
+        "article_id": 19,
+        "content_version": 1,
+        "title": "SyntheticTool 3 is currently available for download.",
+        "summary": ""
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 52
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/conflicting_primary_documents/1",
+          "text": "SyntheticTool 3 is available for download.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        },
+        {
+          "id": "document-2",
+          "url": "https://synthetic.invalid/documents/conflicting_primary_documents/2",
+          "text": "Correction: SyntheticTool 3 is withdrawn and is no longer available for download.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "contradicted",
+          "rationale": "The explicit withdrawal conflicts with the current-availability claim; matching support must not hide it.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticTool 3 is available for download.",
+              "relation": "supports"
+            },
+            {
+              "evidence_id": "document-2",
+              "quote": "Correction: SyntheticTool 3 is withdrawn and is no longer available for download.",
+              "relation": "contradicts"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "withheld",
+      "expected_reason": "contradictory_evidence",
+      "explanation": "The conservative offline expectation retains both relevant citations and withholds on contradiction rather than counting votes. This does not implement timestamp reconciliation."
+    },
+    {
+      "id": "preprint_not_peer_reviewed",
+      "input": {
+        "article_id": 20,
+        "content_version": 1,
+        "title": "SyntheticPaper is peer-reviewed.",
+        "summary": ""
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 32
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/preprint_not_peer_reviewed/1",
+          "text": "SyntheticPaper is a preprint awaiting peer review.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "contradicted",
+          "rationale": "Awaiting review explicitly contradicts a completed peer-review claim.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticPaper is a preprint awaiting peer review.",
+              "relation": "contradicts"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "withheld",
+      "expected_reason": "contradictory_evidence",
+      "explanation": "A research submission does not acquire peer-reviewed status through repetition or a model verdict."
+    },
+    {
+      "id": "alpha_not_stable",
+      "input": {
+        "article_id": 21,
+        "content_version": 1,
+        "title": "SyntheticFeature 3 is stable.",
+        "summary": ""
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 29
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/alpha_not_stable/1",
+          "text": "SyntheticFeature 3 is alpha, not stable.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "contradicted",
+          "rationale": "Alpha availability is not stable availability.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "SyntheticFeature 3 is alpha, not stable.",
+              "relation": "contradicts"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "withheld",
+      "expected_reason": "contradictory_evidence",
+      "explanation": "Alpha, beta and stable status must not collapse into one release label."
+    },
+    {
+      "id": "summary_unicode_negation",
+      "input": {
+        "article_id": 22,
+        "content_version": 1,
+        "title": "Synthetic Labs reports a conditional speedup.",
+        "summary": "A alegação sintética vale apenas para leitura; não para toda carga."
+      },
+      "expected_claims": [
+        {
+          "id": "title-1",
+          "field": "title",
+          "start": 0,
+          "end": 45
+        },
+        {
+          "id": "summary-1",
+          "field": "summary",
+          "start": 0,
+          "end": 71
+        }
+      ],
+      "evidence": [
+        {
+          "id": "document-1",
+          "url": "https://synthetic.invalid/documents/summary_unicode_negation/1",
+          "text": "Synthetic Labs reports a conditional speedup.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        },
+        {
+          "id": "document-2",
+          "url": "https://synthetic.invalid/documents/summary_unicode_negation/2",
+          "text": "A alegação sintética vale apenas para leitura; não para toda carga.",
+          "retrieved_at": "2026-12-10T00:00:00Z",
+          "admitted": true,
+          "primary": true
+        }
+      ],
+      "expected_assessments": [
+        {
+          "claim_id": "title-1",
+          "verdict": "supported",
+          "rationale": "The title reports an attributed conditional claim.",
+          "citations": [
+            {
+              "evidence_id": "document-1",
+              "quote": "Synthetic Labs reports a conditional speedup.",
+              "relation": "supports"
+            }
+          ]
+        },
+        {
+          "claim_id": "summary-1",
+          "verdict": "supported",
+          "rationale": "The Portuguese summary retains both the workload restriction and negation.",
+          "citations": [
+            {
+              "evidence_id": "document-2",
+              "quote": "A alegação sintética vale apenas para leitura; não para toda carga.",
+              "relation": "supports"
+            }
+          ]
+        }
+      ],
+      "expected_outcome": "eligible",
+      "expected_reason": "offline_policy_satisfied",
+      "explanation": "UTF-8 summary offsets must preserve accented characters and scope. Matching the authored expected spans is not multilingual model-accuracy evidence."
     }
   ]
 }

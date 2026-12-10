@@ -48,7 +48,7 @@ synthetic seeds. All run without credentials or external requests.
 
 ## Synthetic evaluation baseline
 
-`internal/verification/testdata/synthetic_cases.json` contains 14 authored cases
+`internal/verification/testdata/synthetic_cases.json` contains 22 authored cases
 with expected spans, evidence documents, assessments, outcome/reason and semantic
 explanation. The companion README explains limitations and future held-out cases.
 `TestSyntheticEvaluationFixtures` exercises extraction -> assessment -> policy with
