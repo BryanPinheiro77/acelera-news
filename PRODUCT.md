@@ -28,6 +28,13 @@
   validation and automatic publication without manual editorial review are required;
   ADR 0007 proposes the detailed validation policy. DeepSeek search
   discovery is a proposed complement, with current API capabilities verified.
+- Accepted cadence: Go RSS/Atom collection every 15 minutes and DeepSeek analysis
+  rounds every hour. Scheduling and live provider execution remain disabled.
+- PostgreSQL-backed provider limits: 32 attempts per execution and 512 per UTC day,
+  shared across search, fetch, extraction and assessment. Offline accounting is
+  implemented with five-minute uncertainty recovery. Accepted dollar limits are
+  USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the first experiment.
+  These are application controls; paid execution remains disabled.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
   Cookie-based sessions and salted password hashes guide future password login.
@@ -55,8 +62,9 @@ items in a usable public feed with basic filters and source links.
 The stack and first InfoQ backend slice are implemented locally: migrations,
 bounded collection, idempotent persistence and a publication-filtered read API.
 Collected records are withheld until automated evidence checks exist; the frontend
-is not connected yet. InfoQ is selected for the first slice. No AI provider,
-update interval, or hosting platform has been approved. Manual collection before
+is not connected yet. InfoQ is selected for the first slice. Go-controlled DeepSeek
+analysis and the intended cadence are accepted; live model settings, spending
+limits and hosting remain open. Manual collection before
 scheduling remains the recommended first implementation; Go RSS/Atom collection
 is accepted in ADR 0002. Article-level publication checks are under discussion.
 
@@ -77,7 +85,7 @@ is accepted in ADR 0002. Article-level publication checks are under discussion.
 3. First milestone and what will deliberately wait.
 4. Exact InfoQ metadata/summary scope, publication workflow, and later source permissions.
 5. Optional AI discovery/translation and account scope; see ADRs 0002 and 0003.
-6. Hosting budget, daily volume, refresh cadence, and freshness expectations.
+6. Hosting budget, daily volume, scheduling/recovery mechanisms and freshness expectations.
 7. When AI enrichment adds value and how to evaluate its factual accuracy.
 8. Tektur is the accepted wordmark font. Jersey 10 remains an optional study comparison.
 9. Hosting and deployment timing; MIT and public repository publication are approved.

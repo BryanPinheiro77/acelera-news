@@ -108,18 +108,59 @@ source provenance, safe retrieval and production evidence policy still pending).
 
 A dormant DeepSeek Search & Fetch adapter now exists in internal/platform/deepseek,
 with local TLS protocol/failure/limit tests and no exported activation mechanism.
-No runtime command creates it and no live request occurred. The current local
-issue #14 branch adds disabled Extract/Assess completion adapters, versioned
+No runtime command creates it and no live request occurred. Issue #14 was merged
+in PR #24 after CI passed and review was completed. It adds disabled Extract/Assess completion adapters, versioned
 baseline prompts, bounded JSON/tool-free request mapping and local TLS tests.
 All 14 synthetic cases traverse the adapters into the Go evaluator; this measures
 contract behavior, not actual model reasoning. Go vet, race tests and build passed.
-No exported activation or provider-key environment switch was introduced. New
-commits remain local on feat/deepseek-offline-model-adapters pending push approval.
+No exported activation or provider-key environment switch was introduced. Issue #14
+is closed and its remote branch was deleted; the separate commits were preserved.
+Bryan accepted PostgreSQL reservations and 32 attempts per run / 512 per UTC day
+for #3. RSS collection every 15 minutes and DeepSeek analysis every hour are also
+accepted; scheduling is not enabled. Migration 002 and internal/providerbudget
+implement atomic reservations, a single-use dispatch transition, cancellation
+refunds and outcome/nullable token usage records. Bryan subsequently accepted
+five-minute recovery and USD 0.25/run, USD 2/day, USD 20/month and USD 5 cumulatively
+for the first experiment. Migration 003 adds owner tokens and database deadlines:
+expired unsent reservations are refunded, uncertain sends become abandoned_unknown
+without refunds/replay, and late results cannot authorize success. Recovery runs
+before new reservations and finish attempts; there is no background scheduler.
+Migration 004 adds atomic dollar reservations, UTC month and persistent experiment
+counters, versioned price snapshots, conservative missing-usage handling and a halt
+flag for accounting discrepancies. Counters use integer billionths of a dollar.
+NewBudgeted attaches the ledger without enabling the DeepSeek client. Its shared
+transport gates Search/Fetch/Extract/Assess before HTTP and persists completion
+accounting with a separate cleanup context. Transport uncertainty remains charged;
+semantic rejection is distinct from transport completion. PostgreSQL tests use
+isolated schemas; transport tests use ledger spies and local TLS fixtures. No live
+API, scheduler, publication automation or exported activation was added. Pricing
+must be explicitly supplied and reviewed, expires after at most 24 hours and is
+checked by the database before reservation/dispatch. The adapter's byte-based
+prompt bound is an offline estimate; tokenizer/model billing bounds and rates must
+be validated again before live use. The accepted limits do not authorize spending.
+Current work is on feat/3-persistent-provider-budget. Bryan approved publication
+and PR #25 is open, linking Closes #3 for the offline scope. The batch through
+f6aa266 was pushed and both CI jobs passed. Author-side review then found that
+transaction callbacks captured the caller context rather than the internal
+five-second context. A new isolated PostgreSQL regression failed on the published
+head at 15 seconds; the local correction passes the bounded context explicitly to
+all callbacks. Go vet/race tests/build and PostgreSQL behavior tests pass with it.
+The correction is local pending explicit approval for its additional push. Do not
+merge the older head; publish the correction and require passing CI/review first.
+Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
+the ledger and existing article storage, including a pool reconnect and concurrent
+final-slot reservations, recovery/dispatch races, all four dollar ceilings,
+original-month refunds, missing usage, expired pricing and persistent overrun
+halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
+002 through 004 were explicitly applied to the dedicated local database. There are
+zero provider attempts, zero experiment spend and 15 withheld articles; no real
+provider request was made. Current GitHub CI does not run PostgreSQL integration
+tests; that coverage is local until the separate #7 CI increment.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
 factual approval or content rights. Final redirect provenance,
-permitted evidence usage and persistent spending limits remain pending.
+permitted evidence usage and live model/tokenizer validation remain pending.
 
 The next content increment is to agree on and implement live automated evidence checks,
 then publication and frontend integration with the accepted language behavior.

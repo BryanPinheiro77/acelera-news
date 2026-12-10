@@ -1,0 +1,196 @@
+package deepseek
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+)
+
+// This spy only records the transport/ledger boundary. PostgreSQL behavior is
+// tested separately against real isolated schemas in internal/providerbudget.
+type fakeLedger struct {
+	mu                                 sync.Mutex
+	reserveErr, dispatchErr, finishErr error
+	onReserve                          func()
+	operations, outcomes               []string
+	usages                             []*providerbudget.Usage
+	dispatched, canceled               int
+	finishContextErr                   error
+}
+
+func (f *fakeLedger) Reserve(_ context.Context, run, id, operation string, _ ...providerbudget.Quote) (providerbudget.Reservation, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.operations = append(f.operations, operation)
+	if f.onReserve != nil {
+		f.onReserve()
+	}
+	return providerbudget.Reservation{ID: id, RunID: run, Operation: operation, Owner: "synthetic-owner", Deadline: time.Now().Add(5 * time.Minute)}, f.reserveErr
+}
+func (f *fakeLedger) Dispatch(context.Context, string, string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.dispatched++
+	return f.dispatchErr
+}
+func (f *fakeLedger) Cancel(context.Context, string, string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.canceled++
+	return nil
+}
+func (f *fakeLedger) Finish(ctx context.Context, _ string, _ string, outcome string, usage *providerbudget.Usage) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.outcomes = append(f.outcomes, outcome)
+	f.usages = append(f.usages, usage)
+	f.finishContextErr = ctx.Err()
+	return f.finishErr
+}
+
+func TestAllProviderMethodsRequireBudgetBeforeHTTP(t *testing.T) {
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	f := &fakeLedger{reserveErr: providerbudget.ErrDayLimit}
+	c.budget = f
+	_, _ = c.Search(context.Background(), "synthetic", 1)
+	_, _ = c.Fetch(context.Background(), "https://vendor.invalid/release")
+	_, _, _ = c.Extract(context.Background(), modelInput())
+	_, _, _ = c.Assess(context.Background(), modelRequest())
+	if calls.Load() != 0 || f.dispatched != 0 || len(f.operations) != 4 {
+		t.Fatal("exhausted budget reached provider")
+	}
+	for i, op := range []string{"search", "fetch", "extract", "assess"} {
+		if f.operations[i] != op {
+			t.Fatal("wrong provider budget operation")
+		}
+	}
+	c.budget = nil
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("missing ledger allowed request")
+	}
+	if calls.Load() != 0 {
+		t.Fatal("missing ledger reached provider")
+	}
+	if _, err := NewBudgeted("synthetic-key", providerbudget.Store{}, "run").Search(context.Background(), "synthetic", 1); !errors.Is(err, ErrDisabled) {
+		t.Fatal("budget constructor enabled paid execution")
+	}
+}
+
+func TestDispatchFailureAndCancellationNeverSend(t *testing.T) {
+	for _, kind := range []string{"dispatch_failure", "cancel_before_dispatch"} {
+		t.Run(kind, func(t *testing.T) {
+			var calls atomic.Int32
+			c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+			f := &fakeLedger{}
+			c.budget = f
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			if kind == "dispatch_failure" {
+				f.dispatchErr = providerbudget.ErrUnavailable
+			} else {
+				f.onReserve = cancel
+			}
+			if _, err := c.Search(ctx, "synthetic", 1); err == nil {
+				t.Fatal("failed dispatch succeeded")
+			}
+			if calls.Load() != 0 || len(f.outcomes) != 0 {
+				t.Fatal("uncommitted dispatch sent or finished")
+			}
+			if kind == "cancel_before_dispatch" && (f.canceled != 1 || f.dispatched != 0) {
+				t.Fatal("known unsent cancellation was not released")
+			}
+			if kind == "dispatch_failure" && f.canceled != 0 {
+				t.Fatal("uncertain dispatch was refunded")
+			}
+		})
+	}
+}
+
+func TestCompletionAccountingSurvivesContractRejection(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewEncoder(w).Encode(completion("invalid contract"))
+	})
+	f := &fakeLedger{}
+	c.budget = f
+	_, _, err := c.Extract(context.Background(), modelInput())
+	if err == nil || len(f.outcomes) != 1 || f.outcomes[0] != "succeeded" || f.usages[0] == nil || f.usages[0].Total != 120 {
+		t.Fatal("HTTP completion usage was lost on invalid semantic output")
+	}
+}
+
+func TestAccountingFailureDoesNotReturnSuccessfulResponse(t *testing.T) {
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1); _, _ = w.Write([]byte(`{"results":[]}`)) })
+	f := &fakeLedger{finishErr: providerbudget.ErrUnavailable}
+	c.budget = f
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("unrecorded completion accepted")
+	}
+	if calls.Load() != 1 || len(f.outcomes) != 1 {
+		t.Fatal("completion was retried")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestCanceledTransportRecordsUnknownWithIndependentContext(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { t.Error("unexpected network request") })
+	f := &fakeLedger{}
+	c.budget = f
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	c.http.Transport = roundTripFunc(func(*http.Request) (*http.Response, error) {
+		cancel()
+		return nil, errors.New("synthetic transport failure")
+	})
+	if _, err := c.Search(ctx, "synthetic", 1); err == nil {
+		t.Fatal("transport cancellation succeeded")
+	}
+	if len(f.outcomes) != 1 || f.outcomes[0] != "unknown" || f.finishContextErr != nil || f.usages[0] != nil {
+		t.Fatal("uncertain request was refunded or lost to cancellation")
+	}
+}
+
+func TestMissingPricingAndOversizedPromptNeverReachBudgetOrHTTP(t *testing.T) {
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	f := &fakeLedger{}
+	c.budget = f
+	c.prices = nil
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("missing pricing accepted")
+	}
+	c.prices = &providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: time.Now().Add(-time.Minute), ValidUntil: time.Now().Add(time.Hour)}
+	input := modelRequest()
+	for i := range 3 {
+		e := input.Evidence[0]
+		e.ID = string(rune('a' + i))
+		e.Text = strings.Repeat("x", 12000)
+		input.Evidence = append(input.Evidence, e)
+	}
+	if _, _, err := c.Assess(context.Background(), input); err == nil {
+		t.Fatal("unbounded prompt allowed a cost reservation")
+	}
+	if calls.Load() != 0 || len(f.operations) != 0 {
+		t.Fatal("invalid cost bound reached ledger/provider")
+	}
+}
+
+func TestLateCompletionCannotReturnSuccessfulSearch(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{"results":[]}`)) })
+	c.budget = &fakeLedger{finishErr: providerbudget.ErrState}
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("retired attempt returned a usable result")
+	}
+}

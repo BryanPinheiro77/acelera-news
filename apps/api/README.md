@@ -101,6 +101,15 @@ Request snapshots, completion/usage bounds and negative assessments are tested
 against local TLS fixtures; live model quality, orchestration and publication
 remain pending. Supplying a key does not activate provider execution.
 
+The PostgreSQL provider budget ledger supports 32 attempts per run and 512 per UTC
+day, with durable reservation/dispatch/outcome records. Apply additive migration
+002 plus recovery/currency migrations 003/004 explicitly. Dollar reservations
+enforce USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the first experiment.
+Five-minute recovery refunds only unsent attempts, retires uncertainty without
+replay, and fences late results. `make check-api-db` exercises this ledger and the article store in
+isolated schemas. See [provider budget](../../docs/PROVIDER-BUDGET.md) for the
+protocol, conservative uncertainty handling and verification limits.
+
 ## Reading API
 
 API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.

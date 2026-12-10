@@ -1,0 +1,120 @@
+package deepseek
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+)
+
+type attemptLedger interface {
+	Reserve(context.Context, string, string, string, ...providerbudget.Quote) (providerbudget.Reservation, error)
+	Dispatch(context.Context, string, string) error
+	Cancel(context.Context, string, string) error
+	Finish(context.Context, string, string, string, *providerbudget.Usage) error
+}
+
+// NewBudgeted still returns a disabled client. The run ID is generated/retained
+// by the backend for the entire processing round, never by a reader or model.
+func NewBudgeted(apiKey string, store providerbudget.Store, runID string, prices ...providerbudget.PriceBook) *Client {
+	c := New(apiKey)
+	c.budget, c.runID = store, runID
+	if len(prices) == 1 {
+		c.prices = &prices[0]
+	}
+	return c
+}
+
+func budgetFailure(err error) error {
+	code := "budget_unavailable"
+	switch {
+	case errors.Is(err, providerbudget.ErrPricing):
+		code = "budget_pricing"
+	case errors.Is(err, providerbudget.ErrDollars):
+		code = "budget_dollars_exhausted"
+	case errors.Is(err, providerbudget.ErrHalted):
+		code = "budget_halted"
+	case errors.Is(err, providerbudget.ErrRunLimit):
+		code = "budget_run_exhausted"
+	case errors.Is(err, providerbudget.ErrDayLimit):
+		code = "budget_day_exhausted"
+	case errors.Is(err, providerbudget.ErrBusy):
+		code = "budget_unresolved"
+	case errors.Is(err, providerbudget.ErrDuplicate):
+		code = "budget_duplicate"
+	case errors.Is(err, providerbudget.ErrInvalid):
+		code = "budget_invalid"
+	case errors.Is(err, providerbudget.ErrState):
+		code = "budget_state"
+	}
+	return &Failure{Code: code}
+}
+
+func (c *Client) reserveAttempt(ctx context.Context, operation string, input any) (providerbudget.Reservation, error) {
+	if c.budget == nil {
+		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrUnavailable)
+	}
+	if c.prices == nil {
+		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrPricing)
+	}
+	model := ""
+	var inputBound, outputBound int64
+	if operation == "extract" || operation == "assess" {
+		request, ok := input.(chatRequest)
+		if !ok {
+			return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrInvalid)
+		}
+		model = request.Model
+		// Offline conservative envelope: one token per UTF-8 byte plus a fixed
+		// 1024-token framing allowance. Verify tokenizer bounds before live use.
+		inputBound = 1024
+		for _, message := range request.Messages {
+			inputBound += int64(len(message.Content) + len(message.Role))
+		}
+		outputBound = int64(request.MaxTokens)
+	}
+	quote, err := c.prices.Quote(operation, model, inputBound, outputBound)
+	if err != nil {
+		return providerbudget.Reservation{}, budgetFailure(err)
+	}
+	id := rand.Text()
+	r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+	if err != nil {
+		return providerbudget.Reservation{}, budgetFailure(err)
+	}
+	if ctx.Err() != nil {
+		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := c.budget.Cancel(cleanup, id, r.Owner); err != nil {
+			return providerbudget.Reservation{}, budgetFailure(err)
+		}
+		return providerbudget.Reservation{}, &Failure{Code: "canceled"}
+	}
+	if err := c.budget.Dispatch(ctx, id, r.Owner); err != nil {
+		// Commit uncertainty must retain the reservation, never trigger a refund
+		// or authorize sending again through an automatic retry.
+		return providerbudget.Reservation{}, budgetFailure(err)
+	}
+	return r, nil
+}
+
+func completionUsage(payload []byte) *providerbudget.Usage {
+	var envelope struct {
+		Usage *struct {
+			Prompt     *int64 `json:"prompt_tokens"`
+			Completion *int64 `json:"completion_tokens"`
+			Total      *int64 `json:"total_tokens"`
+		} `json:"usage"`
+	}
+	if err := json.Unmarshal(payload, &envelope); err != nil {
+		return nil
+	}
+	u := envelope.Usage
+	if u == nil || u.Prompt == nil || u.Completion == nil || u.Total == nil || *u.Prompt < 0 || *u.Completion < 0 || *u.Total < *u.Prompt || *u.Total-*u.Prompt != *u.Completion {
+		return nil
+	}
+	return &providerbudget.Usage{Prompt: *u.Prompt, Completion: *u.Completion, Total: *u.Total}
+}

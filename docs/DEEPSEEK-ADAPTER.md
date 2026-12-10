@@ -11,6 +11,16 @@ No live API request, credential lookup or paid benchmark was performed.
 CLI or environment switch. A key alone never activates paid calls. The API,
 collector and verifier do not instantiate this adapter yet.
 
+`NewBudgeted(apiKey, store, runID)` attaches the PostgreSQL budget and also returns
+a disabled client. The shared transport refuses to send without a confirmed
+reservation and single-use dispatch. All four operations share the ledger's
+32-per-run and 512-per-UTC-day allowance. A completion-accounting failure is
+returned as a controlled budget error; it never triggers an automatic retry.
+Transport/read uncertainty retains its maximum charge and is retired after five
+minutes by the recovery protocol without replay. Finishing uses
+an independent two-second cleanup context when the request context is canceled.
+See [reservation protocol and limits](PROVIDER-BUDGET.md).
+
 Only same-package tests activate it, redirecting the endpoint and TLS client to
 an `httptest` local server with synthetic credentials. Live activation requires a
 later code increment, an agreed evidence-source policy and explicit spend approval.
@@ -49,11 +59,14 @@ enable real model calls, and the code never reads a real provider key by itself.
   provider-reported prompt/completion/total tokens. Missing usage stays unknown;
   invalid usage is rejected. Available usage is retained when semantic-contract
   output fails. Malformed HTTP/envelope responses may prevent recovering usage;
-  failure does not imply zero provider cost. No currency estimate or durable
-  accounting is implemented.
+  failure does not imply zero provider cost. Valid usage also reaches the durable
+  ledger, even if subsequent semantic-contract decoding rejects the response.
+  Currency estimates use the stored price version; missing usage keeps the full
+  reservation. These estimates do not establish actual provider charges.
 - Encoded request and response bodies share the 256 KiB bound, model content has
   the verification decoder's 64 KiB bound, and all operations share the client's
-  eight-attempt cap and 15-second HTTP timeout. These are not daily spending limits.
+  32-entry local guard and 15-second HTTP timeout. Persistent limits are enforced
+  separately by PostgreSQL, across clients and processes.
 
 Tests cover disabled execution, request/data separation, negative assessments,
 invalid references, incomplete/blank/tool-bearing responses, token metadata and
@@ -83,15 +96,18 @@ claims or facts. No publication or database write occurs in this test path.
 - Each operation has a 15-second HTTP timeout, a 256 KiB response limit and context
   cancellation. Provider redirects are never followed, preserving bearer-token
   isolation. Exceptions and provider error bodies never appear in returned errors.
-- The adapter caps each client at eight HTTP attempts, including failed attempts;
-  concurrent calls share the cap. It does not retry automatically. A typed
+- The adapter caps each client at 32 transport entries, including budget failures;
+  concurrent calls share this additional local guard. It does not retry automatically. A typed
   `Failure` marks 408, 429, 5xx and transport failures as retryable for a future
   bounded coordinator; balance/auth/access failures are not automatically retried.
   Retryable does not itself schedule another call or authorize spending.
 
-These are implementation bounds for the dormant adapter, not an approved daily
-budget. Recreating a client resets its cap, so it is not a durable global cost
-control. A future executor needs persisted per-run/daily budgets before live use.
+Recreating a client resets only its local guard, not the shared PostgreSQL counters.
+Tests use a ledger spy and local TLS transports; ledger persistence/concurrency is
+tested separately on isolated PostgreSQL schemas. There is no activation path or
+live accounting certification. Dollar limits and recovery are now accepted and
+implemented offline. Revalidated rates/tokenizer bounds, production orchestration
+and explicit spend approval remain prerequisites to a live experiment.
 
 ## Trust, destination and content limitations
 

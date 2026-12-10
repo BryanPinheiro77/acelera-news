@@ -29,6 +29,11 @@ locally; no refresh schedule is enabled. Technical validation is implemented,
 while evidence checking, automatic publication and frontend integration are pending. His subsequent question reopens the tradeoff for complementary
 DeepSeek discovery; it does not authorize paid calls or replace RSS/Atom.
 
+On 2026-12-10 Bryan accepted RSS/Atom polling every 15 minutes and DeepSeek
+analysis rounds every hour. Neither schedule is implemented or enabled yet.
+Provider execution still requires separate spend approval and persistent controls;
+see ADR 0008 for the proposed limits.
+
 Recommend a manual Go collection command, then scheduling the same behavior.
 Prioritize permitted RSS/Atom and official APIs. Evaluate HTML extraction per
 source. Bound timeouts/retries and record failures. Use source-scoped identifiers

@@ -39,9 +39,9 @@ Kubernetes is a news/evidence subject, not a selected hosting dependency.
 Goal: publish only the checked version of permitted content, with traceable
 evidence and no routine manual editorial queue.
 
-- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — local contract/14-case baseline ready; push and semantic expectation review pending
-- [ ] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — branch prepared locally with TLS fixture tests; PR/CI/review/merge pending
-- [ ] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3)
+- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract/14-case baseline published; semantic expectation review pending
+- [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
+- [ ] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and accepted dollar limits implemented locally; push/PR/CI/review pending, paid execution disabled
 - [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4)
 
 Open decisions: evidence permissions/provenance, semantic acceptance criteria,
@@ -78,7 +78,9 @@ transport. Initial loading, empty results and backend failure must remain distin
 Permission research can start in parallel. New sources and their permitted fields
 require admission before activation. Papers retain identifiers/versions and an
 evidence-based review status; arXiv presence does not establish peer review.
-Cadence, source expansion and grouping mechanisms still need discussion.
+Accepted cadence: RSS/Atom every 15 minutes and DeepSeek analysis every hour.
+Neither schedule is implemented. Scheduling/recovery mechanisms, source expansion
+and grouping still need discussion; analysis must respect shared provider limits.
 
 ## 4. Contribution safeguards and operations — planned
 

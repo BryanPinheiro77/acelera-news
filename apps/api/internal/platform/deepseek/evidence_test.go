@@ -2,10 +2,12 @@ package deepseek
 
 import (
 	"context"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestFetchUsesOfficialDocumentAdmission(t *testing.T) {
@@ -19,6 +21,9 @@ func TestFetchUsesOfficialDocumentAdmission(t *testing.T) {
 	c.enabled = true
 	c.endpoint = server.URL
 	c.http = *server.Client()
+	c.budget = &fakeLedger{}
+	c.prices = &providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: time.Now().Add(-time.Minute), ValidUntil: time.Now().Add(time.Hour)}
+	c.runID = "synthetic-run"
 	for _, raw := range []string{
 		"https://go.dev/blog/unadmitted", "https://go.dev:443/doc/go1.26",
 		"https://github.com/other/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md",
