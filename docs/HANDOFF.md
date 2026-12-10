@@ -64,6 +64,34 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+PR #33 merged as e4e858ee8ce0918caf70aa0c205f418f5d5c4b63 after all three hosted
+jobs passed on de53caf (Go 22s, frontend 33s, PostgreSQL 50s) and author-side
+review found no blockers. Issue #13 closed; #6 remains open. Logical commits were
+preserved, the remote branch was deleted and local main was synchronized.
+Earlier local/unpublished status notes below are historical.
+
+Bryan authorized creating the contextual assistant issue: #34 now records quote
+selection, attachment, question input, exact snapshot/language provenance,
+grounding/privacy/budget design and offline-first tests. No assistant or paid
+activation is implemented.
+
+Current increment is on feat/16-versioned-translation-storage. Bryan accepted
+PostgreSQL translation projection plus separate attempt history in ADR 0013.
+Migration 007 adds exact version/hash/language/scope/target identity, append-only
+attempts/results, a monotonic same-key current-attempt pointer and an internal
+state view. internal/translationstorage tests SQL constraints/projection with
+synthetic fixtures in isolated schemas. The view is NOT permission/publication-
+filtered: stale ready history remains stored, and a future Go lookup must match
+the current snapshot and fresh rights. No runtime store, worker, provider or reader
+lookup hookup is added. Source translation rights remain disabled. No push is
+authorized; migration 007 has not been applied to the ordinary development schema.
+Go formatting/vet/race/build and the full PostgreSQL isolated-schema target passed,
+including eight new translation tests. The ordinary development schema still has
+migrations 001–006, 15 withheld articles and zero provider attempts. Hosted CI has
+not run for this new increment. See TRANSLATION-STORAGE.md for tested guarantees
+and remaining protocol work.
+
+
 
 Latest local increment is on feat/13-internal-reading, branched from the unpublished
 #6 locale/preview work. Bryan approved /articles/{id}, same-tab card titles,

@@ -21,7 +21,7 @@ collect-dry-run:
 
 check-api-db:
 	@test -n "$$TEST_DATABASE_URL" || (echo "Set TEST_DATABASE_URL to an isolated test database"; exit 1)
-	cd apps/api && go test -race ./internal/articles ./internal/providerbudget ./internal/verificationhistory ./internal/publication -count=1
+	cd apps/api && go test -race ./internal/articles ./internal/providerbudget ./internal/verificationhistory ./internal/publication ./internal/translationstorage -count=1
 
 dev-api:
 	cd apps/api && go run ./cmd/api
