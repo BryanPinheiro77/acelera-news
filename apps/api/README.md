@@ -84,6 +84,12 @@ eligibility. Eligibility is not a database publication write or a truth guarante
 No provider integration or automatic publication is enabled. See
 [contract, policy and limitations](../../docs/VERIFICATION-CONTRACT.md).
 
+`internal/platform/deepseek` now contains a dormant Search & Fetch adapter with
+local TLS tests. Its constructor always disables execution, with no exported
+activation switch; no runtime command instantiates it. See
+[adapter boundaries and limits](../../docs/DEEPSEEK-ADAPTER.md). Source admission,
+model assessment and a live spend budget remain pending.
+
 ## Reading API
 
 API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.

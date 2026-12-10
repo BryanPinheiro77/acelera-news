@@ -10,9 +10,10 @@ remain withheld. This is not a completed fact-checking service.
 
 The future sequence is: snapshot displayed title/summary -> extract a claim
 manifest -> retrieve evidence under backend control -> model assessment -> Go
-contract checks and policy evaluation. Provider wiring, claim extraction,
-retrieval, source-admission rules, quality evaluation and production publication
-remain unimplemented. No API key is required for this increment.
+contract checks and policy evaluation. A separate dormant Search & Fetch adapter is now implemented with local TLS
+tests; see docs/DEEPSEEK-ADAPTER.md. Live provider wiring, claim extraction,
+retrieval orchestration, source-admission rules, quality evaluation and production
+publication remain unimplemented. No API key is required for this increment.
 
 `Request` contains an article ID, content version, title/summary, exact claim spans
 and evidence documents. Claim spans are UTF-8 byte offsets in either title or

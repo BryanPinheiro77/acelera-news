@@ -34,6 +34,7 @@ apps/api/
     collection/                # Bounded RSS/Atom fetching and normalization
     sources/                   # InfoQ admission and original-URL rules
     verification/              # Offline evidence contract and eligibility rules
+    platform/deepseek/         # Dormant Search & Fetch adapter, local TLS tests
     platform/database/         # Embedded numbered migrations with checksums
     platform/config/           # Environment configuration
     platform/httpapi/          # Operational probes
@@ -109,7 +110,8 @@ bounds, identity/update rules, cursor semantics and verification.
 InfoQ is admitted for explicit collection. No jobs, AI calls, accounts or
 notifications are enabled. No publication approval command exists. Offline verification contracts and an
 eligibility evaluator are implemented without network or database writes; see
-docs/VERIFICATION-CONTRACT.md. Live retrieval and model assessment are pending.
+docs/VERIFICATION-CONTRACT.md. A dormant Search & Fetch adapter is tested locally but cannot be activated
+through its exported API. Live retrieval and model assessment are pending.
 Automatic publication without manual editorial review is required; ADR 0007
 proposes the validation policy. Platform language controls default news translation,
 with per-article language overrides; see docs/ROADMAP.md.

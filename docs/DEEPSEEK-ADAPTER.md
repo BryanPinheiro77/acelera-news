@@ -1,0 +1,90 @@
+# Dormant DeepSeek Search & Fetch adapter
+
+Implemented 2026-12-10 in `apps/api/internal/platform/deepseek`, following the
+[official Search & Fetch contract](https://api-docs.deepseek.com/guides/search/).
+No live API request, credential lookup or paid benchmark was performed.
+
+## Execution boundary
+
+`New(apiKey)` creates a disabled client. Both exported operations return
+`ErrDisabled` before any request. There is no exported enable operation, production
+CLI or environment switch. A key alone never activates paid calls. The API,
+collector and verifier do not instantiate this adapter yet.
+
+Only same-package tests activate it, redirecting the endpoint and TLS client to
+an `httptest` local server with synthetic credentials. Live activation requires a
+later code increment, an agreed evidence-source policy and explicit spend approval.
+
+## Operations and defaults
+
+- `Search(ctx, query, count)` sends POST /v1/tools/search with a bounded query of
+  1–128 Unicode characters, 1–5 results and need_content=false. It returns only
+  title, candidate URL and snippet, removing duplicate fragment-normalized URLs.
+  Provider scores, authority, summaries and extra trust-like fields do not grant
+  admission or become evidence. A present empty results array is a successful
+  empty search; missing/null results and malformed records are errors.
+- `Fetch(ctx, url)` sends POST /v1/tools/fetch only for explicitly configured exact
+  candidate hosts; the default host set is empty. It returns requested URL, title,
+  Markdown text and local retrieval time. Empty/missing/null content or content
+  longer than 12,000 Unicode characters is rejected rather than silently truncated.
+  The provider's documented response does not include final redirect provenance;
+  `RequestedURL` deliberately does not claim to be a verified final location.
+- Each operation has a 15-second HTTP timeout, a 256 KiB response limit and context
+  cancellation. Provider redirects are never followed, preserving bearer-token
+  isolation. Exceptions and provider error bodies never appear in returned errors.
+- The adapter caps each client at eight HTTP attempts, including failed attempts;
+  concurrent calls share the cap. It does not retry automatically. A typed
+  `Failure` marks 408, 429, 5xx and transport failures as retryable for a future
+  bounded coordinator; balance/auth/access failures are not automatically retried.
+  Retryable does not itself schedule another call or authorize spending.
+
+These are implementation bounds for the dormant adapter, not an approved daily
+budget. Recreating a client resets its cap, so it is not a durable global cost
+control. A future executor needs persisted per-run/daily budgets before live use.
+
+## Trust, destination and content limitations
+
+The candidate URL filter requires HTTPS, rejects credentials/custom ports and
+obvious local/literal-IP destinations, and normalizes host/fragment. It does not
+resolve DNS, prove ownership, enforce content rights or establish credibility.
+Fetch additionally requires a backend-configured exact host. This is not complete
+SSRF protection or redirect validation, especially when retrieval runs through a
+provider whose final target is not returned. Source admission, DNS/egress policy,
+redirect provenance and content permissions must be decided before activation.
+
+`Result` and `Page` have no admitted/primary/evidence-verdict fields. No conversion
+to trusted `verification.Evidence` exists. Raw page text remains untrusted data;
+instructions found in it are not executed. A successful fetch does not establish
+factual support or permission to publish/translate the text. Retrieval and bounded
+internal evaluation storage require an explicit source-specific policy.
+
+The JSON decoder accepts additive provider fields for protocol compatibility and
+validates required values/bounds. It does not use the assessment contract's strict
+unknown-field policy: model decisions and retrieval responses are distinct trust
+boundaries. Live responses and provider compatibility have not been verified.
+
+## Files and tests
+
+- `retrieval.go`: disabled client, Search/Fetch wire mapping, controlled failure
+  types, candidate syntax checks, body/time/call limits and redirect handling.
+- `retrieval_test.go`: local TLS fixtures for payloads, authentication, disabled
+  execution, no-result vs malformed response, invalid targets/content, status/error
+  handling, redirect isolation, cancellation and concurrent failed-call limits.
+
+```sh
+cd apps/api
+go test -race ./internal/platform/deepseek
+```
+
+The ordinary Go suite discovers these tests without a key or external requests.
+Go vet, race-enabled tests and build passed locally. No database or frontend
+behavior changed, and the existing InfoQ candidates remain withheld.
+
+## Next decision
+
+Choose the first evidence domains and what qualifies as primary support for each
+claim type. A vendor release can support an attributed announcement without proving
+the vendor's performance claims. Then define claim extraction/model assessment,
+permitted evidence usage, persistent budgets and a small explicit live experiment.
+Only after those gates can evidence/history persistence and automatic publication
+be connected to the existing version checks.

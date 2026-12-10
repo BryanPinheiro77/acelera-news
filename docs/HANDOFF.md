@@ -73,6 +73,12 @@ module does not publish or change the 15 retained InfoQ records. See
 docs/VERIFICATION-CONTRACT.md for limitations (semantic entailment/extraction,
 source provenance, safe retrieval and production evidence policy still pending).
 
+A dormant DeepSeek Search & Fetch adapter now exists in internal/platform/deepseek,
+with local TLS protocol/failure/limit tests and no exported activation mechanism.
+No runtime command creates it, no live request occurred, and no model client exists.
+See docs/DEEPSEEK-ADAPTER.md. Evidence-domain admission, final redirect provenance,
+permitted evidence usage and persistent spending limits remain pending.
+
 The next content increment is to agree on and implement live automated evidence checks,
 then publication and frontend integration with the accepted language behavior.
 There is no manual editorial review. Current technical checks must not be relabeled
