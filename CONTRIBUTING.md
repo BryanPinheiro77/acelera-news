@@ -22,6 +22,14 @@ dependencies, acceptance criteria and decisions that still need discussion.
 [Issue #1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a documentation
 research task marked good first issue and needs no provider key or paid service.
 Comment on an issue before substantial work so contributors can avoid duplication.
+
+Filter issues by area (backend, frontend, sources, verification, i18n, auth,
+notifications, operations or community). `status:needs-design` means the stated
+choices need discussion before implementation, not that the feature is rejected.
+`status:in-progress` signals existing work; coordinate before taking an overlapping
+task. Backend and frontend contributors can work against agreed contracts and
+isolated synthetic fixtures instead of waiting for paid services. For large design
+issues, agree on smaller implementation follow-ups once the decision is recorded.
 A roadmap entry does not imply that a feature is already implemented or authorize
 paid calls, deployment or repository-rule changes.
 

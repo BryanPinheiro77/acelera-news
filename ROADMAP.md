@@ -39,7 +39,7 @@ Kubernetes is a news/evidence subject, not a selected hosting dependency.
 Goal: publish only the checked version of permitted content, with traceable
 evidence and no routine manual editorial queue.
 
-- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2)
+- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — local contract/14-case baseline ready; push and semantic expectation review pending
 - [ ] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14)
 - [ ] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3)
 - [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4)
@@ -104,6 +104,12 @@ password hashes in the database. Application secrets belong in server environmen
 variables. Notification consent is separate from creating an account.
 
 ## Start contributing
+
+Issues carry area labels for backend, frontend, sources, verification, i18n, auth,
+notifications, operations and community. Start with an unclaimed task whose
+decisions are settled. A status:needs-design issue starts with discussion; a
+status:in-progress issue requires coordination with its current work. Large design
+tasks should produce smaller implementation issues after the decision is accepted.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Permission research in
 [#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a bounded first-contribution opportunity. The templates from
