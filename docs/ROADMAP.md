@@ -51,6 +51,16 @@ and attribution plus source link, not full-article republication. A platform lan
 preference does not expand a source's redistribution/translation rights. Discuss
 routing, localization library, quality checks and cost controls before implementation.
 
+## Internal reading
+
+Bryan requires readers to open a summary or permitted full publication inside
+Acelera News, including papers, with translation of that available content. The
+feed is an entry point to reading, not only a list of outbound links. Issue #13
+tracks the reading surface; #16 tracks actual versioned translations. InfoQ
+currently admits metadata/summary only, so start with that scope and retain the
+original link. Full text requires source-specific admission; no extraction or
+republication rights are inferred from a feed or locale preference.
+
 ## Automated publication
 
 Bryan rejected routine manual article review. Source/content checks and publication

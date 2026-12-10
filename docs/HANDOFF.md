@@ -64,8 +64,15 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
-Issue #5 is implemented locally on feat/5-feed-api-integration; request approval
-before pushing/opening a PR. ADR 0010 records Bryan's accepted 60-second visible-tab
+Issue #6 starts on feat/6-platform-language-preferences. Bryan accepted unchanged URLs plus a preference cookie, with pt-BR as the initial
+default. Per-article overrides last only in the current tab and clear when the
+platform locale changes. ADR 0011 records these accepted boundaries.
+No paid translation or live evidence/publication is enabled.
+
+Issue #5 merged in PR #31 as 4ad1de0 after Bryan approved push/PR and merge.
+The reviewed head db9f2af passed Go, PostgreSQL and frontend CI; author-side review
+found no blockers for the integration scope. Issue #5 is closed and its remote
+branch is deleted. Logical commits were preserved. ADR 0010 records Bryan's accepted 60-second visible-tab
 polling, explicit application of updates, two-column desktop cards and mobile list.
 The Next.js route forwards only public reading queries to Go; API_ORIGIN is server-only.
 The browser preserves loaded content on failure and stages refreshed windows that

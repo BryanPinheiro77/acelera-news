@@ -55,7 +55,7 @@ approval; development can use synthetic fixtures and local transports.
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
-- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — implemented and checked locally; awaiting push approval and PR/CI/review
+- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
 - [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
 - [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
 - [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6)

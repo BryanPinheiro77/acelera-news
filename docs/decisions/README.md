@@ -13,6 +13,8 @@
 | [0009 — Verification history and publication](0009-verification-history-and-publication.md) | History, atomic transition/audit and correction/withdrawal mechanics implemented offline; production policy/activation pending |
 | [0010 — Open feed API and refresh](0010-open-feed-api-and-refresh.md) | Visible-tab polling, reader-applied updates and responsive cards/list accepted; implemented locally, PR pending |
 
+| [0011 — Platform language preferences](0011-platform-language-preferences.md) | Cookie, unchanged URLs and tab-scoped article overrides accepted; implementation in progress |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.
