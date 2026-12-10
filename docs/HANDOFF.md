@@ -119,29 +119,42 @@ Bryan accepted PostgreSQL reservations and 32 attempts per run / 512 per UTC day
 for #3. RSS collection every 15 minutes and DeepSeek analysis every hour are also
 accepted; scheduling is not enabled. Migration 002 and internal/providerbudget
 implement atomic reservations, a single-use dispatch transition, cancellation
-refunds and outcome/nullable token usage records. A conservative offline baseline
-allows one unresolved attempt globally; ambiguous dispatch retains capacity and
-has no automatic expiry or recovery command. Live recovery policy and a currency
-budget remain pending before any paid experiment.
+refunds and outcome/nullable token usage records. Bryan subsequently accepted
+five-minute recovery and USD 0.25/run, USD 2/day, USD 20/month and USD 5 cumulatively
+for the first experiment. Migration 003 adds owner tokens and database deadlines:
+expired unsent reservations are refunded, uncertain sends become abandoned_unknown
+without refunds/replay, and late results cannot authorize success. Recovery runs
+before new reservations and finish attempts; there is no background scheduler.
+Migration 004 adds atomic dollar reservations, UTC month and persistent experiment
+counters, versioned price snapshots, conservative missing-usage handling and a halt
+flag for accounting discrepancies. Counters use integer billionths of a dollar.
 NewBudgeted attaches the ledger without enabling the DeepSeek client. Its shared
 transport gates Search/Fetch/Extract/Assess before HTTP and persists completion
 accounting with a separate cleanup context. Transport uncertainty remains charged;
 semantic rejection is distinct from transport completion. PostgreSQL tests use
 isolated schemas; transport tests use ledger spies and local TLS fixtures. No live
-API, scheduler, publication automation or exported activation was added.
+API, scheduler, publication automation or exported activation was added. Pricing
+must be explicitly supplied and reviewed, expires after at most 24 hours and is
+checked by the database before reservation/dispatch. The adapter's byte-based
+prompt bound is an offline estimate; tokenizer/model billing bounds and rates must
+be validated again before live use. The accepted limits do not authorize spending.
 Current local work is on feat/3-persistent-provider-budget, including the preceding
 proposal commits. Nothing from this branch has been pushed; ask for approval of
-the concrete batch before pushing/opening a PR. Keep #3 open for its remaining
-live-policy scope and reference it without an automatic closing keyword.
+the concrete batch before pushing/opening a PR. Review #3's acceptance criteria
+against the full offline budget/recovery increment before selecting a closing keyword.
 Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
 the ledger and existing article storage, including a pool reconnect and concurrent
-final-slot reservations. Migration 002 was explicitly applied to the dedicated
-local database; no real provider attempt was made. CI has not run for this branch.
+final-slot reservations, recovery/dispatch races, all four dollar ceilings,
+original-month refunds, missing usage, expired pricing and persistent overrun
+halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
+002 through 004 were explicitly applied to the dedicated local database. There are
+zero provider attempts, zero experiment spend and 15 withheld articles; no real
+provider request was made. CI has not run for this branch.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
 factual approval or content rights. Final redirect provenance,
-permitted evidence usage and persistent spending limits remain pending.
+permitted evidence usage and live model/tokenizer validation remain pending.
 
 The next content increment is to agree on and implement live automated evidence checks,
 then publication and frontend integration with the accepted language behavior.
