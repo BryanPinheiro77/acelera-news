@@ -31,8 +31,10 @@ deployed. Implemented locally:
 - Immutable verification input/outcome history, stale-version checks and hashed
   evidence references, plus dormant atomic publication/correction/withdrawal
   mechanics with immutable events; no live activation or runtime orchestration.
-- Offline Go publication-language preferences and version/scope-bound translation
-  availability contract, with no provider/runtime activation.
+- Go publication-language preferences and version/scope-bound translation plans,
+  now used by the publication-filtered internal title/summary reading endpoint.
+  The /articles/{id} reader has tab-memory language choices and honest translation
+  states. Translation lookup/provider execution remain unset.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
@@ -56,10 +58,15 @@ See [architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions/README.md),
 [design system](DESIGN.md), [visual research](docs/VISUAL-RESEARCH.md),
 [UI audit](docs/UI-AUDIT.md), and [Fluid UI evaluation](docs/FLUID-UI.md).
 
-Conversation and the current interface are Portuguese. Planned locales are
-Portuguese, English and Spanish. Platform language will also set default news
-translation, with per-article overrides; this behavior is not implemented. Code, comments, and documentation are
-English. Originals and source links will be retained alongside labeled
+Conversation is Portuguese. The interface now supports Portuguese (default),
+English and Spanish, with an explicit preference cookie and unchanged URLs.
+Platform language will also set default news translation, with tab-scoped per-article
+overrides cleared on a platform-language change. The development-only preview
+demonstrates this using authored fictional variants. The internal reader now sends
+its target/choice to Go; actual translation creation/storage and translated feed
+projection remain pending.
+Code, comments and documentation are English. Originals and source links will be
+retained alongside labeled
 translations; implementation/provider decisions remain open.
 
 ## Local setup
@@ -199,9 +206,15 @@ See [source research](docs/SOURCES.md) and [future experience requirements](docs
 InfoQ collection, persistence and the public read API now work locally. Next,
 agree on automated evidence checks and publication, then enable real published
 content in the connected feed. Loading/error states and reader-applied polling are
-implemented locally; language behavior remains pending. Scheduling,
+implemented locally. Interface language preference is implemented locally;
+internal article-language integration is implemented locally, while real translation
+creation/storage and translated feed projection remain pending. Scheduling,
 translation execution and optional accounts follow in their own increments.
 
-[Publication-language contract](docs/ARTICLE-LANGUAGE-CONTRACT.md) documents the
-offline Go #6 increment, accepted per-tab exceptions and translation state/rights
-boundaries. Cookie-backed interface localization is a separate unpublished branch.
+See [language preferences](docs/LANGUAGE-PREFERENCES.md) for the first #6 increment,
+accepted override behavior, tests and remaining translation/internal-reading work.
+
+The [publication-language contract](docs/ARTICLE-LANGUAGE-CONTRACT.md) merged in
+PR #32 with Go/PostgreSQL/frontend CI and author-side review. Interface and internal reading
+commits remain local on this branch; the Go planner is called by the local reading
+service without any provider activation. See [internal reading](docs/INTERNAL-READING.md).

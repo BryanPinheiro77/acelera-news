@@ -11,7 +11,10 @@
 | [0007 — Publication validation](0007-publication-validation.md) | Go-controlled evidence workflow accepted; offline contract implemented; production policy pending |
 | [0008 — Persistent provider limits](0008-persistent-provider-limits.md) | PostgreSQL, cadence, attempt/dollar limits and recovery accepted; implemented offline |
 | [0009 — Verification history and publication](0009-verification-history-and-publication.md) | History, atomic transition/audit and correction/withdrawal mechanics implemented offline; production policy/activation pending |
-| [0010 — Open feed API and refresh](0010-open-feed-api-and-refresh.md) | Visible-tab polling, reader-applied updates and responsive cards/list accepted; implemented locally, PR pending |
+| [0010 — Open feed API and refresh](0010-open-feed-api-and-refresh.md) | Visible-tab polling, reader-applied updates and responsive cards/list accepted; merged in PR #31 |
+| [0011 — Platform language preferences](0011-platform-language-preferences.md) | Cookie, unchanged URLs and tab-scoped article overrides accepted; interface and internal reading implemented locally; translation execution pending |
+
+| [0012 — Dedicated internal summary reading](0012-internal-summary-reading.md) | Accepted route and summary-first scope; implemented locally without translation activation |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

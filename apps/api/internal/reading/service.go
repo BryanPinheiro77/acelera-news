@@ -1,0 +1,118 @@
+// Package reading composes publication visibility, source admission and language
+// plans. Reads never fetch publishers, enqueue jobs or call a model.
+package reading
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
+)
+
+var ErrPreference = errors.New("invalid reading preference")
+
+type Text struct {
+	Title   string `json:"title"`
+	Summary string `json:"summary"`
+}
+
+// TranslationRecord binds a body to the same exact key as its descriptor.
+// No production translation store/provider is selected or enabled yet.
+type TranslationRecord struct {
+	Descriptor readinglanguage.Translation
+	Text       *Text
+}
+
+type Service struct {
+	Load              func(context.Context, int64) (articles.PublishedReading, error)
+	Admit             func(string, string, readinglanguage.Scope) readinglanguage.Permissions
+	LookupTranslation func(context.Context, readinglanguage.TranslationKey) (*TranslationRecord, error)
+}
+
+type Document struct {
+	ID                int64                           `json:"id"`
+	SourceName        string                          `json:"source_name"`
+	OriginalURL       string                          `json:"original_url"`
+	OriginalLanguage  string                          `json:"original_language"`
+	Author            string                          `json:"author"`
+	Published         *time.Time                      `json:"published_at"`
+	Updated           *time.Time                      `json:"source_updated_at"`
+	ContentVersion    int64                           `json:"content_version"`
+	Scope             readinglanguage.Scope           `json:"scope"`
+	Status            readinglanguage.ReadingStatus   `json:"status"`
+	Reason            readinglanguage.Reason          `json:"reason"`
+	TargetLanguage    string                          `json:"target_language"`
+	DisplayLanguage   string                          `json:"display_language"`
+	OriginalAvailable bool                            `json:"original_available"`
+	TranslationKind   readinglanguage.TranslationKind `json:"translation_kind"`
+	Content           *Text                           `json:"content"`
+}
+
+func (s Service) Read(ctx context.Context, id int64, platform, choice string) (Document, error) {
+	preferences, err := readinglanguage.NewPreferences("").WithPlatform(platform)
+	if err != nil {
+		return Document{}, ErrPreference
+	}
+	preferences, err = preferences.WithArticle(id, choice)
+	if err != nil {
+		return Document{}, ErrPreference
+	}
+	if s.Load == nil || s.Admit == nil {
+		return Document{}, errors.New("reading unavailable")
+	}
+	item, err := s.Load(ctx, id)
+	if err != nil {
+		return Document{}, err
+	}
+	if item.ID != id || item.Snapshot.ArticleID != id || item.Snapshot.OriginalLanguage != item.Language || item.Snapshot.Scope != readinglanguage.TitleSummary {
+		return Document{}, errors.New("invalid reading snapshot")
+	}
+	permissions := s.Admit(item.SourceID, item.ContentScope, item.Snapshot.Scope)
+	plan, err := readinglanguage.Resolve(item.Snapshot, preferences, permissions, nil)
+	if err != nil {
+		return Document{}, err
+	}
+	var record *TranslationRecord
+	if plan.Reason == readinglanguage.TranslationMissing && s.LookupTranslation != nil {
+		key, err := readinglanguage.NewTranslationKey(item.Snapshot, readinglanguage.Locale(plan.TargetLanguage))
+		if err != nil {
+			return Document{}, err
+		}
+		record, err = s.LookupTranslation(ctx, key)
+		if err != nil {
+			return Document{}, errors.New("reading unavailable")
+		}
+		if record != nil {
+			descriptor := record.Descriptor
+			// A ready descriptor without a usable body is not a ready translation.
+			if descriptor.Status == readinglanguage.TranslationReady && !validText(record.Text) {
+				descriptor.Status = readinglanguage.TranslationUnavailable
+			}
+			plan, err = readinglanguage.Resolve(item.Snapshot, preferences, permissions, &descriptor)
+			if err != nil {
+				return Document{}, err
+			}
+		}
+	}
+	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL,
+		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
+		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
+		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable,
+		TranslationKind: plan.TranslationKind}
+	if plan.Status == readinglanguage.Original {
+		document.Content = &Text{Title: item.Title, Summary: item.Summary}
+	} else if plan.Status == readinglanguage.Translated {
+		copy := *record.Text
+		document.Content = &copy
+	}
+	return document, nil
+}
+
+func validText(text *Text) bool {
+	return text != nil && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
+		strings.TrimSpace(text.Title) != "" && utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1000
+}

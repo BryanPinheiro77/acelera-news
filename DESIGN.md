@@ -192,3 +192,27 @@ fictional preview implements this filter until the Go content model is designed.
 Within the reading header, theme controls precede the far-right account actions.
 After real authentication, account access replaces sign-in/register in that same
 location. Only signed-out ordering is currently implemented.
+
+Language preference uses a custom globe/code disclosure before theme controls,
+with account actions still far right. The menu uses language autonyms, keyboard
+submission, Escape to close and focus restoration after saving. It shares the
+navbar surface at rest. Static interface text and dates follow the chosen locale;
+article/source text remains original with a visible translation-unavailable notice.
+The fixed Open Graph artwork remains the selected original composition.
+
+The development-only feed preview demonstrates publication language using authored
+fictional variants. Each card shows original/demo-translation attribution and an
+inline disclosure with platform default, original and language autonyms. The
+options expand in document flow, close on choice/Escape and restore trigger focus.
+Real feed translation projection remains unavailable. The internal reader now
+implements Go-backed language choice; translation execution/storage remain pending.
+
+Internal reading uses /articles/{id}: card titles open in the same tab, with a
+separate original-source link. A centered 720px column, Archivo heading and
+comfortable Inter body retain the existing identity rather than copying Medium's
+brand. Language/source controls precede prose; source attribution and available
+dates stay visible. A restrained scope/correction context follows the summary.
+Unavailable, pending and failed translations have honest messages and an explicit
+original alternative. No full-text or AI-chat control is implied by this layout.
+/feed/preview/{id} reuses the reading layout with clearly labeled authored fixtures;
+both preview routes are blocked in production.

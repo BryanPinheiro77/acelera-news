@@ -1,0 +1,33 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { locales, isLocale, resolveLocale } from "../src/lib/i18n/locales.ts";
+import { messagesFor } from "../src/lib/i18n/messages.ts";
+
+test("only explicit supported locale preferences override the Portuguese default", () => {
+  for (const locale of locales) { assert.equal(isLocale(locale), true); assert.equal(resolveLocale(locale), locale); }
+  for (const invalid of [undefined, null, "", "fr", "EN", "es,en;q=0.9", "__proto__", { locale: "en" }]) {
+    assert.equal(isLocale(invalid), false);
+    assert.equal(resolveLocale(invalid), "pt-BR");
+  }
+});
+
+test("every shipped message is available and nonempty in all three interface locales", () => {
+  const reference = Object.keys(messagesFor("pt-BR")).sort();
+  for (const locale of locales) {
+    const messages = messagesFor(locale);
+    assert.deepEqual(Object.keys(messages).sort(), reference);
+    for (const [key, value] of Object.entries(messages)) assert.ok(typeof value === "string" && value.trim(), `${locale}.${key}`);
+  }
+  assert.equal(messagesFor("en").publications, "Publications");
+  assert.equal(messagesFor("es").publications, "Publicaciones");
+});
+
+test("all locales distinguish unavailable translation and failed reading from empty success", () => {
+  for (const locale of locales) {
+    const messages = messagesFor(locale);
+    assert.notEqual(messages.loadFailure, messages.emptyTitle);
+    assert.notEqual(messages.refreshFailure, messages.updates);
+    assert.notEqual(messages.translationNotice, messages.loading);
+    assert.notEqual(messages.previewCountOne, messages.previewCount);
+  }
+});

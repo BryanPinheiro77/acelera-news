@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useI18n } from "./i18n-provider";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
 import { parseArticlePage, type Article, type ArticlePage } from "@/lib/article-contract";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 
 function ArticleDate({ value, label }: { value: string | null; label: string }) {
+  const { locale } = useI18n();
   if (!value) return null;
-  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time></span>;
+  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time></span>;
 }
 
 export function ArticleFeed() {
+  const { messages: m } = useI18n();
   const [page, setPage] = useState<ArticlePage | null>(null);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -130,57 +134,68 @@ export function ArticleFeed() {
   function retry() { setBusy(true); setFailed(false); setAttempt((value) => value + 1); }
 
   return (
-    <section className="feed-content" aria-label="Feed de notícias">
-      <p className="sr-only" role="status">{busy ? (page ? "Carregando mais publicações." : "Carregando publicações.") : ""}</p>
+    <section className="feed-content" aria-label={m.feedRegion}>
+      <p className="sr-only" role="status">{busy ? (page ? m.loadingMore : m.loading) : ""}</p>
       <div className="feed-update-slot">
-        {update ? <div className="feed-update"><p role="status">Há novidades no feed.</p><button className="feed-button" disabled={busy} onClick={applyUpdate}>Aplicar atualização</button></div> : null}
-        {refreshFailed ? <p role="status" className="feed-notice">Não foi possível verificar atualizações. O conteúdo carregado foi mantido; tentaremos novamente automaticamente.</p> : null}
+        {update ? <div className="feed-update"><p role="status">{m.updates}</p><button className="feed-button" disabled={busy} onClick={applyUpdate}>{m.applyUpdate}</button></div> : null}
+        {refreshFailed ? <p role="status" className="feed-notice">{m.refreshFailure}</p> : null}
       </div>
       {!page && busy ? <FeedSkeleton /> : null}
       {!page && failed ? (
         <div className="feed-empty">
-          <h2>Não foi possível carregar as publicações.</h2>
-          <p>O feed está indisponível no momento. Tente novamente em instantes.</p>
-          <button className="feed-button" onClick={retry}>Tentar novamente</button>
+          <h2>{m.loadFailure}</h2>
+          <p>{m.loadFailureDetail}</p>
+          <button className="feed-button" onClick={retry}>{m.retry}</button>
         </div>
       ) : null}
       {page?.items.length === 0 ? (
         <div className="feed-empty">
           <div className="empty-mark" aria-hidden="true"><span /><span /><span /></div>
-          <h2>As primeiras leituras<br />estão a caminho.</h2>
-          <p>Ainda não há notícias publicadas. Quando estiverem disponíveis, você encontrará aqui os títulos, as fontes e os links originais.</p>
+          <h2>{m.emptyTitle}</h2>
+          <p>{m.emptyDetail}</p>
         </div>
       ) : null}
+      {page && page.items.length > 0 ? <p className="feed-notice">{m.translationNotice}</p> : null}
       {page && page.items.length > 0 ? (
         <ul className="article-list">
           {page.items.map((article) => <ArticleRow key={article.id} article={article} />)}
         </ul>
       ) : null}
-      {page && failed ? <p role="status" className="feed-notice">Não foi possível carregar mais publicações. As notícias já carregadas continuam disponíveis. Tente novamente pelo botão abaixo.</p> : null}
+      {page && failed ? <p role="status" className="feed-notice">{m.paginationFailure}</p> : null}
       {page?.next_before ? (
-        <div className="feed-pagination"><button className="feed-button" disabled={busy} onClick={() => void loadMore()}>{busy ? "Carregando…" : failed ? "Tentar carregar mais" : "Carregar mais publicações"}</button></div>
+        <div className="feed-pagination"><button className="feed-button" disabled={busy} onClick={() => void loadMore()}>{busy ? m.loadingShort : failed ? m.retryMore : m.loadMore}</button></div>
       ) : null}
-      <noscript><p>Ative o JavaScript para carregar as publicações e navegar pelo feed.</p></noscript>
+      <noscript><p>{m.noScript}</p></noscript>
     </section>
   );
 }
 
-export function ArticleRow({ article, topics = [], contentType }: { article: Article; topics?: readonly string[]; contentType?: "news" | "paper" }) {
+export function ArticleRow({ article, topics = [], contentType, display, children, href }: {
+  article: Article;
+  href?: string;
+  topics?: readonly string[];
+  contentType?: "news" | "paper";
+  display?: { title: string; summary: string; language: string };
+  children?: ReactNode;
+}) {
+  const { locale, messages: m } = useI18n();
   // React renders source text as text, never as publisher-supplied HTML.
   let language: string | undefined;
   let languageName: string | undefined;
   try {
     language = Intl.getCanonicalLocales(article.original_language)[0];
-    languageName = new Intl.DisplayNames(["pt-BR"], { type: "language" }).of(language);
+    languageName = new Intl.DisplayNames([locale], { type: "language" }).of(language);
   } catch { language = undefined; }
   return (
     <li className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>Paper · exemplo fictício</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label="Publicado em" />{!article.published_at ? <span>Data de publicação não informada</span> : null}</div>
-        <h2 lang={language}><a href={article.original_url} target="_blank" rel="noopener noreferrer">{article.title}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> (abre a fonte em nova aba)</span></a></h2>
-        {article.summary ? <p className="article-summary" lang={language}>{article.summary}</p> : null}
-        {topics.length > 0 ? <ul className="article-topics" aria-label="Tópicos da publicação">{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
-        <div className="article-meta"><span>Idioma original: {languageName ?? "não informado"}</span><ArticleDate value={article.source_updated_at} label="Atualizado na fonte em" /></div>
+        <div className="article-meta">{contentType === "paper" ? <span>{m.paperExample}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
+        <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`}>{display?.title ?? article.title}</Link></h2>
+        {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
+        {topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
+        <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span><ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
+        {children}
       </article>
     </li>
   );

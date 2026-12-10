@@ -15,6 +15,14 @@ the platform language changes. Internal reading is required for news and papers:
 permitted summaries first, full text only after source-specific admission. #13
 owns that surface; #16 owns translation storage/execution and live job orchestration.
 
+## Runtime integration update
+
+The pure planner remains provider/storage-neutral. A local reading service now
+calls it for published title/summary reads and fresh source admission; see
+INTERNAL-READING.md. Production translation lookup is unset, and the service never
+starts jobs or spends credits. The original offline boundaries below describe the
+planner itself, not the entire application's current integration status.
+
 ## Preference value
 
 NewPreferences validates a supplied platform preference, falling back to pt-BR

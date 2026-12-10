@@ -1,25 +1,31 @@
+"use client";
+
 import Link from "next/link";
+import { useI18n } from "./i18n-provider";
+import { LanguageControl } from "./language-control";
 import type { ReactNode } from "react";
 import { Logo } from "./logo";
 import { ThemeControl } from "./theme-control";
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
 
 export function SiteHeader({ active, children }: { active: "project" | "feed"; children?: ReactNode }) {
+  const { messages: m } = useI18n();
   return (
     <header className={`site-header${active === "feed" ? " product-header" : ""}`}>
-      <Link className="wordmark" href={active === "feed" ? "/feed" : "/"} aria-label="Acelera News, início"><Logo /></Link>
+      <Link className="wordmark" href={active === "feed" ? "/feed" : "/"} aria-label={m.home}><Logo /></Link>
       <div className="header-controls">
-        {children ?? <nav aria-label="Navegação principal">
+        {children ?? <nav aria-label={m.mainNav}>
           {active === "project" ? (
-            <><a href="#project">O projeto</a><a href="#reading">A leitura</a></>
+            <><a href="#project">{m.project}</a><a href="#reading">{m.reading}</a></>
           ) : (
-            <Link href="/feed" aria-current="page">Feed</Link>
+            <Link href="/feed" aria-current="page">{m.feed}</Link>
           )}
         </nav>}
         <div className="utility-controls">
-          {active === "project" && <a className="github-link" href="https://github.com/BryanPinheiro77/acelera-news" target="_blank" rel="noreferrer" aria-label="Acelera News no GitHub (abre em nova aba)" title="Código no GitHub"><GitHubLogoIcon aria-hidden="true" /></a>}
+          {active === "project" && <a className="github-link" href="https://github.com/BryanPinheiro77/acelera-news" target="_blank" rel="noreferrer" aria-label={m.github} title={m.githubTitle}><GitHubLogoIcon aria-hidden="true" /></a>}
+          <LanguageControl />
           <ThemeControl />
-          {active === "feed" ? <div className="account-actions" aria-label="Acesso à conta, em breve"><button disabled>Entrar <small>Em breve</small></button><button disabled>Criar conta <small>Em breve</small></button></div> : null}
+          {active === "feed" ? <div className="account-actions" aria-label={m.accountAccess}><button disabled>{m.signIn} <small>{m.soon}</small></button><button disabled>{m.register} <small>{m.soon}</small></button></div> : null}
         </div>
       </div>
     </header>

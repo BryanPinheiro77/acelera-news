@@ -1,73 +1,72 @@
 import Link from "next/link";
+import { getI18n } from "@/lib/i18n/server";
 import { Arrow } from "@/components/arrow";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 const coverage = [
-  { name: "Inteligência artificial", detail: "Modelos, ferramentas e aplicações." },
-  { name: "Desenvolvimento", detail: "Linguagens, software e ferramentas." },
-  { name: "Cibersegurança", detail: "Privacidade, vulnerabilidades e proteção." },
-  { name: "Mercado tech", detail: "Empresas, produtos e negócios." },
-];
+  { name: "coverageAI", detail: "coverageAIDetail" },
+  { name: "coverageDev", detail: "coverageDevDetail" },
+  { name: "coverageSecurity", detail: "coverageSecurityDetail" },
+  { name: "coverageBusiness", detail: "coverageBusinessDetail" },
+] as const;
 
-export default function Home() {
+export default async function Home() {
+  const { messages: m } = await getI18n();
   return (
     <div className="site-shell">
       <SiteHeader active="project" />
       <main id="main-content">
         <section className="landing-hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <h1 id="hero-title">O mundo tech<br />não espera.<br /><span>Acompanhe.</span></h1>
+            <h1 id="hero-title">{m.heroFirst}<br />{m.heroSecond}<br /><span>{m.heroAccent}</span></h1>
             <p className="hero-description">
-              Notícias e pesquisas do Brasil e do mundo,
-              com o caminho aberto até a fonte.
+              {m.heroDescription}
             </p>
             <div className="hero-actions">
-              <a className="text-link" href="#project">Conhecer o projeto</a>
+              <a className="text-link" href="#project">{m.discoverProject}</a>
             </div>
-            <p className="availability">Em construção. Primeiras fontes em preparação.</p>
+            <p className="availability">{m.construction}</p>
           </div>
-          <div className="editorial-cover" aria-label="Acelera News: tecnologia, pesquisa e mercado">
-            <div className="cover-top"><span>BRASIL + MUNDO</span><span>ACELERA NEWS</span></div>
-            <div className="cover-title" aria-hidden="true">TECH<br /><span>EM</span><br />PAUTA.</div>
-            <div className="cover-bottom"><span>Ideias que viram assunto.</span><span>Fontes que abrem caminhos.</span></div>
+          <div className="editorial-cover" aria-label={m.coverLabel}>
+            <div className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
+            <div className="cover-title" aria-hidden="true">TECH<br /><span>{m.coverMiddle}</span><br />{m.coverLast}</div>
+            <div className="cover-bottom"><span>{m.coverFirstLine}</span><span>{m.coverSecondLine}</span></div>
           </div>
         </section>
 
         <section id="project" className="project-section" aria-labelledby="project-title">
           <div className="section-intro">
-            <h2 id="project-title">Menos abas abertas.<br /><span>Mais contexto.</span></h2>
+            <h2 id="project-title">{m.projectFirst}<br /><span>{m.projectAccent}</span></h2>
             <p>
-              Diferentes perspectivas sobre tecnologia em um só lugar.
-              Para quem quer aprender, construir e acompanhar o que vem pela frente.
+              {m.projectDescription}
             </p>
           </div>
           <div className="coverage-layout">
             <div className="coverage-note">
-              <p>Da pesquisa ao produto.<br />Do Brasil para o mundo.</p>
-              <span className="small-note">Notícias, lançamentos e papers.
-                Assuntos que se cruzam.</span>
+              <p>{m.coverageFirst}<br />{m.coverageSecond}</p>
+              <span className="small-note">{m.coverageNote}</span>
             </div>
             <ul className="coverage-list">
               {coverage.map((topic) => (
-                <li key={topic.name}><h3>{topic.name}</h3><p>{topic.detail}</p></li>
+                <li key={topic.name}><h3>{m[topic.name]}</h3><p>{m[topic.detail]}</p></li>
               ))}
             </ul>
           </div>
         </section>
 
         <section id="reading" className="reading-section" aria-labelledby="reading-title">
-          <h2 id="reading-title">A leitura é sua.<br />A origem também importa.</h2>
+          <h2 id="reading-title">{m.readingFirst}<br />{m.readingSecond}</h2>
           <div className="reading-details">
-            <p>Em breve: feed aberto, com fonte, data disponível e link original.</p>
-            <p>Artigos no idioma original. Tradução opcional e identificada está nos planos.</p>
-            <Link className="text-link accent-link" href="/feed">Explorar o feed <Arrow /></Link>
+            <p>{m.readingFeed}</p>
+            <p>{m.readingTranslation}</p>
+            <Link className="text-link accent-link" href="/feed">{m.explore} <Arrow /></Link>
           </div>
         </section>
 
         <section className="closing-section" aria-labelledby="closing-title">
-          <div><h2 id="closing-title">Da comunidade.<br /><span>Para a sua próxima ideia.</span></h2></div>
-          <Link className="button-primary" href="/feed">Ir para o feed <Arrow /></Link>
+          <div><h2 id="closing-title">{m.closingFirst}<br /><span>{m.closingSecond}</span></h2></div>
+          <Link className="button-primary" href="/feed">{m.goFeed} <Arrow /></Link>
         </section>
       </main>
       <SiteFooter />

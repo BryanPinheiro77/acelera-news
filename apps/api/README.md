@@ -184,3 +184,18 @@ translation availability. It does not expose a runtime endpoint or change the
 article API, database, provider activation or publication behavior. No jobs are
 created and no API credits are spent. See the
 [contract and trust boundaries](../../docs/ARTICLE-LANGUAGE-CONTRACT.md).
+
+## Internal publication reading
+
+GET /v1/articles/{id}/reading?language=pt-BR supports an optional per-article
+choice (original, pt-BR, en or es). The query reads only published/evidence-passed
+records; hidden/withdrawn/unknown IDs all return 404. The Go reading service applies
+fresh source/scope permissions and the existing exact-version language planner.
+Only admitted original title/summary content is enabled for InfoQ. Translation
+lookup remains unset: no provider, full-text collection, job or paid call is
+introduced. Synthetic tests cover ready/pending/failed/unavailable states; they do
+not create production translations. Responses are no-store, bounded by the HTTP
+request deadline, and errors never include database/provider details.
+
+See [internal reading](../../docs/INTERNAL-READING.md) and
+[ADR 0012](../../docs/decisions/0012-internal-summary-reading.md).

@@ -55,17 +55,19 @@ approval; development can use synthetic fixtures and local transports.
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
-- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after all three CI jobs passed and author-side review
-- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
+- [x] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
+- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13) — dedicated /articles/{id}, published-summary API, language states and source/context UI implemented locally; PR/hosted review pending
 - [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go preference/translation-availability contract implemented in this branch; interface localization remains a separate unpublished increment, with runtime reading integration pending
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences are local/unpublished; authored demo variants and per-article controls work in the development preview; Go-backed internal reader and tab-memory overrides are now local; actual translation storage/execution and translated feed projection remain pending
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
+- [ ] Contextual reading assistant — select a passage, attach its quote and ask AI; scope, privacy, provider and spending design pending (see docs/INTERNAL-READING.md)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
 the platform. Preserve original links and identify translations. Open decisions:
-locale routing/persistence, translation rights/timing and reader ordering.
+translation rights/timing and reader ordering. ADR 0011 accepts unchanged URLs,
+a preference cookie and temporary tab-scoped article overrides.
 Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
 compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 

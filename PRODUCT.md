@@ -25,6 +25,9 @@
   Portuguese, English and Spanish are accepted initial locales. The selected
   platform language controls the interface and default news translation. A reader
   may override the language for one article without changing the platform.
+- Provide internal reading for news and papers: source summaries first, with full
+  text only for admitted sources permitting that use. Translate the content
+  available in that reading view and keep original attribution/links accessible.
 - Preserve originals and original links. Show news in the selected platform
   language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with

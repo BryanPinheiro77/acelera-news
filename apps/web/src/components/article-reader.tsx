@@ -1,0 +1,120 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { ArrowLeftIcon, ArrowTopRightIcon } from "@radix-ui/react-icons";
+import { useI18n } from "./i18n-provider";
+import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
+import { locales, type Locale } from "@/lib/i18n/locales";
+import { parseReading, type ReadingDocument } from "@/lib/reading-contract";
+
+export function ArticleReader({ id }: { id: number }) {
+  const { locale } = useI18n();
+  const { choices, choose } = useReadingPreferences();
+  const choice = choices[id];
+  const restoreFocusRef = useRef<Locale | null>(null);
+  return <ReadingRequest key={`${id}:${locale}:${choice ?? "platform"}`} id={id} choice={choice} restoreFocusRef={restoreFocusRef} choose={(value) => { if (value !== choice) restoreFocusRef.current = locale; choose(id, value); }} />;
+}
+
+function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; choice?: ArticleChoice; restoreFocusRef: RefObject<Locale | null>; choose: (value?: ArticleChoice) => void }) {
+  const { messages: m } = useI18n();
+  const [result, setResult] = useState<ReadingDocument | "error" | "not_found" | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const errorHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const query = choice ? `?choice=${encodeURIComponent(choice)}` : "";
+        const response = await fetch(`/api/articles/${id}/reading${query}`, { cache: "no-store", signal: controller.signal });
+        if (response.status === 404) { if (!controller.signal.aborted) setResult("not_found"); return; }
+        if (!response.ok) throw new Error("Reading unavailable");
+        const document = parseReading(await response.json());
+        if (document.id !== id) throw new Error("Unexpected publication");
+        if (!controller.signal.aborted) setResult(document);
+      } catch { if (!controller.signal.aborted) setResult("error"); }
+    }
+    void load();
+    return () => controller.abort();
+  }, [id, choice, attempt]);
+
+  useEffect(() => {
+    if (typeof result === "string" && restoreFocusRef.current) {
+      errorHeadingRef.current?.focus({ preventScroll: true });
+      restoreFocusRef.current = null;
+    }
+  }, [result, restoreFocusRef]);
+  if (result === "error" || result === "not_found") return <>
+    <ReadingBack />
+    <h1 ref={errorHeadingRef} tabIndex={-1}>{result === "not_found" ? m.readingNotFound : m.loadFailure}</h1>
+    <p>{result === "not_found" ? m.readingNotFoundDetail : m.loadFailureDetail}</p>
+    {result === "error" ? <button className="feed-button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>{m.retry}</button> : null}
+  </>;
+  if (!result) return <><ReadingBack /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
+  return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { setResult(null); setAttempt((value) => value + 1); }} />;
+}
+
+function ReadingBack({ preview = false }: { preview?: boolean }) {
+  const { messages: m } = useI18n();
+  return <Link className="reading-back" href={preview ? "/feed/preview" : "/feed"}><ArrowLeftIcon aria-hidden="true" />{preview ? m.backToPreview : m.backToFeed}</Link>;
+}
+
+export function ReadingView({ document: doc, choice, choose, onRefresh, preview = false, restoreFocusRef }: {
+  document: ReadingDocument;
+  choice?: ArticleChoice;
+  choose: (value?: ArticleChoice) => void;
+  onRefresh?: () => void;
+  preview?: boolean;
+  restoreFocusRef?: RefObject<Locale | null>;
+}) {
+  const { locale, messages: m } = useI18n();
+  const names = new Intl.DisplayNames([locale], { type: "language" });
+  function languageName(value: string) { try { return names.of(value) ?? m.unknown; } catch { return m.unknown; } }
+  const autonyms = { "pt-BR": "Português (Brasil)", en: "English", es: "Español" };
+  const menu = useRef<HTMLDetailsElement>(null);
+  const summary = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (restoreFocusRef?.current) {
+      if (restoreFocusRef.current === locale) summary.current?.focus({ preventScroll: true });
+      restoreFocusRef.current = null;
+    }
+  }, [restoreFocusRef, locale]);
+  function select(value?: ArticleChoice) {
+    if (menu.current) menu.current.open = false;
+    summary.current?.focus();
+    choose(value);
+  }
+  return <>
+    <ReadingBack preview={preview} />
+    {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
+    <article className="reading-article">
+      <h1 lang={doc.content ? doc.display_language : locale}>{doc.content?.title ?? m.articleReading}</h1>
+      <div className="reading-attribution">
+        <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
+        <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
+        {doc.source_updated_at ? <span>{m.updated} <time dateTime={doc.source_updated_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.source_updated_at))}</time></span> : null}
+        <span>{m.originalLanguage}: {languageName(doc.original_language)}</span>
+      </div>
+      <div className="reading-tools">
+        <details className="article-language" ref={menu} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (menu.current) menu.current.open = false; summary.current?.focus(); } }}>
+          <summary ref={summary}>{m.readingLanguage}: {languageName(choice === "original" ? doc.original_language : choice ?? locale)}</summary>
+          <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
+            <button type="button" aria-pressed={!choice} onClick={() => select()}>{m.usePlatformLanguage}</button>
+            <button type="button" aria-pressed={choice === "original"} onClick={() => select("original")}>{m.viewOriginal}</button>
+            {locales.map((language) => <button type="button" lang={language} key={language} aria-pressed={choice === language} onClick={() => select(language)}>{autonyms[language]}</button>)}
+          </div>
+        </details>
+        <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
+      </div>
+      {doc.content ? <>
+        <p className="reading-label">{doc.status === "translated" ? preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation : m.originalReading} · {languageName(doc.display_language)}</p>
+        <div className="reading-prose" lang={doc.display_language}>{doc.content.summary ? doc.content.summary.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+      </> : <div className="reading-state" role="status">
+        <p>{!doc.original_available ? m.originalUnavailable : doc.status === "pending" ? m.readingPending : doc.status === "failed" ? m.readingFailed : m.readingUnavailable}</p>
+        {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
+        {onRefresh && (doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
+      </div>}
+      <aside className="reading-context"><h2>{m.summaryScope}</h2><p>{m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</aside>
+    </article>
+  </>;
+}

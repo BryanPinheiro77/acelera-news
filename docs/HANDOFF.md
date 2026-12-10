@@ -64,20 +64,72 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
-The offline #6 Go increment is on feat/6-article-language-contract, based directly
-on main at 4ad1de0, in a separate checkout. It adds internal/readinglanguage for
-immutable per-tab preferences, explicit original choice, supported platform/target
-locales, platform-change reset, exact version/hash/scope/language translation keys
-and conservative readiness states with fresh permission checks. It does not add
-runtime endpoints, source rights, body storage, jobs, AI calls or publication.
-See ARTICLE-LANGUAGE-CONTRACT.md for tests and trust boundaries. Interface locale
-commits remain on the separate unpublished feat/6-platform-language-preferences
-branch. Issue #6 remains open; this backend PR must not include a closing keyword.
-PR #31 is merged, issue #5 is closed and its remote branch is deleted.
 
-Issue #5 is implemented locally on feat/5-feed-api-integration; request approval
-before pushing/opening a PR. ADR 0010 records Bryan's accepted 60-second visible-tab
-polling, explicit application of updates, two-column desktop cards and mobile list.
+Latest local increment is on feat/13-internal-reading, branched from the unpublished
+#6 locale/preview work. Bryan approved /articles/{id}, same-tab card titles,
+summary-first reading and a Medium-style centered column. Go now reads only
+published/evidence-passed snapshots, checks fresh source/scope admission and resolves
+language states. InfoQ original metadata/summary remains the only production scope;
+translation lookup is nil. No full text, paid provider, job or real publication is
+enabled. Next.js renders the reader and keeps tab-memory overrides across client
+navigation, clearing them on locale change/full reload. Preview cards open isolated
+/feed/preview/{id} pages with authored versions; production returns 404 for both
+preview routes. See INTERNAL-READING.md and ADR 0012 for exact behavior and tests.
+
+Go vet/race/build, PostgreSQL 18 isolated-schema suites, frontend lint/13 Node
+tests/types/build passed locally. A temporary loopback Go harness verified all
+translation states, original choice, client navigation, reset and errors through
+the actual web proxy; it was stopped/removed and normal API_ORIGIN restored.
+No push/PR/merge is authorized for this new batch; #6/#13 remain open. The branch
+also includes the prior unpublished interface commits; preserve their separation.
+
+Bryan also requested a contextual assistant: select text, click "Ask AI", attach
+the quote and write a question. Recorded in root/detailed roadmaps; no popup/chat
+or model calls implemented. Grounding, quote/version provenance, privacy,
+provider and bounded spending require a later joint design decision.
+
+Earlier #6/PR #32 notes below describe their original slices; current runtime
+reading integration is as recorded above.
+
+PR #32 merged the standalone offline Go contract as 2f56159 after the reviewed
+head dbc9a97 passed Go, PostgreSQL and frontend CI and author-side review. Its
+remote branch was deleted and #6 remains open. internal/readinglanguage now defines
+immutable tab preferences, original choice, exact snapshot/scope/target keys,
+fresh scope-permission checks and conservative translation-availability plans.
+No runtime endpoint, body store, job, provider activation or publication was added.
+See ARTICLE-LANGUAGE-CONTRACT.md. This local interface branch now merges that
+reviewed main state while preserving its three unpublished locale commits.
+
+Issue #6 starts on feat/6-platform-language-preferences. Bryan accepted unchanged URLs plus a preference cookie, with pt-BR as the initial
+default. Per-article overrides last only in the current tab and clear when the
+platform locale changes. ADR 0011 records these accepted boundaries.
+No paid translation or live evidence/publication is enabled.
+
+The first #6 implementation localizes landing, feed, brand study, shared controls,
+metadata, dates and accessible labels in pt-BR/en/es. A custom language disclosure
+submits a presentation-only Server Action that validates the locale and sets a
+host-only one-year HttpOnly/SameSite=Lax cookie (Secure in production). Cookies
+are not account sessions. Next.js reads the cookie for initial server rendering
+and passes only the current dictionary to client context. URLs remain unchanged;
+no browser-language auto-selection or new i18n dependency is introduced. Original
+publication content in the real API feed is untouched and translation
+unavailability is explicitly labeled. The development-only preview now has
+authored fictional PT/EN/ES title/summary variants and per-card language controls.
+Platform changes reset all preview overrides; topic filters retain them. State
+is view-memory only (reload/navigation also clears it), never a saved account
+preference. Display text is separate from original source metadata; no Go runtime
+policy, provider or publication execution is enabled. The Go policy/tests are merged offline; runtime article targets and tab-override
+translation storage/execution and translated feed projection remain pending (the
+new internal reader now implements real-publication choices). Do not close #6 for the unpublished interface increment. Reading inside the site is a
+required #13 capability; start with permitted summaries and admit full text per
+source. #16 owns actual versioned translation execution. See LANGUAGE-PREFERENCES.md.
+
+Issue #5 merged in PR #31 as 4ad1de0 after Bryan approved push/PR and merge.
+The reviewed head db9f2af passed Go, PostgreSQL and frontend CI; author-side review
+found no blockers for the integration scope. Issue #5 is closed and its remote
+branch is deleted. Logical commits were preserved. ADR 0010 records Bryan's accepted 60-second visible-tab
+polling, explicit application of updates, three-column wide desktop cards
+(two at intermediate widths) and a mobile list.
 The Next.js route forwards only public reading queries to Go; API_ORIGIN is server-only.
 The browser preserves loaded content on failure and stages refreshed windows that
 include corrections/removals. Scroll anchoring uses a retained visible article,
@@ -89,8 +141,9 @@ it returns 404 in production and does not access the database or providers. The 
 API returns an empty published list. See docs/FEED-INTEGRATION.md for checks/limits.
 
 
-The kickoff is complete. Conversation/interface are Portuguese; code, comments,
-and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
+The kickoff is complete. Conversation is Portuguese; the interface supports
+pt-BR (default), English and Spanish locally. Code, comments and documentation
+are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
 The backend is a modular monolith; Next.js is a separate presentation process.
 
 The landing at / and product at /feed have distinct navigation. Bryan requested
