@@ -1,6 +1,6 @@
 # 0009 — Verification history and version-safe publication
 
-- Status: Proposed; requires discussion with Bryan before schema/application code
+- Status: Immutable history/schema and synthetic tests accepted; first offline slice implemented; publication policy/transitions pending
 - Date: 2026-12-10
 
 ## Context and constraints
@@ -27,10 +27,14 @@ review. Traceable quotes and synthetic tests do not establish factual accuracy.
 
 ## Decision
 
-Pending. Recommend option 2 within the existing Go/PostgreSQL modular monolith.
-No migration or application behavior implements this proposal yet.
+Bryan accepted immutable history, schema and synthetic tests on 2026-12-10, without
+API spending. Implement the history portion of option 2 in the existing Go/PostgreSQL
+modular monolith. Migration 005 and internal/verificationhistory capture immutable
+input metadata and completed offline outcomes. The store never updates article
+visibility. Publication events and atomic publication remain a later increment.
+See [history implementation and limits](../VERIFICATION-HISTORY.md).
 
-Proposed boundaries:
+Accepted history boundaries and planned publication requirements:
 
 - Append completed verification records with a unique attempt ID, article ID,
   checked content version/hash, request snapshot, contract/policy/prompt/model
@@ -53,14 +57,14 @@ Proposed boundaries:
 - Prefer typed Go methods and constrained transitions. No public endpoint, reader
   flag or model response may directly set publication_status/evidence_status.
 
-Suggested first increment after agreement: immutable history/schema plus local
+The first increment implements immutable history/schema plus local
 PostgreSQL tests for retries, stale results, concurrent content changes and
-rollback. Exercise publication/correction transitions only with clearly isolated
-synthetic fixtures; do not wire the real collector or provider into publication.
+rollback. No publication/correction transition is implemented or tested yet;
+the real collector and provider are not wired into publication.
 
-Before schema implementation, agree on permitted evidence storage and the
-distinction between offline eligibility and production approval. The remaining
-live policy must not be silently inferred from the current offline evaluator.
+Store evidence references and hashes only while excerpt-storage permissions remain
+open. Offline eligibility is distinct from production approval. The remaining live
+policy must not be silently inferred from the current offline evaluator.
 
 ## Consequences
 
@@ -71,5 +75,5 @@ constraints, not a claim that a privileged administrator cannot alter the databa
 
 ## Revisit when
 
-Bryan agrees on the schema/evidence boundaries, the production policy is accepted,
+Evidence excerpt storage or the production publication policy is accepted,
 or history retention/read requirements justify a different projection strategy.

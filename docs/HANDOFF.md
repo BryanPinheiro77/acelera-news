@@ -148,12 +148,23 @@ with the correction. Issue #3 is closed, the remote feature branch is deleted an
 the logical commits are preserved. Go vet/race tests/build and PostgreSQL behavior
 tests passed. No provider activation or spending occurred.
 PR #26 merged the AGENTS.md context refresh after CI and author-side review passed.
-The remote documentation branch was deleted. The next proposed increment is #4:
-ADR 0009 compares latest-only status, immutable audit records and a full event
-stream. It recommends immutable history plus the existing article reading state.
-The proposal is local on docs/4-verification-history; Bryan has not yet accepted
-the schema or evidence-storage boundaries. No application code, migration, paid
-request or real-content publication is authorized by that proposal.
+The remote documentation branch was deleted. The next increment is #4. Bryan
+accepted immutable history, schema and synthetic tests without API spending.
+ADR 0009 selects immutable audit records alongside the existing article reading
+state. Migration 005 and internal/verificationhistory capture exact article
+input/provenance and append offline results/failures. The store never changes
+article visibility and no command calls it. Evidence storage is limited to
+references/hashes while excerpt permissions remain open.
+Current local work is on feat/4-immutable-verification-history. Capture and outcome
+mapping are separate functioning increments; they are not pushed yet. #4 remains
+open for atomic publication and correction/withdrawal events, plus the outstanding
+production evidence/semantic policy. Never close #4 based on this history slice.
+Go vet, race-enabled tests and build passed for this increment. Isolated PostgreSQL
+history/article/budget tests also passed, including immutable rows, stale results,
+concurrent input capture/completions/content changes, invalid/negative assessments,
+rollback and a slow-query transaction deadline. Migration 005 was applied to the
+dedicated local database: zero history inputs/results, zero provider attempts and
+15 real articles still withheld. No runtime history/provider call was introduced.
 Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
 the ledger and existing article storage, including a pool reconnect and concurrent
 final-slot reservations, recovery/dispatch races, all four dollar ceilings,

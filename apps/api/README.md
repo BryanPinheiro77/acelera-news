@@ -110,6 +110,12 @@ replay, and fences late results. `make check-api-db` exercises this ledger and t
 isolated schemas. See [provider budget](../../docs/PROVIDER-BUDGET.md) for the
 protocol, conservative uncertainty handling and verification limits.
 
+Migration 005 adds immutable captured verification inputs and completed outcomes.
+The `internal/verificationhistory` store records exact article versions, snapshots,
+declared model/prompt versions and hashed evidence references. Stale results and
+negative checks remain auditable without changing article visibility. No command
+invokes this store yet. See [verification history](../../docs/VERIFICATION-HISTORY.md).
+
 ## Reading API
 
 API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.

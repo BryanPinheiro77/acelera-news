@@ -1,0 +1,107 @@
+package verificationhistory
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
+	"time"
+	"unicode/utf8"
+)
+
+func hashText(s string) string {
+	h := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(h[:])
+}
+
+// Bound typed untrusted assessment values before JSON allocation. Malformed
+// shapes within these resource limits can still be audited as invalid_assessment.
+func assessmentBody(a verification.Assessment) ([]byte, error) {
+	if len(a.Claims) > 12 {
+		return nil, ErrInvalid
+	}
+	size := 0
+	check := func(s string) bool {
+		if !utf8.ValidString(s) || len(s) > verification.MaxResponseBytes-size {
+			return false
+		}
+		size += len(s)
+		return true
+	}
+	if !check(a.ContractVersion) || !check(a.SnapshotID) {
+		return nil, ErrInvalid
+	}
+	for _, claim := range a.Claims {
+		if len(claim.Citations) > 8 || !check(claim.ClaimID) || !check(claim.Verdict) || !check(claim.Rationale) {
+			return nil, ErrInvalid
+		}
+		for _, citation := range claim.Citations {
+			if !check(citation.EvidenceID) || !check(citation.Relation) || !check(citation.Quote) {
+				return nil, ErrInvalid
+			}
+		}
+	}
+	body, err := json.Marshal(a)
+	if err != nil || len(body) > verification.MaxResponseBytes {
+		return nil, ErrInvalid
+	}
+	return body, nil
+}
+
+type evidenceReference struct {
+	ID               string    `json:"id"`
+	URL              string    `json:"url"`
+	TextHash         string    `json:"text_sha256"`
+	RetrievedAt      time.Time `json:"retrieved_at"`
+	SuppliedAdmitted bool      `json:"supplied_admitted"`
+	SuppliedPrimary  bool      `json:"supplied_primary"`
+}
+
+type citationReference struct {
+	EvidenceID string `json:"evidence_id"`
+	QuoteHash  string `json:"quote_sha256"`
+	Relation   string `json:"relation"`
+}
+
+type assessmentReference struct {
+	ClaimID       string              `json:"claim_id"`
+	Verdict       string              `json:"verdict"`
+	RationaleHash string              `json:"rationale_sha256"`
+	Citations     []citationReference `json:"citations"`
+}
+
+// manifest preserves reference identity, not fetched text or model prose. Flags
+// describe the supplied offline request; they are not new source-admission proof.
+func manifest(r verification.Request, a verification.Assessment, decision verification.Decision) ([]byte, error) {
+	data := struct {
+		Version            string                `json:"version"`
+		Claims             []verification.Claim  `json:"claims"`
+		Evidence           []evidenceReference   `json:"evidence"`
+		AssessmentSnapshot string                `json:"assessment_snapshot"`
+		Assessments        []assessmentReference `json:"assessments"`
+	}{Version: "history-references-v1", Claims: r.Claims, Evidence: []evidenceReference{}, Assessments: []assessmentReference{}}
+	for _, e := range r.Evidence {
+		// URLs are stored as reference metadata, but cannot carry unbounded text.
+		if len(e.URL) > 4096 {
+			return nil, ErrInvalid
+		}
+		data.Evidence = append(data.Evidence, evidenceReference{e.ID, e.URL, hashText(e.Text), e.RetrievedAt, e.Admitted, e.Primary})
+	}
+	// Invalid assessment content is fingerprinted for idempotency, not archived.
+	// Only structurally valid, fully referenced assessments enter the manifest.
+	if decision.Reason == "offline_policy_satisfied" || decision.Reason == "insufficient_evidence" || decision.Reason == "contradictory_evidence" {
+		data.AssessmentSnapshot = a.SnapshotID
+		for _, claim := range a.Claims {
+			item := assessmentReference{ClaimID: claim.ClaimID, Verdict: claim.Verdict, RationaleHash: hashText(claim.Rationale), Citations: []citationReference{}}
+			for _, c := range claim.Citations {
+				item.Citations = append(item.Citations, citationReference{c.EvidenceID, hashText(c.Quote), c.Relation})
+			}
+			data.Assessments = append(data.Assessments, item)
+		}
+	}
+	body, err := json.Marshal(data)
+	if err != nil || len(body) > 60<<10 {
+		return nil, ErrInvalid
+	}
+	return body, nil
+}
