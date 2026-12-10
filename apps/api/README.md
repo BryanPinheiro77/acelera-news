@@ -116,6 +116,13 @@ declared model/prompt versions and hashed evidence references. Stale results and
 negative checks remain auditable without changing article visibility. No command
 invokes this store yet. See [verification history](../../docs/VERIFICATION-HISTORY.md).
 
+Migration 006 audits article content/visibility changes in the same transaction,
+invalidates old approvals on correction and preserves immutable publication events.
+`internal/publication` implements version-safe Apply/Withdraw with newer-check and
+withdrawal barriers; every public constructor remains disabled. Local tests enable
+only isolated synthetic fixtures. The collector can record correction events but
+never calls the publisher. See [publication transitions](../../docs/PUBLICATION-TRANSITIONS.md).
+
 ## Reading API
 
 API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.

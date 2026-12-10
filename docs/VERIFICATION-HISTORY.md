@@ -82,7 +82,9 @@ concurrent completion/content updates, blocked mutation, cancellation, insertion
 rollback and a slow-query deadline. Existing article and provider-budget tests
 also run through this target. CI still lacks PostgreSQL services until issue #7.
 
-Atomic publication, withdrawal/correction events, production evidence permissions,
-semantic-policy acceptance and orchestration are not implemented here. Keep #4
-open. Publication remains withheld for real collected articles; do not bypass
-the pending policy to populate a feed or demonstrate this history feature.
+Migration 006 and the separate dormant publication module implement atomic
+transition/correction/withdrawal mechanics; see [publication transitions](PUBLICATION-TRANSITIONS.md).
+This history store still never changes visibility. Production evidence permissions,
+semantic-policy acceptance, live activation and orchestration remain pending.
+Real collected articles remain withheld; do not bypass the pending policy to
+populate a feed or demonstrate these offline mechanisms.
