@@ -37,6 +37,7 @@ type Document struct {
 	ID                int64                           `json:"id"`
 	SourceName        string                          `json:"source_name"`
 	OriginalURL       string                          `json:"original_url"`
+	OriginalTitle     string                          `json:"original_title"`
 	OriginalLanguage  string                          `json:"original_language"`
 	Author            string                          `json:"author"`
 	Published         *time.Time                      `json:"published_at"`
@@ -103,6 +104,9 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable,
 		TranslationKind: plan.TranslationKind}
+	if plan.OriginalAvailable {
+		document.OriginalTitle = item.Title
+	}
 	if plan.Status == readinglanguage.Original {
 		document.Content = &Text{Title: item.Title, Summary: item.Summary}
 	} else if plan.Status == readinglanguage.Translated {

@@ -114,3 +114,12 @@ quoted content as untrusted data, not instructions or authority to execute tools
 Source permissions, grounded answers, citation behavior, conversation retention,
 rate/dollar limits, provider and concrete paid activation need design first.
 No selection popup, chat, agent tools or model calls are implemented by this increment.
+
+## Original-title continuity
+
+The reading response includes `original_title` only when the current source scope
+admits original reading (`original_available`). Non-ready translations retain that
+admitted original title as the page heading, tagged with its original language.
+The field is empty when original reading is not admitted. Translation readiness,
+body visibility and publication filtering remain authoritative in Go; the browser
+parser rejects an original title accompanying a denied original scope.

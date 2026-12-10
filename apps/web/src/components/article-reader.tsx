@@ -88,7 +88,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     <ReadingBack preview={preview} />
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
     <article className="reading-article">
-      <h1 lang={doc.content ? doc.display_language : locale}>{doc.content?.title ?? m.articleReading}</h1>
+      <h1 lang={doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
       <div className="reading-attribution">
         <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
         <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
