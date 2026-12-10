@@ -118,6 +118,9 @@ is closed and its remote branch was deleted; the separate commits were preserved
 The next proposed increment is #3. ADR 0008 compares durable limit mechanisms and
 proposes PostgreSQL reservations with conservative initial limits. Bryan has not
 accepted these limits or the failure policy yet; do not implement them as agreed.
+He accepted RSS collection every 15 minutes and DeepSeek analysis every hour.
+ADR 0008 now proposes 32 attempts per round and 512 per UTC day, replacing the
+earlier smaller proposal. These numbers remain proposed; scheduling is not enabled.
 The proposal is local on docs/3-persistent-spending-controls and needs push approval.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.

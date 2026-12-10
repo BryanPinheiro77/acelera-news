@@ -1,6 +1,6 @@
 # 0008 — Persistent provider limits
 
-- Status: Proposed; requires agreement with Bryan before implementation
+- Status: Cadence accepted; persistent limits and failure policy proposed
 - Date: 2026-12-10
 
 ## Context and constraints
@@ -21,16 +21,25 @@ This proposal authorizes neither paid calls nor a production publication path.
 
 ## Decision
 
-Pending. Recommend PostgreSQL reservations inside the modular Go backend.
+Bryan accepted Go RSS/Atom collection every 15 minutes and a DeepSeek analysis
+round every hour on 2026-12-10. This defines the intended cadence, not provider
+activation. Scheduling remains unimplemented; see issue #9.
+
+The persistence mechanism and limits remain proposed. Recommend PostgreSQL
+reservations inside the modular Go backend.
 No application code or migration implements this proposal yet.
 
 Proposed initial defaults for a future explicitly approved experiment:
 
-- At most 8 provider attempts per run and 32 across the application per UTC day.
+- At most 32 provider attempts per run and 512 across the application per UTC day.
 - At most 1 unresolved provider attempt across the application at a time.
 - A 15-second request timeout; no automatic retries in the first increment.
 - Missing/invalid configuration or unavailable budget storage blocks new attempts.
 - These limits cover Search, Fetch, Extract and Assess together, not 32 articles.
+- Hourly rounds must respect the remaining shared daily allowance. Twenty-four
+  rounds of 32 attempts would require 768 attempts, so the proposed daily limit
+  cannot fund every round at its maximum. A round may use fewer calls or stop
+  when capacity is exhausted. RSS requests do not consume this provider allowance.
 
 Proposed accounting behavior:
 

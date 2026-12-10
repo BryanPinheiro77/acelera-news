@@ -78,7 +78,9 @@ transport. Initial loading, empty results and backend failure must remain distin
 Permission research can start in parallel. New sources and their permitted fields
 require admission before activation. Papers retain identifiers/versions and an
 evidence-based review status; arXiv presence does not establish peer review.
-Cadence, source expansion and grouping mechanisms still need discussion.
+Accepted cadence: RSS/Atom every 15 minutes and DeepSeek analysis every hour.
+Neither schedule is implemented. Scheduling/recovery mechanisms, source expansion
+and grouping still need discussion; analysis must respect shared provider limits.
 
 ## 4. Contribution safeguards and operations — planned
 
