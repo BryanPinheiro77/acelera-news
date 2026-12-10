@@ -7,6 +7,17 @@
 - Cover AI, AI models, research papers, cybersecurity, software development,
   technology business, and other technology subjects.
 - Let readers filter by the subjects they want to follow.
+- Optional accounts must support explicit topic interests, a personalized "Para
+  você" feed and separately enabled topic notifications. Following a topic must
+  not automatically subscribe the reader to notifications. The exact interest
+  action terminology (following versus liking), ranking and delivery remain open.
+- Reading navigation puts account access at the far right, after theme controls.
+  After authentication, replace sign-in/register with access to the current account.
+  These authenticated/personalized behaviors are requirements, not implemented.
+- Provide dedicated topic pages, allowing multiple topics per article.
+- Use compact three-column article cards on wide desktop screens, two at intermediate widths,
+  and an editorial list on mobile,
+  both in the feed and future topic pages; article images are not required.
 - Build as a study project with shared architecture decisions and explanations
   from Codex during implementation.
 - Use English for code, comments, README, and all project documentation.
@@ -38,7 +49,8 @@
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
   Cookie-based sessions and salted password hashes guide future password login.
-  Exact refresh, deployment and authentication mechanisms remain to be discussed;
+  Visible-tab polling every 60 seconds and reader-applied updates are accepted.
+  Deployment and authentication mechanisms remain to be discussed;
   see docs/ROADMAP.md.
 - Public repository under BryanPinheiro77, MIT, community policies, About/topics,
   and verification CI. Deployment and paid calls remain separate decisions.
@@ -62,9 +74,9 @@ items in a usable public feed with basic filters and source links.
 The stack and first InfoQ backend slice are implemented locally: migrations,
 bounded collection, idempotent persistence and a publication-filtered read API.
 Collected records are withheld until automated evidence checks exist; the frontend
-is not connected yet. InfoQ is selected for the first slice. Go-controlled DeepSeek
-analysis and the intended cadence are accepted; live model settings, spending
-limits and hosting remain open. Manual collection before
+is connected locally with loading/error states and reader-applied refresh. InfoQ is
+selected for the first slice. Go-controlled DeepSeek analysis, intended cadences
+and spending limits are accepted; live evaluation/activation and hosting remain open. Manual collection before
 scheduling remains the recommended first implementation; Go RSS/Atom collection
 is accepted in ADR 0002. Article-level publication checks are under discussion.
 

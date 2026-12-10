@@ -16,7 +16,10 @@ deployed. Implemented locally:
 - Go modular backend with probes, explicit migrations, bounded InfoQ RSS collection,
   idempotent PostgreSQL storage and a publication-filtered article API.
 - Dedicated PostgreSQL development configuration.
-- Next.js/TypeScript landing at / and main reading product at /feed.
+- Next.js/TypeScript landing at / and API-connected open feed at /feed, with
+  initial skeletons, distinct empty/failure states, pagination and reader-applied
+  updates checked every minute in visible tabs. Wide desktop uses three-column cards (two at intermediate widths);
+  mobile uses an editorial list.
 - Custom system/light/dark theme control, persisted manual choice, and device
   preference by default.
 - Self-hosted Tektur wordmark and Archivo/Inter reading fonts, Open Graph image, and SVG/ICO favicons.
@@ -31,7 +34,8 @@ deployed. Implemented locally:
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
-translation, accounts or notifications. The frontend does not fetch articles yet.
+translation, accounts or notifications. The frontend reads the publication-filtered
+API; real content remains withheld.
 Real InfoQ discovery metadata is stored locally; all candidates remain withheld
 pending evidence checks. No synthetic news appears in the product, and no AI
 integration or paid calls are enabled.
@@ -83,7 +87,10 @@ make collect
 make dev-api
 ```
 
-Start the frontend in another terminal:
+Start the frontend in another terminal. It uses the server-only API_ORIGIN setting
+(default http://127.0.0.1:8080). For a different local API origin, copy
+apps/web/.env.example to apps/web/.env.local and edit that origin; Next.js loads
+that file from apps/web. Never put credentials in the origin.
 
 ```sh
 make dev-web
@@ -92,6 +99,7 @@ make dev-web
 - Landing: <http://127.0.0.1:3000>
 - Feed: <http://127.0.0.1:3000/feed>
 - Brand study: <http://127.0.0.1:3000/brand>
+- Fictional visual feed preview (development only): <http://127.0.0.1:3000/feed/preview>
 - Liveness: <http://127.0.0.1:8080/healthz>
 - Database readiness: <http://127.0.0.1:8080/readyz>
 - Public article API: <http://127.0.0.1:8080/v1/articles>
@@ -101,7 +109,7 @@ GET /healthz returns 200 with {"status":"ok"}, independently of PostgreSQL.
 GET /readyz checks PostgreSQL with a two-second timeout: 200 with
 {"status":"ready"}, or 503 with {"status":"unavailable"}. Connection details are
 not exposed. The separate /v1/articles endpoint returns only evidence-passed published entries.
-It is currently empty because the evidence stage is not implemented. See
+It is currently empty because live evidence checks/publication are not enabled. See
 [backend operation and validation](apps/api/README.md).
 
 Stop applications with Ctrl+C. `make db-down` stops PostgreSQL but retains its
@@ -118,7 +126,8 @@ make check
 Stop `next dev` before a production build: both write to .next. After a build,
 `cd apps/web && npm start` serves the production application locally.
 
-Checks: Go vet, race-enabled behavior tests/build, ESLint, TypeScript, and Next.js
+Checks: Go vet, race-enabled behavior tests/build, ESLint, Node transport/refresh
+behavior tests, TypeScript, and Next.js
 production build. Tests cover required configuration, liveness independence,
 readiness failure/success, deadlines, and request cancellation. Live PostgreSQL
 verification is separate: set TEST_DATABASE_URL and run make check-api-db; the
@@ -126,8 +135,7 @@ tests create and remove random isolated schemas.
 
 The GitHub Actions workflow configures Go formatting/vet/race tests/build,
 frontend install/lint/types/build and isolated PostgreSQL behavior checks on main
-pushes and pull requests. The PostgreSQL job is new; its hosted validation is
-pending the approved PR run. See [CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
+pushes and pull requests. All three hosted jobs passed on the reviewed heads of PRs #29 and #30. See [CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
 Deployment/CD is not configured.
 
 Dependencies are recorded in Go and npm lockfiles. The Docker image follows the
@@ -187,6 +195,7 @@ check policy is under discussion in ADR 0007.
 See [source research](docs/SOURCES.md) and [future experience requirements](docs/ROADMAP.md).
 
 InfoQ collection, persistence and the public read API now work locally. Next,
-agree on automated evidence checks and publication, then integrate the real feed
-with loading/error states and the accepted language behavior. Scheduling,
+agree on automated evidence checks and publication, then enable real published
+content in the connected feed. Loading/error states and reader-applied polling are
+implemented locally; language behavior remains pending. Scheduling,
 translation execution and optional accounts follow in their own increments.

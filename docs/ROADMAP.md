@@ -17,9 +17,11 @@ meaningful mechanisms and tradeoffs together before implementing them.
 - Refresh available news while the reader stays on the page, preserving reading
   position, filters and current content. Background refresh should not replace
   a usable feed with a loading skeleton or erase it on a transient error.
-- Discuss periodic polling, Server-Sent Events and other real needs before choosing
-  a transport. A gentle new-items affordance can avoid moving an article while
-  it is being read; exact behavior remains open.
+- Accepted in ADR 0010: poll every 60 seconds in visible tabs and show a notice
+  before applying changes. This is implemented locally; no provider is invoked.
+- Use compact three-column desktop cards (two at intermediate widths) and a mobile list in the feed and future
+  topic pages. Each article may belong to multiple topics. Dedicated topic pages
+  are required; taxonomy, URLs and query/filter semantics remain part of #11.
 
 ## Independent interface and article languages
 
@@ -91,6 +93,27 @@ contracts compatible with older open clients while a release rolls out.
 - Cookie sessions do not by themselves decide opaque server-side sessions versus
   signed tokens, an identity provider, or a login method. These choices remain open.
 
+## Explicit interests and personalized reading
+
+Bryan requested topic interest controls, a personalized "Para você" feed and
+optional topic notifications. A logged-in reader accesses their account from the
+far-right header action, replacing the signed-out sign-in/register controls.
+Theme controls precede account access. Only the signed-out ordering is implemented.
+
+Recommendation, not a selected backend design: call the topic action "Seguir"
+rather than conflating topic preferences with article likes. Exact terminology,
+guest behavior and persistence need agreement when implementing #11/#17/#18.
+Use explicit saved topic interests for the initial personalized experience; do
+not infer engagement tracking, an AI recommender or a ranking formula from this
+requirement. Those mechanisms have not been selected. Content must still pass
+the same publication policy as the public feed, irrespective of personal interests.
+
+Notification consent is independent from following or account creation. Readers
+must be able to disable it. Channel, cadence, provider, permissions and retention
+remain design work. All account interests, authorization, publication eligibility
+and delivery rules belong in Go. Do not fake a signed-in account or working
+notification controls in the preview before the corresponding backend exists.
+
 ## Increment order
 
 After the basic content path works, agree on stronger CI, required pull requests,
@@ -104,8 +127,8 @@ batch and wait for explicit approval; earlier source-publication permission does
 not authorize recurring pushes.
 
 InfoQ RSS collection, PostgreSQL storage and a filtered read API now work locally.
-Next: agree on the factual-evidence mechanism, implement automatic publication,
-then connect the frontend feed. Current candidates remain withheld automatically. Add initial
-loading/error states when content is integrated, then agree on refresh behavior.
+The frontend is connected locally with initial skeletons, empty/error states,
+pagination and reader-applied refresh. Next: agree on the factual-evidence mechanism
+and implement automatic publication. Current candidates remain withheld.
 Deploy continuity and accounts follow their own design discussions. No deployment,
 paid API experiment, scheduler or authentication feature is enabled by this document.

@@ -65,7 +65,7 @@ A dark or light theme follows the device until a reader chooses otherwise.
 
 - Strong Archivo headings, quiet Inter reading text.
 - Cool mint accents with light and dark neutral surfaces.
-- Rounded controls and panels; flat editorial lists.
+- Rounded controls and panels; compact desktop cards and mobile editorial lists.
 - A proposed pixel lightning mark, selected from concept 3, with typography comparison at /brand.
 
 ## Colors
@@ -104,7 +104,10 @@ Do not use it for article text or silently treat it as an accepted wordmark.
 
 The shared container is 1280px wide with 56px desktop gutters, 32px below 1000px,
 and 20px below 700px. Landing sections may use two columns. At 700px, content
-stacks and header utilities move below the wordmark. The feed stays compact.
+stacks and header utilities move below the wordmark. The feed uses three-column cards from 1150px, two columns from 900px, and
+flat editorial rows below 900px. The same responsive treatment is accepted for future topic pages. Cards
+do not require images; summaries are visually limited to four lines on desktop,
+while the original source remains directly accessible.
 
 **The Separate Experience Rule.** / explains the project; /feed is the reading
 product. The landing hero has no feed button. Selected CTAs lower on the landing
@@ -146,7 +149,10 @@ Discord artwork, video, or testimonial claims.
 - ThemeControl: system/light/dark, accessible labels, pressed state, persistence,
   and a storage-unavailable fallback. Icons come from Radix Icons.
 - Primary link: rounded accent surface with a library arrow.
-- Feed empty state: explains missing collection without fake counts or news.
+- Feed: actual API records, initial loading skeletons, distinct empty/error states,
+  append pagination and a fixed reader-applied update notice. Skeletons do not
+  animate. Background failures retain the existing view; no synthetic news is
+  bundled into product code.
 - BrandStudy: isolated review surface, one type treatment at a time, excluded from indexing.
 - Logo: original SVG path data in src/lib/brand-marks.json, reusable in exports.
 
@@ -162,3 +168,27 @@ must not appear as functioning controls.
 - Don't hide content behind a splash or animate article text.
 - Don't replace the product identity with a component library's demo styling.
 - Don't silently replace the selected electric-N direction with a new symbol.
+
+The development-only populated preview includes working topic filters and topic
+labels on cards. These are fictional display assignments, not the production
+taxonomy or backend filters. The product header reserves disabled Entrar/Criar
+conta controls marked Em breve; actual sessions and account navigation remain #17.
+
+The reading navbar is one rounded container inspired by Bryan's Fluid reference:
+wordmark, topic navigation (when available), account affordances and theme controls
+share the same header. The preview composes topic controls into SiteHeader via
+children; no second topic bar appears below it. Desktop uses a capsule outline;
+small screens keep one rounded enclosure with reflowed controls and horizontally
+scrollable topic buttons. Landing navigation is unchanged.
+
+Navbar refinement: one surface color from the surface token, with transparent topic,
+account and theme groups. Selected topics use accent text and an animated underline,
+not filled inner capsules. Hover/selection transitions use existing duration/easing
+tokens. Preview filter results animate with a short opacity/3px translation using
+--dur-base and --ease-out, canceled on interruption and skipped for reduced motion.
+Papers is a content-type destination, independent of topical labels. Only the
+fictional preview implements this filter until the Go content model is designed.
+
+Within the reading header, theme controls precede the far-right account actions.
+After real authentication, account access replaces sign-in/register in that same
+location. Only signed-out ordering is currently implemented.

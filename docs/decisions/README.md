@@ -11,6 +11,7 @@
 | [0007 — Publication validation](0007-publication-validation.md) | Go-controlled evidence workflow accepted; offline contract implemented; production policy pending |
 | [0008 — Persistent provider limits](0008-persistent-provider-limits.md) | PostgreSQL, cadence, attempt/dollar limits and recovery accepted; implemented offline |
 | [0009 — Verification history and publication](0009-verification-history-and-publication.md) | History, atomic transition/audit and correction/withdrawal mechanics implemented offline; production policy/activation pending |
+| [0010 — Open feed API and refresh](0010-open-feed-api-and-refresh.md) | Visible-tab polling, reader-applied updates and responsive cards/list accepted; implemented locally, PR pending |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

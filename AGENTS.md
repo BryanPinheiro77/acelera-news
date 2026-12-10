@@ -17,11 +17,12 @@ endorsement, and a collaborative learning exercise for Bryan.
   edit an applied migration. No hosting provider or Kubernetes infrastructure is selected.
 - Collection: Go RSS/Atom, with bounded InfoQ collection/persistence implemented.
   Go-controlled DeepSeek Search/Fetch and analysis adapters exist but remain disabled.
-- Implemented foundation: probes, publication-filtered article API, landing/feed
-  shells, offline verification contracts, and persistent attempt/dollar budgets
-  with uncertainty recovery. These do not constitute live factual validation.
-- Pending: production evidence checks/publication automation, frontend API
-  integration, scheduling, translation execution, accounts, notifications and hosting.
+- Implemented foundation: probes, publication-filtered article API, landing and
+  API-connected feed with initial skeletons, paginated reading and reader-applied
+  visible-tab polling, offline verification contracts, and persistent attempt/dollar
+  budgets with uncertainty recovery. These do not constitute live factual validation.
+- Pending: production evidence checks/publication automation, scheduling,
+  translation execution, accounts, notifications and hosting.
 
 ## Continuing work and documentation
 
@@ -109,7 +110,12 @@ decisions and tradeoffs while delivering small functioning increments.
 - Do not add study-project or independent-initiative descriptions to public UI copy.
 - Use skeletons for actual loading and distinguish empty results from failures.
   In-page news refresh and safe application updates are accepted requirements;
-  refresh transport and release mechanisms still need design. Preserve reading state.
+  60-second visible-tab polling and reader-applied updates are accepted in ADR 0010.
+  Release mechanisms still need design. Preserve reading state.
+- Use three-column compact article cards on wide desktop screens, two at intermediate
+  widths, and an editorial list on mobile,
+  in the feed and future topic pages. Topic pages are required; taxonomy/URLs remain
+  design work. Multiple topics may apply to one article.
 - Optional accounts and notifications are planned. Cookie sessions and salted
   password hashes guide future password login; never store plaintext passwords.
 

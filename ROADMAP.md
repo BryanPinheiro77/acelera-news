@@ -30,7 +30,8 @@ may await push approval. Production AI execution is disabled.
 - [x] Separate landing and feed shell, light/dark/system themes, identity and sharing assets.
 - [x] MIT/community policies and baseline Go/frontend verification CI.
 
-The feed does not yet query the API. No live fact-checking, automated publication,
+The feed now queries the API locally, with initial skeletons, empty/error states,
+pagination and reader-applied visible-tab polling. No live fact-checking, automated publication,
 translation, scheduler, accounts, notifications or hosted website is implemented.
 Kubernetes is a news/evidence subject, not a selected hosting dependency.
 
@@ -39,7 +40,7 @@ Kubernetes is a news/evidence subject, not a selected hosting dependency.
 Goal: publish only the checked version of permitted content, with traceable
 evidence and no routine manual editorial queue.
 
-- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract published; author-side semantic review and expanded 22-case baseline completed locally, with summary/compound regression anchors; PR/CI/review pending, no model-accuracy claim
+- [x] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2) — contract and reviewed 22-case synthetic baseline merged in PR #30 after all three CI jobs passed; summary/compound regression anchors implemented, no model-accuracy claim
 - [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [x] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and dollar limits merged in PR #25 after CI/review; paid execution disabled
 - [x] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — history and atomic transition/correction/withdrawal mechanics merged in PRs #27/#28 after CI/review; live policy/activation remains separate
@@ -54,9 +55,9 @@ approval; development can use synthetic fixtures and local transports.
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
-- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5)
+- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — implemented and checked locally; awaiting push approval and PR/CI/review
 - [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
-- [ ] [#11 — Topics, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11)
+- [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
 - [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6)
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
@@ -64,8 +65,9 @@ and the reader's chosen language.
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
 the platform. Preserve original links and identify translations. Open decisions:
-locale routing/persistence, translation rights/timing, reader ordering and refresh
-transport. Initial loading, empty results and backend failure must remain distinct.
+locale routing/persistence, translation rights/timing and reader ordering.
+Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
+compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 
 ## 3. Broader and reliable collection — planned
 
@@ -95,7 +97,7 @@ follow the basic content path and agreement on settings. Hosting, recovery goals
 operational targets and budgets remain open. Live news refresh and application
 release continuity are separate problems. No deployment is authorized.
 
-## 5. Optional accounts and delivery — proposed
+## 5. Optional accounts and delivery — planned, design pending
 
 - [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17)
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
@@ -104,6 +106,13 @@ Reading remains open. Login method, account features, retention and delivery
 channel/provider need discussion. If password login is selected, store salted
 password hashes in the database. Application secrets belong in server environment
 variables. Notification consent is separate from creating an account.
+
+Accepted reader requirements: topic interests, a "Para você" feed based on those
+interests, separately enabled topic notifications, and far-right account access
+after login. #11 covers topic surfaces, #17 account/session access and #18 saved
+interests/personalization/notification preferences. Their backend and authenticated
+UI remain unimplemented. "Seguir tópico" is the recommended wording; interaction
+semantics, ranking and delivery channels still need agreement.
 
 ## Start contributing
 

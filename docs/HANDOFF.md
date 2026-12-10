@@ -1,5 +1,14 @@
 # Project Handoff
 
+Latest reader direction: theme controls precede signed-out account actions, which
+sit at the far right. The JSX order is updated locally. After real authentication,
+replace sign-in/register with account access; no signed-in preview/session is
+implemented. Bryan requires topic interests, a personalized "Para você" feed and
+separate opt-in topic notifications. "Seguir tópico" was recommended over a topic
+like, but terminology, ranking, persistence and notification delivery still need
+design. See docs/ROADMAP.md and issues #11/#17/#18. These requirements do not enable
+accounts, tracking, provider calls or notifications.
+
 ## GitHub publication preference
 
 Bryan now requires an explicit question and approval before each push. Prepare
@@ -42,17 +51,32 @@ the baseline's limits. No independent maintainer sign-off or model accuracy is
 claimed. Regression anchors protect coverage, and a passing broad-span control
 explicitly demonstrates that byte coverage is not semantic completeness. The
 current public cases are development data, not a sealed unseen holdout. No paid
-call or publication is introduced. These follow-up commits remain local; request
-approval before pushing/opening a PR. The offline issue scope can be reviewed
-without a live experiment. See
+call or publication is introduced. PR #30 merged as 4858eae after Bryan approved the push and merge. All three
+hosted CI jobs passed and author-side review found no blockers for the offline
+scope. Issue #2 is closed and its remote branch was deleted. No live experiment
+was performed. See
 docs/CLAIM-EXTRACTION.md and verification/testdata/README.md.
 Local Go vet, race-enabled tests and build passed. The fixture/decoder/policy
 tests require no network; adapter replay uses only local TLS fixtures and synthetic
 credentials. No production code, prompts, schema or policy was changed. PostgreSQL
 behavior was not rerun for this fixture-only increment; those suites remain covered
-by the now-enabled CI service. Hosted checks for this branch are still pending push.
+by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed on 8efc42e.
 
 ## Current continuation state
+
+Issue #5 is implemented locally on feat/5-feed-api-integration; request approval
+before pushing/opening a PR. ADR 0010 records Bryan's accepted 60-second visible-tab
+polling, explicit application of updates, two-column desktop cards and mobile list.
+The Next.js route forwards only public reading queries to Go; API_ORIGIN is server-only.
+The browser preserves loaded content on failure and stages refreshed windows that
+include corrections/removals. Scroll anchoring uses a retained visible article,
+with a previous-offset fallback if none survives. No snapshot token exists.
+Topic pages are required for #11; taxonomy, URL/query semantics and filters are
+still pending. No synthetic content is used by the real feed. A development-only /feed/preview
+route, requested by Bryan, contains clearly labeled fictional display fixtures;
+it returns 404 in production and does not access the database or providers. The real local
+API returns an empty published list. See docs/FEED-INTEGRATION.md for checks/limits.
+
 
 The kickoff is complete. Conversation/interface are Portuguese; code, comments,
 and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
@@ -79,8 +103,10 @@ The backend now has liveness/readiness, explicit checksum-checked migrations,
 a bounded RSS/Atom parser/fetcher, InfoQ collection command, idempotent PostgreSQL
 storage and GET /v1/articles. Collection inserted 15 real InfoQ metadata records,
 then a repeat inserted zero and found 15 unchanged. All remain withheld with
-reason evidence_policy_pending; no factual verification or publication engine
-exists. The frontend still does not fetch the API. No scheduler, translation,
+reason evidence_policy_pending; no live factual verification/publication pipeline
+is enabled. Offline publication mechanics exist. The frontend now queries the API
+with initial skeletons, empty/error states, pagination and reader-applied polling.
+No scheduler, translation,
 accounts, notifications or paid calls exist. DeepSeek retrieval/analysis has dormant
 adapters; live model settings, translation and optional-account details remain open.
 
@@ -220,8 +246,7 @@ original-month refunds, missing usage, expired pricing and persistent overrun
 halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
 002 through 004 were explicitly applied to the dedicated local database. There are
 zero provider attempts, zero experiment spend and 15 withheld articles; no real
-provider request was made. PostgreSQL integration was verified locally; #7 now
-configures the hosted job, with its first actual run still pending publication.
+provider request was made. PostgreSQL integration was verified locally; #7 configures the hosted job, whose execution passed in PRs #29 and #30.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
@@ -229,7 +254,7 @@ factual approval or content rights. Final redirect provenance,
 permitted evidence usage and live model/tokenizer validation remain pending.
 
 The next content increment is to agree on and implement live automated evidence checks,
-then publication and frontend integration with the accepted language behavior.
+then real publication in the connected frontend and the accepted language behavior.
 There is no manual editorial review. Current technical checks must not be relabeled
 as factual verification. No AI spending or deployment is authorized. Keep the
 approved typography and poster cover; do not restart kickoff or assume Fluid adoption.
@@ -284,3 +309,21 @@ are welcome. Avoid unsolicited grammar correction; support learning naturally.
 Keep Radar Freelas untouched. Do not publish, deploy, enable paid services, or
 register integrations during kickoff. The new session owns the project after this
 handoff; the previous session is not supervising its execution.
+
+Latest visual follow-up: Bryan selected three-column wide desktop cards, two
+columns at intermediate widths and mobile lists. Preview topic navigation filters
+only fictional examples and labels their topics. Production topic pages, backend
+classification and taxonomy/query design remain #11. Disabled account actions
+marked Em breve are visual preparation only; #17 authentication is not implemented.
+
+Bryan refined the reading navigation to one Fluid-inspired rounded navbar. The
+preview passes topic controls as SiteHeader children; no separate topic bar remains.
+The product header has compact controls and mobile reflow in one enclosure; the
+landing keeps its original header. No topic API/authentication behavior was added.
+
+Latest navbar refinement removes nested topic/theme surfaces and account outlines.
+The user requested Visant Killer: focused navbar scan passed 4/4 detectors (token
+gate used its built-in fallback), with browser geometry checks at 390px. Papers
+filters a fictional paper by a separate previewContentType, preserving its IA and
+Ciência topics. Filter transitions reuse CSS tokens and skip reduced-motion users.
+No real paper ingestion, production taxonomy or AI processing was activated.
