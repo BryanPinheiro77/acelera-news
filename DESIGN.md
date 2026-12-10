@@ -119,6 +119,10 @@ tokens and respect reduced motion.
 
 ## Shapes
 
+The Open Graph export uses a dark green/mint backdrop, left-aligned signature and
+headline, and original rounded 3D publication artwork on the right. This fixed
+sharing composition is separate from the flat reading UI. See docs/OPEN-GRAPH.md.
+
 Controls use the control radius, panels the panel radius. GitHub access is a
 44px circular link. Theme selection is a custom three-button segmented group,
 not a native select menu. The proposed brand symbol uses crisp pixel steps.

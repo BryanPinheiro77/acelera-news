@@ -136,6 +136,9 @@ Set SITE_URL in the web build environment to the real website origin when
 deployment is approved. The local metadata default is http://127.0.0.1:3000.
 A sitemap and public indexing policy wait for the real deployment URL.
 
+The sharing image pairs the selected signature with original 3D publication
+artwork. See [Open Graph composition and provenance](docs/OPEN-GRAPH.md).
+
 ## Community and publication
 
 Code/documentation use [MIT](LICENSE). Third-party articles, fonts, and AceleraDev
