@@ -2,8 +2,8 @@
 
 ## About
 
-Independent technology news hub for the AceleraDev community, covering Brazil and
-the world. Built with Go, PostgreSQL, Next.js and TypeScript. In development.
+Technology news hub for the AceleraDev community. Go, PostgreSQL, Next.js and
+TypeScript. In development.
 
 The editable description and topics are prepared in
 [repository-settings.json](../.github/repository-settings.json). That file is a
