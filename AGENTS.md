@@ -63,4 +63,6 @@ the decisions rather than silently delivering a finished architecture.
   Explain the blocker and ask Bryan instead.
 - Organize commits by coherent logical changes, including relevant documentation
   and tests. Keep implemented commits buildable.
+- Commit completed increments separately; do not accumulate unrelated work into
+  one large commit. Keep directly related code, documentation, and checks together.
 - Do not rewrite or force-push published history without explicit authorization.
