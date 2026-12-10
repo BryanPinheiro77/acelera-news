@@ -232,13 +232,13 @@ func TestConcurrentBeginAndSameVersionTampering(t *testing.T) {
 	c, err := s.Begin(ctx, "shared-begin", id, versions())
 	must(t, err)
 	r, a := assessed(c)
-	// Even an out-of-band write that fails to advance the content version must
-	// not make an old check look applicable to different displayed text.
+	// The content trigger advances the version even for an out-of-band writer
+	// that forgot to invalidate old approvals.
 	_, err = s.Pool.Exec(ctx, `UPDATE articles SET title='Synthetic out-of-band change.' WHERE id=$1`, id)
 	must(t, err)
 	result, err := s.RecordAssessment(ctx, c.AttemptID, r, a)
 	must(t, err)
-	if result.Applicability != "stale" || result.ObservedVersion != 1 {
+	if result.Applicability != "stale" || result.ObservedVersion != 2 {
 		t.Fatal("version alone accepted changed content")
 	}
 	assertWithheld(t, s, ctx, id)
