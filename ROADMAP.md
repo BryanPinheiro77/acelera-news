@@ -15,8 +15,8 @@ small buildable commits and request approval before each push.
 - **Planned:** required or proposed work with open decisions called out below.
 
 Implemented does not mean deployed, factually certified, or pushed to GitHub.
-The dormant DeepSeek adapter and evidence-source registry are currently local
-commits awaiting push approval. Production AI execution is disabled.
+Check Git history and the corresponding issue before starting work; local changes
+may await push approval. Production AI execution is disabled.
 
 ## Implemented foundation
 
@@ -82,7 +82,7 @@ Cadence, source expansion and grouping mechanisms still need discussion.
 
 ## 4. Contribution safeguards and operations — planned
 
-- [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented locally; issue stays open until the approved push
+- [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented; YAML/basic structure checked, GitHub form rendering not browser-tested
 - [ ] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7)
 - [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19)
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
@@ -106,9 +106,9 @@ variables. Notification consent is separate from creating an account.
 ## Start contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Permission research in
-[#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) and contribution
-templates in [#22](https://github.com/BryanPinheiro77/acelera-news/issues/22) are
-bounded first-contribution opportunities. Comment before substantial work to
+[#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a bounded first-contribution opportunity. The templates from
+[#22](https://github.com/BryanPinheiro77/acelera-news/issues/22) are implemented;
+check issue status before picking a task. Comment before substantial work to
 avoid duplication. Report security concerns through [SECURITY.md](SECURITY.md).
 
 [Detailed requirements](docs/ROADMAP.md) and [architecture decisions](docs/decisions/README.md)
