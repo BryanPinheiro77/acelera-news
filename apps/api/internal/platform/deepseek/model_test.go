@@ -55,13 +55,15 @@ func TestExtractWireAndDataIsolation(t *testing.T) {
 		}
 		var request chatRequest
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
-			t.Fatal(err)
+			t.Error(err)
+			return
 		}
 		if request.ToolChoice != "none" || request.Stream || request.ResponseFormat.Type != "json_object" || request.Thinking.Type != "disabled" || request.MaxTokens != 4096 {
 			t.Error("completion is not bounded/tool-free JSON")
 		}
 		if len(request.Messages) != 2 || request.Messages[0].Role != "system" || request.Messages[1].Role != "user" {
-			t.Fatal("unexpected message separation")
+			t.Error("unexpected message separation")
+			return
 		}
 		if strings.Contains(request.Messages[0].Content, input.Summary) || !strings.Contains(request.Messages[1].Content, input.Summary) {
 			t.Error("untrusted input escaped its data message")
