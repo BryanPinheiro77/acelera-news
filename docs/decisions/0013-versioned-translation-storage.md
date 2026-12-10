@@ -1,13 +1,13 @@
 # 0013 — Versioned translation storage
 
-- Status: Accepted for PostgreSQL projection plus separate attempt history; schema and transactional Go repository implemented locally; runtime hookup disabled
+- Status: Accepted for PostgreSQL projection plus separate attempt history; schema and transactional Go repository implemented locally; read-only reader hookup implemented; generation disabled
 - Date: 2026-12-10
 
 ## Context and constraints
 
 PR #33 merged internal summary reading and interface preferences. The Go reader
-already accepts an optional trusted translation lookup, but production leaves it
-unset. Issue #16 requires reuse, state handling, concurrency and invalidation.
+originally accepted an optional trusted translation lookup. The read-only
+PostgreSQL lookup is now connected; no generation/provider is enabled. Issue #16 requires reuse, state handling, concurrency and invalidation.
 At proposal time no translation schema was selected. Provider, generation timing
 and new source rights remain unselected.
 InfoQ translation permission remains false. No API spending is authorized.
@@ -55,12 +55,13 @@ rights-driven deletion need agreement before real translated content is stored.
 ## First increment and remaining protocol work
 
 - The selected projection/history model has schema, SQL behavior tests and a
-  transactional Go repository. No command or reader instantiates it yet.
+  transactional Go repository. cmd/api now connects its read-only lookup to
+  the reader; no command invokes Begin/Complete.
 - Specify constraints and transitions with synthetic fixtures only.
 - Test concurrent creation/completion, stale source changes, duplicate completion,
   rollback, pending/failed/unavailable states and missing/invalid bodies.
-- Keep production translation lookup unset initially. Connecting the repository
-  to the reader is a later bounded step after storage checks pass.
+- Initial storage increments left the lookup unset. After PR #35 passed CI and
+  review, Bryan authorized the bounded read-only integration and HTTP tests.
 - Keep #16 and #6 open: storage alone does not supply source translation rights,
   generation timing, provider execution or translated feed projection.
 
@@ -80,8 +81,8 @@ authorized by the storage decision.
 
 See [translation storage](../TRANSLATION-STORAGE.md) for table responsibilities,
 internal-view limitations and the boundaries between the internal schema view, tested Go
-repository and the still-disabled runtime hookup. Existing history stays internal after source changes;
-only a future exact-key/admission lookup can decide serving eligibility.
+repository and the read-only runtime hookup. Existing history stays internal after source changes;
+the Go exact-key/admission lookup decides serving eligibility.
 
 The repository uses same-request replay detection, blocks concurrent pending work
 and new attempts after uncertain execution, and compares completion submission

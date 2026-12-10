@@ -19,8 +19,8 @@ owns that surface; #16 owns translation storage/execution and live job orchestra
 
 The pure planner remains provider/storage-neutral. A local reading service now
 calls it for published title/summary reads and fresh source admission; see
-INTERNAL-READING.md. Production translation lookup is unset, and the service never
-starts jobs or spends credits. The original offline boundaries below describe the
+INTERNAL-READING.md. The PostgreSQL translation lookup is now connected to the service, which never
+starts jobs or spends credits. Source translation permissions remain unchanged. The original offline boundaries below describe the
 planner itself, not the entire application's current integration status.
 
 ## Preference value

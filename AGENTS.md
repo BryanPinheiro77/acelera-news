@@ -67,7 +67,8 @@ decisions and tradeoffs while delivering small functioning increments.
   implemented locally using a server-set cookie and unchanged URLs. Internal
   title/summary reading now calls Go for publication visibility, fresh scope
   admission and language/translation states. Translation storage/execution/provider
-  and source rights remain pending; production translation lookup is unset.
+  and source rights remain pending. The reader now uses the PostgreSQL read-only
+  lookup; opening a publication never invokes Begin/Complete or remote execution.
   Overrides live in mounted tab memory across client navigation and clear on a
   platform-language change or full reload.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.

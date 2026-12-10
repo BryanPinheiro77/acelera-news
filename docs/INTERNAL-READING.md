@@ -31,9 +31,11 @@ readinglanguage planner. sources.ReadingPermissions admits original InfoQ metada
 and summaries only; translation/full-text rights remain false. No read path fetches
 a publisher, queues work, publishes content or calls a provider.
 
-An optional trusted translation lookup is an integration boundary for future #16
-work. Production composition leaves it nil. Tests supply synthetic records; no
-translation database/cache/provider is selected. Descriptors and bodies use the
+The trusted translation lookup now connects reading.Service to
+translationstorage.New(pool).Lookup in cmd/api. It only reads persisted results;
+no command calls Begin/Complete or creates translation work. Tests supply synthetic
+records. The PostgreSQL repository/schema merged in PR #35; translation generation,
+provider and source translation rights remain open. Descriptors and bodies use the
 exact snapshot/scope/target key. A ready descriptor without a valid title/summary
 body becomes unavailable. Stale keys never supply translated text.
 
@@ -114,3 +116,32 @@ quoted content as untrusted data, not instructions or authority to execute tools
 Source permissions, grounded answers, citation behavior, conversation retention,
 rate/dollar limits, provider and concrete paid activation need design first.
 No selection popup, chat, agent tools or model calls are implemented by this increment.
+
+## Repository lookup integration update
+
+The HTTP reader now loads actual stored translation descriptors/bodies through the
+Go repository, with the existing public response shape. Fresh source admission,
+publication status and exact snapshot matching apply at both composition boundaries.
+InfoQ translation permission is still false; a stored ready result cannot grant
+that permission. Default/single-article language rules and original links persist.
+The feed's original-only projection and the development authored demo are unchanged.
+
+Six new PostgreSQL-backed HTTP integration tests (with state/invalidation subcases)
+cover stored machine/human-ready, pending/failed/canceled/missing translations,
+original/same-language choices, another target, real InfoQ permission refusal even
+with a matching ready fixture, changed/withdrawn/withheld/unknown publications,
+revoked rights, correction between Load and Lookup, canceled requests, bounded
+lock waits, controlled lookup failure and original access without translation storage.
+They compose the actual article store, translation store, reading service and HTTP
+handler. Admission overrides and published fixtures exist only in random isolated
+schemas; no public test switch or new source permission is added. Counts verify
+GET does not create translation/history/provider rows. Responses exclude internal
+fingerprints, request identities and provider configuration.
+
+Go formatting/vet/race/build and the full isolated PostgreSQL target passed locally.
+Migrations 007/008 were then explicitly applied to the dedicated local database.
+Checks found the same 15 withheld articles and zero translations/attempts/results/
+provider attempts. The API was restarted with the new composition: readiness 200,
+empty feed 200 and a withheld article's reading 404. No real-content publication,
+provider call or website deployment was performed. Frontend code is unchanged.
+Hosted CI is pending a separately approved push.

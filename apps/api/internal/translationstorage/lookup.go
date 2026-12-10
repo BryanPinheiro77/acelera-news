@@ -11,7 +11,7 @@ import (
 
 // Lookup rechecks publication, current source snapshot and trusted admission in
 // the transaction. Nil means no eligible translation, never implicit progress.
-// It is compatible with reading.Service.LookupTranslation but remains unwired.
+// cmd/api connects it to reading.Service.LookupTranslation. It never creates work.
 func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) (*reading.TranslationRecord, error) {
 	if !validKey(key) {
 		return nil, ErrInvalid

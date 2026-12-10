@@ -35,7 +35,7 @@ apps/api/
     sources/                   # InfoQ admission and original-URL rules
     verification/              # Offline evidence contract and eligibility rules
     readinglanguage/           # Pure preferences and translation read plans
-    translationstorage/        # Versioned translation schema/repository; runtime unwired
+    translationstorage/        # Versioned translations; read-only lookup connected to reader
     reading/                   # Published summary reading, admission and language composition
     platform/deepseek/         # Dormant Search & Fetch adapter, local TLS tests
     platform/database/         # Embedded numbered migrations with checksums
@@ -128,6 +128,6 @@ The pure readinglanguage module plans per-publication targets and translation
 availability from trusted supplied metadata. It has no network/store dependencies.
 The reading service now composes it with a publication-filtered PostgreSQL snapshot
 and fresh source/scope permissions for GET /v1/articles/{id}/reading. Next.js
-provides /articles/{id} through its same-origin API proxy. Production translation
-lookup remains unset; GET requests never create jobs. Permission admission and
+provides /articles/{id} through its same-origin API proxy. The PostgreSQL translation
+lookup is now connected in cmd/api; GET requests never create jobs or call a provider. Permission admission and
 publication eligibility remain separate boundaries. See ARTICLE-LANGUAGE-CONTRACT.md.

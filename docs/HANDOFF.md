@@ -64,6 +64,29 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+
+Latest local increment: feat/16-reader-translation-lookup connects the reviewed
+PostgreSQL repository to reading.Service in cmd/api using Lookup only. PR #35
+merged as ab8e82a after all CI jobs passed on f6eced6 and author-side review
+confirmed uncertainty preservation. #6/#16 remain open; no generation/provider
+or source translation permission was enabled.
+
+Six new PostgreSQL-backed HTTP integration tests with subcases cover stored
+translation states/provenance, explicit original/target choices, production InfoQ
+admission refusing even a matching ready cache, changed/hidden/withdrawn records,
+revocation, interleaved correction, controlled failures and cancellation/deadlines.
+GET requests create no translation/history/provider rows. The production source
+registry is unchanged; synthetic admission overrides exist only in test schemas.
+
+Go formatting/vet/race/build and the full isolated PostgreSQL target passed.
+Migrations 007/008 were explicitly applied to the dedicated development database:
+15 real articles remain withheld and translation/attempt/result/provider counts
+are all zero. The restarted API responds readiness 200, empty feed 200 and hidden
+reading 404. Frontend code is unchanged; no UI browser claim is needed here.
+No push is authorized for this new increment. Unrelated UI audit work is preserved.
+See INTERNAL-READING.md and TRANSLATION-STORAGE.md for current status; prior notes
+below record their original increments and are superseded by this update.
+
 PR #33 merged as e4e858ee8ce0918caf70aa0c205f418f5d5c4b63 after all three hosted
 jobs passed on de53caf (Go 22s, frontend 33s, PostgreSQL 50s) and author-side
 review found no blockers. Issue #13 closed; #6 remains open. Logical commits were

@@ -34,10 +34,11 @@ deployed. Implemented locally:
 - Go publication-language preferences and version/scope-bound translation plans,
   now used by the publication-filtered internal title/summary reading endpoint.
   The /articles/{id} reader has tab-memory language choices and honest translation
-  states. Translation lookup/provider execution remain unset.
+  states. The reader now uses the PostgreSQL translation lookup; provider execution
+  and source translation rights remain disabled.
 - Versioned PostgreSQL translation schema and synthetic behavior tests, with
-  separate attempt/result history and a transactional Go repository. Reader hookup
-  and translation execution remain disabled.
+  separate attempt/result history and a transactional Go repository. Read-only
+  reader hookup is local; translation execution remains disabled.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

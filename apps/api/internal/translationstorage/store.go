@@ -18,7 +18,8 @@ type Store struct {
 }
 
 // New uses trusted source admission, never caller-supplied permission flags.
-// Current InfoQ policy disallows translation. No command instantiates this store.
+// Current InfoQ policy disallows translation. cmd/api uses Lookup only; no runtime
+// caller dispatches domain work through Begin/Complete.
 func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool, admit: sources.ReadingPermissions} }
 
 func (s *Store) transaction(ctx context.Context, requestID string, f func(context.Context, pgx.Tx) error) error {
