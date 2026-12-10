@@ -23,7 +23,8 @@ deployed. Implemented locally:
 - An unindexed /brand typography study for the selected electric-N symbol.
 - Offline evidence-assessment contract and eligibility tests, without provider calls.
 - Durable PostgreSQL provider-attempt ledger (32/run, 512/UTC day) and a disabled
-  DeepSeek transport guard; no paid activation or dollar-budget guarantee.
+  DeepSeek transport guard, five-minute recovery and application dollar limits;
+  no paid activation or provider invoice guarantee.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

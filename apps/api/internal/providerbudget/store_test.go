@@ -13,10 +13,10 @@ func TestInvalidInputsAndMissingPoolCannotAuthorizeDispatch(t *testing.T) {
 	for _, tc := range []struct{ run, id, operation string }{
 		{"", "id", "search"}, {"run", "", "search"}, {"run", "id", "publish"}, {"run", "bad/id", "search"},
 	} {
-		_, err := s.Reserve(ctx, tc.run, tc.id, tc.operation)
+		_, err := s.Reserve(ctx, tc.run, tc.id, tc.operation, fixtureQuote(t, tc.operation))
 		want(t, err, providerbudget.ErrInvalid)
 	}
-	_, err := s.Reserve(ctx, "run", "id", "search")
+	_, err := s.Reserve(ctx, "run", "id", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
 	want(t, s.Dispatch(ctx, "id", "owner"), providerbudget.ErrUnavailable)
 	want(t, s.Finish(ctx, "id", "owner", "succeeded", &providerbudget.Usage{Prompt: 10, Completion: 1, Total: 2}), providerbudget.ErrInvalid)

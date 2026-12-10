@@ -2,7 +2,7 @@
 
 Status: Accepted by Bryan on 2026-12-10; paid execution remains unauthorized.
 Extends ADR 0008 and issue #3. Recovery is implemented offline in migration 003;
-currency accounting is the next local increment.
+currency accounting is implemented in migration 004. Neither activates execution.
 
 ## Recovery choices
 
@@ -73,10 +73,12 @@ reviewed [completion API](https://api-docs.deepseek.com/api/create-chat-completi
 and [Search/Fetch guide](https://api-docs.deepseek.com/guides/search/).
 Do not infer such a guarantee from a returned request ID.
 
-## Implementation acceptance criteria after agreement
+## Verification scope
 
-Add migrations without modifying applied migration 002. Test recovery versus
+Migrations leave applied migration 002 unchanged. Tests cover recovery versus
 dispatch races, expired owners, uncertain commits, late results, midnight/month
 rollovers, concurrent dollar reservations, exact integer bounds, missing usage,
-overrun detection and experiment-cap persistence. Use local fakes and isolated
-PostgreSQL only; paid activation remains a separate explicit authorization.
+overrun detection and experiment-cap persistence using local fakes and isolated
+PostgreSQL. Ambiguous database commit behavior fails closed by construction; real
+network/commit fault injection has not been certified. Paid activation remains a
+separate explicit authorization.

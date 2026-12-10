@@ -25,6 +25,9 @@ func (s Store) Recover(ctx context.Context) error {
 			return ErrUnavailable
 		}
 		if state == "reserved" {
+			if err := refundCurrency(ctx, tx, id); err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `UPDATE provider_budget_runs SET used=used-1 WHERE id=$1`, run); err != nil {
 				return ErrUnavailable
 			}

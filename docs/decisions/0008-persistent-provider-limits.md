@@ -1,6 +1,6 @@
 # 0008 — Persistent provider limits
 
-- Status: PostgreSQL, cadence and 32/512 limits accepted; conservative offline accounting implemented; live recovery policy pending
+- Status: PostgreSQL, cadence, attempt/dollar limits and recovery accepted; implemented offline; paid activation pending
 - Date: 2026-12-10
 
 ## Context and constraints
@@ -34,6 +34,8 @@ Accepted limits and conservative offline defaults; paid activation remains separ
 
 - At most 32 provider attempts per run and 512 across the application per UTC day.
 - At most 1 unresolved provider attempt across the application at a time.
+- Accepted dollar limits: USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the
+  first experiment cumulatively. Attempt and currency limits apply together.
 - A 15-second request timeout; no automatic retries in the first increment.
 - Missing/invalid configuration or unavailable budget storage blocks new attempts.
 - These limits cover Search, Fetch, Extract and Assess together, not 32 articles.
@@ -52,11 +54,14 @@ Implemented offline accounting behavior:
   known not to have started. Once dispatch may have started, failures, timeouts
   and cancellations consume the attempt; missing usage stays unknown.
 - Record provider token usage when valid. Keep reservations/outcomes durable
-  across restarts. An unresolved attempt blocks further dispatch until reconciled;
-  do not automatically release it merely because its worker disappeared.
+  across restarts. After five minutes, atomically refund only proven-unsent work;
+  retire uncertain sends without refund or replay, allowing other jobs to continue.
+  Ownership fencing prevents stale reservation dispatch; late results cannot
+  authorize success. Remote execution may still overlap after local abandonment.
 - Separate provider-reported usage from any future price-based estimate. Attempt
-  limits alone cannot guarantee a currency ceiling; pricing and per-operation
-  token/response caps need agreement before a live experiment.
+  limits alone cannot guarantee a currency ceiling. Migration 004 implements
+  versioned cost reservations and settlement. Tokenizer/price validation is still
+  required before a live experiment. See the [accepted policy](../PROVIDER-RECOVERY-PROPOSAL.md).
 
 The implementation uses isolated PostgreSQL
 tests for exhaustion, concurrent reservations, idempotency, cancellation and restart
@@ -66,12 +71,13 @@ production orchestration remain separate work.
 ## Consequences
 
 Reservations prevent concurrent jobs from independently spending the same local
-allowance. Conservative handling of uncertain dispatch can halt processing after
-a crash; this trades availability for controlled execution during an experiment.
+allowance. Conservative handling keeps uncertain costs charged after a crash;
+five-minute recovery restores local processing without replaying the same send.
 There is no routine manual editorial queue. Operational reconciliation is distinct
-from reviewing news and needs a concrete recovery protocol before activation.
+from reviewing news. Cost discrepancy halts require operational investigation;
+there is no automatic override or budget reset.
 
 ## Revisit when
 
-A live recovery protocol is agreed, a live experiment is proposed,
+A live experiment is proposed,
 provider cost/usage contracts are validated, or concurrency needs increase.

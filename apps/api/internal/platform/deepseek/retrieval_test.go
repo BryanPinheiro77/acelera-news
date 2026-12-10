@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // Test activation is private to this package and points only to a local TLS
@@ -24,6 +26,7 @@ func testClient(t *testing.T, handler http.HandlerFunc) *Client {
 	c.http = *server.Client()
 	c.fetchTarget = func(raw string) bool { return raw == "https://vendor.invalid/release" }
 	c.budget = &fakeLedger{}
+	c.prices = &providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: time.Now().Add(-time.Minute), ValidUntil: time.Now().Add(time.Hour)}
 	c.runID = "synthetic-run"
 	return c
 }

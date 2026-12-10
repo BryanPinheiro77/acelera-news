@@ -95,7 +95,7 @@ func (s Store) transaction(ctx context.Context, f func(pgx.Tx) error) error {
 
 // Reserve charges the database's UTC day and the entire run atomically. Duplicate
 // IDs fail closed; they never grant another dispatch, including after cancellation.
-func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reservation, error) {
+func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes ...Quote) (Reservation, error) {
 	r := Reservation{ID: id, RunID: runID, Operation: operation, Owner: rand.Text()}
 	if !identifier(runID) || !identifier(id) {
 		return Reservation{}, ErrInvalid
@@ -105,10 +105,30 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 	default:
 		return Reservation{}, ErrInvalid
 	}
+	if len(quotes) != 1 {
+		return Reservation{}, ErrPricing
+	}
+	q := quotes[0]
 	if err := s.Recover(ctx); err != nil {
 		return Reservation{}, err
 	}
 	err := s.transaction(ctx, func(tx pgx.Tx) error {
+		var halted bool
+		if err := tx.QueryRow(ctx, `SELECT halted FROM provider_budget_gate WHERE id=1`).Scan(&halted); err != nil {
+			return ErrUnavailable
+		}
+		if halted {
+			return ErrHalted
+		}
+		var now time.Time
+		if err := tx.QueryRow(ctx, `SELECT clock_timestamp()`).Scan(&now); err != nil {
+			return ErrUnavailable
+		}
+		if !q.valid(operation, now) {
+			return ErrPricing
+		}
+		r.Day = time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
+		month := time.Date(r.Day.Year(), r.Day.Month(), 1, 0, 0, 0, 0, time.UTC)
 		var exists bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM provider_attempts WHERE id=$1)`, id).Scan(&exists); err != nil {
 			return ErrUnavailable
@@ -122,13 +142,13 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 		if exists {
 			return ErrBusy
 		}
-		if err := tx.QueryRow(ctx, `SELECT (clock_timestamp() AT TIME ZONE 'UTC')::date`).Scan(&r.Day); err != nil {
-			return ErrUnavailable
-		}
 		if _, err := tx.Exec(ctx, `INSERT INTO provider_budget_runs(id) VALUES($1) ON CONFLICT DO NOTHING`, runID); err != nil {
 			return ErrUnavailable
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO provider_budget_days(day) VALUES($1) ON CONFLICT DO NOTHING`, r.Day); err != nil {
+			return ErrUnavailable
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO provider_budget_months(month) VALUES($1) ON CONFLICT DO NOTHING`, month); err != nil {
 			return ErrUnavailable
 		}
 		run, err := tx.Exec(ctx, `UPDATE provider_budget_runs SET used=used+1 WHERE id=$1 AND used<$2`, runID, PerRun)
@@ -145,7 +165,11 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string) (Reserv
 		if day.RowsAffected() != 1 {
 			return ErrDayLimit
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO provider_attempts(id,run_id,day,operation,owner_token) VALUES($1,$2,$3,$4,$5)`, id, runID, r.Day, operation, r.Owner)
+		if err := charge(ctx, tx, runID, r.Day, month, q.maximum, true); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO provider_attempts(id,run_id,day,operation,owner_token,month,price_version,model,input_bound,output_bound,input_rate,output_rate,fixed_rate,reserved_nanos,charged_nanos,price_expires_at)
+   VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15)`, id, runID, r.Day, operation, r.Owner, month, q.version, q.model, q.input, q.output, q.inputRate, q.outputRate, q.fixed, q.maximum, q.expires)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -167,7 +191,7 @@ func (s Store) Dispatch(ctx context.Context, id, owner string) error {
 		return ErrInvalid
 	}
 	return s.transaction(ctx, func(tx pgx.Tx) error {
-		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND owner_token=$2 AND state='reserved' AND recover_after>clock_timestamp()`, id, owner)
+		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND owner_token=$2 AND state='reserved' AND recover_after>clock_timestamp() AND price_expires_at>clock_timestamp() AND NOT (SELECT halted FROM provider_budget_gate WHERE id=1)`, id, owner)
 		if err != nil {
 			return ErrUnavailable
 		}
@@ -199,6 +223,9 @@ func (s Store) Cancel(ctx context.Context, id, owner string) error {
 		if state != "reserved" {
 			return ErrState
 		}
+		if err := refundCurrency(ctx, tx, id); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE provider_budget_runs SET used=used-1 WHERE id=$1`, run); err != nil {
 			return ErrUnavailable
 		}
@@ -213,8 +240,8 @@ func (s Store) Cancel(ctx context.Context, id, owner string) error {
 }
 
 // Finish records known outcomes or uncertainty without refunding an attempted
-// call. Unknown attempts keep the global gate closed until a later recovery
-// protocol exists. Missing usage is NULL, never an invented zero or currency cost.
+// call. Unknown attempts retain their conservative charge after five-minute
+// recovery. Missing usage is NULL, never an invented zero or an invoice claim.
 func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usage) error {
 	if !identifier(id) || !identifier(owner) || usage != nil && !usage.valid() {
 		return ErrInvalid
@@ -231,10 +258,11 @@ func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usa
 	if err := s.Recover(ctx); err != nil {
 		return err
 	}
-	late := false
+	late, overrun := false, false
 	err := s.transaction(ctx, func(tx pgx.Tx) error {
 		var state string
-		if err := tx.QueryRow(ctx, `SELECT state FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state); err != nil {
+		var recordedOverrun bool
+		if err := tx.QueryRow(ctx, `SELECT state,overrun FROM provider_attempts WHERE id=$1 AND owner_token=$2`, id, owner).Scan(&state, &recordedOverrun); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return ErrState
 			}
@@ -251,7 +279,9 @@ func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usa
 					return ErrUnavailable
 				}
 			}
-			return nil
+			var err error
+			overrun, err = settle(ctx, tx, id, outcome, usage, true)
+			return err
 		}
 		// Identical completion replays are safe after an uncertain database commit.
 		var same bool
@@ -263,6 +293,7 @@ func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usa
 			return ErrUnavailable
 		}
 		if same {
+			overrun = recordedOverrun
 			return nil
 		}
 		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state=$2,prompt_tokens=$3,completion_tokens=$4,total_tokens=$5,updated_at=clock_timestamp() WHERE id=$1 AND owner_token=$6 AND state='dispatched' AND recover_after>clock_timestamp()`, id, outcome, prompt, completion, total, owner)
@@ -272,10 +303,14 @@ func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usa
 		if result.RowsAffected() != 1 {
 			return ErrState
 		}
-		return nil
+		overrun, err = settle(ctx, tx, id, outcome, usage, false)
+		return err
 	})
 	if err != nil {
 		return err
+	}
+	if overrun {
+		return ErrHalted
 	}
 	if late {
 		return ErrState

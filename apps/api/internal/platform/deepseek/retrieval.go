@@ -42,6 +42,7 @@ type Client struct {
 	endpoint    string
 	http        http.Client
 	fetchTarget func(string) bool
+	prices      *providerbudget.PriceBook
 	budget      attemptLedger
 	runID       string
 }
@@ -167,7 +168,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	}
 	c.used++
 	c.mu.Unlock()
-	reservation, err := c.reserveAttempt(ctx, operation)
+	reservation, err := c.reserveAttempt(ctx, operation, input)
 	if err != nil {
 		return err
 	}

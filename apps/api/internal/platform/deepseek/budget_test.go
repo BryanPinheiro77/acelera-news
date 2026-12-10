@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -25,7 +26,7 @@ type fakeLedger struct {
 	finishContextErr                   error
 }
 
-func (f *fakeLedger) Reserve(_ context.Context, run, id, operation string) (providerbudget.Reservation, error) {
+func (f *fakeLedger) Reserve(_ context.Context, run, id, operation string, _ ...providerbudget.Quote) (providerbudget.Reservation, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.operations = append(f.operations, operation)
@@ -158,5 +159,38 @@ func TestCanceledTransportRecordsUnknownWithIndependentContext(t *testing.T) {
 	}
 	if len(f.outcomes) != 1 || f.outcomes[0] != "unknown" || f.finishContextErr != nil || f.usages[0] != nil {
 		t.Fatal("uncertain request was refunded or lost to cancellation")
+	}
+}
+
+func TestMissingPricingAndOversizedPromptNeverReachBudgetOrHTTP(t *testing.T) {
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	f := &fakeLedger{}
+	c.budget = f
+	c.prices = nil
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("missing pricing accepted")
+	}
+	c.prices = &providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: time.Now().Add(-time.Minute), ValidUntil: time.Now().Add(time.Hour)}
+	input := modelRequest()
+	for i := range 3 {
+		e := input.Evidence[0]
+		e.ID = string(rune('a' + i))
+		e.Text = strings.Repeat("x", 12000)
+		input.Evidence = append(input.Evidence, e)
+	}
+	if _, _, err := c.Assess(context.Background(), input); err == nil {
+		t.Fatal("unbounded prompt allowed a cost reservation")
+	}
+	if calls.Load() != 0 || len(f.operations) != 0 {
+		t.Fatal("invalid cost bound reached ledger/provider")
+	}
+}
+
+func TestLateCompletionCannotReturnSuccessfulSearch(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(`{"results":[]}`)) })
+	c.budget = &fakeLedger{finishErr: providerbudget.ErrState}
+	if _, err := c.Search(context.Background(), "synthetic", 1); err == nil {
+		t.Fatal("retired attempt returned a usable result")
 	}
 }

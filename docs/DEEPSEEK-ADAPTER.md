@@ -16,7 +16,8 @@ a disabled client. The shared transport refuses to send without a confirmed
 reservation and single-use dispatch. All four operations share the ledger's
 32-per-run and 512-per-UTC-day allowance. A completion-accounting failure is
 returned as a controlled budget error; it never triggers an automatic retry.
-Transport/read uncertainty retains an unresolved charged attempt. Finishing uses
+Transport/read uncertainty retains its maximum charge and is retired after five
+minutes by the recovery protocol without replay. Finishing uses
 an independent two-second cleanup context when the request context is canceled.
 See [reservation protocol and limits](PROVIDER-BUDGET.md).
 
@@ -60,7 +61,8 @@ enable real model calls, and the code never reads a real provider key by itself.
   output fails. Malformed HTTP/envelope responses may prevent recovering usage;
   failure does not imply zero provider cost. Valid usage also reaches the durable
   ledger, even if subsequent semantic-contract decoding rejects the response.
-  No currency estimate is implemented.
+  Currency estimates use the stored price version; missing usage keeps the full
+  reservation. These estimates do not establish actual provider charges.
 - Encoded request and response bodies share the 256 KiB bound, model content has
   the verification decoder's 64 KiB bound, and all operations share the client's
   32-entry local guard and 15-second HTTP timeout. Persistent limits are enforced
@@ -103,8 +105,9 @@ claims or facts. No publication or database write occurs in this test path.
 Recreating a client resets only its local guard, not the shared PostgreSQL counters.
 Tests use a ledger spy and local TLS transports; ledger persistence/concurrency is
 tested separately on isolated PostgreSQL schemas. There is no activation path or
-live accounting certification. An agreed currency budget, recovery policy and
-production orchestration remain prerequisites to a live experiment.
+live accounting certification. Dollar limits and recovery are now accepted and
+implemented offline. Revalidated rates/tokenizer bounds, production orchestration
+and explicit spend approval remain prerequisites to a live experiment.
 
 ## Trust, destination and content limitations
 

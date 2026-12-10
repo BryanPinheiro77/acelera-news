@@ -32,7 +32,9 @@
   rounds every hour. Scheduling and live provider execution remain disabled.
 - PostgreSQL-backed provider limits: 32 attempts per execution and 512 per UTC day,
   shared across search, fetch, extraction and assessment. Offline accounting is
-  implemented; live recovery and a currency budget remain pending.
+  implemented with five-minute uncertainty recovery. Accepted dollar limits are
+  USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the first experiment.
+  These are application controls; paid execution remains disabled.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
   Cookie-based sessions and salted password hashes guide future password login.

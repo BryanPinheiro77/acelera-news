@@ -102,7 +102,7 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		// are stored in PostgreSQL, not attached to a client or a local clock.
 		fresh := providerbudget.Store{Pool: s.Pool}
 		run, id := fmt.Sprintf("run-%d", i/providerbudget.PerRun), fmt.Sprintf("op-%d", i)
-		r, err := fresh.Reserve(ctx, run, id, []string{"search", "fetch", "extract", "assess"}[i%4])
+		r, err := fresh.Reserve(ctx, run, id, []string{"search", "fetch", "extract", "assess"}[i%4], fixtureQuote(t, []string{"search", "fetch", "extract", "assess"}[i%4]))
 		must(t, err)
 		if !r.Day.Equal(utcDay) {
 			t.Fatal("reservation did not use database UTC day")
@@ -110,7 +110,7 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		must(t, fresh.Dispatch(ctx, id, owner(t, fresh, ctx, id)))
 		must(t, fresh.Finish(ctx, id, owner(t, fresh, ctx, id), "failed", nil))
 		if i == providerbudget.PerRun-1 {
-			_, err := fresh.Reserve(ctx, run, "run-exhausted", "search")
+			_, err := fresh.Reserve(ctx, run, "run-exhausted", "search", fixtureQuote(t, "search"))
 			want(t, err, providerbudget.ErrRunLimit)
 			// Drop all application connections and reconnect to the same schema.
 			// This exercises durable accounting beyond merely replacing a struct.
@@ -120,11 +120,11 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 			must(t, err)
 			t.Cleanup(reconnected.Close)
 			s.Pool = reconnected
-			_, err = s.Reserve(ctx, run, "run-exhausted-after-reconnect", "search")
+			_, err = s.Reserve(ctx, run, "run-exhausted-after-reconnect", "search", fixtureQuote(t, "search"))
 			want(t, err, providerbudget.ErrRunLimit)
 		}
 	}
-	_, err := s.Reserve(ctx, "new-run", "day-exhausted", "search")
+	_, err := s.Reserve(ctx, "new-run", "day-exhausted", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrDayLimit)
 	runs, days, attempts := counts(t, s, ctx)
 	if runs != 512 || days != 512 || attempts != 512 {
@@ -148,7 +148,7 @@ func TestConcurrentReservationsAndSingleUseDispatch(t *testing.T) {
 	for i := range 16 {
 		wg.Go(func() {
 			id := fmt.Sprintf("op-%d", i)
-			_, err := s.Reserve(ctx, "run", id, "extract")
+			_, err := s.Reserve(ctx, "run", id, "extract", fixtureQuote(t, "extract"))
 			results <- result{id, err}
 		})
 	}
@@ -168,7 +168,7 @@ func TestConcurrentReservationsAndSingleUseDispatch(t *testing.T) {
 	if winner == "" {
 		t.Fatal("no reservation succeeded")
 	}
-	_, err := s.Reserve(ctx, "run", winner, "extract")
+	_, err := s.Reserve(ctx, "run", winner, "extract", fixtureQuote(t, "extract"))
 	want(t, err, providerbudget.ErrDuplicate)
 	must(t, s.Dispatch(ctx, winner, owner(t, s, ctx, winner)))
 	want(t, s.Dispatch(ctx, winner, owner(t, s, ctx, winner)), providerbudget.ErrState)
@@ -190,26 +190,26 @@ func TestConcurrentReservationsAndSingleUseDispatch(t *testing.T) {
 
 func TestCancellationAndUncertainDispatchAcrossRestart(t *testing.T) {
 	s, ctx := isolatedStore(t)
-	_, err := s.Reserve(ctx, "run", "cancel-before-send", "fetch")
+	_, err := s.Reserve(ctx, "run", "cancel-before-send", "fetch", fixtureQuote(t, "fetch"))
 	must(t, err)
 	must(t, s.Cancel(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")))
 	must(t, s.Cancel(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")))
 	want(t, s.Dispatch(ctx, "cancel-before-send", owner(t, s, ctx, "cancel-before-send")), providerbudget.ErrState)
-	_, err = s.Reserve(ctx, "run", "cancel-before-send", "fetch")
+	_, err = s.Reserve(ctx, "run", "cancel-before-send", "fetch", fixtureQuote(t, "fetch"))
 	want(t, err, providerbudget.ErrDuplicate)
 	runs, days, attempts := counts(t, s, ctx)
 	if runs != 0 || days != 0 || attempts != 1 {
 		t.Fatal("cancellation did not refund exactly once")
 	}
-	_, err = s.Reserve(ctx, "run", "uncertain", "assess")
+	_, err = s.Reserve(ctx, "run", "uncertain", "assess", fixtureQuote(t, "assess"))
 	must(t, err)
 	must(t, s.Dispatch(ctx, "uncertain", owner(t, s, ctx, "uncertain")))
 	fresh := providerbudget.Store{Pool: s.Pool}
-	_, err = fresh.Reserve(ctx, "new-run", "after-restart", "search")
+	_, err = fresh.Reserve(ctx, "new-run", "after-restart", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrBusy)
 	must(t, fresh.Finish(ctx, "uncertain", owner(t, fresh, ctx, "uncertain"), "unknown", nil))
 	want(t, fresh.Cancel(ctx, "uncertain", owner(t, fresh, ctx, "uncertain")), providerbudget.ErrState)
-	_, err = fresh.Reserve(ctx, "new-run", "after-unknown", "search")
+	_, err = fresh.Reserve(ctx, "new-run", "after-unknown", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrBusy)
 	var unknownUsage bool
 	must(t, s.Pool.QueryRow(ctx, `SELECT total_tokens IS NULL FROM provider_attempts WHERE id='uncertain'`).Scan(&unknownUsage))
@@ -226,7 +226,7 @@ func TestCanceledContextAndMissingStorageFailClosed(t *testing.T) {
 	s, ctx := isolatedStore(t)
 	canceled, cancel := context.WithCancel(ctx)
 	cancel()
-	_, err := s.Reserve(canceled, "run", "canceled", "search")
+	_, err := s.Reserve(canceled, "run", "canceled", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
 	// Cancellation while waiting for another transaction must not mutate counters.
 	tx, err := s.Pool.Begin(ctx)
@@ -236,7 +236,7 @@ func TestCanceledContextAndMissingStorageFailClosed(t *testing.T) {
 	must(t, err)
 	blocked, stop := context.WithTimeout(ctx, 100*time.Millisecond)
 	defer stop()
-	_, err = s.Reserve(blocked, "run", "blocked", "search")
+	_, err = s.Reserve(blocked, "run", "blocked", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
 	must(t, tx.Rollback(ctx))
 	runs, days, attempts := counts(t, s, ctx)
@@ -245,22 +245,22 @@ func TestCanceledContextAndMissingStorageFailClosed(t *testing.T) {
 	}
 	_, err = s.Pool.Exec(ctx, `DELETE FROM provider_budget_gate`)
 	must(t, err)
-	_, err = s.Reserve(ctx, "run", "missing-gate", "search")
+	_, err = s.Reserve(ctx, "run", "missing-gate", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
 }
 
 func TestCancellationRefundsOriginalDay(t *testing.T) {
 	s, ctx := isolatedStore(t)
-	r, err := s.Reserve(ctx, "run", "old-day", "fetch")
+	r, err := s.Reserve(ctx, "run", "old-day", "fetch", fixtureQuote(t, "fetch"))
 	must(t, err)
 	// Synthetic rollover fixture: move the reservation and its charge to yesterday.
 	// Production obtains the day from PostgreSQL and exposes no clock override.
 	old := r.Day.AddDate(0, 0, -1)
-	_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used) VALUES($1,1)`, old)
+	_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used,usd_nanos) VALUES($1,1,(SELECT charged_nanos FROM provider_attempts WHERE id='old-day'))`, old)
 	must(t, err)
 	_, err = s.Pool.Exec(ctx, `UPDATE provider_attempts SET day=$1 WHERE id='old-day'`, old)
 	must(t, err)
-	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_days SET used=0 WHERE day=$1`, r.Day)
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_days SET used=0,usd_nanos=0 WHERE day=$1`, r.Day)
 	must(t, err)
 	must(t, s.Cancel(ctx, "old-day", owner(t, s, ctx, "old-day")))
 	var yesterday, today int
@@ -269,7 +269,7 @@ func TestCancellationRefundsOriginalDay(t *testing.T) {
 	if yesterday != 0 || today != 0 {
 		t.Fatal("refund charged the wrong day")
 	}
-	_, err = s.Reserve(ctx, "run", "today", "fetch")
+	_, err = s.Reserve(ctx, "run", "today", "fetch", fixtureQuote(t, "fetch"))
 	must(t, err)
 }
 
@@ -284,13 +284,14 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			results := make(chan error, 16)
 			var wg sync.WaitGroup
 			for i := range 16 {
+				q := fixtureQuote(t, "search")
 				wg.Go(func() {
 					id := fmt.Sprintf("last-%d", i)
-					_, err := s.Reserve(ctx, "run", id, "search")
+					r, err := s.Reserve(ctx, "run", id, "search", q)
 					if err == nil {
-						err = s.Dispatch(ctx, id, owner(t, s, ctx, id))
+						err = s.Dispatch(ctx, id, r.Owner)
 						if err == nil {
-							err = s.Finish(ctx, id, owner(t, s, ctx, id), "succeeded", nil)
+							err = s.Finish(ctx, id, r.Owner, "succeeded", nil)
 						}
 					}
 					results <- err
@@ -324,4 +325,23 @@ func owner(t *testing.T, s providerbudget.Store, ctx context.Context, id string)
 	var token string
 	must(t, s.Pool.QueryRow(ctx, `SELECT owner_token FROM provider_attempts WHERE id=$1`, id).Scan(&token))
 	return token
+}
+
+func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
+	t.Helper()
+	now := time.Now().UTC().Add(-time.Minute)
+	book := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
+	model := ""
+	var input, output int64
+	if operation == "extract" || operation == "assess" {
+		model = "deepseek-flash"
+		input = 1000
+		output = 4096
+	}
+	q, err := book.Quote(operation, model, input, output)
+	if operation == "publish" {
+		return providerbudget.Quote{}
+	}
+	must(t, err)
+	return q
 }

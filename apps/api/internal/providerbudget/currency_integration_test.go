@@ -1,0 +1,191 @@
+package providerbudget_test
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+)
+
+func TestConcurrentDollarFinalSlot(t *testing.T) {
+	for _, scope := range []string{"run", "day", "month", "experiment"} {
+		t.Run(scope, func(t *testing.T) {
+			s, ctx := isolatedStore(t)
+			// Establish period rows through a canceled reservation. Preserve IDs
+			// and the experiment row; only synthetic counters are seeded below.
+			r, err := s.Reserve(ctx, "run", "setup", "search", fixtureQuote(t, "search"))
+			must(t, err)
+			must(t, s.Cancel(ctx, r.ID, r.Owner))
+			const cost int64 = 750_000
+			var query string
+			switch scope {
+			case "run":
+				query = `UPDATE provider_budget_runs SET usd_nanos=250000000-$1`
+			case "day":
+				query = `UPDATE provider_budget_days SET usd_nanos=2000000000-$1`
+			case "month":
+				query = `UPDATE provider_budget_months SET usd_nanos=20000000000-$1`
+			case "experiment":
+				query = `UPDATE provider_budget_experiment SET usd_nanos=5000000000-$1`
+			}
+			_, err = s.Pool.Exec(ctx, query, cost)
+			must(t, err)
+			results := make(chan error, 12)
+			var wg sync.WaitGroup
+			for i := range 12 {
+				q := fixtureQuote(t, "search")
+				wg.Go(func() {
+					r, err := s.Reserve(ctx, "run", fmt.Sprintf("currency-%d", i), "search", q)
+					if err == nil {
+						err = s.Dispatch(ctx, r.ID, r.Owner)
+						if err == nil {
+							err = s.Finish(ctx, r.ID, r.Owner, "succeeded", nil)
+						}
+					}
+					results <- err
+				})
+			}
+			wg.Wait()
+			close(results)
+			winners := 0
+			for err := range results {
+				if err == nil {
+					winners++
+					continue
+				}
+				if !errors.Is(err, providerbudget.ErrBusy) {
+					want(t, err, providerbudget.ErrDollars)
+				}
+			}
+			if winners != 1 {
+				t.Fatalf("currency final slot had %d winners", winners)
+			}
+			_, err = s.Reserve(ctx, "run", "extra", "search", fixtureQuote(t, "search"))
+			want(t, err, providerbudget.ErrDollars)
+			runs, days, attempts := counts(t, s, ctx)
+			if runs != 1 || days != 1 || attempts != 2 {
+				t.Fatal("currency rejection left partial attempt charges")
+			}
+		})
+	}
+}
+
+func TestCurrencySettlementAndUnknownRetention(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	r, err := s.Reserve(ctx, "run", "known", "assess", fixtureQuote(t, "assess"))
+	must(t, err)
+	must(t, s.Dispatch(ctx, r.ID, r.Owner))
+	u := &providerbudget.Usage{Prompt: 100, Completion: 20, Total: 120}
+	must(t, s.Finish(ctx, r.ID, r.Owner, "failed", u))
+	must(t, s.Finish(ctx, r.ID, r.Owner, "failed", u))
+	var reserved, charged, runCharge int64
+	must(t, s.Pool.QueryRow(ctx, `SELECT reserved_nanos,charged_nanos FROM provider_attempts WHERE id=$1`, r.ID).Scan(&reserved, &charged))
+	if charged != 54_000 || reserved <= charged {
+		t.Fatalf("incorrect integer settlement: %d / %d", charged, reserved)
+	}
+	must(t, s.Pool.QueryRow(ctx, `SELECT usd_nanos FROM provider_budget_runs WHERE id='run'`).Scan(&runCharge))
+	if runCharge != charged {
+		t.Fatal("finish replay charged twice")
+	}
+	r, err = s.Reserve(ctx, "run", "missing", "assess", fixtureQuote(t, "assess"))
+	must(t, err)
+	must(t, s.Dispatch(ctx, r.ID, r.Owner))
+	must(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", nil))
+	must(t, s.Pool.QueryRow(ctx, `SELECT reserved_nanos,charged_nanos FROM provider_attempts WHERE id=$1`, r.ID).Scan(&reserved, &charged))
+	if charged != reserved {
+		t.Fatal("missing usage refunded estimated cost")
+	}
+	r, err = s.Reserve(ctx, "run", "unknown", "assess", fixtureQuote(t, "assess"))
+	must(t, err)
+	must(t, s.Dispatch(ctx, r.ID, r.Owner))
+	must(t, s.Finish(ctx, r.ID, r.Owner, "unknown", u))
+	expire(t, s, ctx, r.ID)
+	must(t, s.Recover(ctx))
+	want(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", u), providerbudget.ErrState)
+	must(t, s.Pool.QueryRow(ctx, `SELECT reserved_nanos,charged_nanos FROM provider_attempts WHERE id=$1`, r.ID).Scan(&reserved, &charged))
+	if charged != reserved {
+		t.Fatal("uncertainty or late result released currency")
+	}
+}
+
+func TestUsageOverrunPersistsAndHaltsNewDispatch(t *testing.T) {
+	for _, tokens := range []int64{2000, math.MaxInt64} {
+		t.Run(fmt.Sprint(tokens), func(t *testing.T) {
+			s, ctx := isolatedStore(t)
+			r, err := s.Reserve(ctx, "run", "overrun", "extract", fixtureQuote(t, "extract"))
+			must(t, err)
+			must(t, s.Dispatch(ctx, r.ID, r.Owner))
+			u := &providerbudget.Usage{Prompt: tokens, Total: tokens}
+			want(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", u), providerbudget.ErrHalted)
+			want(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", u), providerbudget.ErrHalted)
+			var halted, overrun bool
+			var reported int64
+			must(t, s.Pool.QueryRow(ctx, `SELECT halted FROM provider_budget_gate`).Scan(&halted))
+			must(t, s.Pool.QueryRow(ctx, `SELECT overrun,prompt_tokens FROM provider_attempts WHERE id=$1`, r.ID).Scan(&overrun, &reported))
+			if !halted || !overrun || reported != tokens {
+				t.Fatal("discrepancy was rolled back")
+			}
+			_, err = s.Reserve(ctx, "new-run", "new", "search", fixtureQuote(t, "search"))
+			want(t, err, providerbudget.ErrHalted)
+		})
+	}
+}
+
+func TestUnconfirmedExpiredPricingCannotReserveOrDispatch(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	_, err := s.Reserve(ctx, "run", "missing", "search")
+	want(t, err, providerbudget.ErrPricing)
+	_, err = s.Reserve(ctx, "run", "zero", "search", providerbudget.Quote{})
+	want(t, err, providerbudget.ErrPricing)
+	now := time.Now().Add(-2 * time.Hour)
+	q, err := (providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}).Quote("search", "", 0, 0)
+	must(t, err)
+	_, err = s.Reserve(ctx, "run", "expired", "search", q)
+	want(t, err, providerbudget.ErrPricing)
+	r, err := s.Reserve(ctx, "run", "pending", "search", fixtureQuote(t, "search"))
+	must(t, err)
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_attempts SET price_expires_at=clock_timestamp()-interval '1 second' WHERE id=$1`, r.ID)
+	must(t, err)
+	want(t, s.Dispatch(ctx, r.ID, r.Owner), providerbudget.ErrState)
+	must(t, s.Cancel(ctx, r.ID, r.Owner))
+	var experiment int64
+	must(t, s.Pool.QueryRow(ctx, `SELECT usd_nanos FROM provider_budget_experiment`).Scan(&experiment))
+	if experiment != 0 {
+		t.Fatal("unsent pricing rejection consumed money")
+	}
+}
+
+func TestRefundUsesOriginalMonthAndExperimentNeverResets(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	r, err := s.Reserve(ctx, "run", "old-month", "search", fixtureQuote(t, "search"))
+	must(t, err)
+	oldMonth := time.Date(r.Day.Year(), r.Day.Month(), 1, 0, 0, 0, 0, time.UTC).AddDate(0, -1, 0)
+	oldDay := oldMonth.AddDate(0, 0, 3)
+	_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_months(month,usd_nanos) VALUES($1,750000)`, oldMonth)
+	must(t, err)
+	_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used,usd_nanos) VALUES($1,1,750000)`, oldDay)
+	must(t, err)
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_attempts SET day=$2,month=$3 WHERE id=$1`, r.ID, oldDay, oldMonth)
+	must(t, err)
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_days SET used=0,usd_nanos=0 WHERE day=$1`, r.Day)
+	must(t, err)
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_months SET usd_nanos=0 WHERE month<>$1`, oldMonth)
+	must(t, err)
+	must(t, s.Cancel(ctx, r.ID, r.Owner))
+	var total int64
+	must(t, s.Pool.QueryRow(ctx, `SELECT sum(usd_nanos) FROM provider_budget_months`).Scan(&total))
+	if total != 0 {
+		t.Fatal("refund used the current month instead of the charged month")
+	}
+	_, err = s.Pool.Exec(ctx, `UPDATE provider_budget_experiment SET usd_nanos=5000000000`)
+	must(t, err)
+	// Recreating a store/run does not reset the experiment, even with all
+	// current period balances empty after the synthetic rollover/refund.
+	fresh := providerbudget.Store{Pool: s.Pool}
+	_, err = fresh.Reserve(ctx, "new-run", "later-month", "search", fixtureQuote(t, "search"))
+	want(t, err, providerbudget.ErrDollars)
+}
