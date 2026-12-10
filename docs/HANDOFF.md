@@ -7,6 +7,14 @@ and verify changes locally, retaining coherent separate commits. Previous push
 authorization does not carry forward. After the basic content flow, discuss
 stronger CI and main-branch protection/rulesets; do not configure them yet.
 
+## Public contribution planning
+
+Bryan authorized issue creation. GitHub issues #1–#7 cover source-permission
+research, semantic evaluation, budgets, publication history, feed integration,
+languages and CI/protection planning; #8 is the roadmap tracker. CONTRIBUTING.md
+and docs/ROADMAP.md link them. Issues do not authorize paid execution, deployment
+or branch-rule changes. Keep roadmap status honest about unpushed local work.
+
 ## Current continuation state
 
 The kickoff is complete. Conversation/interface are Portuguese; code, comments,

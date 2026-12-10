@@ -15,6 +15,17 @@ The public repository is [BryanPinheiro77/acelera-news](https://github.com/Bryan
 Use its issues for ordinary bugs/proposals and pull requests for review. Security
 details belong in the private channel described in SECURITY.md.
 
+## Find a contribution
+
+Start with the [roadmap tracker](https://github.com/BryanPinheiro77/acelera-news/issues/8)
+and [delivery sequence](docs/ROADMAP.md). Each linked issue describes scope,
+dependencies, acceptance criteria and decisions that still need discussion.
+[Issue #1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a documentation
+research task marked good first issue and needs no provider key or paid service.
+Comment on an issue before substantial work so contributors can avoid duplication.
+A roadmap entry does not imply that a feature is already implemented or authorize
+paid calls, deployment or repository-rule changes.
+
 ## Working conventions
 
 - Write code, identifiers, comments, documentation, and commit messages in English.
