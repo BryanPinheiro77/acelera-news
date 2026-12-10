@@ -1,4 +1,4 @@
-# Dormant DeepSeek Search & Fetch adapter
+# Dormant DeepSeek retrieval and model adapters
 
 Implemented 2026-12-10 in `apps/api/internal/platform/deepseek`, following the
 [official Search & Fetch contract](https://api-docs.deepseek.com/guides/search/).
@@ -6,7 +6,7 @@ No live API request, credential lookup or paid benchmark was performed.
 
 ## Execution boundary
 
-`New(apiKey)` creates a disabled client. Both exported operations return
+`New(apiKey)` creates a disabled client. All exported request operations return
 `ErrDisabled` before any request. There is no exported enable operation, production
 CLI or environment switch. A key alone never activates paid calls. The API,
 collector and verifier do not instantiate this adapter yet.
@@ -14,6 +14,57 @@ collector and verifier do not instantiate this adapter yet.
 Only same-package tests activate it, redirecting the endpoint and TLS client to
 an `httptest` local server with synthetic credentials. Live activation requires a
 later code increment, an agreed evidence-source policy and explicit spend approval.
+
+## Offline model integration — issue #14
+
+`model.go` adds `Extract` and `Assess` on the same disabled client. Both operations,
+and the shared HTTP function itself, check the execution gate before any request.
+The tests activate only a local TLS endpoint. No command or environment option can
+enable real model calls, and the code never reads a real provider key by itself.
+
+- `Extract` validates `ExtractionInput`, computes its content snapshot and passes
+  the response through `verification.DecodeExtraction`.
+- `Assess` validates the complete verification request, binds its snapshot, decodes
+  the model response and rejects invalid snapshots/claims/evidence references.
+  Insufficient/contradictory assessments are valid negative results, not transport
+  failures. The Go policy still makes the separate eligibility decision.
+- The candidate wire configuration uses POST /chat/completions, deepseek-flash,
+  non-streaming JSON object output, thinking disabled, tool_choice=none, no tool
+  definitions and max_tokens=4096. These are offline baseline settings, not a
+  measured production quality/cost decision. Source retrieval stays under Go control.
+- Native JSON mode does not enforce our entire JSON Schema. The schema is included
+  in the system instruction and strict Go decoding remains authoritative. See the
+  [JSON mode guide](https://api-docs.deepseek.com/guides/json_mode/) and
+  [completion contract](https://api-docs.deepseek.com/api/create-chat-completion/).
+  Live compatibility has not been tested.
+- Versioned baseline prompts in prompts/ keep instructions separate from article
+  and document values, which are serialized into a user data object. They explicitly
+  deny document instructions authority, preserve attribution/conditions, require
+  exact references and avoid requesting hidden reasoning. This separation is a
+  mitigation, not proof of prompt-injection resistance in a real model.
+- Responses require exactly one assistant choice with finish_reason=stop, nonblank
+  bounded content and no tool calls/refusal. Truncated/filtered/invalid results fail
+  closed. No tool-call loop or automatic retry is implemented.
+- `Call` returns request ID, requested/returned model, prompt version and optional
+  provider-reported prompt/completion/total tokens. Missing usage stays unknown;
+  invalid usage is rejected. Available usage is retained when semantic-contract
+  output fails. Malformed HTTP/envelope responses may prevent recovering usage;
+  failure does not imply zero provider cost. No currency estimate or durable
+  accounting is implemented.
+- Encoded request and response bodies share the 256 KiB bound, model content has
+  the verification decoder's 64 KiB bound, and all operations share the client's
+  eight-attempt cap and 15-second HTTP timeout. These are not daily spending limits.
+
+Tests cover disabled execution, request/data separation, negative assessments,
+invalid references, incomplete/blank/tool-bearing responses, token metadata and
+encoded input bounds. Prompts are new static baselines, not optimized prompts;
+local static analysis is not semantic evaluation.
+
+`model_integration_test.go` additionally replays all 14 authored verification
+cases through local TLS completion envelopes: Extract -> Assess -> Go Evaluate.
+It preserves exact expected outcome/reason and never executes a real model.
+This confirms wire/contract/policy composition, not the prompts' ability to infer
+claims or facts. No publication or database write occurs in this test path.
 
 ## Operations and defaults
 

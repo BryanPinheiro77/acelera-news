@@ -7,6 +7,12 @@ and verify changes locally, retaining coherent separate commits. Previous push
 authorization does not carry forward. After the basic content flow, discuss
 stronger CI and main-branch protection/rulesets; do not configure them yet.
 
+New work now uses an issue-scoped branch and pull request, with passing CI and
+review before merge. Use Closes only for completed issue scope. After an approved
+merge, confirm issue closure and delete the merged remote branch. No history
+rewriting or repository-rule changes were authorized by this workflow update.
+The approved previous batch through c4690ad was pushed and CI passed.
+
 ## Public contribution planning
 
 Bryan authorized issue creation. GitHub issues #1–#7 cover source-permission
@@ -30,7 +36,8 @@ Issue #2 now has a local extraction-v1 contract, strict decoder and 14 synthetic
 semantic expectations exercised through the offline extraction/assessment/policy
 path. Go vet, race tests, build and decoder fuzzing passed. No actual model
 extraction or semantic accuracy was evaluated, no paid calls occurred, and no
-news was published. The new commits still require push approval. See
+news was published. Those commits are now published through c4690ad; semantic
+expectation review remains open. See
 docs/CLAIM-EXTRACTION.md and verification/testdata/README.md.
 
 ## Current continuation state
@@ -101,7 +108,13 @@ source provenance, safe retrieval and production evidence policy still pending).
 
 A dormant DeepSeek Search & Fetch adapter now exists in internal/platform/deepseek,
 with local TLS protocol/failure/limit tests and no exported activation mechanism.
-No runtime command creates it, no live request occurred, and no model client exists.
+No runtime command creates it and no live request occurred. The current local
+issue #14 branch adds disabled Extract/Assess completion adapters, versioned
+baseline prompts, bounded JSON/tool-free request mapping and local TLS tests.
+All 14 synthetic cases traverse the adapters into the Go evaluator; this measures
+contract behavior, not actual model reasoning. Go vet, race tests and build passed.
+No exported activation or provider-key environment switch was introduced. New
+commits remain local on feat/deepseek-offline-model-adapters pending push approval.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
