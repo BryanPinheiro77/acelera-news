@@ -165,7 +165,7 @@ export function ArticleFeed() {
   );
 }
 
-function ArticleRow({ article }: { article: Article }) {
+export function ArticleRow({ article }: { article: Article }) {
   // React renders source text as text, never as publisher-supplied HTML.
   let language: string | undefined;
   let languageName: string | undefined;

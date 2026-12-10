@@ -99,6 +99,7 @@ make dev-web
 - Landing: <http://127.0.0.1:3000>
 - Feed: <http://127.0.0.1:3000/feed>
 - Brand study: <http://127.0.0.1:3000/brand>
+- Fictional visual feed preview (development only): <http://127.0.0.1:3000/feed/preview>
 - Liveness: <http://127.0.0.1:8080/healthz>
 - Database readiness: <http://127.0.0.1:8080/readyz>
 - Public article API: <http://127.0.0.1:8080/v1/articles>

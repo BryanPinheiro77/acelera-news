@@ -63,7 +63,9 @@ The browser preserves loaded content on failure and stages refreshed windows tha
 include corrections/removals. Scroll anchoring uses a retained visible article,
 with a previous-offset fallback if none survives. No snapshot token exists.
 Topic pages are required for #11; taxonomy, URL/query semantics and filters are
-still pending. No synthetic content is bundled in product code. The real local
+still pending. No synthetic content is used by the real feed. A development-only /feed/preview
+route, requested by Bryan, contains clearly labeled fictional display fixtures;
+it returns 404 in production and does not access the database or providers. The real local
 API returns an empty published list. See docs/FEED-INTEGRATION.md for checks/limits.
 
 

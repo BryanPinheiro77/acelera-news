@@ -74,3 +74,13 @@ have no shared snapshot token, so refresh is best-effort and not an instantaneou
 withdrawal guarantee. No filter state exists yet; future filters must participate
 in the request/state identity. JavaScript is required to load article content;
 a noscript message is provided. Application release continuity remains issue #20.
+
+## Development-only visual preview
+
+Bryan requested populated examples for visual review. Run make dev-web and open
+http://127.0.0.1:3000/feed/preview. It reuses the same article row/card renderer
+with six explicitly fictional display examples. No records are inserted, no
+publication gate is bypassed, and /feed still queries the real API. The preview
+uses reserved .invalid links, explains that the content/dates are fictitious and
+sets noindex/nofollow. It returns 404 outside NODE_ENV=development; that production
+response was checked locally after a successful lint/typecheck/build.
