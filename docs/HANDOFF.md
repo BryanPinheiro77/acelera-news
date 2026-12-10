@@ -25,8 +25,12 @@ not authorize hosting, deployment, paid API calls, or enabling external integrat
 
 The foundation has liveness/readiness probes and local PostgreSQL configuration.
 No article schema/API, ingestion, scheduler, translation, accounts, or notifications
-exist. DeepSeek credit does not authorize spending. Go collection/bounded translation
-and optional-account details remain proposals. No provider/model is selected.
+exist. DeepSeek credit does not authorize spending. Go RSS/Atom collection is accepted. Complementary DeepSeek web discovery, bounded
+translation, and optional-account details remain proposals. No provider/model is selected.
+
+See docs/SOURCES.md for validated feed candidates and docs/ROADMAP.md for Bryan's
+loading, live-update, release-continuity, and authentication requirements. Distinguish
+accepted requirements from mechanisms still to discuss.
 
 See README.md for setup, DESIGN.md for working tokens, docs/UI-AUDIT.md for scoped
 verification, docs/FLUID-UI.md for the evaluated but uninstalled library, and

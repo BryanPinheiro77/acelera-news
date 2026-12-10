@@ -20,6 +20,13 @@
 - System/light/dark themes; device preference applies until the reader chooses.
 - Observed AceleraDev typography (Archivo/Inter), a distinct related palette, and
   an original electric-N symbol (concept 3 selected by Bryan). Typography review remains open.
+- Go RSS/Atom collection is accepted; source selection is pending. DeepSeek search
+  discovery is a proposed complement, with current API capabilities verified.
+- Skeletons for actual loading, in-page news updates, release continuity without
+  disrupting use, backend-owned business rules and server environment secrets.
+  Cookie-based sessions and salted password hashes guide future password login.
+  Exact refresh, deployment and authentication mechanisms remain to be discussed;
+  see docs/ROADMAP.md.
 - Public repository under BryanPinheiro77, MIT, community policies, About/topics,
   and verification CI. Deployment and paid calls remain separate decisions.
 
@@ -59,7 +66,7 @@ scheduling is the current recommendation, awaiting agreement in ADR 0002.
 2. Bryan's existing programming experience; architecture/backend is the learning priority.
 3. First milestone and what will deliberately wait.
 4. Initial sources and their ingestion/redistribution permissions.
-5. Collection strategy and optional-account scope; see proposed ADRs 0002 and 0003.
+5. Initial collection source, optional AI discovery/translation and account scope; see ADRs 0002 and 0003.
 6. Hosting budget, daily volume, refresh cadence, and freshness expectations.
 7. When AI enrichment adds value and how to evaluate its factual accuracy.
 8. Tektur is the accepted wordmark font. Jersey 10 remains an optional study comparison.

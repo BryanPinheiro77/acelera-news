@@ -155,6 +155,9 @@ website deployment or spending API credits.
 
 ## Next proposed increment
 
+Go RSS/Atom collection is accepted; source selection remains open.
+See [source research](docs/SOURCES.md) and [future experience requirements](docs/ROADMAP.md).
+
 One permitted source → manual Go collection → PostgreSQL records → article API →
 open reading. Scheduling, bounded translation, and optional accounts follow after
 agreement.

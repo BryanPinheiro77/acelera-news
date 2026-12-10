@@ -1,6 +1,6 @@
 # 0002 — Go collection with optional bounded translation
 
-- Status: Proposed
+- Status: Accepted for Go RSS/Atom collection; AI proposals remain open
 - Date: 2026-12-09
 
 ## Context and constraints
@@ -23,12 +23,17 @@ avoids spending on unread content but adds first-read latency.
 
 ## Decision
 
-This is a recommendation awaiting agreement, not an implemented collector.
+Bryan accepted Go with RSS/Atom for collection on 2026-12-09. This is an accepted
+implementation direction, not a working collector. No source or refresh interval
+is enabled. His subsequent question reopens the tradeoff for complementary
+DeepSeek discovery; it does not authorize paid calls or replace RSS/Atom.
 
 Recommend a manual Go collection command, then scheduling the same behavior.
 Prioritize permitted RSS/Atom and official APIs. Evaluate HTML extraction per
 source. Bound timeouts/retries and record failures. Use source-scoped identifiers
 and carefully defined URL rules for idempotent persistence.
+
+### Proposed AI enrichment — not accepted
 
 Recommend on-demand translation reused by source-content version and target
 language. Evaluate DeepSeek for this bounded task without tools or agent access.
@@ -40,8 +45,28 @@ input/output bounds, daily budget, anonymous-request limits, and concurrency/ret
 limits. Keep keys server-side. Record provider/model, source version, and time;
 label machine translation.
 
-Reference: [DeepSeek Chat Completions](https://api-docs.deepseek.com/api/create-chat-completion/).
-Verify current pricing/capabilities when implementing; no model is selected.
+### Verified DeepSeek discovery alternative
+
+The earlier conversation overstated the need to build web tools ourselves.
+Current [Web Tools](https://api-docs.deepseek.com/guides/web_tools/) support
+server-executed search and URL reading with `deepseek-flash` (V4.1 Flash).
+The provider recommends [Search & Fetch](https://api-docs.deepseek.com/guides/search/)
+for programmatic agent/retrieval workflows; conversational web tools are another
+integration option. The same documentation notes that tool execution is selected
+by the model, not guaranteed by every prompt.
+
+As reviewed on 2026-12-09, [pricing](https://api-docs.deepseek.com/quick_start/pricing/)
+says integrated server search/fetch calls have no separate tool charge from
+2026-11-18; returned context still consumes billable model tokens. Standalone
+Search and Fetch APIs are each USD 0.75 per 1,000 successful requests. This is not
+an estimate of our operating costs; no paid benchmark was performed.
+
+A hybrid is proposed: Go polls known approved feeds; bounded DeepSeek searches
+suggest additional URLs/sources for validation. Model output does not authorize
+publication, content reuse, source approval, or database writes. Search ranking
+is useful for discovery but is not an exhaustive publication stream. Decide the
+integration route, output schema, validation, and spend limits with Bryan before
+implementing. No AI provider/model has been adopted by the project.
 
 ## Consequences
 

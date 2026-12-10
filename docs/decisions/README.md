@@ -3,7 +3,7 @@
 | Record | Status |
 | --- | --- |
 | [0001 — Go, PostgreSQL, Next.js](0001-modular-backend-and-web-stack.md) | Accepted |
-| [0002 — Collection and translation](0002-go-collection-and-bounded-translation.md) | Proposed |
+| [0002 — Collection and translation](0002-go-collection-and-bounded-translation.md) | Accepted for Go RSS/Atom collection; AI proposals open |
 | [0003 — Optional accounts](0003-open-feed-and-optional-accounts.md) | Proposed; open reading accepted in 0004 |
 | [0004 — Separate landing and reading](0004-separate-landing-and-reading-experience.md) | Accepted; final logo pending |
 | [0005 — MIT, public repository, CI](0005-mit-public-repository-and-ci.md) | Accepted |

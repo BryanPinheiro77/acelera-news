@@ -64,8 +64,9 @@ with isolated client controls; they do not claim a working content integration.
 
 ## Proposals and open choices
 
-[ADR 0002](decisions/0002-go-collection-and-bounded-translation.md) proposes Go
-collection and bounded translation, with DeepSeek as a candidate.
+[ADR 0002](decisions/0002-go-collection-and-bounded-translation.md) accepts Go
+RSS/Atom collection. Bounded translation and complementary DeepSeek web discovery
+remain proposals. See docs/SOURCES.md for researched candidates.
 [ADR 0003](decisions/0003-open-feed-and-optional-accounts.md) proposes open reading
 and optional accounts/notifications.
 
