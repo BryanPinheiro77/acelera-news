@@ -64,6 +64,26 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+PR #33 merged as e4e858ee8ce0918caf70aa0c205f418f5d5c4b63 after all three hosted
+jobs passed on de53caf (Go 22s, frontend 33s, PostgreSQL 50s) and author-side
+review found no blockers. Issue #13 closed; #6 remains open. Logical commits were
+preserved, the remote branch was deleted and local main was synchronized.
+Earlier local/unpublished status notes below are historical.
+
+Bryan authorized creating the contextual assistant issue: #34 now records quote
+selection, attachment, question input, exact snapshot/language provenance,
+grounding/privacy/budget design and offline-first tests. No assistant or paid
+activation is implemented.
+
+Next increment is prepared on feat/16-versioned-translation-storage. Proposed
+ADR 0013 compares latest-only state, projection plus attempt history (recommended)
+and full event replay. Bryan's storage/history choice is pending; no application
+code or migration has been written for #16. Keep source translation rights,
+provider/timing and production lookup disabled. The first proposed implementation
+is additive schema plus synthetic PostgreSQL concurrency/invalidation tests.
+No push is authorized for this new branch.
+
+
 
 Latest local increment is on feat/13-internal-reading, branched from the unpublished
 #6 locale/preview work. Bryan approved /articles/{id}, same-tab card titles,

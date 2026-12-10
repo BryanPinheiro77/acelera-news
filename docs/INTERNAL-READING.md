@@ -105,7 +105,7 @@ The harness was stopped and removed; normal API_ORIGIN was restored. No schema o
 translation-provider activation was added. Desktop/mobile reading was inspected
 with the existing themes; no translation-quality/accessibility certification is claimed.
 
-## Contextual assistant — future scope
+## Contextual assistant — issue #34, future scope
 
 Bryan requested selecting text and choosing "Ask AI", opening a conversation with
 the quote attached and a field for the question. Record publication ID, content
