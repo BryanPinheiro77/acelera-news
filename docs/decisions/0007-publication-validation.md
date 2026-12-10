@@ -1,6 +1,6 @@
 # 0007 — Automated publication validation and evidence
 
-- Status: Automatic publication without manual review accepted; check policy proposed
+- Status: Go-controlled evidence workflow accepted; offline contract implemented; production check policy pending
 - Date: 2026-12-09
 
 ## Context and constraints
@@ -10,8 +10,9 @@ content validation. He explicitly rejected a manual editorial queue because of
 its operating burden. No human approval step or review dashboard is to be built.
 Complementary DeepSeek discovery is a future experiment; paid calls remain
 unauthorized. The collector and technical metadata checks now exist; candidates
-remain withheld with evidence_policy_pending. No factual-evidence checker or
-automatic publication policy is implemented, and no manual queue was added.
+remain withheld with evidence_policy_pending. A provider-neutral offline contract and deterministic eligibility evaluator now
+exist, without provider calls or database publication writes. No live factual
+checker, retriever or production publication policy is implemented.
 
 Publisher reputation, content permissions, metadata validity and factual evidence
 are different dimensions. Multiple sites may repeat one unsupported claim. A
@@ -32,8 +33,17 @@ The former manual-review option was rejected by Bryan and is superseded here.
 ## Decision
 
 Automatic processing/publication without a manual editorial queue is accepted.
-Recommend option 2; its exact evidence policy and any AI integration must be
-agreed before implementation. This record does not authorize paid AI requests.
+Bryan selected Go-controlled Search & Fetch plus DeepSeek evidence analysis,
+and authorized contract/policy tests without API spending on 2026-12-10. This
+accepts the workflow for option 2. Exact source/evidence admission and production
+publication policy remain open; no paid AI request is authorized.
+
+Implemented: versioned response schema, exact request snapshot, complete claim-ID
+assessment, bounded decoding, backend-owned evidence references and exact quotation
+checks. The offline baseline requires admitted primary support per claim and no
+contradictory results; this is a testable conservative starting point, not an
+activated production policy. It returns eligibility only. See
+[contract details](../VERIFICATION-CONTRACT.md) for semantic limitations and tests.
 
 Proposed flow: admitted source -> collection -> provenance/metadata checks ->
 automated evidence checks where required -> policy decision -> public feed.

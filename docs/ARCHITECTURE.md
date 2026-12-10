@@ -33,6 +33,7 @@ apps/api/
     articles/                  # Candidates, PostgreSQL persistence and public query
     collection/                # Bounded RSS/Atom fetching and normalization
     sources/                   # InfoQ admission and original-URL rules
+    verification/              # Offline evidence contract and eligibility rules
     platform/database/         # Embedded numbered migrations with checksums
     platform/config/           # Environment configuration
     platform/httpapi/          # Operational probes
@@ -106,7 +107,9 @@ metadata validity does not establish factual truth. See apps/api/README.md for
 bounds, identity/update rules, cursor semantics and verification.
 
 InfoQ is admitted for explicit collection. No jobs, AI calls, accounts or
-notifications are enabled. No publication approval command exists.
+notifications are enabled. No publication approval command exists. Offline verification contracts and an
+eligibility evaluator are implemented without network or database writes; see
+docs/VERIFICATION-CONTRACT.md. Live retrieval and model assessment are pending.
 Automatic publication without manual editorial review is required; ADR 0007
 proposes the validation policy. Platform language controls default news translation,
 with per-article language overrides; see docs/ROADMAP.md.

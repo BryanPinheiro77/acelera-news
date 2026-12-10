@@ -64,7 +64,16 @@ The API runs locally at http://127.0.0.1:8080 in Orca terminal
 term_43abce02-dbab-4bfd-937a-a43c102fa000. Local web review remains at
 http://127.0.0.1:3000. See apps/api/README.md for commands, bounds and limitations.
 
-The next content increment is to agree on and implement automated evidence checks,
+The offline verification increment adds internal/verification with a versioned JSON
+Schema, strict decoder, snapshot binding, exact claim/evidence reference checks,
+claim-span text coverage and deterministic eligibility rules. Go-controlled
+Search & Fetch plus DeepSeek analysis is accepted; no provider adapter or paid
+calls exist. Synthetic contract/policy tests and decoder fuzzing passed. The
+module does not publish or change the 15 retained InfoQ records. See
+docs/VERIFICATION-CONTRACT.md for limitations (semantic entailment/extraction,
+source provenance, safe retrieval and production evidence policy still pending).
+
+The next content increment is to agree on and implement live automated evidence checks,
 then publication and frontend integration with the accepted language behavior.
 There is no manual editorial review. Current technical checks must not be relabeled
 as factual verification. No AI spending or deployment is authorized. Keep the

@@ -73,11 +73,16 @@ No full-article republication, translation or image rights are assumed.
 bounded request/response types and strict decoding. Requests bind the exact
 article/version, displayed title/summary, claim spans and backend-supplied evidence
 to a SHA-256 snapshot. Responses cannot set source trust or publication fields.
-All display text must be covered by the claim manifest, and every response field
-is checked. This does not establish semantic claim-extraction quality or truth.
+All display text must be covered by the claim manifest, and the declared response
+fields and bounds are checked. This does not establish semantic claim-extraction quality or truth.
 
 Contract tests use synthetic fixtures only and require no API key, database or
-network. No provider integration or automatic publication is enabled.
+network. `Evaluate` adds a conservative offline eligibility policy, validating all claim
+references, exact evidence quotations and the current request snapshot. A supported
+claim requires admitted primary support in this baseline; a contradiction blocks
+eligibility. Eligibility is not a database publication write or a truth guarantee.
+No provider integration or automatic publication is enabled. See
+[contract, policy and limitations](../../docs/VERIFICATION-CONTRACT.md).
 
 ## Reading API
 

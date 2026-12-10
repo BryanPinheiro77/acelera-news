@@ -20,9 +20,10 @@ deployed. Implemented locally:
   preference by default.
 - Self-hosted Tektur wordmark and Archivo/Inter reading fonts, Open Graph image, and SVG/ICO favicons.
 - An unindexed /brand typography study for the selected electric-N symbol.
+- Offline evidence-assessment contract and eligibility tests, without provider calls.
 - Verification CI and community policies.
 
-Not implemented: factual-evidence validation/publication automation, scheduling,
+Not implemented: live factual-evidence validation/publication automation, scheduling,
 translation, accounts or notifications. The frontend does not fetch articles yet.
 Real InfoQ discovery metadata is stored locally; all candidates remain withheld
 pending evidence checks. No synthetic news appears in the product, and no AI
