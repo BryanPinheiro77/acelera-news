@@ -112,7 +112,8 @@ decisions and tradeoffs while delivering small functioning increments.
   In-page news refresh and safe application updates are accepted requirements;
   60-second visible-tab polling and reader-applied updates are accepted in ADR 0010.
   Release mechanisms still need design. Preserve reading state.
-- Use two-column compact article cards on desktop and an editorial list on mobile,
+- Use three-column compact article cards on wide desktop screens, two at intermediate
+  widths, and an editorial list on mobile,
   in the feed and future topic pages. Topic pages are required; taxonomy/URLs remain
   design work. Multiple topics may apply to one article.
 - Optional accounts and notifications are planned. Cookie sessions and salted

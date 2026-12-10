@@ -17,6 +17,7 @@ export function SiteHeader({ active }: { active: "project" | "feed" }) {
         </nav>
         <div className="utility-controls">
           {active === "project" && <a className="github-link" href="https://github.com/BryanPinheiro77/acelera-news" target="_blank" rel="noreferrer" aria-label="Acelera News no GitHub (abre em nova aba)" title="Código no GitHub"><GitHubLogoIcon aria-hidden="true" /></a>}
+          {active === "feed" ? <div className="account-actions" aria-label="Acesso à conta, em breve"><button disabled>Entrar <small>Em breve</small></button><button disabled>Criar conta <small>Em breve</small></button></div> : null}
           <ThemeControl />
         </div>
       </div>

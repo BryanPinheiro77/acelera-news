@@ -165,7 +165,7 @@ export function ArticleFeed() {
   );
 }
 
-export function ArticleRow({ article }: { article: Article }) {
+export function ArticleRow({ article, topics = [] }: { article: Article; topics?: readonly string[] }) {
   // React renders source text as text, never as publisher-supplied HTML.
   let language: string | undefined;
   let languageName: string | undefined;
@@ -179,6 +179,7 @@ export function ArticleRow({ article }: { article: Article }) {
         <div className="article-meta"><span>{article.source_name}</span><ArticleDate value={article.published_at} label="Publicado em" />{!article.published_at ? <span>Data de publicação não informada</span> : null}</div>
         <h2 lang={language}><a href={article.original_url} target="_blank" rel="noopener noreferrer">{article.title}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> (abre a fonte em nova aba)</span></a></h2>
         {article.summary ? <p className="article-summary" lang={language}>{article.summary}</p> : null}
+        {topics.length > 0 ? <ul className="article-topics" aria-label="Tópicos da publicação">{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         <div className="article-meta"><span>Idioma original: {languageName ?? "não informado"}</span><ArticleDate value={article.source_updated_at} label="Atualizado na fonte em" /></div>
       </article>
     </li>

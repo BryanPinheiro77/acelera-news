@@ -104,9 +104,8 @@ Do not use it for article text or silently treat it as an accepted wordmark.
 
 The shared container is 1280px wide with 56px desktop gutters, 32px below 1000px,
 and 20px below 700px. Landing sections may use two columns. At 700px, content
-stacks and header utilities move below the wordmark. The feed uses two-column cards
-from 900px, with flat editorial rows below that
-width. The same responsive treatment is accepted for future topic pages. Cards
+stacks and header utilities move below the wordmark. The feed uses three-column cards from 1150px, two columns from 900px, and
+flat editorial rows below 900px. The same responsive treatment is accepted for future topic pages. Cards
 do not require images; summaries are visually limited to four lines on desktop,
 while the original source remains directly accessible.
 
@@ -169,3 +168,8 @@ must not appear as functioning controls.
 - Don't hide content behind a splash or animate article text.
 - Don't replace the product identity with a component library's demo styling.
 - Don't silently replace the selected electric-N direction with a new symbol.
+
+The development-only populated preview includes working topic filters and topic
+labels on cards. These are fictional display assignments, not the production
+taxonomy or backend filters. The product header reserves disabled Entrar/Criar
+conta controls marked Em breve; actual sessions and account navigation remain #17.

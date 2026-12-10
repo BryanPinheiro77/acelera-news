@@ -67,7 +67,7 @@ default news language; a single article can use another language without changin
 the platform. Preserve original links and identify translations. Open decisions:
 locale routing/persistence, translation rights/timing and reader ordering.
 Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
-compact two-column desktop cards and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
+compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 
 ## 3. Broader and reliable collection — planned
 

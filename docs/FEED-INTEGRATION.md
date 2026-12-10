@@ -84,3 +84,17 @@ publication gate is bypassed, and /feed still queries the real API. The preview
 uses reserved .invalid links, explains that the content/dates are fictitious and
 sets noindex/nofollow. It returns 404 outside NODE_ENV=development; that production
 response was checked locally after a successful lint/typecheck/build.
+
+Bryan subsequently requested three cards per row on wide desktop (1150px+), with
+two at intermediate widths and a list below 900px. The preview now includes
+fictional many-to-many topic assignments and working local topic filters. These
+do not change the Go article contract or select production taxonomy/query rules.
+The shared feed header shows disabled account actions marked Em breve; no login,
+registration or account session mechanism is implemented.
+
+Visual follow-up verification: lint, TypeScript, six existing transport/refresh
+tests and production build passed. Browser checks confirmed three columns at
+1280px and a list at 390px with no horizontal overflow. Keyboard selection of IA
+showed two matching fictional examples, including multi-topic labels. Account
+actions are disabled and explicitly marked Em breve. The design detector reported
+no findings. This does not validate production topic filtering or authentication.

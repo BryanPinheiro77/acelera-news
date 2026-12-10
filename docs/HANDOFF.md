@@ -300,3 +300,9 @@ are welcome. Avoid unsolicited grammar correction; support learning naturally.
 Keep Radar Freelas untouched. Do not publish, deploy, enable paid services, or
 register integrations during kickoff. The new session owns the project after this
 handoff; the previous session is not supervising its execution.
+
+Latest visual follow-up: Bryan selected three-column wide desktop cards, two
+columns at intermediate widths and mobile lists. Preview topic navigation filters
+only fictional examples and labels their topics. Production topic pages, backend
+classification and taxonomy/query design remain #11. Disabled account actions
+marked Em breve are visual preparation only; #17 authentication is not implemented.

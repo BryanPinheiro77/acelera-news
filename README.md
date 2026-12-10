@@ -18,7 +18,7 @@ deployed. Implemented locally:
 - Dedicated PostgreSQL development configuration.
 - Next.js/TypeScript landing at / and API-connected open feed at /feed, with
   initial skeletons, distinct empty/failure states, pagination and reader-applied
-  updates checked every minute in visible tabs. Desktop uses two-column cards;
+  updates checked every minute in visible tabs. Wide desktop uses three-column cards (two at intermediate widths);
   mobile uses an editorial list.
 - Custom system/light/dark theme control, persisted manual choice, and device
   preference by default.

@@ -8,7 +8,8 @@
   technology business, and other technology subjects.
 - Let readers filter by the subjects they want to follow.
 - Provide dedicated topic pages, allowing multiple topics per article.
-- Use compact two-column article cards on desktop and an editorial list on mobile,
+- Use compact three-column article cards on wide desktop screens, two at intermediate widths,
+  and an editorial list on mobile,
   both in the feed and future topic pages; article images are not required.
 - Build as a study project with shared architecture decisions and explanations
   from Codex during implementation.

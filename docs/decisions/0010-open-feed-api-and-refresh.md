@@ -32,8 +32,9 @@ fixed Go /v1/articles path. API_ORIGIN is server-only, defaults to local loopbac
 and contains no credentials. Cookies and arbitrary upstream headers are not
 forwarded. Go retains all query, admission and publication business rules.
 
-Bryan also accepted compact two-column cards on desktop and an editorial list on
-mobile, both for this feed and future dedicated topic pages. Images are optional;
+Bryan first accepted two-column desktop cards, then refined the choice to three
+columns on wide desktop (1150px+), two at intermediate widths (900px+) and an
+editorial list below 900px, for this feed and future dedicated topic pages. Images are optional;
 no placeholder imagery is needed. Topic taxonomy/routes/query semantics remain #11.
 
 Initial loading shows skeletons; successful emptiness and communication failures

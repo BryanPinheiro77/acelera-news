@@ -19,7 +19,7 @@ meaningful mechanisms and tradeoffs together before implementing them.
   a usable feed with a loading skeleton or erase it on a transient error.
 - Accepted in ADR 0010: poll every 60 seconds in visible tabs and show a notice
   before applying changes. This is implemented locally; no provider is invoked.
-- Use compact two-column desktop cards and a mobile list in the feed and future
+- Use compact three-column desktop cards (two at intermediate widths) and a mobile list in the feed and future
   topic pages. Each article may belong to multiple topics. Dedicated topic pages
   are required; taxonomy, URLs and query/filter semantics remain part of #11.
 
