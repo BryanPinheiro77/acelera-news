@@ -502,3 +502,24 @@ func TestStoreSupersededAttemptCannotComplete(t *testing.T) {
 		t.Fatal("old worker replaced recovered attempt", err)
 	}
 }
+
+func TestStoreUncertaintySurvivesTemporaryPermissionLoss(t *testing.T) {
+	f, s, key, allow := repositoryFixture(t)
+	if _, err := s.Begin(f.ctx, "synthetic-revoked-uncertain", key); err != nil {
+		t.Fatal(err)
+	}
+	allow.Store(false)
+	result, err := s.Complete(f.ctx, "synthetic-revoked-uncertain", Completion{Outcome: "failed", Reason: "uncertain_execution"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Outcome != "failed" || result.Reason != "uncertain_execution" {
+		t.Fatalf("uncertainty lost after permission change: %+v", result)
+	}
+	if record, err := s.Lookup(f.ctx, key); err != nil || record != nil {
+		t.Fatal("revoked translation exposed", err)
+	}
+	allow.Store(true)
+	_, err = s.Begin(f.ctx, "synthetic-unsafe-retry", key)
+	requireError(t, err, ErrUncertain)
+}

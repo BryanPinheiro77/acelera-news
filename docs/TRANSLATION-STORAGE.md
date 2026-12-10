@@ -134,9 +134,12 @@ request after a definitive failure/cancellation can create a new attempt.
 
 Complete(ctx, requestID, input) validates/fingerprints the submitted body and
 provenance, then records a single terminal outcome. Matching fingerprints replay
-the stored outcome; changed submissions conflict. Source version/hash/language
-changes produce stale/snapshot_changed. Lost publication or scope rights produce
-unavailable/permission_denied. Neither retains the proposed reading body/kind;
+the stored outcome; changed submissions conflict. For proposed ready bodies,
+source version/hash/language changes produce stale/snapshot_changed. Lost
+publication or scope rights produce unavailable/permission_denied. Terminal
+execution failures/cancellations retain their original outcome and reason, so a
+temporary rights loss cannot erase uncertain_execution and later permit a retry.
+Stale/unavailable ready submissions retain no proposed reading body/kind;
 controlled machine provenance and the input fingerprint remain. A superseded,
 uncompleted attempt cannot finish or move the current pointer. Already recorded
 terminal replays return only historical outcome metadata, never text or permission
@@ -157,11 +160,12 @@ request-time guarantees, not continuous browser revocation or a distributed job
 lease. Generation timing, budget linkage and uncertainty recovery still need
 joint design before paid execution.
 
-Verification now includes nine schema cases, ten repository integration cases
+Verification now includes nine schema cases, eleven repository integration cases
 (with additional subcases) and two unit tests: replay/conflict behavior, explicit
 retry and ready reuse, source changes, rights/visibility revocation, same/different
 concurrent submissions, correction races, canceled contexts, lock deadlines,
-trigger-induced rollback, superseded workers and legacy fingerprint-less records.
+trigger-induced rollback, superseded workers, legacy fingerprint-less records
+and uncertainty preservation across temporary permission loss.
 The full PostgreSQL target and Go formatting/vet/race/build passed locally. No
 frontend changes require UI checks. Hosted CI remains pending an approved push.
 The ordinary database still has migrations 001–006, 15 withheld articles and zero

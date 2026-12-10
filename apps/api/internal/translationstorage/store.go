@@ -209,10 +209,15 @@ func (s *Store) Complete(ctx context.Context, requestID string, input Completion
 			return ErrConflict
 		}
 		outcome := input
-		if a.key != attempt.Key.Snapshot {
-			outcome.Outcome, outcome.Reason = "stale", "snapshot_changed"
-		} else if !s.admitted(a) {
-			outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+		// Revalidate proposed reading bodies, but preserve terminal execution
+		// facts. Replacing uncertain_execution with permission_denied would let
+		// Begin retry after rights return, losing the uncertain-send barrier.
+		if input.Outcome == "ready" {
+			if a.key != attempt.Key.Snapshot {
+				outcome.Outcome, outcome.Reason = "stale", "snapshot_changed"
+			} else if !s.admitted(a) {
+				outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+			}
 		}
 		var title, summary, kind, provider, model, prompt any
 		if outcome.Outcome == "ready" {
