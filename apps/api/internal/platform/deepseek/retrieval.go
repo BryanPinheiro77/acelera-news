@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
@@ -23,7 +24,7 @@ var ErrDisabled = errors.New("DeepSeek execution is disabled")
 var ErrCallLimit = errors.New("DeepSeek request limit reached")
 
 const maxBodyBytes = 256 << 10
-const maxCalls = 8
+const maxCalls = providerbudget.PerRun
 
 // Failure exposes controlled diagnostics only, never provider bodies or credentials.
 type Failure struct {
@@ -41,6 +42,8 @@ type Client struct {
 	endpoint    string
 	http        http.Client
 	fetchTarget func(string) bool
+	budget      attemptLedger
+	runID       string
 }
 
 // New returns a disabled client. Supplying a key does not authorize spending.
@@ -82,7 +85,7 @@ func (c *Client) Search(ctx context.Context, query string, count int) ([]Result,
 		Count       int    `json:"count"`
 		NeedContent bool   `json:"need_content"`
 	}{query, count, false}
-	if err := c.post(ctx, "/v1/tools/search", request, &response); err != nil {
+	if err := c.post(ctx, "search", "/v1/tools/search", request, &response); err != nil {
 		return nil, err
 	}
 	if response.Results == nil || len(*response.Results) > count {
@@ -118,7 +121,7 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (Page, error) {
 		Title   *string `json:"title"`
 		Content *string `json:"content"`
 	}
-	if err := c.post(ctx, "/v1/tools/fetch", struct {
+	if err := c.post(ctx, "fetch", "/v1/tools/fetch", struct {
 		URL string `json:"url"`
 	}{canonical}, &response); err != nil {
 		return Page{}, err
@@ -136,7 +139,7 @@ func (c *Client) checkEnabled() error {
 	return nil
 }
 
-func (c *Client) post(ctx context.Context, path string, input, output any) error {
+func (c *Client) post(ctx context.Context, operation, path string, input, output any) (resultErr error) {
 	if err := c.checkEnabled(); err != nil {
 		return err
 	}
@@ -164,6 +167,21 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 	}
 	c.used++
 	c.mu.Unlock()
+	id, err := c.reserveAttempt(ctx, operation)
+	if err != nil {
+		return err
+	}
+	outcome := "unknown"
+	var usage *providerbudget.Usage
+	defer func() {
+		// The request context may already be canceled. Persist uncertainty using
+		// an independent bounded context; storage failure leaves dispatch active.
+		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		if err := c.budget.Finish(cleanup, id, outcome, usage); err != nil {
+			resultErr = budgetFailure(err)
+		}
+	}()
 	client := c.http
 	client.Timeout = 15 * time.Second
 	// Never forward authentication across a provider redirect, even same-origin.
@@ -177,6 +195,7 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
+		outcome = "failed"
 		code := "provider_error"
 		switch response.StatusCode {
 		case 401:
@@ -196,7 +215,12 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 	if err != nil {
 		return &Failure{Code: "read_failed", Retryable: true}
 	}
-	if len(payload) > maxBodyBytes || !utf8.Valid(payload) {
+	if len(payload) > maxBodyBytes {
+		return &Failure{Code: "invalid_response"}
+	}
+	outcome = "failed"
+	usage = completionUsage(payload)
+	if !utf8.Valid(payload) {
 		return &Failure{Code: "invalid_response"}
 	}
 	decoder := json.NewDecoder(bytes.NewReader(payload))
@@ -206,6 +230,7 @@ func (c *Client) post(ctx context.Context, path string, input, output any) error
 	if err := decoder.Decode(new(any)); err != io.EOF {
 		return &Failure{Code: "invalid_response"}
 	}
+	outcome = "succeeded"
 	return nil
 }
 

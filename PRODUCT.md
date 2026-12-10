@@ -30,6 +30,9 @@
   discovery is a proposed complement, with current API capabilities verified.
 - Accepted cadence: Go RSS/Atom collection every 15 minutes and DeepSeek analysis
   rounds every hour. Scheduling and live provider execution remain disabled.
+- PostgreSQL-backed provider limits: 32 attempts per execution and 512 per UTC day,
+  shared across search, fetch, extraction and assessment. Offline accounting is
+  implemented; live recovery and a currency budget remain pending.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
   Cookie-based sessions and salted password hashes guide future password login.

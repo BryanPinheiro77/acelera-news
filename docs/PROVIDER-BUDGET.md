@@ -39,6 +39,14 @@ administrator modifying counters directly.
 
 ## Accounting limits
 
+The dormant DeepSeek adapter uses the ledger before all four operation types.
+`NewBudgeted` supplies the store and stable run ID without enabling execution.
+A missing/unavailable/exhausted ledger prevents HTTP. Completion recording uses an
+independent bounded context and failure prevents returning a successful result.
+`succeeded` records a completed HTTP/JSON exchange, not factual verification or
+even acceptance by the later semantic-contract decoder. Valid reported usage can
+be retained for a rejected model result. No article is published by this protocol.
+
 Missing token usage is SQL NULL, not zero. Reported prompt/completion/total counts
 must be nonnegative and consistent. The ledger stores no article text, provider
 credentials or response bodies. It makes no currency estimate. Search/Fetch may
@@ -56,7 +64,9 @@ make check-api-db
 Tests create/drop random isolated schemas and use no paid service. Coverage includes
 the exact 32/512 boundaries, concurrent final-slot reservations, unresolved-work
 exclusion, repeated dispatch/finish/cancel, cancellation while awaiting a lock,
-database UTC dates, original-day refunds, nullable usage and new Store instances.
+database UTC dates, original-day refunds, nullable usage and reconnecting all
+application connections to persisted state.
 The regular Go test run skips PostgreSQL tests when TEST_DATABASE_URL is absent.
 Database outage/restart fault injection and ambiguous commit recovery are not
-certified by these tests; new Go store instances demonstrate persisted state.
+certified by these tests; reconnecting pools demonstrates persisted state without
+stopping PostgreSQL itself.

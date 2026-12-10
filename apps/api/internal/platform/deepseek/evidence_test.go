@@ -19,6 +19,8 @@ func TestFetchUsesOfficialDocumentAdmission(t *testing.T) {
 	c.enabled = true
 	c.endpoint = server.URL
 	c.http = *server.Client()
+	c.budget = &fakeLedger{}
+	c.runID = "synthetic-run"
 	for _, raw := range []string{
 		"https://go.dev/blog/unadmitted", "https://go.dev:443/doc/go1.26",
 		"https://github.com/other/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.37.md",

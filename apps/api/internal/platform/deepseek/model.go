@@ -68,7 +68,7 @@ func (c *Client) Extract(ctx context.Context, input verification.ExtractionInput
 		Snapshot string                       `json:"content_snapshot"`
 		Input    verification.ExtractionInput `json:"input"`
 	}{snapshot, input}
-	content, call, err := c.complete(ctx, extractionPromptVersion, extractionPrompt, verification.ExtractionSchema, payload)
+	content, call, err := c.complete(ctx, "extract", extractionPromptVersion, extractionPrompt, verification.ExtractionSchema, payload)
 	if err != nil {
 		return verification.Extraction{}, call, err
 	}
@@ -91,7 +91,7 @@ func (c *Client) Assess(ctx context.Context, input verification.Request) (verifi
 		Snapshot string               `json:"snapshot_id"`
 		Input    verification.Request `json:"input"`
 	}{snapshot, input}
-	content, call, err := c.complete(ctx, assessmentPromptVersion, assessmentPrompt, verification.AssessmentSchema, payload)
+	content, call, err := c.complete(ctx, "assess", assessmentPromptVersion, assessmentPrompt, verification.AssessmentSchema, payload)
 	if err != nil {
 		return verification.Assessment{}, call, err
 	}
@@ -108,7 +108,7 @@ func (c *Client) Assess(ctx context.Context, input verification.Request) (verifi
 	}
 }
 
-func (c *Client) complete(ctx context.Context, version, instruction, schema string, input any) (string, Call, error) {
+func (c *Client) complete(ctx context.Context, operation, version, instruction, schema string, input any) (string, Call, error) {
 	call := Call{RequestedModel: candidateModel, PromptVersion: version}
 	user, err := json.Marshal(input)
 	if err != nil {
@@ -141,7 +141,7 @@ func (c *Client) complete(ctx context.Context, version, instruction, schema stri
 			Total      *int64 `json:"total_tokens"`
 		} `json:"usage"`
 	}
-	if err := c.post(ctx, "/chat/completions", request, &response); err != nil {
+	if err := c.post(ctx, operation, "/chat/completions", request, &response); err != nil {
 		return "", call, err
 	}
 	if !bounded(response.ID, 200, true) || !bounded(response.Model, 200, true) {

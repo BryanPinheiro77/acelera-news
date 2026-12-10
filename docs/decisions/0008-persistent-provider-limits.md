@@ -5,10 +5,10 @@
 
 ## Context and constraints
 
-Issue #14 is merged. Retrieval and model adapters remain disabled. Their local
-eight-attempt counter resets when a client is recreated and cannot coordinate
-multiple processes. Issue #3 requires persistent accounting before activation.
-This proposal authorizes neither paid calls nor a production publication path.
+Issue #14 is merged. Retrieval and model adapters remain disabled. Before this
+increment, their eight-attempt local counter reset with each client and could not
+coordinate multiple processes. Issue #3 requires persistent accounting before
+activation. This record authorizes neither paid calls nor a publication path.
 
 ## Options
 

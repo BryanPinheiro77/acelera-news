@@ -115,13 +115,28 @@ All 14 synthetic cases traverse the adapters into the Go evaluator; this measure
 contract behavior, not actual model reasoning. Go vet, race tests and build passed.
 No exported activation or provider-key environment switch was introduced. Issue #14
 is closed and its remote branch was deleted; the separate commits were preserved.
-The next proposed increment is #3. ADR 0008 compares durable limit mechanisms and
-proposes PostgreSQL reservations with conservative initial limits. Bryan has not
-accepted these limits or the failure policy yet; do not implement them as agreed.
-He accepted RSS collection every 15 minutes and DeepSeek analysis every hour.
-ADR 0008 now proposes 32 attempts per round and 512 per UTC day, replacing the
-earlier smaller proposal. These numbers remain proposed; scheduling is not enabled.
-The proposal is local on docs/3-persistent-spending-controls and needs push approval.
+Bryan accepted PostgreSQL reservations and 32 attempts per run / 512 per UTC day
+for #3. RSS collection every 15 minutes and DeepSeek analysis every hour are also
+accepted; scheduling is not enabled. Migration 002 and internal/providerbudget
+implement atomic reservations, a single-use dispatch transition, cancellation
+refunds and outcome/nullable token usage records. A conservative offline baseline
+allows one unresolved attempt globally; ambiguous dispatch retains capacity and
+has no automatic expiry or recovery command. Live recovery policy and a currency
+budget remain pending before any paid experiment.
+NewBudgeted attaches the ledger without enabling the DeepSeek client. Its shared
+transport gates Search/Fetch/Extract/Assess before HTTP and persists completion
+accounting with a separate cleanup context. Transport uncertainty remains charged;
+semantic rejection is distinct from transport completion. PostgreSQL tests use
+isolated schemas; transport tests use ledger spies and local TLS fixtures. No live
+API, scheduler, publication automation or exported activation was added.
+Current local work is on feat/3-persistent-provider-budget, including the preceding
+proposal commits. Nothing from this branch has been pushed; ask for approval of
+the concrete batch before pushing/opening a PR. Keep #3 open for its remaining
+live-policy scope and reference it without an automatic closing keyword.
+Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
+the ledger and existing article storage, including a pool reconnect and concurrent
+final-slot reservations. Migration 002 was explicitly applied to the dedicated
+local database; no real provider attempt was made. CI has not run for this branch.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant

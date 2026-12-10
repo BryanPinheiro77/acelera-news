@@ -23,6 +23,8 @@ func testClient(t *testing.T, handler http.HandlerFunc) *Client {
 	c.endpoint = server.URL
 	c.http = *server.Client()
 	c.fetchTarget = func(raw string) bool { return raw == "https://vendor.invalid/release" }
+	c.budget = &fakeLedger{}
+	c.runID = "synthetic-run"
 	return c
 }
 
@@ -185,7 +187,7 @@ func TestConcurrentCallLimitCountsFailures(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1); w.WriteHeader(503) })
 	var wg sync.WaitGroup
 	var limited atomic.Int32
-	for range 20 {
+	for range maxCalls + 12 {
 		wg.Go(func() {
 			_, err := c.Search(context.Background(), "synthetic", 1)
 			if errors.Is(err, ErrCallLimit) {
@@ -194,7 +196,7 @@ func TestConcurrentCallLimitCountsFailures(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if calls.Load() != maxCalls || limited.Load() != 20-maxCalls {
+	if calls.Load() != maxCalls || limited.Load() != 12 {
 		t.Fatalf("calls=%d limited=%d", calls.Load(), limited.Load())
 	}
 }
