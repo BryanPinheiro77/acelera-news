@@ -7,6 +7,7 @@
 | [0003 — Optional accounts](0003-open-feed-and-optional-accounts.md) | Proposed; open reading accepted in 0004 |
 | [0004 — Separate landing and reading](0004-separate-landing-and-reading-experience.md) | Accepted; final logo pending |
 | [0005 — MIT, public repository, CI](0005-mit-public-repository-and-ci.md) | Accepted |
+| [0006 — Tektur wordmark](0006-tektur-wordmark.md) | Accepted |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

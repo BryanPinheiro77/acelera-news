@@ -11,7 +11,8 @@ feed button; selected CTAs later on the landing enter the product. Theme control
 are custom, follow device preference by default, and preserve manual choice.
 Archivo/Inter match observed reference typography. /brand is an unindexed, isolated
 logo/type study: Bryan selected electric-N concept 3, now reconstructed in SVG and used by the
-header, Open Graph, and SVG/ICO favicons. Jersey 10 remains a type comparison.
+header, Open Graph, and SVG/ICO favicons. Tektur 600 is accepted for the wordmark
+and share signature. Archivo/Inter stay in display/body roles; Jersey 10 is a comparison.
 
 Bryan explicitly authorized public source publication under BryanPinheiro77 and
 selected MIT. The public repository is github.com/BryanPinheiro77/acelera-news,
@@ -34,8 +35,8 @@ container was not exercised. Local web review uses the production build at
 http://127.0.0.1:3000. Logo exports regenerate with scripts/generate-brand-assets.py.
 
 The next proposed content increment is one permitted source collected manually,
-persisted, exposed through Go, and presented in the feed. Continue typography review
-with Bryan; do not restart the kickoff questionnaire or assume Fluid adoption.
+persisted, exposed through Go, and presented in the feed. Tektur is selected for the wordmark. Do not restart the kickoff questionnaire or
+assume Fluid adoption.
 
 ## Historical kickoff brief
 

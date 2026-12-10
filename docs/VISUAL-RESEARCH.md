@@ -1,7 +1,7 @@
 # Acelera News — Visual Reference Research
 
 - Date: 2026-12-09
-- Status: Reference confirmed; routes/themes approved; electric-N direction 3 selected; typography comparison remains available.
+- Status: Reference confirmed; routes/themes approved; electric-N direction 3 selected; Tektur selected for the wordmark; typography comparison remains available.
 
 ## Request
 
@@ -68,7 +68,7 @@ replaced by custom controls. Archivo/Inter are self-hosted; Jersey 10 is only a
 pixel-wordmark trial. Supplied Discord screenshots guide original pixel/bolt studies,
 not asset reuse. Bryan selected electric-N concept 3 after an AI-assisted exploration sheet. The
 first clean SVG reconstruction replaces the earlier drafts, and /brand now compares
-Archivo with Jersey 10 on the selected symbol.
+the selected Tektur with Jersey 10 on the selected symbol.
 
 The GitHub repository, community documentation, MIT, Open Graph, and favicon were
 requested explicitly. See ADRs 0004/0005 and docs/UI-AUDIT.md.

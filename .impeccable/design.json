@@ -32,6 +32,10 @@
       "body": {
         "displayName": "Inter Reading",
         "purpose": "Descriptions, controls, and reading text."
+      },
+      "brand": {
+        "displayName": "Tektur Wordmark",
+        "purpose": "Selected brand signature in the header, footer, exports, and Open Graph."
       }
     },
     "motion": [

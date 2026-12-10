@@ -12,7 +12,7 @@ runtime candidate below. No conversion or readership metrics were invented.
 ## Pending decisions
 
 - Electric-N concept 3 was selected by Bryan and reconstructed in SVG.
-- Final wordmark typography is being compared with real rendered fonts.
+- Wordmark typography follow-up: Bryan selected Tektur, recorded in ADR 0006.
 - Fluid UI was evaluated for the entire product; package adoption remains proposed.
 - Sitemap/indexing policy awaits a real deployment origin. No deployment is authorized.
 
@@ -120,7 +120,7 @@ was modified and no blanket audit-ignore was added.
 
 | Proposal | Reason |
 |---|---|
-| Choose Tektur or Jersey 10 for the wordmark | Distinguish brand typography from Archivo/Inter reading typography |
+| Resolved: Tektur selected for the wordmark | Brand signature is distinct from Archivo/Inter reading typography |
 | Replace the editorial cover with an actual product preview once articles exist | Demonstrate the product with truthful data rather than a permanent decorative cover |
 
 ## Detector changes and exceptions
@@ -142,3 +142,12 @@ matching the brand tokens. The two-pixel cover candidate remains recorded above.
 Open Graph PNG and ICO/SVG favicon endpoints returned successfully locally.
 The ICO contains 16px, 32px, and 48px images. These asset checks do not establish
 real-world crawler or platform compatibility.
+
+## Tektur follow-up validation
+
+The selected Tektur 600 wordmark was verified in the production browser at 390px:
+the actual font loaded, the document had zero horizontal overflow, and headings/body
+still resolved to Archivo/Inter. The standalone light SVG loaded its embedded
+Tektur font and its text fit within the viewBox (right edge about 212 of 240 units).
+The refreshed 1200x630 Open Graph image was fetched and visually inspected.
+Frontend lint, types, build, and the four local skill gates passed.

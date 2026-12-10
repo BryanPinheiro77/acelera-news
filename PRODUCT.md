@@ -62,7 +62,7 @@ scheduling is the current recommendation, awaiting agreement in ADR 0002.
 5. Collection strategy and optional-account scope; see proposed ADRs 0002 and 0003.
 6. Hosting budget, daily volume, refresh cadence, and freshness expectations.
 7. When AI enrichment adds value and how to evaluate its factual accuracy.
-8. Typography review; Jersey 10 remains a comparison against the current Archivo wordmark.
+8. Tektur is the accepted wordmark font. Jersey 10 remains an optional study comparison.
 9. Hosting and deployment timing; MIT and public repository publication are approved.
 
 ## Non-goals for kickoff

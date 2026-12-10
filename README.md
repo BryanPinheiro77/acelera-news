@@ -17,7 +17,7 @@ deployed. Implemented locally:
 - Next.js/TypeScript landing at / and main reading product at /feed.
 - Custom system/light/dark theme control, persisted manual choice, and device
   preference by default.
-- Self-hosted Archivo/Inter fonts, Open Graph image, and SVG/ICO favicons.
+- Self-hosted Tektur wordmark and Archivo/Inter reading fonts, Open Graph image, and SVG/ICO favicons.
 - An unindexed /brand typography study for the selected electric-N symbol.
 - Verification CI and community policies.
 
@@ -129,7 +129,7 @@ python3 scripts/generate-brand-assets.py
 node scripts/generate-favicon.mjs
 ```
 
-Exports embed Archivo and include its OFL license. Jersey 10 is a trial only on
+Exports embed Tektur and include its OFL license. Jersey 10 is a trial only on
 /brand; its resemblance does not identify the font in the supplied Discord image.
 
 Set SITE_URL in the web build environment to the real website origin when
@@ -146,7 +146,7 @@ sensitive reports follow SECURITY.md.
 clickable About bubbles are topics; GitHub language composition is inferred
 separately from source files.
 
-Hosting, final typography review, source permissions, optional accounts, AI provider, and paid
+Hosting, source permissions, optional accounts, AI provider, and paid
 integration limits remain open. Public source publication does not authorize
 website deployment or spending API credits.
 

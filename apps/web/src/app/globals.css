@@ -11,6 +11,7 @@
   --cover-background: #65d8c6;
   --cover-ink: #103e35;
   --display-font: "Archivo", sans-serif;
+  --brand-font: "Tektur", sans-serif;
   --body-font: "Inter", sans-serif;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 180ms;
@@ -58,7 +59,7 @@ h3 { font-size: 1.15rem; font-weight: 600; }
 .skip-link:focus { top: 1rem; }
 .site-shell { max-width: 1280px; margin: auto; padding: 0 3.5rem; }
 .site-header { min-height: 104px; display: flex; align-items: center; justify-content: space-between; gap: 2rem; border-bottom: 1px solid var(--line); }
-.wordmark { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; font-family: var(--display-font); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.04em; }
+.wordmark { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; font-family: var(--brand-font); font-size: 1.5rem; font-weight: 600; letter-spacing: -0.025em; }
 .wordmark svg { width: 28px; height: 28px; color: var(--accent); }
 .logo { display: inline-flex; align-items: center; gap: 0.65rem; }
 .header-controls { display: flex; align-items: center; gap: 2rem; }
@@ -72,7 +73,7 @@ h3 { font-size: 1.15rem; font-weight: 600; }
 .theme-control button:hover:not([aria-pressed="true"]) { background: var(--background); color: var(--ink); }
 .theme-control button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .theme-control svg { width: 18px; height: 18px; }
-.wordmark-news { margin-left: 0.35rem; color: var(--accent); font-weight: 500; }
+.wordmark-news { margin-left: 0.35rem; color: var(--accent); font-weight: inherit; }
 .site-header nav { display: flex; align-items: center; gap: 2rem; font-size: 0.85rem; }
 .site-header nav a { text-decoration: none; color: var(--muted); padding: 0.6rem 0; }
 .site-header nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 10px; }
@@ -118,7 +119,7 @@ a:hover > .arrow { transform: translateX(3px); }
 .closing-section p { color: var(--muted); font-size: 0.85rem; margin-bottom: 0; }
 .closing-section .button-primary { flex-shrink: 0; }
 .site-footer { display: flex; justify-content: space-between; gap: 3rem; padding: 2rem 0; border-top: 1px solid var(--line); }
-.footer-name { font-family: var(--display-font); text-decoration: none; font-weight: 700; font-size: 1rem; }
+.footer-name { font-family: var(--brand-font); text-decoration: none; font-weight: 600; font-size: 1rem; }
 .site-footer p { color: var(--muted); font-size: 0.72rem; margin: 0.75rem 0 0; }
 .site-footer > p { text-align: right; }
 .site-footer > p > span { color: var(--ink); }
@@ -181,7 +182,7 @@ a:hover > .arrow { transform: translateX(3px); }
 .study-options button[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent); }
 .study-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .brand-artboard { display: flex; align-items: center; justify-content: center; min-height: 340px; padding: 2rem 1rem; background: var(--surface); border-radius: var(--radius-panel); }
-.brand-artboard .logo { font-family: var(--display-font); font-size: clamp(1.5rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.03em; gap: 1rem; }
+.brand-artboard .logo { font-family: var(--brand-font); font-size: clamp(1.5rem, 5vw, 3.5rem); font-weight: 600; letter-spacing: -0.025em; gap: 1rem; }
 .brand-artboard .logo svg { width: clamp(32px, 6vw, 64px); height: clamp(32px, 6vw, 64px); color: var(--accent); }
 .brand-artboard .logo-pixel { font-family: "Jersey 10", sans-serif; font-weight: 400; font-size: clamp(2rem, 6vw, 4.5rem); letter-spacing: 0; }
 .brand-artboard .logo-pixel .wordmark-news { font-weight: 400; }

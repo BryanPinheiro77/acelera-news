@@ -32,7 +32,8 @@ mint/teal palette and softly rounded controls/panels.
 Implement Open Graph and favicon assets and a GitHub link on the landing.
 Bryan subsequently selected electric-N concept 3. Its first clean SVG reconstruction
 is used consistently in the header, Open Graph, and SVG/ICO favicons. Jersey 10 at
-/brand remains a typography comparison; Archivo stays in use. Fluid UI adoption remains under evaluation.
+/brand remains a typography comparison. ADR 0006 selects Tektur for the wordmark
+while Archivo stays in the display role. Fluid UI adoption remains under evaluation.
 
 ## Consequences
 

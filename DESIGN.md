@@ -21,6 +21,11 @@ typography:
     fontWeight: 900
     lineHeight: 1.02
     letterSpacing: "-0.04em"
+  brand:
+    fontFamily: "Tektur, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    letterSpacing: "-0.025em"
   body:
     fontFamily: "Inter, sans-serif"
     fontSize: "1rem"
@@ -81,7 +86,9 @@ metadata must remain quieter than article titles.
 
 ## Typography
 
-Archivo is the display and current wordmark family. Inter is the body family.
+Tektur 600 is the selected wordmark family. Archivo is the display family and
+Inter is the body family. Use Tektur only for the brand signature, including the
+footer, exported wordmarks, and the Open Graph signature.
 Both are self-hosted through Fontsource. The inspected AceleraDev opening uses
 Archivo 900 and Inter 400; this is observed typography, not an official brand guide.
 
@@ -116,7 +123,7 @@ Controls use the control radius, panels the panel radius. GitHub access is a
 44px circular link. Theme selection is a custom three-button segmented group,
 not a native select menu. The proposed brand symbol uses crisp pixel steps.
 
-The electric-N symbol is selected; /brand retains the Archivo/Jersey 10 comparison. Do not copy the AceleraDev logo,
+The electric-N symbol is selected; /brand retains the selected Tektur/Jersey 10 comparison. Do not copy the AceleraDev logo,
 Discord artwork, video, or testimonial claims.
 
 ## Components
