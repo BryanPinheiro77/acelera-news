@@ -9,9 +9,10 @@ import (
 
 type databaseCheck func(context.Context) error
 
-func NewHandler(check databaseCheck, list articleList) http.Handler {
+func NewHandler(check databaseCheck, list articleList, read articleRead) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/articles", articleHandler(list))
+	mux.HandleFunc("GET /v1/articles/{id}/reading", readingHandler(read))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusOK, "ok")
 	})

@@ -23,7 +23,7 @@ func TestArticlePaginationAndDeadline(t *testing.T) {
 			t.Fatalf("limit=%d before=%d", limit, before)
 		}
 		return []articles.Article{{ID: 9}, {ID: 8}, {ID: 7}}, nil
-	})
+	}, nil)
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, httptest.NewRequest("GET", "/v1/articles?limit=2&before=10", nil))
 	var body struct {
@@ -56,7 +56,7 @@ func TestArticleValidationEmptyAndFailure(t *testing.T) {
 		}, 503, "unavailable"},
 	} {
 		t.Run(test.path+test.body, func(t *testing.T) {
-			handler := NewHandler(func(context.Context) error { return nil }, test.list)
+			handler := NewHandler(func(context.Context) error { return nil }, test.list, nil)
 			response := httptest.NewRecorder()
 			handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.path, nil))
 			if response.Code != test.code || !strings.Contains(response.Body.String(), test.body) || strings.Contains(response.Body.String(), "secret") {
