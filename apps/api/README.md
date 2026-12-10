@@ -67,6 +67,18 @@ The database also rejects published rows without passed evidence status.
 InfoQ metadata/summary reuse follows the scope recorded in docs/SOURCES.md.
 No full-article republication, translation or image rights are assumed.
 
+## Offline verification contract
+
+`internal/verification` defines a provider-neutral assessment JSON Schema,
+bounded request/response types and strict decoding. Requests bind the exact
+article/version, displayed title/summary, claim spans and backend-supplied evidence
+to a SHA-256 snapshot. Responses cannot set source trust or publication fields.
+All display text must be covered by the claim manifest, and every response field
+is checked. This does not establish semantic claim-extraction quality or truth.
+
+Contract tests use synthetic fixtures only and require no API key, database or
+network. No provider integration or automatic publication is enabled.
+
 ## Reading API
 
 API_ADDR defaults to 127.0.0.1:8080. DATABASE_URL is required.
