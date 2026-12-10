@@ -40,6 +40,13 @@ after the approved push. Keep sensitive security reports out of public forms.
 
 ## Working conventions
 
+- Start new work on an issue-scoped branch and submit a pull request to main.
+  CI must pass before merge; passing checks do not replace review. Use `Closes #N`
+  only when the PR satisfies that issue's acceptance criteria. After merge, confirm
+  the issue is closed and delete the merged remote branch. Partial work should
+  reference the issue without closing it. Repository enforcement settings remain
+  a separate planned task; these are the working contribution rules now.
+
 - Write code, identifiers, comments, documentation, and commit messages in English.
   Interface text is Brazilian Portuguese. Discussion may be in Portuguese.
 - Keep Go business rules in the modular backend. Next.js owns presentation.

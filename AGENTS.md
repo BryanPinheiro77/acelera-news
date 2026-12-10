@@ -68,6 +68,10 @@ the decisions rather than silently delivering a finished architecture.
 - Ask Bryan before each push and wait for explicit approval of that concrete batch.
   Earlier publication authorization does not authorize automatic future pushes.
   Prepare and verify changes locally before asking; local commits can remain local.
+- Use an issue-scoped feature branch and pull request for new work; do not push
+  new implementation directly to main. Require passing CI and review before merge.
+  Link a closing keyword only when the PR completes the issue's acceptance criteria.
+  After an approved merge, confirm issue closure and delete the merged remote branch.
 - Branch protection/rulesets and stronger CI are planned after the basic content
   flow. Discuss their settings before changing GitHub repository controls.
 - Do not rewrite or force-push published history without explicit authorization.
