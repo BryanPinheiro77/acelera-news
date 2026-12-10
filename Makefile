@@ -32,4 +32,4 @@ dev-web:
 check:
 	cd apps/api && go vet ./... && go test -race ./... && go build ./...
 	# Stop the web dev server before building; both commands write to .next.
-	cd apps/web && npm run lint && npm run typecheck && npm run build
+	cd apps/web && npm run lint && npm test && npm run typecheck && npm run build
