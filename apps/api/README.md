@@ -93,7 +93,13 @@ No provider integration or automatic publication is enabled. See
 local TLS tests. Its constructor always disables execution, with no exported
 activation switch; no runtime command instantiates it. See
 [adapter boundaries and limits](../../docs/DEEPSEEK-ADAPTER.md). Source admission,
-model assessment and a live spend budget remain pending.
+live model execution and a spend budget remain pending.
+
+The same disabled client also maps `Extract`/`Assess` requests to a tool-free JSON
+completion contract and validates the returned manifests/assessments in Go.
+Request snapshots, completion/usage bounds and negative assessments are tested
+against local TLS fixtures; live model quality, orchestration and publication
+remain pending. Supplying a key does not activate provider execution.
 
 ## Reading API
 

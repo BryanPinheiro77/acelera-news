@@ -1,4 +1,4 @@
-// Package deepseek contains a dormant Search & Fetch adapter. Production execution
+// Package deepseek contains dormant retrieval and model adapters. Production execution
 // is intentionally unavailable until a budget and retrieval policy are approved.
 package deepseek
 
@@ -20,7 +20,7 @@ import (
 )
 
 var ErrDisabled = errors.New("DeepSeek execution is disabled")
-var ErrCallLimit = errors.New("DeepSeek retrieval call limit reached")
+var ErrCallLimit = errors.New("DeepSeek request limit reached")
 
 const maxBodyBytes = 256 << 10
 const maxCalls = 8
@@ -31,7 +31,7 @@ type Failure struct {
 	Retryable bool
 }
 
-func (e *Failure) Error() string { return "DeepSeek retrieval failed: " + e.Code }
+func (e *Failure) Error() string { return "DeepSeek request failed: " + e.Code }
 
 type Client struct {
 	mu          sync.Mutex
@@ -137,6 +137,9 @@ func (c *Client) checkEnabled() error {
 }
 
 func (c *Client) post(ctx context.Context, path string, input, output any) error {
+	if err := c.checkEnabled(); err != nil {
+		return err
+	}
 	if err := ctx.Err(); err != nil {
 		return &Failure{Code: "canceled"}
 	}
