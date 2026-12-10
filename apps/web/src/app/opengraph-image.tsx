@@ -10,7 +10,7 @@ export const contentType = "image/png";
 // EXCEPTION to token-fallback/raw-hex: ImageResponse cannot read browser CSS; export colors mirror the dark brand palette.
 const palette = {
   background: "#0b100f", light: "#153e34", ink: "#f1f5ef",
-  accent: "#65d8c6", muted: "#a2b2aa",
+  accent: "#65d8c6",
 };
 
 export default async function OpenGraphImage() {
@@ -34,7 +34,10 @@ export default async function OpenGraphImage() {
             <span>Brasil e do</span>
             <span style={{ color: palette.accent }}>mundo.</span>
           </div>
-          <div style={{ display: "flex", marginTop: 24, fontSize: 22, color: palette.muted }}>Notícias, pesquisas e lançamentos.</div>
+          <div style={{ display: "flex", flexDirection: "column", marginTop: 28, fontSize: 26, lineHeight: 1.45, color: palette.ink }}>
+            <span>Acompanhe o que move a tecnologia.</span>
+            <span>Encontre as fontes para ir além.</span>
+          </div>
         </div>
       </div>
     ),
