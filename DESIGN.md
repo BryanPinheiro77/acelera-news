@@ -65,7 +65,7 @@ A dark or light theme follows the device until a reader chooses otherwise.
 
 - Strong Archivo headings, quiet Inter reading text.
 - Cool mint accents with light and dark neutral surfaces.
-- Rounded controls and panels; flat editorial lists.
+- Rounded controls and panels; compact desktop cards and mobile editorial lists.
 - A proposed pixel lightning mark, selected from concept 3, with typography comparison at /brand.
 
 ## Colors
@@ -104,7 +104,11 @@ Do not use it for article text or silently treat it as an accepted wordmark.
 
 The shared container is 1280px wide with 56px desktop gutters, 32px below 1000px,
 and 20px below 700px. Landing sections may use two columns. At 700px, content
-stacks and header utilities move below the wordmark. The feed stays compact.
+stacks and header utilities move below the wordmark. The feed uses two-column cards
+from 900px, with flat editorial rows below that
+width. The same responsive treatment is accepted for future topic pages. Cards
+do not require images; summaries are visually limited to four lines on desktop,
+while the original source remains directly accessible.
 
 **The Separate Experience Rule.** / explains the project; /feed is the reading
 product. The landing hero has no feed button. Selected CTAs lower on the landing
@@ -146,7 +150,10 @@ Discord artwork, video, or testimonial claims.
 - ThemeControl: system/light/dark, accessible labels, pressed state, persistence,
   and a storage-unavailable fallback. Icons come from Radix Icons.
 - Primary link: rounded accent surface with a library arrow.
-- Feed empty state: explains missing collection without fake counts or news.
+- Feed: actual API records, initial loading skeletons, distinct empty/error states,
+  append pagination and a fixed reader-applied update notice. Skeletons do not
+  animate. Background failures retain the existing view; no synthetic news is
+  bundled into product code.
 - BrandStudy: isolated review surface, one type treatment at a time, excluded from indexing.
 - Logo: original SVG path data in src/lib/brand-marks.json, reusable in exports.
 

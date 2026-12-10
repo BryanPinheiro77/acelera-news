@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { fetchArticleWindow, sameArticles } from "../src/lib/feed-refresh.ts";
+
+const article = (id) => ({ id, title: `Synthetic ${id}`, summary: "Synthetic refresh test only", original_url: `https://publisher.invalid/${id}`, original_language: "en", source_name: "Synthetic publisher", published_at: null, source_updated_at: null });
+
+test("refresh rereads the loaded range, including removals and corrected text", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push(url);
+    assert.equal(options.cache, "no-store");
+    assert.ok(options.signal);
+    return Response.json(requests.length === 1
+      ? { items: [article(5), article(4)], next_before: "4" }
+      : { items: [{ ...article(3), title: "Synthetic corrected title" }, article(1)], next_before: null });
+  });
+  const result = await fetchArticleWindow(1, new AbortController().signal);
+  assert.deepEqual(requests, ["/api/articles", "/api/articles?before=4"]);
+  assert.deepEqual(result.items.map((item) => item.id), [5, 4, 3, 1]);
+  assert.equal(result.items[2].title, "Synthetic corrected title");
+  assert.equal(sameArticles(result, structuredClone(result)), true);
+  assert.equal(sameArticles(result, { ...result, items: result.items.slice(1) }), false);
+});
+
+test("first-page refresh stays bounded and failures never become an empty success", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json({ items: [article(5)], next_before: "5" }));
+  const result = await fetchArticleWindow(null, new AbortController().signal);
+  assert.equal(mock.mock.callCount(), 1);
+  assert.equal(result.next_before, "5");
+  mock.mock.mockImplementation(async () => new Response(null, { status: 503 }));
+  await assert.rejects(fetchArticleWindow(1, new AbortController().signal));
+  mock.mock.mockImplementation(async () => Response.json({ items: [article(2), article(3)], next_before: "2" }));
+  await assert.rejects(fetchArticleWindow(1, new AbortController().signal), /order/);
+});
+
+test("refresh rejects non-progressing pages and stops after fifty requests", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json({ items: [article(8)], next_before: "8" }));
+  await assert.rejects(fetchArticleWindow(1, new AbortController().signal), /order|pagination/);
+  let calls = 0;
+  mock.mock.mockImplementation(async () => {
+    const id = 1000 - calls++;
+    return Response.json({ items: [article(id)], next_before: String(id) });
+  });
+  await assert.rejects(fetchArticleWindow(1, new AbortController().signal), /window exceeded/);
+  assert.equal(calls, 50);
+});
+
+test("refresh does not grow into unread older rows or skip them in pagination", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => Response.json({ items: [article(5), article(4), article(2), article(1)], next_before: null }));
+  const result = await fetchArticleWindow(3, new AbortController().signal);
+  assert.deepEqual(result.items.map((item) => item.id), [5, 4]);
+  assert.equal(result.next_before, "4");
+});

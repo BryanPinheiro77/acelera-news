@@ -17,9 +17,11 @@ meaningful mechanisms and tradeoffs together before implementing them.
 - Refresh available news while the reader stays on the page, preserving reading
   position, filters and current content. Background refresh should not replace
   a usable feed with a loading skeleton or erase it on a transient error.
-- Discuss periodic polling, Server-Sent Events and other real needs before choosing
-  a transport. A gentle new-items affordance can avoid moving an article while
-  it is being read; exact behavior remains open.
+- Accepted in ADR 0010: poll every 60 seconds in visible tabs and show a notice
+  before applying changes. This is implemented locally; no provider is invoked.
+- Use compact two-column desktop cards and a mobile list in the feed and future
+  topic pages. Each article may belong to multiple topics. Dedicated topic pages
+  are required; taxonomy, URLs and query/filter semantics remain part of #11.
 
 ## Independent interface and article languages
 
@@ -104,8 +106,8 @@ batch and wait for explicit approval; earlier source-publication permission does
 not authorize recurring pushes.
 
 InfoQ RSS collection, PostgreSQL storage and a filtered read API now work locally.
-Next: agree on the factual-evidence mechanism, implement automatic publication,
-then connect the frontend feed. Current candidates remain withheld automatically. Add initial
-loading/error states when content is integrated, then agree on refresh behavior.
+The frontend is connected locally with initial skeletons, empty/error states,
+pagination and reader-applied refresh. Next: agree on the factual-evidence mechanism
+and implement automatic publication. Current candidates remain withheld.
 Deploy continuity and accounts follow their own design discussions. No deployment,
 paid API experiment, scheduler or authentication feature is enabled by this document.

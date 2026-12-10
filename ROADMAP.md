@@ -30,7 +30,8 @@ may await push approval. Production AI execution is disabled.
 - [x] Separate landing and feed shell, light/dark/system themes, identity and sharing assets.
 - [x] MIT/community policies and baseline Go/frontend verification CI.
 
-The feed does not yet query the API. No live fact-checking, automated publication,
+The feed now queries the API locally, with initial skeletons, empty/error states,
+pagination and reader-applied visible-tab polling. No live fact-checking, automated publication,
 translation, scheduler, accounts, notifications or hosted website is implemented.
 Kubernetes is a news/evidence subject, not a selected hosting dependency.
 
@@ -54,9 +55,9 @@ approval; development can use synthetic fixtures and local transports.
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
-- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5)
+- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — implemented and checked locally; awaiting push approval and PR/CI/review
 - [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
-- [ ] [#11 — Topics, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11)
+- [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
 - [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6)
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
@@ -64,8 +65,9 @@ and the reader's chosen language.
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
 the platform. Preserve original links and identify translations. Open decisions:
-locale routing/persistence, translation rights/timing, reader ordering and refresh
-transport. Initial loading, empty results and backend failure must remain distinct.
+locale routing/persistence, translation rights/timing and reader ordering.
+Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
+compact two-column desktop cards and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 
 ## 3. Broader and reliable collection — planned
 

@@ -12,13 +12,13 @@ source organization, not a single running process or deployment artifact.
 ```mermaid
 flowchart LR
     Reader[Reader] --> Web[Next.js]
-    Web -. Planned article queries .-> API[Go API]
+    Web -->|Article queries| API[Go API]
     API --> DB[(PostgreSQL)]
     Sources[InfoQ RSS] --> Collector[Go command]
     Collector --> DB
 ```
 
-Solid paths represent the current foundation. Dashed paths are not implemented.
+Solid paths represent the current foundation.
 Readiness, collection/persistence and the article query access PostgreSQL.
 All collected candidates remain withheld until the evidence stage exists.
 
@@ -52,9 +52,11 @@ or where meaningful tests need substitution. Routing uses Go's standard library;
 PostgreSQL connectivity uses pgx. These are reversible foundation details.
 There is no generic repository framework, message broker, or distributed queue.
 
-The browser must not access PostgreSQL or AI credentials. Next.js will consume the
-Go API for content rather than duplicate business rules. Frontend routes remain static with isolated client controls; they do not fetch
-from the working backend article endpoint yet.
+The browser must not access PostgreSQL or AI credentials. Next.js consumes the
+Go API for content rather than duplicating business rules. The feed shell is static,
+with a client reading component that queries a same-origin
+Next.js GET route forwarding to Go. API_ORIGIN stays server-only. ADR 0010 records
+visible-tab polling, explicit application of updates and reading-position limits.
 
 ## Content integrity
 
@@ -78,8 +80,9 @@ and optional accounts/notifications.
 
 InfoQ RSS is admitted for the first explicit collection command; candidates are
 withheld pending factual-evidence validation. Other sources are not enabled.
-InfoQ collection is explicit, not scheduled. No refresh interval, AI provider/model, authentication mechanism,
-notification channel, hosting provider, or production budget is selected.
+InfoQ collection is explicit, not scheduled. Feed polling and dormant DeepSeek
+adapters/budget controls are accepted; live AI evaluation and activation remain
+pending. Authentication, notification delivery and hosting are not selected.
 
 ## Working assumptions and future measurements
 

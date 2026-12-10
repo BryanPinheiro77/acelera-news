@@ -55,6 +55,18 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Issue #5 is implemented locally on feat/5-feed-api-integration; request approval
+before pushing/opening a PR. ADR 0010 records Bryan's accepted 60-second visible-tab
+polling, explicit application of updates, two-column desktop cards and mobile list.
+The Next.js route forwards only public reading queries to Go; API_ORIGIN is server-only.
+The browser preserves loaded content on failure and stages refreshed windows that
+include corrections/removals. Scroll anchoring uses a retained visible article,
+with a previous-offset fallback if none survives. No snapshot token exists.
+Topic pages are required for #11; taxonomy, URL/query semantics and filters are
+still pending. No synthetic content is bundled in product code. The real local
+API returns an empty published list. See docs/FEED-INTEGRATION.md for checks/limits.
+
+
 The kickoff is complete. Conversation/interface are Portuguese; code, comments,
 and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
 The backend is a modular monolith; Next.js is a separate presentation process.
@@ -80,8 +92,10 @@ The backend now has liveness/readiness, explicit checksum-checked migrations,
 a bounded RSS/Atom parser/fetcher, InfoQ collection command, idempotent PostgreSQL
 storage and GET /v1/articles. Collection inserted 15 real InfoQ metadata records,
 then a repeat inserted zero and found 15 unchanged. All remain withheld with
-reason evidence_policy_pending; no factual verification or publication engine
-exists. The frontend still does not fetch the API. No scheduler, translation,
+reason evidence_policy_pending; no live factual verification/publication pipeline
+is enabled. Offline publication mechanics exist. The frontend now queries the API
+with initial skeletons, empty/error states, pagination and reader-applied polling.
+No scheduler, translation,
 accounts, notifications or paid calls exist. DeepSeek retrieval/analysis has dormant
 adapters; live model settings, translation and optional-account details remain open.
 
@@ -229,7 +243,7 @@ factual approval or content rights. Final redirect provenance,
 permitted evidence usage and live model/tokenizer validation remain pending.
 
 The next content increment is to agree on and implement live automated evidence checks,
-then publication and frontend integration with the accepted language behavior.
+then real publication in the connected frontend and the accepted language behavior.
 There is no manual editorial review. Current technical checks must not be relabeled
 as factual verification. No AI spending or deployment is authorized. Keep the
 approved typography and poster cover; do not restart kickoff or assume Fluid adoption.
