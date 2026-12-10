@@ -35,10 +35,6 @@ export default async function OpenGraphImage() {
             <span style={{ color: palette.accent }}>mundo.</span>
           </div>
           <div style={{ display: "flex", marginTop: 24, fontSize: 22, color: palette.muted }}>Notícias, pesquisas e lançamentos.</div>
-          <div style={{ display: "flex", flexDirection: "column", marginTop: "auto", fontSize: 17, lineHeight: 1.4, color: palette.muted }}>
-            <span>Projeto independente para a</span>
-            <span>comunidade AceleraDev.</span>
-          </div>
         </div>
       </div>
     ),
