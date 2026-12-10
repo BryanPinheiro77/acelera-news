@@ -58,14 +58,15 @@ and the reader's chosen language.
 - [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
 - [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
 - [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6)
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — first local increment implements cookie-backed pt-BR/en/es interface preferences; Go article policy/override contract remains pending
 - [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
 the platform. Preserve original links and identify translations. Open decisions:
-locale routing/persistence, translation rights/timing and reader ordering.
+translation rights/timing and reader ordering. ADR 0011 accepts unchanged URLs,
+a preference cookie and temporary tab-scoped article overrides.
 Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
 compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 

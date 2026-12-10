@@ -62,8 +62,10 @@ decisions and tradeoffs while delivering small functioning increments.
   and Spanish are the accepted initial locales. The selected platform language
   controls the interface and default news translation; an article can override
   its reading language without changing the platform. Preserve originals and
-  original links and label translations. This locale/translation behavior is a
-  requirement, not an implemented feature; execution/provider/rights remain open.
+  original links and label translations. Interface dictionaries/preferences are
+  implemented locally using a server-set cookie and unchanged URLs. Article
+  reading targets/overrides, translation execution/provider/rights remain pending.
+  Overrides are accepted as tab-scoped and clear when the platform language changes.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.
 - For meaningful architecture or product choices, explain the problem, offer two or
   three realistic options, recommend one with tradeoffs, and decide with Bryan

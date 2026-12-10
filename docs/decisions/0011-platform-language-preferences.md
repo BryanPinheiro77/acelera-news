@@ -5,8 +5,8 @@
 
 ## Context and constraints
 
-Issue #5 is merged. The interface currently uses pt-BR strings and its real feed
-shows original permitted metadata. Bryan accepted Portuguese, English and Spanish
+Issue #5 is merged. At the start of #6, the interface used pt-BR strings and its
+real feed showed original permitted metadata. Bryan accepted Portuguese, English and Spanish
 as initial locales. The platform language must govern interface and default
 article reading language, with a separate per-article override. Original text,
 source links and translation labels must be preserved. Translation execution,
@@ -40,8 +40,14 @@ new i18n dependency. Revisit a dedicated library if message/pluralization or rou
 requirements justify it. Account sync, translation provider, source permissions
 and production article-translation storage/execution remain open.
 
-Before implementation, settle invalid/unsupported locale fallback, precedence,
-per-article override lifetime and unavailable-translation display. Interface
+The interface cookie is host-only, HttpOnly, SameSite=Lax, path /, one-year
+max-age and Secure in production. Invalid or absent preferences fall back to
+pt-BR without consulting Accept-Language. This is a non-authentication presentation
+cookie. Cookie writes occur only in a validated Next.js Server Action.
+
+The first local increment implements interface localization. Article policy,
+translation availability and accepted override lifecycle still need Go contracts
+and tests; no live article override or translation is implemented. Interface
 localization may proceed independently of live translation once its design is
 accepted. Never silently claim original-language text is a requested translation.
 

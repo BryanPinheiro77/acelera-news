@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { getI18n } from "@/lib/i18n/server";
+import { I18nProvider } from "@/components/i18n-provider";
 import "@fontsource/archivo/500.css";
 import "@fontsource/archivo/600.css";
 import "@fontsource/archivo/700.css";
@@ -9,22 +11,28 @@ import "@fontsource/inter/600.css";
 import "@fontsource/tektur/600.css";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL ?? "http://127.0.0.1:3000"),
-  title: "Acelera News",
-  description: "Tecnologia do Brasil e do mundo, com acesso às fontes originais.",
-  openGraph: { siteName: "Acelera News", locale: "pt_BR", type: "website" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { locale, messages: m } = await getI18n();
+  return {
+    metadataBase: new URL(process.env.SITE_URL ?? "http://127.0.0.1:3000"),
+    title: "Acelera News",
+    description: m.feedDescription,
+    openGraph: { siteName: "Acelera News", locale: locale === "pt-BR" ? "pt_BR" : locale === "en" ? "en_US" : "es_ES", type: "website" },
+  };
+}
 
 const themeScript = `try{const t=localStorage.getItem('acelera-news-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch{}`;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const { locale, messages } = await getI18n();
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head><script id="theme-init" dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body>
-        <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
-        {children}
+        <I18nProvider locale={locale} messages={messages}>
+          <a className="skip-link" href="#main-content">{messages.skip}</a>
+          {children}
+        </I18nProvider>
       </body>
     </html>
   );

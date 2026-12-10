@@ -3,22 +3,24 @@ import Link from "next/link";
 import "@fontsource/jersey-10/400.css";
 import { BrandStudy } from "@/components/brand-study";
 import { ThemeControl } from "@/components/theme-control";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "Estudo de marca | Acelera News",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { messages: m } = await getI18n();
+  return { title: `${m.brandTitle} | Acelera News`, robots: { index: false, follow: false } };
+}
 
-export default function BrandPage() {
+export default async function BrandPage() {
+  const { messages: m } = await getI18n();
   return (
     <div className="site-shell">
       <header className="site-header">
-        <Link className="text-link" href="/">Voltar à landing</Link>
+        <Link className="text-link" href="/">{m.backLanding}</Link>
         <ThemeControl />
       </header>
       <main id="main-content" className="study-main">
-        <h1>Um raio. Uma direção.</h1>
-        <p>Um estudo para aproximar o News da energia da comunidade, com desenho próprio.</p>
+        <h1>{m.brandHeading}</h1>
+        <p>{m.brandIntro}</p>
         <BrandStudy />
       </main>
     </div>

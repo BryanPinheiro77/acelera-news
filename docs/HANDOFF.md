@@ -69,6 +69,19 @@ default. Per-article overrides last only in the current tab and clear when the
 platform locale changes. ADR 0011 records these accepted boundaries.
 No paid translation or live evidence/publication is enabled.
 
+The first #6 implementation localizes landing, feed, brand study, shared controls,
+metadata, dates and accessible labels in pt-BR/en/es. A custom language disclosure
+submits a presentation-only Server Action that validates the locale and sets a
+host-only one-year HttpOnly/SameSite=Lax cookie (Secure in production). Cookies
+are not account sessions. Next.js reads the cookie for initial server rendering
+and passes only the current dictionary to client context. URLs remain unchanged;
+no browser-language auto-selection or new i18n dependency is introduced. Original
+publication content is untouched and translation unavailability is explicitly
+labeled. Article targets, tab overrides and Go policy/tests are the next part of
+#6; do not close it for this interface increment. Reading inside the site is a
+required #13 capability; start with permitted summaries and admit full text per
+source. #16 owns actual versioned translation execution. See LANGUAGE-PREFERENCES.md.
+
 Issue #5 merged in PR #31 as 4ad1de0 after Bryan approved push/PR and merge.
 The reviewed head db9f2af passed Go, PostgreSQL and frontend CI; author-side review
 found no blockers for the integration scope. Issue #5 is closed and its remote
@@ -85,8 +98,9 @@ it returns 404 in production and does not access the database or providers. The 
 API returns an empty published list. See docs/FEED-INTEGRATION.md for checks/limits.
 
 
-The kickoff is complete. Conversation/interface are Portuguese; code, comments,
-and documentation are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
+The kickoff is complete. Conversation is Portuguese; the interface supports
+pt-BR (default), English and Spanish locally. Code, comments and documentation
+are English. Go + PostgreSQL + Next.js/TypeScript are accepted.
 The backend is a modular monolith; Next.js is a separate presentation process.
 
 The landing at / and product at /feed have distinct navigation. Bryan requested

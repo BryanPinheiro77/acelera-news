@@ -192,3 +192,10 @@ fictional preview implements this filter until the Go content model is designed.
 Within the reading header, theme controls precede the far-right account actions.
 After real authentication, account access replaces sign-in/register in that same
 location. Only signed-out ordering is currently implemented.
+
+Language preference uses a custom globe/code disclosure before theme controls,
+with account actions still far right. The menu uses language autonyms, keyboard
+submission, Escape to close and focus restoration after saving. It shares the
+navbar surface at rest. Static interface text and dates follow the chosen locale;
+article/source text remains original with a visible translation-unavailable notice.
+The fixed Open Graph artwork remains the selected original composition.

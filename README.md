@@ -54,10 +54,12 @@ See [architecture](docs/ARCHITECTURE.md), [decisions](docs/decisions/README.md),
 [design system](DESIGN.md), [visual research](docs/VISUAL-RESEARCH.md),
 [UI audit](docs/UI-AUDIT.md), and [Fluid UI evaluation](docs/FLUID-UI.md).
 
-Conversation and the current interface are Portuguese. Planned locales are
-Portuguese, English and Spanish. Platform language will also set default news
-translation, with per-article overrides; this behavior is not implemented. Code, comments, and documentation are
-English. Originals and source links will be retained alongside labeled
+Conversation is Portuguese. The interface now supports Portuguese (default),
+English and Spanish, with an explicit preference cookie and unchanged URLs.
+Platform language will also set default news translation, with tab-scoped per-article
+overrides cleared on a platform-language change; this article behavior is pending.
+Code, comments and documentation are English. Originals and source links will be
+retained alongside labeled
 translations; implementation/provider decisions remain open.
 
 ## Local setup
@@ -197,5 +199,9 @@ See [source research](docs/SOURCES.md) and [future experience requirements](docs
 InfoQ collection, persistence and the public read API now work locally. Next,
 agree on automated evidence checks and publication, then enable real published
 content in the connected feed. Loading/error states and reader-applied polling are
-implemented locally; language behavior remains pending. Scheduling,
+implemented locally. Interface language preference is implemented locally;
+article-language policy and translation execution remain pending. Scheduling,
 translation execution and optional accounts follow in their own increments.
+
+See [language preferences](docs/LANGUAGE-PREFERENCES.md) for the first #6 increment,
+accepted override behavior, tests and remaining translation/internal-reading work.

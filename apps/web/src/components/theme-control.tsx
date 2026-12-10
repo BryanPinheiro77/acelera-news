@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { useI18n } from "./i18n-provider";
 import { DesktopIcon, SunIcon, MoonIcon } from "@radix-ui/react-icons";
 import { useThemeReveal } from "@/components/use-theme-reveal";
 
@@ -31,6 +32,7 @@ function subscribe(onChange: () => void) {
 }
 
 export function ThemeControl() {
+  const { messages: m } = useI18n();
   const theme = useSyncExternalStore<Theme>(subscribe, getTheme, () => "system");
   const reveal = useThemeReveal();
 
@@ -57,18 +59,18 @@ export function ThemeControl() {
   }
 
   const options = [
-    { value: "system", label: "Sistema", Icon: DesktopIcon },
-    { value: "light", label: "Claro", Icon: SunIcon },
-    { value: "dark", label: "Escuro", Icon: MoonIcon },
+    { value: "system", label: m.themeSystem, Icon: DesktopIcon },
+    { value: "light", label: m.themeLight, Icon: SunIcon },
+    { value: "dark", label: m.themeDark, Icon: MoonIcon },
   ] as const;
 
   return (
-    <div className="theme-control" role="group" aria-label="Tema">
+    <div className="theme-control" role="group" aria-label={m.theme}>
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
-          aria-label={`Tema: ${option.label}`}
+          aria-label={`${m.theme}: ${option.label}`}
           aria-pressed={theme === option.value}
           data-theme-option={option.value}
           title={option.label}
