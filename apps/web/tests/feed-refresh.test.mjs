@@ -51,3 +51,18 @@ test("refresh does not grow into unread older rows or skip them in pagination", 
   assert.deepEqual(result.items.map((item) => item.id), [5, 4]);
   assert.equal(result.next_before, "4");
 });
+
+test("returning to a loaded window rereads withdrawn rows and fails closed on partial recovery", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).includes("before=")) return Response.json({ items: [article(2)], next_before: null });
+    return Response.json({ items: [article(5), article(4)], next_before: "4" });
+  });
+  const result = await fetchArticleWindow(3, new AbortController().signal);
+  assert.deepEqual(result.items.map((item) => item.id), [5, 4]);
+  assert.equal(result.next_before, "4");
+  assert.equal(mock.mock.callCount(), 2);
+  mock.mock.mockImplementation(async (url) => String(url).includes("before=")
+    ? new Response(null, { status: 503 })
+    : Response.json({ items: [article(5)], next_before: "5" }));
+  await assert.rejects(fetchArticleWindow(3, new AbortController().signal));
+});

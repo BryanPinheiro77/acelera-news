@@ -123,3 +123,14 @@ admitted original title as the page heading, tagged with its original language.
 The field is empty when original reading is not admitted. Translation readiness,
 body visibility and publication filtering remain authoritative in Go; the browser
 parser rejects an original title accompanying a denied original scope.
+
+## Returning to the feed
+
+The mounted tab retains only the loaded minimum ID and a selected-row scroll/focus
+anchor, scoped to the platform locale. Both the visible return link and browser
+history can reconstruct that window through fresh publication-filtered API reads.
+No article bodies or feed records are persisted in this navigation memory. A failed
+revalidation shows retry instead of a stale cached list; a withdrawn anchor cannot
+be restored and focus falls back to the feed heading. Reload clears the anchor;
+a changed platform locale ignores the old window. In-page polling remains
+reader-applied under ADR 0010.
