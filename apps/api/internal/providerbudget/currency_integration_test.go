@@ -112,6 +112,24 @@ func TestCurrencySettlementAndUnknownRetention(t *testing.T) {
 	}
 }
 
+func TestLateOverrunCannotBeRefundedByAnotherLateReport(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	r, err := s.Reserve(ctx, "run", "late-overrun", "assess", fixtureQuote(t, "assess"))
+	must(t, err)
+	must(t, s.Dispatch(ctx, r.ID, r.Owner))
+	expire(t, s, ctx, r.ID)
+	must(t, s.Recover(ctx))
+	large := &providerbudget.Usage{Prompt: 30_000, Total: 30_000}
+	want(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", large), providerbudget.ErrHalted)
+	var before, after int64
+	must(t, s.Pool.QueryRow(ctx, `SELECT charged_nanos FROM provider_attempts WHERE id=$1`, r.ID).Scan(&before))
+	want(t, s.Finish(ctx, r.ID, r.Owner, "succeeded", &providerbudget.Usage{Prompt: 100, Total: 100}), providerbudget.ErrState)
+	must(t, s.Pool.QueryRow(ctx, `SELECT charged_nanos FROM provider_attempts WHERE id=$1`, r.ID).Scan(&after))
+	if before != 9_000_000 || after != before {
+		t.Fatal("a late report released an uncertainty charge")
+	}
+}
+
 func TestUsageOverrunPersistsAndHaltsNewDispatch(t *testing.T) {
 	for _, tokens := range []int64{2000, math.MaxInt64} {
 		t.Run(fmt.Sprint(tokens), func(t *testing.T) {
