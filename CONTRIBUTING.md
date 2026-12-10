@@ -17,8 +17,7 @@ details belong in the private channel described in SECURITY.md.
 
 ## Find a contribution
 
-Start with the [roadmap tracker](https://github.com/BryanPinheiro77/acelera-news/issues/8)
-and [delivery sequence](docs/ROADMAP.md). Each linked issue describes scope,
+Start with the [project roadmap](ROADMAP.md) at the repository root. Each linked issue describes scope,
 dependencies, acceptance criteria and decisions that still need discussion.
 [Issue #1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a documentation
 research task marked good first issue and needs no provider key or paid service.

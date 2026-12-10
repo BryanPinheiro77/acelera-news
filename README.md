@@ -1,7 +1,7 @@
 # Acelera News
 
 [GitHub](https://github.com/BryanPinheiro77/acelera-news) ·
-[Roadmap](https://github.com/BryanPinheiro77/acelera-news/issues/8) ·
+[Roadmap](ROADMAP.md) ·
 [Contributing](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) ·
 [Security](SECURITY.md) · [MIT license](LICENSE)
 

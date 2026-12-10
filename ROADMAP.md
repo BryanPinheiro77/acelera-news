@@ -1,0 +1,117 @@
+# Acelera News roadmap
+
+This file is the project's roadmap. GitHub issues track individual work items;
+they do not replace the plan here. There are no committed release dates.
+
+Discuss meaningful product and architecture decisions with Bryan before choosing
+mechanisms. An issue is not authorization for paid calls, deployment, source
+activation, repository-rule changes or a push. Keep related code/tests/docs in
+small buildable commits and request approval before each push.
+
+## Status conventions
+
+- **Implemented:** working in this checkout with the stated verification limits.
+- **In progress:** some supporting work exists; the capability is incomplete.
+- **Planned:** required or proposed work with open decisions called out below.
+
+Implemented does not mean deployed, factually certified, or pushed to GitHub.
+The dormant DeepSeek adapter and evidence-source registry are currently local
+commits awaiting push approval. Production AI execution is disabled.
+
+## Implemented foundation
+
+- [x] Go modular backend and PostgreSQL local setup through Compose/Colima.
+- [x] Process/database health probes and explicit checksum-checked migrations.
+- [x] Bounded InfoQ RSS collection, technical metadata checks and duplicate-safe storage.
+- [x] Publication-filtered paginated article API; current real candidates remain withheld.
+- [x] Offline verification response contract, snapshot binding and policy tests.
+- [x] Dormant DeepSeek Search & Fetch adapter tested against local TLS fixtures.
+- [x] Exact Go/PostgreSQL/Kubernetes evidence-location rules, distinct from news sources.
+- [x] Separate landing and feed shell, light/dark/system themes, identity and sharing assets.
+- [x] MIT/community policies and baseline Go/frontend verification CI.
+
+The feed does not yet query the API. No live fact-checking, automated publication,
+translation, scheduler, accounts, notifications or hosted website is implemented.
+Kubernetes is a news/evidence subject, not a selected hosting dependency.
+
+## 1. Evidence and automatic publication — in progress
+
+Goal: publish only the checked version of permitted content, with traceable
+evidence and no routine manual editorial queue.
+
+- [ ] [#2 — Claim extraction and synthetic assessment cases](https://github.com/BryanPinheiro77/acelera-news/issues/2)
+- [ ] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14)
+- [ ] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3)
+- [ ] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4)
+
+Open decisions: evidence permissions/provenance, semantic acceptance criteria,
+claim extraction, retry/budget policy and a bounded live experiment. A source URL
+or matching quote alone does not prove a claim. Paid experiments need separate
+approval; development can use synthetic fixtures and local transports.
+
+## 2. Open reading and languages — planned
+
+Goal: a useful public feed with honest loading/error states, original attribution
+and the reader's chosen language.
+
+- [ ] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5)
+- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13)
+- [ ] [#11 — Topics, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11)
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6)
+- [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
+- [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
+
+Accepted: Portuguese, English and Spanish. Platform language controls both UI and
+default news language; a single article can use another language without changing
+the platform. Preserve original links and identify translations. Open decisions:
+locale routing/persistence, translation rights/timing, reader ordering and refresh
+transport. Initial loading, empty results and backend failure must remain distinct.
+
+## 3. Broader and reliable collection — planned
+
+- [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
+- [ ] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10)
+- [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9)
+- [ ] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15)
+- [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)
+
+Permission research can start in parallel. New sources and their permitted fields
+require admission before activation. Papers retain identifiers/versions and an
+evidence-based review status; arXiv presence does not establish peer review.
+Cadence, source expansion and grouping mechanisms still need discussion.
+
+## 4. Contribution safeguards and operations — planned
+
+- [ ] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22)
+- [ ] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7)
+- [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19)
+- [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
+- [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20)
+
+Contribution documentation can start now. Stronger CI and concrete branch rules
+follow the basic content path and agreement on settings. Hosting, recovery goals,
+operational targets and budgets remain open. Live news refresh and application
+release continuity are separate problems. No deployment is authorized.
+
+## 5. Optional accounts and delivery — proposed
+
+- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17)
+- [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
+
+Reading remains open. Login method, account features, retention and delivery
+channel/provider need discussion. If password login is selected, store salted
+password hashes in the database. Application secrets belong in server environment
+variables. Notification consent is separate from creating an account.
+
+## Start contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Permission research in
+[#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) and contribution
+templates in [#22](https://github.com/BryanPinheiro77/acelera-news/issues/22) are
+bounded first-contribution opportunities. Comment before substantial work to
+avoid duplication. Report security concerns through [SECURITY.md](SECURITY.md).
+
+[Detailed requirements](docs/ROADMAP.md) and [architecture decisions](docs/decisions/README.md)
+retain the accepted constraints and unresolved tradeoffs. The optional
+[GitHub tracking index #8](https://github.com/BryanPinheiro77/acelera-news/issues/8)
+links back here; this Markdown file remains the roadmap's source of truth.

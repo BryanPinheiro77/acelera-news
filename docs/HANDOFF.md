@@ -12,7 +12,11 @@ stronger CI and main-branch protection/rulesets; do not configure them yet.
 Bryan authorized issue creation. GitHub issues #1–#7 cover source-permission
 research, semantic evaluation, budgets, publication history, feed integration,
 languages and CI/protection planning; #8 is the roadmap tracker. CONTRIBUTING.md
-and docs/ROADMAP.md link them. Issues do not authorize paid execution, deployment
+and root ROADMAP.md link them. The root Markdown file is the authoritative
+roadmap; docs/ROADMAP.md retains detailed requirements. Issues #9–#23 now cover
+remaining collection, research, filters, reading, model integration, discovery,
+translation, accounts, notifications, operations, hosting/recovery and community
+work. The tracking issue is only an auxiliary index. Issues do not authorize paid execution, deployment
 or branch-rule changes. Keep roadmap status honest about unpushed local work.
 
 ## Current continuation state

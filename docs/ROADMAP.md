@@ -1,22 +1,8 @@
-# Roadmap and contribution opportunities
+# Detailed product requirements
 
-Track progress in [GitHub roadmap #8](https://github.com/BryanPinheiro77/acelera-news/issues/8).
-There are no committed delivery dates. Issues describe acceptance criteria; design
-questions remain open where explicitly noted. Implementation status must distinguish
-published work from local changes awaiting push approval.
-
-## Delivery sequence
-
-| Stage | Work | Issues |
-|---|---|---|
-| 1 | Claim extraction/evaluation, durable spending limits and version-safe automated publication | [#2](https://github.com/BryanPinheiro77/acelera-news/issues/2), [#3](https://github.com/BryanPinheiro77/acelera-news/issues/3), [#4](https://github.com/BryanPinheiro77/acelera-news/issues/4) |
-| 2 | Real API reading, skeleton/error states, gentle news refresh and locale/translation behavior | [#5](https://github.com/BryanPinheiro77/acelera-news/issues/5), [#6](https://github.com/BryanPinheiro77/acelera-news/issues/6) |
-| Parallel | Research one Brazilian publisher's exact metadata/excerpt permissions; good first issue | [#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) |
-| 3 | PostgreSQL CI tests and agreed main-branch protections after the basic content flow | [#7](https://github.com/BryanPinheiro77/acelera-news/issues/7) |
-
-Later: collection scheduling, release continuity, optional accounts and notifications.
-Each needs its own discussion. A task being listed does not authorize paid calls,
-provider activation, deployment, new sources or changes to repository protections.
+The project roadmap is [ROADMAP.md](../ROADMAP.md) at the repository root.
+This document retains detailed experience/security requirements; GitHub issues
+track implementation work and do not replace the Markdown roadmap.
 
 ## Experience and security requirements
 
