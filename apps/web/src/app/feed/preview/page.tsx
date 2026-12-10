@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FeedPreviewContent, type PreviewArticle } from "@/components/feed-preview-content";
-import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
 export const metadata: Metadata = {
@@ -38,10 +37,7 @@ export default function FeedPreview() {
 
   return (
     <div className="site-shell">
-      <SiteHeader active="feed" />
-      <main id="main-content" className="feed-main">
-        <FeedPreviewContent items={items} />
-      </main>
+      <FeedPreviewContent items={items} />
       <SiteFooter surface="feed" />
     </div>
   );

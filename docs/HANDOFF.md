@@ -306,3 +306,8 @@ columns at intermediate widths and mobile lists. Preview topic navigation filter
 only fictional examples and labels their topics. Production topic pages, backend
 classification and taxonomy/query design remain #11. Disabled account actions
 marked Em breve are visual preparation only; #17 authentication is not implemented.
+
+Bryan refined the reading navigation to one Fluid-inspired rounded navbar. The
+preview passes topic controls as SiteHeader children; no separate topic bar remains.
+The product header has compact controls and mobile reflow in one enclosure; the
+landing keeps its original header. No topic API/authentication behavior was added.

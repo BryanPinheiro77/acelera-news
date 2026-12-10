@@ -98,3 +98,9 @@ tests and production build passed. Browser checks confirmed three columns at
 showed two matching fictional examples, including multi-topic labels. Account
 actions are disabled and explicitly marked Em breve. The design detector reported
 no findings. This does not validate production topic filtering or authentication.
+
+Navbar follow-up: the preview now composes its topic navigation inside the shared
+reading header, rather than a second bar. The logo, topics, disabled account actions
+and theme control occupy one rounded enclosure. Desktop/mobile browser checks
+confirmed one header, nested topic navigation, preserved keyboard filtering and
+no page overflow. Small-screen topic overflow stays inside the navigation scroller.

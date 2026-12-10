@@ -173,3 +173,10 @@ The development-only populated preview includes working topic filters and topic
 labels on cards. These are fictional display assignments, not the production
 taxonomy or backend filters. The product header reserves disabled Entrar/Criar
 conta controls marked Em breve; actual sessions and account navigation remain #17.
+
+The reading navbar is one rounded container inspired by Bryan's Fluid reference:
+wordmark, topic navigation (when available), account affordances and theme controls
+share the same header. The preview composes topic controls into SiteHeader via
+children; no second topic bar appears below it. Desktop uses a capsule outline;
+small screens keep one rounded enclosure with reflowed controls and horizontally
+scrollable topic buttons. Landing navigation is unchanged.
