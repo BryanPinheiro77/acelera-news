@@ -24,7 +24,7 @@ func isolatedStore(t *testing.T) (providerbudget.Store, context.Context) {
 	if dsn == "" {
 		t.Skip("set TEST_DATABASE_URL for isolated PostgreSQL budget tests")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 120*time.Second)
 	t.Cleanup(cancel)
 	admin, err := pgxpool.New(ctx, dsn)
 	if err != nil {
@@ -111,6 +111,16 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		must(t, fresh.Finish(ctx, id, "failed", nil))
 		if i == providerbudget.PerRun-1 {
 			_, err := fresh.Reserve(ctx, run, "run-exhausted", "search")
+			want(t, err, providerbudget.ErrRunLimit)
+			// Drop all application connections and reconnect to the same schema.
+			// This exercises durable accounting beyond merely replacing a struct.
+			cfg := s.Pool.Config()
+			s.Pool.Close()
+			reconnected, err := pgxpool.NewWithConfig(ctx, cfg)
+			must(t, err)
+			t.Cleanup(reconnected.Close)
+			s.Pool = reconnected
+			_, err = s.Reserve(ctx, run, "run-exhausted-after-reconnect", "search")
 			want(t, err, providerbudget.ErrRunLimit)
 		}
 	}
