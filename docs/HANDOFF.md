@@ -11,7 +11,8 @@ New work now uses an issue-scoped branch and pull request, with passing CI and
 review before merge. Use Closes only for completed issue scope. After an approved
 merge, confirm issue closure and delete the merged remote branch. No history
 rewriting or repository-rule changes were authorized by this workflow update.
-The approved previous batch through c4690ad was pushed and CI passed.
+The latest completed budget increment was merged in PR #25 after CI and review;
+its correction and final verification are recorded below.
 
 ## Public contribution planning
 
@@ -69,8 +70,8 @@ storage and GET /v1/articles. Collection inserted 15 real InfoQ metadata records
 then a repeat inserted zero and found 15 unchanged. All remain withheld with
 reason evidence_policy_pending; no factual verification or publication engine
 exists. The frontend still does not fetch the API. No scheduler, translation,
-accounts, notifications or paid calls exist. DeepSeek discovery/translation and
-optional-account details remain proposals; no AI provider/model is selected.
+accounts, notifications or paid calls exist. DeepSeek retrieval/analysis has dormant
+adapters; live model settings, translation and optional-account details remain open.
 
 Bryan selected InfoQ RSS for the first collection increment and a later bounded
 DeepSeek-discovery experiment in principle, without paid-call authorization.
@@ -100,8 +101,9 @@ http://127.0.0.1:3000. See apps/api/README.md for commands, bounds and limitatio
 The offline verification increment adds internal/verification with a versioned JSON
 Schema, strict decoder, snapshot binding, exact claim/evidence reference checks,
 claim-span text coverage and deterministic eligibility rules. Go-controlled
-Search & Fetch plus DeepSeek analysis is accepted; no provider adapter or paid
-calls exist. Synthetic contract/policy tests and decoder fuzzing passed. The
+Search & Fetch plus DeepSeek analysis is accepted; dormant adapters and spending
+controls were added in later increments below, without paid activation.
+Synthetic contract/policy tests and decoder fuzzing passed. The
 module does not publish or change the 15 retained InfoQ records. See
 docs/VERIFICATION-CONTRACT.md for limitations (semantic entailment/extraction,
 source provenance, safe retrieval and production evidence policy still pending).
@@ -138,15 +140,16 @@ must be explicitly supplied and reviewed, expires after at most 24 hours and is
 checked by the database before reservation/dispatch. The adapter's byte-based
 prompt bound is an offline estimate; tokenizer/model billing bounds and rates must
 be validated again before live use. The accepted limits do not authorize spending.
-Current work is on feat/3-persistent-provider-budget. Bryan approved publication
-and PR #25 is open, linking Closes #3 for the offline scope. The batch through
-f6aa266 was pushed and both CI jobs passed. Author-side review then found that
-transaction callbacks captured the caller context rather than the internal
-five-second context. A new isolated PostgreSQL regression failed on the published
-head at 15 seconds; the local correction passes the bounded context explicitly to
-all callbacks. Go vet/race tests/build and PostgreSQL behavior tests pass with it.
-The correction is local pending explicit approval for its additional push. Do not
-merge the older head; publish the correction and require passing CI/review first.
+PR #25 was merged as 671bf25 after Bryan approved the correction push and conditional
+merge. The final reviewed head b612ad4 passed both CI jobs. It fixes the review's
+transaction-deadline finding by passing the bounded context explicitly to every
+callback; a slow-query PostgreSQL regression failed on the previous head and passes
+with the correction. Issue #3 is closed, the remote feature branch is deleted and
+the logical commits are preserved. Go vet/race tests/build and PostgreSQL behavior
+tests passed. No provider activation or spending occurred.
+The current documentation increment on docs/8-agent-instructions refreshes the
+root AGENTS.md with accepted context, language rules, verification commands and
+continuation guidance. These documentation changes remain local pending push approval.
 Go vet, race-enabled tests and build passed. Real PostgreSQL tests passed for both
 the ledger and existing article storage, including a pool reconnect and concurrent
 final-slot reservations, recovery/dispatch races, all four dollar ceilings,
