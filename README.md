@@ -124,8 +124,11 @@ readiness failure/success, deadlines, and request cancellation. Live PostgreSQL
 verification is separate: set TEST_DATABASE_URL and run make check-api-db; the
 tests create and remove random isolated schemas.
 
-GitHub Actions runs Go formatting/vet/race tests/build and frontend install/lint/
-types/build on main pushes and pull requests. Deployment/CD is not configured.
+The GitHub Actions workflow configures Go formatting/vet/race tests/build,
+frontend install/lint/types/build and isolated PostgreSQL behavior checks on main
+pushes and pull requests. The PostgreSQL job is new; its hosted validation is
+pending the approved PR run. See [CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
+Deployment/CD is not configured.
 
 Dependencies are recorded in Go and npm lockfiles. The Docker image follows the
 PostgreSQL 18 patch line for local use; it is not a production image pin.

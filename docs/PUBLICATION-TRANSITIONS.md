@@ -78,6 +78,7 @@ updates, monotonic check ordering, explicit withdrawals and late in-flight resul
 idempotency, immutable events, event-insert failure rollback, canceled operations
 and slow-query deadlines. No real article is published by these tests.
 
-The CI database gap remains #7. Live provenance/model validation, provider activation,
+The PostgreSQL CI job is configured in #7; check its hosted PR run before claiming
+successful CI database coverage. Live provenance/model validation, provider activation,
 source-signal discovery, scheduling and production policy are distinct from this
 transaction implementation; they are not silently enabled by completing it.

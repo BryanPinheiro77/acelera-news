@@ -160,8 +160,10 @@ Start Colima when needed before Compose; Go commands do not load `.env` automati
   building because both write `.next`. Check relevant themes and viewport states.
 - Documentation-only changes: check consistency, referenced paths/commands and
   `git diff --check`; application builds are unnecessary unless behavior changed.
-- Current CI runs Go formatting/vet/race tests/build and frontend lint/types/build.
-  PostgreSQL CI, stronger branch enforcement and deployment/CD remain separate work.
+- CI configures Go formatting/vet/race tests/build, frontend lint/types/build and
+  isolated PostgreSQL behavior tests. Check the actual PR run before claiming the
+  new database job passed. See [CI/protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
+  Branch enforcement settings require agreement; deployment/CD remains separate work.
 
 ## Git and GitHub
 

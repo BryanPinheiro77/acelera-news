@@ -159,17 +159,34 @@ PR #27 merged the history slice after CI and author-side review passed. Its remo
 branch was deleted and #4 remains open. GitHub briefly auto-closed #4 because a
 negated closing phrase in the PR body was parsed as a closing keyword; the body was
 corrected and the issue reopened. Avoid closing keywords even in negative prose.
-Bryan then requested completing the remaining #4 work. Current local work on
-feat/4-version-safe-publication adds migration 006 and immutable atomic article
+Bryan then requested completing the remaining #4 work. PR #28 merged as fa9d010
+after both CI jobs passed on 90265c0 and author-side review found no blockers for
+the offline transaction scope. Issue #4 closed and the remote feature branch was
+deleted. This increment adds migration 006 and immutable atomic article
 transition events, automatic correction invalidation and disabled Apply/Withdraw
 methods. New(pool) never enables publication; only same-package isolated synthetic
 tests activate the private gate. No runtime endpoint, command or environment switch
 enables it. Older capture orders and explicit withdrawal barriers prevent stale
 or in-flight outcomes from overriding newer state. Event failures roll back state.
-The technical transaction/audit scope of #4 is ready for PR/CI/review. Production
+The technical transaction/audit scope of #4 is complete. Production
 evidence/source readmission/semantic policy and real activation are still separate
 prerequisites; do not confuse tested offline mechanics with live factual checking.
-These follow-up commits remain local and need separate push approval.
+Current work on ci/7-postgres-checks adds a disposable PostgreSQL 18 CI service
+running make check-api-db, with synthetic fixture credentials, a read-only token
+and no persisted checkout credentials. actionlint v1.7.12, Make/action-reference
+checks, local documentation links and diff whitespace checks passed. After delayed
+Colima startup and an early test attempt before database readiness, a fresh
+disposable PostgreSQL service was health-checked and the exact make check-api-db
+target passed for articles, budgets, history and publication. The container used
+loopback port 55432, synthetic credentials and temporary storage; it was removed
+after testing. No development database or provider was used. Local service-equivalent
+success does not prove the hosted job works. Hosted validation must be checked
+after an approved push and before merge.
+The concrete main-protection/ownership recommendations
+are in docs/CI-AND-BRANCH-PROTECTION.md and have not been accepted or applied.
+No repository setting, deployment or paid integration is changed. Keep #7 open
+until its planning/verification scope is satisfied; do not claim protection is
+enforced merely because its proposal exists. New commits need push approval.
 Go vet, race-enabled tests/build and isolated PostgreSQL publication/history/article/
 budget suites passed for the follow-up. Tests cover atomic positive/negative state
 changes, stale/superseded responses, source corrections, explicit withdrawal and
@@ -189,8 +206,8 @@ original-month refunds, missing usage, expired pricing and persistent overrun
 halts. Conflicting late reports cannot reduce an uncertainty charge. Migrations
 002 through 004 were explicitly applied to the dedicated local database. There are
 zero provider attempts, zero experiment spend and 15 withheld articles; no real
-provider request was made. Current GitHub CI does not run PostgreSQL integration
-tests; that coverage is local until the separate #7 CI increment.
+provider request was made. PostgreSQL integration was verified locally; #7 now
+configures the hosted job, with its first actual run still pending publication.
 See docs/DEEPSEEK-ADAPTER.md. Go/PostgreSQL/Kubernetes evidence locations are now accepted and implemented
 in a versioned sources registry, enforced before dormant adapter Fetch.
 See docs/EVIDENCE-SOURCES.md. This does not admit all GitHub content or grant
