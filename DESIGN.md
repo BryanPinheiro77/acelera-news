@@ -112,6 +112,11 @@ lead into the product. Product header and logo return to /feed; About is seconda
 
 ## Elevation & Depth
 
+The landing hero reuses the original Open Graph publication illustration in a
+rounded theme-aware panel. Next Image supplies responsive optimized sources and
+intrinsic dimensions. Its caption is decorative; no article preview is implied.
+The former rotated typography poster and its dedicated colors/styles were removed.
+
 Use flat surfaces and tonal separation rather than decorative glows or glass.
 No backdrop blur is implemented. Text and controls remain visible without
 entrance animation. Existing color/arrow transitions use shared duration/easing

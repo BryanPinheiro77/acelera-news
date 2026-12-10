@@ -74,13 +74,14 @@ token fallback. Local skill scanners are external tools, not GitHub CI steps.
 | Brand study wording obscured prototype status | src/components/brand-study.tsx | Shortened, factual copy and explicit typography comparison |
 | Share preview had no asset | src/app/opengraph-image.tsx | Locally rendered 1200x630 image, real font, and shared symbol |
 
-## Runtime candidate requiring interpretation
+## Historical runtime candidate — retired with the cover refinement
 
 corta-scan reports two pixels of vertical ink beyond the cover-title line box at
 390px. It also reports that no ancestor clips the text. The complete letters were
 visible in the screenshots. This is recorded as an unconfirmed geometry candidate,
-not silently counted as either a defect or a clean scan. No global detector rule
-was modified and no blanket audit-ignore was added.
+not silently counted as either a defect or a clean scan. The subsequent landing
+refinement removed this typography poster and its line boxes entirely. No global
+detector rule was modified and no blanket audit-ignore was added.
 
 ## Interrogation — twelve T2 questions
 
@@ -151,3 +152,17 @@ still resolved to Archivo/Inter. The standalone light SVG loaded its embedded
 Tektur font and its text fit within the viewBox (right edge about 212 of 240 units).
 The refreshed 1200x630 Open Graph image was fetched and visually inspected.
 Frontend lint, types, build, and the four local skill gates passed.
+
+## Landing cover and copy refinement
+
+The landing now reuses the original 3D publication artwork in a rounded, theme-aware
+panel, with responsive Next Image sources and reserved intrinsic dimensions.
+Hero, topic descriptions, project introduction, and reading copy were shortened;
+collection and translation remain explicitly upcoming. No feed CTA was added to
+the hero. The original poster CSS and unused cover color tokens were removed.
+
+The production build was inspected in Orca at an actual desktop width of 1195px
+and mobile width of 390px, with both light and dark themes reviewed. Images loaded
+and document width equaled viewport width at both measured sizes. ESLint,
+TypeScript, build, and all four static design gates passed. These checks do not
+establish cross-browser coverage or measured Core Web Vitals.

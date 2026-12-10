@@ -1,13 +1,15 @@
+import Image from "next/image";
 import Link from "next/link";
+import newsStack from "../../public/brand/og-news-stack.png";
 import { Arrow } from "@/components/arrow";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 const coverage = [
-  { name: "Inteligência artificial", detail: "Modelos, ferramentas e novas possibilidades." },
-  { name: "Desenvolvimento", detail: "Linguagens, software e quem está construindo." },
+  { name: "Inteligência artificial", detail: "Modelos, ferramentas e aplicações." },
+  { name: "Desenvolvimento", detail: "Linguagens, software e ferramentas." },
   { name: "Cibersegurança", detail: "Privacidade, vulnerabilidades e proteção." },
-  { name: "Mercado tech", detail: "Empresas, produtos e movimentos do setor." },
+  { name: "Mercado tech", detail: "Empresas, produtos e negócios." },
 ];
 
 export default function Home() {
@@ -19,35 +21,33 @@ export default function Home() {
           <div className="hero-copy">
             <h1 id="hero-title">O mundo tech<br />não espera.<br /><span>Acompanhe.</span></h1>
             <p className="hero-description">
-              Um ponto de encontro com a tecnologia do Brasil e do mundo.
-              Notícias, pesquisas e novidades, com o caminho aberto até a fonte.
+              Notícias e pesquisas do Brasil e do mundo,
+              com o caminho aberto até a fonte.
             </p>
             <div className="hero-actions">
               <a className="text-link" href="#project">Conhecer o projeto</a>
             </div>
-            <p className="availability">Em construção. As primeiras fontes ainda estão sendo preparadas.</p>
+            <p className="availability">Em construção. Primeiras fontes em preparação.</p>
           </div>
-          <div className="editorial-cover" aria-label="Acelera News: tecnologia, pesquisa e mercado">
-            <div className="cover-top"><span>BRASIL + MUNDO</span><span>ACELERA NEWS</span></div>
-            <div className="cover-title" aria-hidden="true">TECH<br /><span>EM</span><br />PAUTA<span className="cover-period">.</span></div>
-            <div className="cover-bottom"><span>Ideias que viram assunto.</span><span>Fontes que abrem caminhos.</span></div>
-          </div>
+          <figure className="editorial-cover" aria-hidden="true">
+            <Image className="cover-art" src={newsStack} alt="" sizes="(max-width: 700px) 90vw, (max-width: 1000px) 42vw, 480px" loading="eager" fetchPriority="high" />
+            <figcaption className="cover-caption"><span>Brasil + mundo</span><span>Fontes em primeiro lugar.</span></figcaption>
+          </figure>
         </section>
 
         <section id="project" className="project-section" aria-labelledby="project-title">
           <div className="section-intro">
             <h2 id="project-title">Menos abas abertas.<br /><span>Mais contexto.</span></h2>
             <p>
-              O Acelera News está nascendo para reunir diferentes perspectivas sobre tecnologia
-              em um só lugar. Um projeto de estudo, feito para quem quer aprender,
-              construir e acompanhar o que vem pela frente.
+              Um projeto de estudo para reunir perspectivas sobre tecnologia.
+              Para quem quer aprender, construir e acompanhar o que vem pela frente.
             </p>
           </div>
           <div className="coverage-layout">
             <div className="coverage-note">
-              <span className="section-label">O que queremos acompanhar</span>
               <p>Da pesquisa ao produto.<br />Do Brasil para o mundo.</p>
-              <span className="small-note">Notícias, artigos, lançamentos e papers.<br />Assuntos que se cruzam.</span>
+              <span className="small-note">Notícias, lançamentos e papers.
+                Assuntos que se cruzam.</span>
             </div>
             <ul className="coverage-list">
               {coverage.map((topic) => (
@@ -60,9 +60,9 @@ export default function Home() {
         <section id="reading" className="reading-section" aria-labelledby="reading-title">
           <h2 id="reading-title">A leitura é sua.<br />A origem também importa.</h2>
           <div className="reading-details">
-            <p>Estamos preparando um feed aberto, com fonte, data disponível e link original em cada publicação.</p>
-            <p>O conteúdo mantém seu idioma original. A tradução opcional está no plano e será identificada quando estiver disponível.</p>
-            <Link className="text-link accent-link" href="/feed">Conheça o espaço de leitura <Arrow /></Link>
+            <p>Em breve: feed aberto, com fonte, data disponível e link original.</p>
+            <p>Artigos no idioma original. Tradução opcional e identificada está nos planos.</p>
+            <Link className="text-link accent-link" href="/feed">Explorar o feed <Arrow /></Link>
           </div>
         </section>
 
