@@ -9,8 +9,9 @@ transactional capture/completion; isolated tests inject a local fake generator.
 No runtime command or HTTP handler calls the executor. The existing GET reader
 continues to use only read-only lookup.
 
-No real provider, model, prompt, scheduler, queue, locale-target selection or paid
-call is enabled. Source translation rights remain unchanged. Post-publication
+A dormant DeepSeek Generator now implements the provider boundary with a
+versioned baseline prompt and local TLS tests. Every public constructor remains
+disabled; no real provider call, scheduler, queue or locale-target selection is enabled. Source translation rights remain unchanged. Post-publication
 timing does not authorize those mechanisms or spending.
 
 ## Input and response identity
@@ -104,13 +105,16 @@ permission revocation, malformed responses, cancellation, uncertain execution an
 completion rollback without redispatch. Go formatting/vet/race/build and the full
 make check-api-db target passed against isolated PostgreSQL schemas. These checks
 make no provider calls and do not measure real translation quality. There is no
-new migration or frontend change; hosted CI has not run for this unpushed batch.
+frontend change. Migration 009 is exercised only in isolated schemas for this
+increment; hosted CI has not run for this new unpushed batch. PR #38 merged the
+preceding contract/executor after all three hosted jobs and author-side review.
 
 ## Remaining integration
 
-Select a translation adapter/model and connect shared budget reservation/dispatch
-and accounting before live use. Existing provider pricing accepts specific
-operations; do not disguise translation as assessment to bypass operation controls.
+The new adapter uses the existing candidate model/configuration solely as an
+offline baseline. Translation has its own translate operation in the shared ledger,
+with the same count/dollar limits and pricing expiry. Model choice, current rates,
+tokenizer bounds and semantic quality still require review before live use.
 Review current model/tokenizer/pricing bounds before a separately approved live
 experiment. Reuse the existing attempt/dollar controls rather than a second ledger.
 Define eligible targets, backlog ordering, durable dispatch and reconciliation of
@@ -122,3 +126,36 @@ begin replay cannot dispatch twice, a missing output is not proof of zero cost,
 and a canceled read cannot silently refund or retry a possibly dispatched call.
 The reader GET remains read-only regardless of the eventual trigger. InfoQ
 translation rights remain false. #6/#16 stay open; the contextual assistant is #34.
+
+## Dormant provider and budget integration
+
+The executor stamps RequestID from the admitted domain attempt, separately from
+InputID. It never takes that identity from model JSON. RequestID is excluded from
+the reusable content fingerprint and model payload. DeepSeek derives the stable
+provider ledger ID as `translation-` plus the SHA-256 hex of the request ID;
+TranslationOperationID exposes this mapping for audit lookup. This identifies a
+local reservation, not remote idempotency. The same identity cannot authorize a
+second dispatch even if called directly outside the executor. New domain attempts
+continue to require repository permission and uncertainty checks.
+
+Generate uses the existing tool-free, non-streaming JSON completion mapping and
+translate-baseline-v1 prompt. Source values stay serialized as user data, separate
+from system instructions/schema. This is a new baseline, not an optimized/evaluated
+prompt. Returned model must match the quoted candidate. Genuine adapter provenance
+is attached only after completed exchange/accounting; the domain still strictly
+decodes the returned title/summary before saving ready text.
+
+Reserve/Dispatch precede local test HTTP. Finish records exchange outcome/usage
+before text returns to the executor. Completed malformed domain output remains
+charged; missing usage retains the maximum reservation. Transport/read or dispatch/
+accounting uncertainty becomes uncertain_execution, preventing new domain attempts.
+Known pre-send budget refusals become budget_denied. No automatic retry, refund,
+manual editorial queue or uncertainty reconciliation was introduced.
+
+Provider tests use synthetic credentials/responses and a private local TLS endpoint.
+Twelve authored reference cases traverse that adapter without executing a model.
+PostgreSQL integration combines the real shared ledger, local TLS and executor
+with a synthetic work repository; translationstorage separately tests the actual
+admission/completion/reader path. This is not a fully activated publication pipeline.
+The expanded make check-api-db target includes the DeepSeek package, so missing
+TEST_DATABASE_URL must not be reported as verified database integration.

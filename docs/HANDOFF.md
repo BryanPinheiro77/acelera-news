@@ -64,6 +64,29 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Current local increment: feat/16-budgeted-translation-provider integrates the
+existing disabled DeepSeek transport with translation.Generator and the shared
+attempt/dollar ledger. Migration 009 admits translate without changing limits or
+resetting counters. Public constructors remain disabled; no command, schedule,
+credential lookup, real API call or source-rights expansion was added.
+
+The executor stamps backend request identity, excluded from reusable input hashes
+and model payloads. A deterministic provider reservation ID prevents a second
+send for the same domain attempt. The versioned baseline prompt reuses the existing
+candidate model/wire settings; it is not live quality evaluation or final model
+selection. Known pre-send budget refusal is distinct from uncertain dispatch,
+transport/read or accounting failure. Usage is recorded before text returns;
+invalid output stays charged and missing usage retains its maximum reservation.
+
+Go formatting/vet/race/build and the expanded make check-api-db target passed.
+Local TLS fixtures cover all 12 authored contract cases; PostgreSQL tests combine
+the real budget with the executor and a synthetic work repository. Actual domain
+admission/completion/reader behavior remains separately covered by translationstorage.
+Migration 009 was applied only to isolated schemas. No paid activation or live
+translation quality is claimed. PR #38 merged as 34c2d2d after all three CI jobs and
+author-side review; issues #6/#16 remain open. No push is authorized for this new
+increment. Unrelated UI audit edits are preserved.
+
 
 Current local increment: feat/16-translation-generation-contract adds the
 provider-neutral contract, strict decoder/schema and 12 synthetic cases, followed

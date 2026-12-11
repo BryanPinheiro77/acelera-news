@@ -53,7 +53,9 @@ func TestExecutorReadyReplayAndReuse(t *testing.T) {
 	calls := 0
 	g := generatorFunc(func(ctx context.Context, got Request) (Generated, error) {
 		calls++
-		if got != r {
+		expected := r
+		expected.RequestID = "synthetic-request"
+		if got != expected {
 			t.Fatal("captured input changed")
 		}
 		if _, ok := ctx.Deadline(); !ok {

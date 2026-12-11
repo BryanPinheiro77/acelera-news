@@ -34,8 +34,11 @@ var ErrOutput = errors.New("invalid translation generation output")
 // Request must be built from trusted admitted original text by a future backend
 // caller. A hash binds supplied data, but cannot establish its truth or rights.
 type Request struct {
-	Key      readinglanguage.TranslationKey
-	Original reading.Text
+	// RequestID is backend attempt identity, excluded from payload and InputID.
+	// Execute sets it after repository admission; it is never model/browser input.
+	RequestID string `json:"-"`
+	Key       readinglanguage.TranslationKey
+	Original  reading.Text
 }
 
 // Payload contains only source text, language targets and an opaque input ID.

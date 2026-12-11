@@ -213,8 +213,10 @@ publication are not activated. See INTERNAL-READING.md for the latest verificati
 ## Offline generation adapter
 
 PrepareGeneration/FinishGeneration connect the provider-neutral executor to
-Begin/Complete, including machine provenance. Only local fake-based tests call
-this path; runtime GET still uses Lookup alone. Background timing is accepted in
+Begin/Complete, including machine provenance. Local fake-based tests call
+this path; a dormant DeepSeek generator is separately exercised with the real
+provider ledger and local TLS (see TRANSLATION-GENERATION.md). Runtime GET still
+uses Lookup alone. Background timing is accepted in
 ADR 0014 without scheduler/provider activation. Unknown execution and persistence
 failures cannot cause automatic regeneration; see
 [execution boundaries](TRANSLATION-GENERATION.md#offline-execution-and-persistence).

@@ -7,7 +7,10 @@ and ownership; 004 adds currency accounting. Apply these additive migrations thr
 the existing explicit migration command. Previously applied files remain immutable.
 
 The database clock determines the charged day. The run limit spans day boundaries.
-Search, Fetch, Extract and Assess share one allowance; RSS is outside this budget.
+Search, Fetch, Extract, Assess and Translate share one allowance; RSS is outside
+this budget. Migration 009 adds translate to the operation constraint without
+resetting historical attempts or counters. Translation uses the same offline
+model/token-bound pricing contract; no separate allowance or paid activation is added.
 An hourly cadence does not guarantee capacity for 32 attempts every hour.
 
 ## Reservation protocol
@@ -43,7 +46,7 @@ administrator modifying counters directly.
 
 ## Accounting limits
 
-The dormant DeepSeek adapter uses the ledger before all four operation types.
+The dormant DeepSeek adapter uses the ledger before all five operation types.
 `NewBudgeted` supplies the store and stable run ID without enabling execution.
 It can receive an explicit versioned PriceBook; omitting it blocks any future send.
 A missing/unavailable/exhausted ledger prevents HTTP. Completion recording uses an

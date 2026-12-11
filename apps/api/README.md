@@ -210,7 +210,7 @@ The Go repository now provides bounded transactional Begin/Complete/Lookup, with
 request replay/conflict checks, fresh source/publication admission and exact-key
 lookup. Migration 008 stores completion fingerprints for repeat-safe outcomes.
 cmd/api connects only Lookup to the reader; Begin/Complete remain unused by
-runtime commands. There is no worker or provider. The internal view
+runtime commands. There is no runtime worker or active provider. The internal view
 must never be served directly: publication/current-version/source permissions
 still belong in Go. InfoQ translation rights stay disabled, including for ready cached records. See [translation storage](../../docs/TRANSLATION-STORAGE.md).
 
@@ -228,5 +228,8 @@ quality. An offline executor captures admitted originals via the transactional
 repository, validates fake output and stores completion with fresh version/rights
 checks. Synthetic PostgreSQL tests exercise capture-to-reader behavior and failures.
 Background generation after permitted publication is accepted in ADR 0014, but
-no runtime caller, scheduler, prompt, provider or budget dispatch is enabled. See
+a dormant DeepSeek Generator now connects the shared budget/dispatch/accounting
+path under the disabled gate, with a baseline prompt and local TLS fixtures.
+Migration 009 adds translate without resetting allowances; tests apply it only in
+isolated schemas. No runtime caller, scheduler or real provider call is enabled. See
 [translation generation](../../docs/TRANSLATION-GENERATION.md).

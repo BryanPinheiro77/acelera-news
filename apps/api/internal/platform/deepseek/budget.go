@@ -53,7 +53,10 @@ func budgetFailure(err error) error {
 	return &Failure{Code: code}
 }
 
-func (c *Client) reserveAttempt(ctx context.Context, operation string, input any) (providerbudget.Reservation, error) {
+func (c *Client) reserveAttempt(ctx context.Context, operation string, input any, attemptIDs ...string) (providerbudget.Reservation, error) {
+	if len(attemptIDs) > 1 || operation == "translate" && len(attemptIDs) != 1 {
+		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrInvalid)
+	}
 	if c.budget == nil {
 		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrUnavailable)
 	}
@@ -62,7 +65,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 	}
 	model := ""
 	var inputBound, outputBound int64
-	if operation == "extract" || operation == "assess" {
+	if operation == "extract" || operation == "assess" || operation == "translate" {
 		request, ok := input.(chatRequest)
 		if !ok {
 			return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrInvalid)
@@ -81,6 +84,9 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 		return providerbudget.Reservation{}, budgetFailure(err)
 	}
 	id := rand.Text()
+	if len(attemptIDs) == 1 {
+		id = attemptIDs[0]
+	}
 	r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
 	if err != nil {
 		return providerbudget.Reservation{}, budgetFailure(err)
@@ -96,7 +102,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 	if err := c.budget.Dispatch(ctx, id, r.Owner); err != nil {
 		// Commit uncertainty must retain the reservation, never trigger a refund
 		// or authorize sending again through an automatic retry.
-		return providerbudget.Reservation{}, budgetFailure(err)
+		return providerbudget.Reservation{}, &executionFailure{err: budgetFailure(err)}
 	}
 	return r, nil
 }
