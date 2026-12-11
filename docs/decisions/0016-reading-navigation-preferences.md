@@ -1,4 +1,4 @@
-# 0015 — Reading navigation and on-demand preferences
+# 0016 — Reading navigation and on-demand preferences
 
 - Status: Accepted
 - Date: 2026-12-11

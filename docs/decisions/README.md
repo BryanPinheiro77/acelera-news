@@ -16,7 +16,7 @@
 
 | [0012 — Dedicated internal summary reading](0012-internal-summary-reading.md) | Accepted route and summary-first scope; implemented locally without translation activation |
 
-| [0015 — Reading navigation and preferences](0015-reading-navigation-preferences.md) | Accepted; grouped preferences, deferred inactive accounts and isolated preview filters |
+| [0016 — Reading navigation and preferences](0016-reading-navigation-preferences.md) | Accepted; grouped preferences, deferred inactive accounts and isolated preview filters |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

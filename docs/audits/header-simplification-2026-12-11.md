@@ -1,7 +1,7 @@
 # Reading-header simplification
 
 The [density audit](header-density-2026-12-10.md) is now implemented locally after
-Bryan asked to continue with the recommended arrangement. [ADR 0015](../decisions/0015-reading-navigation-preferences.md)
+Bryan asked to continue with the recommended arrangement. [ADR 0016](../decisions/0016-reading-navigation-preferences.md)
 records the decision. This follow-up keeps the selected identity, one rounded
 header, custom System/Light/Dark behavior and existing preference lifecycle.
 

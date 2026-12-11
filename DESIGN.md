@@ -179,7 +179,7 @@ available, and a global Preferences disclosure. The logo returns to /feed withou
 a redundant Feed-only row. At narrow widths, filters move to a full row inside the
 same header; below 360px the two fields stack so long selected topics remain readable.
 The inactive Entrar/Criar conta placeholders are deferred. When authentication
-exists, real account access belongs at the far right after Preferences. See ADR 0015.
+exists, real account access belongs at the far right after Preferences. See ADR 0016.
 
 Preferences groups the existing custom System/Light/Dark control with visible labels
 and the platform-language form. The trigger is labeled; below 360px a library gear

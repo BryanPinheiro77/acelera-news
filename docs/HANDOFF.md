@@ -4,7 +4,7 @@ The [header simplification follow-up](audits/header-simplification-2026-12-11.md
 implements the recommended grouping after Bryan asked to continue. Global
 Preferences now contains labeled theme choices and platform language; inactive
 account placeholders are deferred. Independent subject/type filters remain limited
-to fictional preview records, with empty/reset behavior. ADR 0015 records the
+to fictional preview records, with empty/reset behavior. ADR 0016 records the
 navigation decision. This increment is local and needs separate push approval;
 PR #36 contains the previously published correction batch.
 
@@ -19,7 +19,7 @@ published in PR #36; no deployment occurred.
 
 Latest reader direction: real account access will sit at the far right after
 Preferences when authentication exists. Disabled sign-in/register placeholders
-are now deferred under ADR 0015. Bryan requires topic interests, a personalized "Para você" feed and
+are now deferred under ADR 0016. Bryan requires topic interests, a personalized "Para você" feed and
 separate opt-in topic notifications. "Seguir tópico" was recommended over a topic
 like, but terminology, ranking, persistence and notification delivery still need
 design. See docs/ROADMAP.md and issues #11/#17/#18. These requirements do not enable
