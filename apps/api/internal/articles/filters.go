@@ -27,6 +27,9 @@ const (
 
 var ErrFilter = errors.New("invalid discovery filter")
 
+var topicCatalog = [...]Topic{TopicAI, TopicSecurity, TopicDevelopment, TopicScience, TopicOpenSource, TopicWeb}
+var contentTypeCatalog = [...]ContentType{ContentUnknown, ContentNews, ContentPaper, ContentSecurityAdvisory}
+
 // Classification is supplied metadata, not a source-admission or truth verdict.
 // A paper's type says nothing about its topics or peer-review status. Missing
 // type is unknown; missing topics do not acquire inferred labels.
@@ -44,25 +47,17 @@ type Filter struct {
 }
 
 func knownTopic(topic Topic) bool {
-	switch topic {
-	case TopicAI, TopicSecurity, TopicDevelopment, TopicScience, TopicOpenSource, TopicWeb:
-		return true
-	}
-	return false
+	return slices.Contains(topicCatalog[:], topic)
 }
 
 func knownContentType(kind ContentType) bool {
-	switch kind {
-	case ContentUnknown, ContentNews, ContentPaper, ContentSecurityAdvisory:
-		return true
-	}
-	return false
+	return slices.Contains(contentTypeCatalog[:], kind)
 }
 
 // NewFilter accepts canonical locale-independent IDs, never translated UI labels.
 // Raw selection counts are bounded by the initial catalog sizes, including repeats.
 func NewFilter(topics []string, types []string) (Filter, error) {
-	if len(topics) > 6 || len(types) > 4 {
+	if len(topics) > len(topicCatalog) || len(types) > len(contentTypeCatalog) {
 		return Filter{}, ErrFilter
 	}
 	var filter Filter

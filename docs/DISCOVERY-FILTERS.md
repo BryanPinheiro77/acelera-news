@@ -10,7 +10,8 @@ filtering is implemented by this increment.
 `articles.NewFilter(topics, types)` accepts canonical IDs, rejecting unknown,
 empty or localized labels. Inputs are bounded to six raw topic selections and
 four raw type selections, including duplicates. These bounds match the initial
-catalog. Valid duplicates are removed and order canonicalized. Input/output slices
+catalog, with validation and bounds using the same private catalog definitions.
+Valid duplicates are removed and order canonicalized. Input/output slices
 cannot change an existing filter. Zero Filter imposes no restriction.
 
 Topics: ai, security, development, science, open-source, web.
@@ -30,7 +31,9 @@ Missing type is unknown, not news; absent topics never satisfy an explicit topic
 filter. Invalid supplied types fail closed. The matcher does not validate or infer
 all source classification: ingestion/admission must do that separately. A security
 advisory must receive its Security tag through trusted classification; the matcher
-does not fabricate it. A news article can reference a CVE without becoming an advisory.
+does not fabricate it. The future classification writer must enforce
+security-advisory => security before saving; that invariant is not implemented
+by the pure matcher. A news article can reference a CVE without becoming an advisory.
 Paper type does not imply peer review. Original attribution and links are unaffected.
 
 ## Limits and next increment
@@ -40,6 +43,12 @@ navbar change, source admission or source/model execution is added. Existing fee
 and reading API contracts are unchanged. SQL-backed selection and pagination will
 need integration tests covering intersection, duplicates, missing metadata and
 empty results while retaining publication visibility and attribution.
+
+The preview currently uses Portuguese labels as topic identities. Integration must
+map canonical IDs explicitly to localized display strings, never pass preview
+labels as API IDs. Classification topics must also be bounded/deduplicated during
+ingestion. Matches allocates no slices, but its scan cost depends on the supplied
+metadata length; the filter constructor's limits do not bound item metadata.
 
 The current ID-descending order is preserved for now. Switching filters must start
 from the first page; the same cursor cannot stand in for a new selection. HTTP

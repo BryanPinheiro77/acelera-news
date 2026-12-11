@@ -51,11 +51,19 @@ func TestFiltersCombineTopicsAndContentTypes(t *testing.T) {
 }
 
 func TestFiltersRejectInvalidRequestsAndMetadata(t *testing.T) {
+	tooManyTopics := make([]string, len(topicCatalog)+1)
+	for i := range tooManyTopics {
+		tooManyTopics[i] = "ai"
+	}
+	tooManyTypes := make([]string, len(contentTypeCatalog)+1)
+	for i := range tooManyTypes {
+		tooManyTypes[i] = "news"
+	}
 	for _, tc := range []struct{ topics, types []string }{
 		{topics: []string{"IA"}}, {topics: []string{"unknown"}}, {topics: []string{""}},
-		{topics: []string{"ai", "ai", "ai", "ai", "ai", "ai", "ai"}},
+		{topics: tooManyTopics},
 		{types: []string{"papers"}}, {types: []string{"Paper"}}, {types: []string{""}},
-		{types: []string{"news", "news", "news", "news", "news"}},
+		{types: tooManyTypes},
 	} {
 		if _, err := NewFilter(tc.topics, tc.types); !errors.Is(err, ErrFilter) {
 			t.Fatalf("invalid selection accepted: %+v / %v", tc, err)
@@ -74,6 +82,27 @@ func TestFiltersRejectInvalidRequestsAndMetadata(t *testing.T) {
 	}
 	if paper.Matches(Classification{Topics: []Topic{TopicAI}}) || paper.Matches(Classification{Type: ContentPaper}) {
 		t.Fatal("missing metadata satisfied an explicit filter")
+	}
+}
+
+func TestFiltersAcceptEntireCatalog(t *testing.T) {
+	var topics, types []string
+	for _, topic := range topicCatalog {
+		topics = append(topics, string(topic))
+	}
+	for _, kind := range contentTypeCatalog {
+		types = append(types, string(kind))
+	}
+	filter, err := NewFilter(topics, types)
+	if err != nil || len(filter.Topics()) != len(topicCatalog) || len(filter.Types()) != len(contentTypeCatalog) {
+		t.Fatal("full catalog is not selectable", err)
+	}
+	for _, topic := range topicCatalog {
+		for _, kind := range contentTypeCatalog {
+			if !filter.Matches(Classification{Type: kind, Topics: []Topic{topic}}) {
+				t.Fatalf("catalog entry cannot match: %s / %s", topic, kind)
+			}
+		}
 	}
 }
 

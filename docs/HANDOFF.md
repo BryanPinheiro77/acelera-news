@@ -64,6 +64,13 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Discovery review request msg_49dcc3dc67d4 covered ac9e0d4 without blockers;
+the existing Orca bot ran focused vet/race checks and two detected matching
+mutations, and verified the official CVE/KEV README research. Follow-up derives
+selection bounds from shared private catalogs, tests the complete catalog and
+records advisory-tag/UI-label/metadata-bound requirements for future integration.
+Full Go vet/race/build passed again; final corrected-diff review is pending.
+
 Latest local increment: feat/11-topic-filter-contract. Bryan accepted News and
 Papers as reading areas, with shared topic filters and vulnerability advisories
 under Security (no separate CVE area). Papers are not limited to AI. ADR 0017 and
