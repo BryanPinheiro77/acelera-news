@@ -239,3 +239,12 @@ cover concurrent locale batches/replays, exact snapshots, withheld/failed eviden
 fresh rights and production-policy refusal, invalid source input, existing-attempt
 reuse barriers, and unchanged read/accounting history. The same make check-api-db
 target includes these tests. No development database migration is required.
+
+Additional PostgreSQL regressions fail the second locale insert to verify full
+batch rollback, then retry safely after that synthetic failure. Corrections retain
+old jobs but reject both stale events and a fresh version that has not passed
+publication again. Lock-wait tests observe `pg_blocking_pids` before committing
+correction/withdrawal/rights changes or canceling the caller; they do not assume
+SQL has started after an arbitrary sleep. Canceled/failed calls report zero counts
+and leave no partial identities/intents. These are local transaction tests, not
+crash recovery or runtime throughput measurements. No frontend change is involved.
