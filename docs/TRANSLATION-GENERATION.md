@@ -159,3 +159,12 @@ with a synthetic work repository; translationstorage separately tests the actual
 admission/completion/reader path. This is not a fully activated publication pipeline.
 The expanded make check-api-db target includes the DeepSeek package, so missing
 TEST_DATABASE_URL must not be reported as verified database integration.
+
+## Offline quality evaluation
+
+ADR 0015 records Bryan's accepted one-off bilingual pilot rubric: 24 synthetic
+cases across six locale directions, no meaning/language errors, and at least
+23 of 24 with naturalness 4/5 or higher. internal/translationeval and
+cmd/translation-eval prepare local manifests and score supplied artifacts; they
+have no provider client or database access. The report never authorizes runtime
+activation. See [protocol, commands and limits](TRANSLATION-EVALUATION.md).

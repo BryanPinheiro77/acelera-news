@@ -233,3 +233,12 @@ path under the disabled gate, with a baseline prompt and local TLS fixtures.
 Migration 009 adds translate without resetting allowances; tests apply it only in
 isolated schemas. No runtime caller, scheduler or real provider call is enabled. See
 [translation generation](../../docs/TRANSLATION-GENERATION.md).
+
+## Offline translation-quality evaluation
+
+From apps/api, `go run ./cmd/translation-eval` emits a frozen 24-case input plan.
+It never creates a provider client or reads credentials. Optional local -responses
+and -reviews files produce a per-case quality report tied to exact corpus/prompt/
+response hashes. The accepted rubric requires no meaning/language errors and
+at least 23/24 naturalness scores of 4/5 or higher. No real evaluation or paid
+call has occurred. See [evaluation protocol](../../docs/TRANSLATION-EVALUATION.md).

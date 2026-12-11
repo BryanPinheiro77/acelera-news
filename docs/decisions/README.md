@@ -20,6 +20,8 @@
 
 | [0014 — Translation generation timing](0014-translation-generation-timing.md) | Background after permitted publication accepted; offline contract/executor/tests local, runtime generation disabled |
 
+| [0015 — Translation quality evaluation](0015-translation-quality-evaluation.md) | Accepted 24-case bilingual pilot rubric; offline preparation only, no paid authorization |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.
