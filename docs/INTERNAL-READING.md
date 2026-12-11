@@ -130,7 +130,10 @@ The mounted tab retains only the loaded minimum ID and a selected-row scroll/foc
 anchor, scoped to the platform locale. Both the visible return link and browser
 history can reconstruct that window through fresh publication-filtered API reads.
 No article bodies or feed records are persisted in this navigation memory. A failed
-revalidation shows retry instead of a stale cached list; a withdrawn anchor cannot
+revalidation shows retry and an explicit “View latest” action instead of a stale cached list.
+The latter clears the saved window and anchor, then reads only the latest page.
+This also lets readers recover when their previous range exceeds the bounded
+fifty-page restoration limit; a withdrawn anchor cannot
 be restored and focus falls back to the feed heading. Reload clears the anchor;
 a changed platform locale ignores the old window. In-page polling remains
 reader-applied under ADR 0010.

@@ -21,6 +21,7 @@ export function ArticleFeed() {
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [canStartLatest, setCanStartLatest] = useState(false);
   const [update, setUpdate] = useState<ArticlePage | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -30,18 +31,19 @@ export function ArticleFeed() {
     const controller = new AbortController();
     pending.current = controller;
     async function load() {
+      const saved = feedNavigation.read(locale);
       try {
-        const saved = feedNavigation.read(locale);
         // Retain only navigation geometry. Returned rows must pass Go's
         // publication filter again before they can be displayed.
         const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]));
         if (!controller.signal.aborted) {
           if (saved) scrollAnchor.current = saved;
           feedNavigation.clear();
+          setCanStartLatest(false);
           setPage(result); setFailed(false);
         }
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) { setFailed(true); setCanStartLatest(saved !== null); }
       } finally {
         if (!controller.signal.aborted) { setBusy(false); pending.current = null; }
       }
@@ -150,9 +152,17 @@ export function ArticleFeed() {
       {!page && busy ? <FeedSkeleton /> : null}
       {!page && failed ? (
         <div className="feed-empty">
-          <h2>{m.loadFailure}</h2>
-          <p>{m.loadFailureDetail}</p>
-          <button className="feed-button" onClick={retry}>{m.retry}</button>
+          <h2>{canStartLatest ? m.restoreFeedTitle : m.loadFailure}</h2>
+          <p>{canStartLatest ? m.restoreFeedFailure : m.loadFailureDetail}</p>
+          <div className="feed-recovery-actions">
+            <button className="feed-button" onClick={retry}>{m.retry}</button>
+            {canStartLatest ? <button className="feed-button" onClick={() => {
+              feedNavigation.clear();
+              scrollAnchor.current = null;
+              setCanStartLatest(false);
+              retry();
+            }}>{m.startLatest}</button> : null}
+          </div>
         </div>
       ) : null}
       {page?.items.length === 0 ? (

@@ -2,6 +2,9 @@ import type { Locale } from "./locales.ts";
 
 // Each tuple is pt-BR, English, Spanish. All interface locales share the same keys.
 const entries = {
+  restoreFeedTitle: ["Não foi possível retomar o feed.", "Could not resume the feed.", "No se pudo retomar el feed."],
+  restoreFeedFailure: ["Tente novamente ou abra as publicações mais recentes.", "Try again or open the latest publications.", "Inténtalo de nuevo o abre las publicaciones más recientes."],
+  startLatest: ["Ver mais recentes", "View latest", "Ver más recientes"],
   accountMenu: ["Conta e preferências", "Account and preferences", "Cuenta y preferencias"],
   account: ["Conta", "Account", "Cuenta"],
   preferences: ["Preferências", "Preferences", "Preferencias"],
