@@ -80,7 +80,7 @@ func TestEnqueueAtomicLocalesAndConcurrentReplay(t *testing.T) {
 }
 
 func TestEnqueueAdmissionAndExactSnapshot(t *testing.T) {
-	for _, scenario := range []string{"withheld", "evidence", "rights", "production policy", "stale version", "stale hash", "stale language", "missing", "invalid scope", "unknown language", "invalid text"} {
+	for _, scenario := range []string{"withheld", "failed evidence while withheld", "rights", "production policy", "stale version", "stale hash", "stale language", "missing", "invalid scope", "unknown language", "invalid text"} {
 		t.Run(scenario, func(t *testing.T) {
 			f, store, key, allow := repositoryFixture(t)
 			want := ErrNotAdmitted
@@ -88,7 +88,9 @@ func TestEnqueueAdmissionAndExactSnapshot(t *testing.T) {
 			switch scenario {
 			case "withheld":
 				sql = `UPDATE articles SET publication_status='withheld'`
-			case "evidence":
+			case "failed evidence while withheld":
+				// SQL forbids published+failed. The independent evidence predicate
+				// is exercised directly in admission_test.go.
 				sql = `UPDATE articles SET publication_status='withheld',evidence_status='failed'`
 			case "rights":
 				allow.Store(false)

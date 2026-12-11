@@ -18,6 +18,8 @@ type EnqueueResult struct {
 // Enqueue atomically records the accepted locale intents for an exact snapshot.
 // Caller-supplied identity is only an expectation: publication, source permissions
 // and original text are reloaded under locks. No runtime caller is connected.
+// Errors report zero counts, not proof of absent writes: a lost commit response
+// may leave durable intents. Retrying this method is idempotent and rechecks admission.
 func (s *Store) Enqueue(ctx context.Context, snapshot readinglanguage.Snapshot) (EnqueueResult, error) {
 	if !validKey(readinglanguage.TranslationKey{Snapshot: snapshot, Target: readinglanguage.Portuguese}) {
 		return EnqueueResult{}, ErrInvalid

@@ -56,7 +56,7 @@ func TestEnqueueBatchRollbackAndCorrectedVersion(t *testing.T) {
 }
 
 func TestEnqueueWaitsForCurrentAdmissionAndCancellation(t *testing.T) {
-	for _, scenario := range []string{"corrected", "withdrawn", "revoked", "canceled"} {
+	for _, scenario := range []string{"corrected", "withheld", "revoked", "canceled"} {
 		t.Run(scenario, func(t *testing.T) {
 			f, store, key, allow := repositoryFixture(t)
 			tx, err := f.pool.Begin(f.ctx)
@@ -103,7 +103,7 @@ func TestEnqueueWaitsForCurrentAdmissionAndCancellation(t *testing.T) {
 			case "corrected":
 				_, err = tx.Exec(f.ctx, `UPDATE articles SET content_version=content_version+1 WHERE id=$1`, key.ArticleID)
 				want = ErrStale
-			case "withdrawn":
+			case "withheld":
 				_, err = tx.Exec(f.ctx, `UPDATE articles SET publication_status='withheld' WHERE id=$1`, key.ArticleID)
 			case "revoked":
 				allow.Store(false)

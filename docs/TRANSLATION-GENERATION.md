@@ -217,13 +217,19 @@ five-second transaction locks the current article and source, rejects a changed
 snapshot, and uses the existing source/publication admission predicate. Only then
 does it select locales, validate the captured original against the generation
 contract and atomically create missing identities/intents. No text is copied to
-the job table. A failure rolls back every locale and returns zero result counts.
+the job table. Pre-commit statement failures roll back every locale. Errors report
+zero counts, not proof that no write occurred: if a commit response is lost, intents
+may already be persisted. Retrying the same method is idempotent (and rechecks
+admission/version); an accepted replay reports existing intents. These per-call
+counts must not be used as a definitive audit of an ambiguous commit.
 
 The result counts newly created intents, existing intents and skipped keys with a
 domain attempt but no intent. Existing intents are reported as existing even if
 an attempt later completed. Any existing attempt blocks a new intent for that key:
 ready, pending, failed, canceled and uncertain histories are not retried by enqueue.
-This conservative boundary does not define future retry/recovery policy. Repeated
+This conservative boundary does not define future retry/recovery policy. That
+design must explicitly cover attempts created before any intent, including known
+failures/cancellations, rather than only scanning jobs and forgetting those keys. Repeated
 and concurrent requests share the same immutable key; changing the original needs
 a new snapshot and renewed publication/admission. Old intents remain history.
 
@@ -244,7 +250,8 @@ Additional PostgreSQL regressions fail the second locale insert to verify full
 batch rollback, then retry safely after that synthetic failure. Corrections retain
 old jobs but reject both stale events and a fresh version that has not passed
 publication again. Lock-wait tests observe `pg_blocking_pids` before committing
-correction/withdrawal/rights changes or canceling the caller; they do not assume
-SQL has started after an arbitrary sleep. Canceled/failed calls report zero counts
-and leave no partial identities/intents. These are local transaction tests, not
+correction/withholding/rights changes or canceling the caller; they do not assume
+SQL has started after an arbitrary sleep. The tested pre-commit cancellation and
+injected statement failures leave no partial identities/intents and report zero
+counts. A lost commit response was not fault-injected. These are transaction tests, not
 crash recovery or runtime throughput measurements. No frontend change is involved.

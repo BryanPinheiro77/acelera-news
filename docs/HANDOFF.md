@@ -64,6 +64,13 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Enqueue review: Orca PR Reviewer request msg_1d99677e80b7 covered 3c93d96
+with no blockers and four detected admission/snapshot/attempt/input mutations.
+Follow-up documents ambiguous commit errors, recovery of attempt-only keys and
+precise test scenarios. Full Go/PostgreSQL checks covered 3c93d96; focused enqueue
+race/PostgreSQL tests passed again after the comment/docs/test-name adjustments.
+The corrected full diff awaits bot confirmation; no new push is authorized.
+
 Latest local increment: feat/16-translation-job-enqueue implements Store.Enqueue
 for an exact backend snapshot expectation. It reloads and locks article/source,
 rechecks publication/rights, validates stored input and saves all locale intents
