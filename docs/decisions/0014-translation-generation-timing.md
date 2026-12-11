@@ -1,12 +1,12 @@
 # 0014 — Translation generation timing
 
-- Status: Proposed; awaiting Bryan's choice
+- Status: Accepted for background generation after permitted publication; runtime scheduling and provider execution disabled
 - Date: 2026-12-10
 
 ## Context and constraints
 
 PR #37 merged read-only access to stored translations. No source translation
-rights, generation trigger or translation provider has been adopted. Bryan asked
+rights or translation provider has been adopted. Bryan asked
 to implement generation and tests without API spending. A provider-neutral input/
 response contract and authored synthetic baseline can proceed independently;
 that does not select when or how real work starts.
@@ -29,20 +29,22 @@ effects; the current 15 real candidates remain withheld.
    Favors a Portuguese audience and reduces some work, with asymmetric availability
    and two trigger paths to operate and test.
 
-## Recommendation — not accepted yet
+## Decision
 
-Recommend option 1 for availability in the chosen platform language, after admitted
+Bryan accepted option 1 for availability in the chosen platform language, after admitted
 publication rather than raw collection. Do not spend on withheld candidates.
 Generation must fit the shared limits alongside evidence work; throughput and
 whether every non-original locale is prepared still need an explicit bounded design.
-No scheduler, provider, queue or target list is selected by this recommendation.
+This decision does not select a scheduler, provider, queue or target list, and
+does not authorize runtime activation or paid calls. GET reading remains read-only.
 
-## Current independent increment
+## Implementation boundary
 
 internal/translation defines exact input identity, a portable response schema and
-strict local decoding with 12 synthetic reference cases. It has no prompt, provider,
-database writes or trigger. This is an offline contract step, not operational
-generation. See TRANSLATION-GENERATION.md for limits and required follow-ups.
+strict local decoding with 12 synthetic reference cases. The repository captures the admitted original under the same transaction that
+creates a new attempt; replays return no dispatch text. An offline executor may
+use that input with local fakes, but no runtime trigger, prompt, real provider or
+paid execution is enabled. See TRANSLATION-GENERATION.md for limits and required follow-ups.
 
 ## Consequences
 
@@ -53,5 +55,5 @@ recovery need their own tested policy before live activation.
 
 ## Revisit when
 
-Bryan accepts a timing option, measured reader demand/cost changes the tradeoff,
+Measured reader demand/cost changes the tradeoff,
 or source rights and bounded provider evaluation make a live experiment possible.

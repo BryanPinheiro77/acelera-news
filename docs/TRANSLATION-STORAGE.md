@@ -128,6 +128,10 @@ Begin(ctx, requestID, key) validates the exact key, serializes matching request 
 with a transaction advisory lock, and locks the current article and source scope.
 It requires published/passed visibility and fresh original/translation permissions.
 It rejects changed snapshots, conflicting request IDs and a ready translation.
+A newly created attempt returns Original title/summary captured under those same
+locks. The generation contract validates the text and rejects unnecessary
+same-language generation before creating work. Capture does not grant spending
+authority. Replays return no original text.
 The same request/key can replay with Created=false; it must never cause another
 provider dispatch. A new request for a pending key returns ErrPending. A terminal
 uncertain_execution failure returns ErrUncertain for new attempts: no automatic

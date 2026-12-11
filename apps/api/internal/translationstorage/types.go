@@ -35,6 +35,9 @@ type Attempt struct {
 type BeginResult struct {
 	Attempt Attempt
 	Created bool
+	// Original is captured under the admission/version transaction only for a
+	// newly created attempt. Replays return no source text or dispatch authority.
+	Original reading.Text
 }
 
 type Provenance struct{ Provider, Model, PromptVersion string }
