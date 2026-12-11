@@ -1,0 +1,52 @@
+# Discovery filter contract — issue #11
+
+The accepted [ADR 0017](decisions/0017-topic-and-content-type-filters.md) separates
+content type from multiple topics. News and Papers are reading areas, each with
+topic filters; vulnerability advisories belong under Security. No live UI or feed
+filtering is implemented by this increment.
+
+## Pure Go behavior
+
+`articles.NewFilter(topics, types)` accepts canonical IDs, rejecting unknown,
+empty or localized labels. Inputs are bounded to six raw topic selections and
+four raw type selections, including duplicates. These bounds match the initial
+catalog. Valid duplicates are removed and order canonicalized. Input/output slices
+cannot change an existing filter. Zero Filter imposes no restriction.
+
+Topics: ai, security, development, science, open-source, web.
+Types: news, paper, security-advisory, unknown.
+
+`Matches(Classification)` uses OR within each dimension and AND between them:
+
+| Selection | Meaning |
+| --- | --- |
+| AI + Security | Any content about AI or Security |
+| Papers + AI + Security | A paper about AI or Security |
+| News area + Security | A news item or advisory tagged Security |
+| Papers alone | Papers on any topic, including non-AI research |
+| No filters | All recognized types, including unknown/missing classification |
+
+Missing type is unknown, not news; absent topics never satisfy an explicit topic
+filter. Invalid supplied types fail closed. The matcher does not validate or infer
+all source classification: ingestion/admission must do that separately. A security
+advisory must receive its Security tag through trusted classification; the matcher
+does not fabricate it. A news article can reference a CVE without becoming an advisory.
+Paper type does not imply peer review. Original attribution and links are unaffected.
+
+## Limits and next increment
+
+No endpoint/query parsing, schema, classification writer, collector, topic page,
+navbar change, source admission or source/model execution is added. Existing feed
+and reading API contracts are unchanged. SQL-backed selection and pagination will
+need integration tests covering intersection, duplicates, missing metadata and
+empty results while retaining publication visibility and attribution.
+
+The current ID-descending order is preserved for now. Switching filters must start
+from the first page; the same cursor cannot stand in for a new selection. HTTP
+syntax and explicit cursor/filter binding remain integration decisions, and no
+snapshot-stability guarantee across later source reclassification is claimed.
+
+Run `go test -race ./internal/articles` from apps/api for synthetic contract tests.
+Tests cover non-AI papers, any-topic matching, topic/type intersection, advisory
+placement, unknown metadata, empty results, invalid/bounded selection and immutable
+canonical filters. They perform no DB writes and imply no live source validation.
