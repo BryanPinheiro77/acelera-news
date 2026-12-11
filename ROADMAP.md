@@ -75,6 +75,8 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 
 ## 3. Broader and reliable collection — planned
 
+- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — source research in docs/CVE-SOURCES.md; scope/admission and bounded Go collection need design, no collector active
+
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [ ] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10)
 - [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9)
