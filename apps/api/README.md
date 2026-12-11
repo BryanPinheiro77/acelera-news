@@ -242,3 +242,7 @@ and -reviews files produce a per-case quality report tied to exact corpus/prompt
 response hashes. The accepted rubric requires no meaning/language errors and
 at least 23/24 naturalness scores of 4/5 or higher. No real evaluation or paid
 call has occurred. See [evaluation protocol](../../docs/TRANSLATION-EVALUATION.md).
+
+Ordinary Go tests now also build and exercise the evaluation CLI as a child process,
+checking its exit status, output and diagnostics with synthetic files and an empty
+runtime environment. These are offline command-boundary checks, not model evaluation.
