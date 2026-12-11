@@ -117,9 +117,10 @@ with the same count/dollar limits and pricing expiry. Model choice, current rate
 tokenizer bounds and semantic quality still require review before live use.
 Review current model/tokenizer/pricing bounds before a separately approved live
 experiment. Reuse the existing attempt/dollar controls rather than a second ledger.
-Define eligible targets, backlog ordering, durable dispatch and reconciliation of
-pending/uncertain work separately. No accepted RSS/analysis cadence implicitly
-sets a translation schedule.
+ADR 0016 now selects PostgreSQL intent storage and all three initial locales,
+skipping the original language family. Backlog ordering, durable dispatch and
+reconciliation of pending/uncertain work remain separate. No accepted RSS/analysis
+cadence implicitly sets a translation schedule.
 
 Domain attempts, provider reservations and remote uncertainty need explicit linkage:
 begin replay cannot dispatch twice, a missing output is not proof of zero cost,
@@ -168,3 +169,42 @@ cases across six locale directions, no meaning/language errors, and at least
 cmd/translation-eval prepare local manifests and score supplied artifacts; they
 have no provider client or database access. The report never authorizes runtime
 activation. See [protocol, commands and limits](TRANSLATION-EVALUATION.md).
+
+## Job planning and durable intent foundation
+
+Bryan accepted PostgreSQL and pt-BR/en/es after permitted publication in
+[ADR 0016](decisions/0016-persistent-translation-job-planning.md).
+`translation.PlanJobs` returns exact locale keys for a supplied snapshot. It skips
+same-language families and rejects unknown/malformed source language and invalid
+identity. Admission stays in the existing repository predicate `Store.admitted`;
+the future enqueue transaction must reload publication/evidence and source rights
+and call that predicate before selecting or saving work. Two targets apply to an original
+in an initial language; another known original language needs all three. This is
+not a scheduling order, admission API or provider authorization.
+
+Migration 010 adds immutable `translation_jobs` intents keyed by the existing
+`translations.id`. Exact version/hash/scope/language identity stays in that parent;
+the job contains only its reference and enqueue time. Duplicate insertion cannot
+create another intent. A new source version uses a separate key and retains old
+intent/history. Intents contain no article text and do not create attempts, charge
+budgets or make the read-only reader report pending generation. Precreating the
+parent translation identity changes the reader reason from `translation_missing`
+to `translation_unavailable`; both retain unavailable status. Neither reason alone
+can tell a future UI whether work was queued or is permanently unavailable.
+
+This increment implements only the planning contract and storage foundation.
+No enqueue repository, claim/lease protocol, worker, publication hook, retries or
+runtime scheduling is implemented. A later repository must atomically reload
+publication/version/permissions and create keys/intents before a consumer can run.
+Work must be revalidated again at execution/completion; SQL identity constraints
+alone cannot enforce Go admission. Existing pending/uncertain attempts remain
+blocked, not automatically recovered by the new intent table.
+
+Pure tests cover locale families/identity and the existing repository admission
+predicate independently. These do not implement an enqueue service. Isolated PostgreSQL
+tests cover concurrent duplicate insertion, foreign keys/immutable requests,
+visibility to a new connection, locale/version separation, rollback and
+read/accounting isolation. No client/server restart or crash recovery was tested.
+Direct SQL in these tests is not a production enqueue implementation. Migration
+010 is exercised only in random synthetic schemas; hosted CI awaits an approved
+push. No source right, live quality claim or paid activation changes.

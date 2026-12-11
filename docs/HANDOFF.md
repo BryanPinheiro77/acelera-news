@@ -64,6 +64,26 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Latest local increment: feat/16-translation-job-foundation. Bryan accepted a
+PostgreSQL queue and pt-BR/en/es preparation after permitted publication, skipping
+the original language family (ADR 0016). PlanJobs implements pure key selection;
+migration 010 adds immutable intent references to existing translation identities.
+There is no enqueue repository, claim/lease, publication hook, worker or retry.
+Intents do not create attempts, spend budget or make the reader report pending.
+Go vet/race tests/build and make check-api-db passed; PostgreSQL 18 checks used
+random synthetic schemas in a disposable local container, including concurrent
+deduplication, new-connection visibility, version/locale separation, rollback and
+read isolation (not restart/crash recovery).
+No development migration, source permission, schedule or provider activation was
+changed. Full-diff review goes to the existing Orca PR Reviewer; push still needs
+Bryan approval. Next is the admission-rechecking enqueue repository, then a separate
+claim/recovery design. PR #41 merged as 4068bc8 after all CI jobs and bot review.
+
+PR Reviewer request msg_2c8ce5e68599 covered head 3e72b38 without blockers.
+Follow-ups keep admission solely in Store.admitted, reject mis/mul/zxx sources
+(with regressions reproduced before fixing), and narrow database test claims to
+visibility from another connection. Final corrected-diff bot review is pending.
+
 Latest local follow-up: test/16-evaluation-cli-exit-contract adds compiled-process
 regressions for the offline evaluator, including actual exit status and diagnostics.
 Go vet/race tests/build passed without provider calls; PostgreSQL/frontend were not
