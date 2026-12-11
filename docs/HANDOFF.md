@@ -1,5 +1,11 @@
 # Project Handoff
 
+A [focused header-density audit](audits/header-density-2026-12-10.md) now proposes
+one global Preferences entry, separate subject/type controls and deferring inactive
+account placeholders. These are proposals for Bryan's decision, not implemented
+changes or a replacement of the accepted identity/theme behavior. The local report
+includes current visible-control counts and viewport measurements.
+
 The [UX/UI correction follow-up](audits/ux-ui-fixes-2026-12-10.md) implements the
 initial audit's ten findings on `fix/23-reading-ux`, in a separate Orca worktree.
 It preserves admitted original titles, revalidates the loaded feed range on return,
