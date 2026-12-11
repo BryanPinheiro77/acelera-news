@@ -83,10 +83,10 @@ decisions and tradeoffs while delivering small functioning increments.
   Distinguish proposals from accepted decisions and implementation from plans.
 - Do not replace accepted technologies or select unresolved hosting, provider,
   authentication or agent mechanisms without discussing the meaningful choice.
-- Bryan authorizes specialized review agents as a standing requirement under
-  "Independent technical review" below. Other implementation/research delegation
-  still requires his explicit request. Do not confuse loading a skill with
-  running an independent reviewer.
+- Bryan requires review through the existing Orca bot PR Reviewer, under
+  "Independent technical review" below, instead of spawning a new review agent.
+  Other implementation/research delegation still requires his explicit request.
+  Do not confuse loading a skill with receiving an independent review.
 
 ## Product integrity
 
@@ -186,11 +186,16 @@ Start Colima when needed before Compose; Go commands do not load `.env` automati
 
 ## Independent technical review
 
-Before declaring an increment complete or merging a PR, run an independent
-specialized review agent with the perspective of a critical senior tech lead.
-Select expertise for the changed areas; use separate backend/frontend specialists
-when one reviewer cannot adequately cover both. The author must also inspect and
-resolve the review. Passing CI and author-side self-review do not replace this step.
+Before declaring an increment complete or merging a PR, send the full review to
+the existing PR Reviewer bot in Orca and wait for its assessment. Follow the
+version-matched orca-cli guide, discover its current address with `bot list`,
+and use Orca messaging to request a review,
+not a transfer of implementation ownership. Its SOUL.md holds the critical senior
+tech-lead review instructions. Do not spawn a replacement review agent or silently
+substitute author-side review. If the bot is unavailable, report the gap and ask
+Bryan how to proceed. The author must inspect and resolve the returned findings;
+passing CI does not replace this review. Any specialists the bot uses must be
+identified with their scope and limits.
 
 - Review the entire diff from the merge base to the exact proposed head, including
   relevant staged/uncommitted changes. Read surrounding code, callers, contracts,
@@ -222,10 +227,11 @@ resolve the review. Passing CI and author-side self-review do not replace this s
   to Go, SQL, dependencies and backend contracts.
 - Record the reviewed head/scope, prioritized findings with file/line references,
   consequences, evidence/reproductions, alternatives and material limits. Say
-  which specialist agents actually ran and what they covered; a skill checklist
-  or the author's review must never be presented as independent review.
+  which PR Reviewer request/session produced the assessment and which specialists
+  it actually used; a skill checklist or the author's review must never be
+  presented as independent review.
 - Resolve blocking findings, reproduce bugs where possible and add appropriate
-  regression coverage. Have the specialist re-review the corrected diff and its
+  regression coverage. Have PR Reviewer re-review the corrected diff and its
   affected flows; recheck CI on the exact pushed head before merging. Report
   unresolved findings and review gaps candidly. If independent review is unavailable,
   disclose that gap and obtain Bryan's explicit exception before merging.
