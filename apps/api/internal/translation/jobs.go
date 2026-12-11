@@ -7,20 +7,11 @@ import (
 	"golang.org/x/text/language"
 )
 
-// JobCandidate must come from trusted backend publication state and fresh source
-// admission. Planning neither authenticates this metadata nor persists work.
-type JobCandidate struct {
-	Snapshot          readinglanguage.Snapshot
-	PublicationStatus string
-	EvidenceStatus    string
-	Permissions       readinglanguage.Permissions
-}
-
 // PlanJobs selects the accepted initial locales, excluding the original language
 // family. Returned keys are intents, not attempts or authorization to dispatch.
-// A future enqueue transaction must reload publication/version/rights itself.
-func PlanJobs(candidate JobCandidate) ([]readinglanguage.TranslationKey, error) {
-	snapshot := candidate.Snapshot
+// Admission belongs to the repository, which must reload publication/version and
+// source rights in its enqueue transaction before calling this pure selector.
+func PlanJobs(snapshot readinglanguage.Snapshot) ([]readinglanguage.TranslationKey, error) {
 	if snapshot.Scope != readinglanguage.TitleSummary || snapshot.ContentVersion > math.MaxInt32 ||
 		!text(snapshot.OriginalLanguage, 64, true) {
 		return nil, ErrInput
@@ -39,12 +30,13 @@ func PlanJobs(candidate JobCandidate) ([]readinglanguage.TranslationKey, error) 
 		if err != nil {
 			return nil, ErrInput
 		}
-		plan, err := readinglanguage.Resolve(snapshot, readinglanguage.NewPreferences(string(target)), candidate.Permissions, nil)
+		// Resolve supplies the existing language-family rule only. These flags do
+		// not establish actual source rights; this function has no admission input.
+		plan, err := readinglanguage.Resolve(snapshot, readinglanguage.NewPreferences(string(target)), readinglanguage.Permissions{ReadOriginal: true, Translate: true}, nil)
 		if err != nil {
 			return nil, ErrInput
 		}
-		if candidate.PublicationStatus == "published" && candidate.EvidenceStatus == "passed" &&
-			plan.Reason == readinglanguage.TranslationMissing {
+		if plan.Reason == readinglanguage.TranslationMissing {
 			keys = append(keys, key)
 		}
 	}

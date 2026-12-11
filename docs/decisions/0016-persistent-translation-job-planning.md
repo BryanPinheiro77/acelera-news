@@ -41,10 +41,12 @@ it does not authorize dispatch, retry, refund or grant source rights.
 
 ## Implementation boundary
 
-`translation.PlanJobs` is a pure backend contract over trusted supplied metadata.
-It does not load the database, authenticate metadata or persist results. A future
-enqueue repository must reload publication/version and fresh source permissions
-inside its transaction rather than trusting an old plan or browser fields.
+`translation.PlanJobs` selects locale keys from a supplied snapshot only. It does
+not load the database, evaluate admission or persist results. A future enqueue
+repository must reload publication/version and fresh source permissions inside
+its transaction, use the existing `Store.admitted` predicate, then select keys.
+Keeping admission in the repository avoids a second status/permission policy in
+the locale selector. An old plan or browser fields cannot grant permission.
 
 Migration 010 stores only immutable intent identity and enqueue time. The database
 deduplicates references and retains them; it does not enforce Go source admission.

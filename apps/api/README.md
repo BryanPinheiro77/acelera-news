@@ -249,8 +249,9 @@ runtime environment. These are offline command-boundary checks, not model evalua
 
 ## Translation job foundation
 
-`internal/translation.PlanJobs` plans pt-BR/en/es keys after supplied publication,
-evidence and source-permission checks, skipping the original language family.
+`internal/translation.PlanJobs` selects pt-BR/en/es keys from a snapshot, skipping
+the original language family. The existing repository owns admission; future
+enqueue must reload publication/evidence/source permissions in its transaction.
 Migration 010 adds one immutable job intent per existing versioned translation
 identity. This is contract/schema only, not an enqueue service or running queue.
 Isolated schema tests are included in `make check-api-db` through translationstorage.

@@ -174,10 +174,11 @@ activation. See [protocol, commands and limits](TRANSLATION-EVALUATION.md).
 
 Bryan accepted PostgreSQL and pt-BR/en/es after permitted publication in
 [ADR 0016](decisions/0016-persistent-translation-job-planning.md).
-`translation.PlanJobs` returns exact translation keys for a trusted supplied
-snapshot, publication/evidence state and fresh permissions. It skips same-language
-families, rejects unknown/malformed source language and invalid identity, and
-returns no work for withheld/unadmitted content. Two targets apply to an original
+`translation.PlanJobs` returns exact locale keys for a supplied snapshot. It skips
+same-language families and rejects unknown/malformed source language and invalid
+identity. Admission stays in the existing repository predicate `Store.admitted`;
+the future enqueue transaction must reload publication/evidence and source rights
+and call that predicate before selecting or saving work. Two targets apply to an original
 in an initial language; another known original language needs all three. This is
 not a scheduling order, admission API or provider authorization.
 
@@ -196,7 +197,8 @@ Work must be revalidated again at execution/completion; SQL identity constraints
 alone cannot enforce Go admission. Existing pending/uncertain attempts remain
 blocked, not automatically recovered by the new intent table.
 
-Pure tests cover locale families, eligibility and identity. Isolated PostgreSQL
+Pure tests cover locale families/identity and the existing repository admission
+predicate independently. These do not implement an enqueue service. Isolated PostgreSQL
 tests cover concurrent duplicate insertion, foreign keys/immutable requests,
 reconnection, locale/version separation, rollback and read/accounting isolation.
 Direct SQL in these tests is not a production enqueue implementation. Migration
