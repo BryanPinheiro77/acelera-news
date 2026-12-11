@@ -164,7 +164,9 @@ Reviews use this shape:
 meaning accepts faithful/changed/uncertain; language accepts correct/wrong/uncertain.
 Naturalness must be 1–5 and notes are required. Unknown/duplicate IDs, stale review
 hashes, mismatched corpus/prompt/schema, unexpected fields, duplicate JSON keys,
-invalid UTF-8, excessive nesting and artifacts above 2 MiB are rejected. Missing
+invalid UTF-8, excessive nesting and artifacts above 2 MiB are rejected. Artifact
+field names must use lower-case ASCII snake_case; case/Unicode-folded aliases
+cannot overwrite an assessment or provenance field. Missing
 cases count as incomplete; duplicate or unknown cases never increase the sample.
 
 Statuses: incomplete, blocked, needs_semantic_review, criteria_met. The last status
@@ -194,3 +196,8 @@ was generated or bilingually reviewed. PostgreSQL and frontend were not rerun fo
 this isolated tooling increment; no database, runtime reader, provider or UI behavior
 changed. Hosted CI awaits a separately approved push. This is not independent
 reviewer sign-off, model-quality evidence or authorization to spend API credits.
+
+The [PR #40 review](reviews/0040-translation-quality-evaluation.md) records a
+reproduced field-alias defect, its regression/correction and local process timing/
+peak-memory measurements. These measure the offline tool, not model quality or
+production performance; the review is author-side rather than independent.

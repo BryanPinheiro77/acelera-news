@@ -192,3 +192,29 @@ func TestWrongLanguageReviewBlocksCandidate(t *testing.T) {
 		t.Fatal("wrong prose language accepted", err)
 	}
 }
+
+func TestArtifactFieldAliasesCannotOverwriteReviewOrProvenance(t *testing.T) {
+	_, responses, reviews := fixtureRun(t)
+	encodedReviews, err := json.Marshal(reviews)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// encoding/json ordinarily folds case and permits the second spelling to
+	// overwrite the first. A failed meaning assessment must not turn faithful.
+	for _, alias := range []string{"Meaning", "MEANING"} {
+		raw := strings.Replace(string(encodedReviews), `"meaning":"faithful"`, `"meaning":"changed","`+alias+`":"faithful"`, 1)
+		if _, err := ReadReviews(strings.NewReader(raw)); err == nil {
+			t.Fatal("case alias overwrote a failed assessment", alias)
+		}
+	}
+	encodedResponses, err := json.Marshal(responses)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"Schema_sha256", "ſchema_sha256"} {
+		raw := strings.Replace(string(encodedResponses), `"schema_sha256":`, `"`+key+`":`, 1)
+		if _, err := ReadResponses(strings.NewReader(raw)); err == nil {
+			t.Fatal("noncanonical provenance field accepted", key)
+		}
+	}
+}

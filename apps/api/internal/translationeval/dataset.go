@@ -89,7 +89,7 @@ func uniqueValue(d *json.Decoder, depth int) error {
 				return ErrArtifact
 			}
 			name, ok := key.(string)
-			if !ok || seen[name] {
+			if !ok || !canonicalField(name) || seen[name] {
 				return ErrArtifact
 			}
 			seen[name] = true
@@ -116,6 +116,23 @@ func uniqueValue(d *json.Decoder, depth int) error {
 	}
 	return nil
 }
+
+// Every artifact field uses lower-case ASCII snake_case. encoding/json also
+// accepts case-insensitive (including Unicode-folded) aliases for struct tags;
+// rejecting those spellings before decoding prevents logical duplicate fields.
+// Source/model text remains a value, never a field name governed by this rule.
+func canonicalField(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, r := range name {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
 func Load() (Dataset, error) {
 	var d Dataset
 	if readJSON(bytes.NewReader(fixture), &d) != nil || d.Version != Version || !d.Synthetic || len(d.Cases) != 24 {
