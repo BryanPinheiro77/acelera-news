@@ -1,5 +1,10 @@
 # Reading-header simplification
 
+> Historical implementation and measurements from before the account-menu follow-up.
+> The Preferences label/gear and deferred account entries below were superseded by
+> [the person-icon account menu](account-menu-2026-12-11.md). Screenshots here retain
+> their original scope; they do not depict the current header.
+
 The [density audit](header-density-2026-12-10.md) is now implemented locally after
 Bryan asked to continue with the recommended arrangement. [ADR 0016](../decisions/0016-reading-navigation-preferences.md)
 records the decision. This follow-up keeps the selected identity, one rounded
