@@ -30,7 +30,9 @@ for potentially unread variants.
 Use PostgreSQL for durable work intents. Plan pt-BR, en and es, skipping the
 original language family as the reader already does (pt-PT needs no pt-BR job).
 A known original outside these three families needs all three targets; unknown
-original language fails closed instead of being inferred. Only published,
+original language fails closed instead of being inferred. Special codes for
+undetermined, uncoded, multiple or nonlinguistic content (und/mis/mul/zxx) are
+rejected. Only published,
 evidence-passed, freshly admitted title/summary content is eligible.
 
 Each intent references the existing immutable translation identity, which includes

@@ -21,8 +21,9 @@ func PlanJobs(snapshot readinglanguage.Snapshot) ([]readinglanguage.TranslationK
 		return nil, ErrInput
 	}
 	base, _, _ := original.Raw()
-	if base.String() == "und" {
-		return nil, ErrInput // Unknown language must not become an inferred default.
+	switch base.String() {
+	case "und", "mis", "mul", "zxx":
+		return nil, ErrInput // No single identified source language to translate.
 	}
 	var keys []readinglanguage.TranslationKey
 	for _, target := range []readinglanguage.Locale{readinglanguage.Portuguese, readinglanguage.English, readinglanguage.Spanish} {

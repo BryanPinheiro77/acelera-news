@@ -67,6 +67,9 @@ func TestPlanJobsRejectsInvalidSnapshots(t *testing.T) {
 		{"missing language", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "" }},
 		{"unknown language", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "und" }},
 		{"unknown with region", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "und-US" }},
+		{"uncoded language", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "mis" }},
+		{"multiple languages", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "mul" }},
+		{"no linguistic content", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "zxx" }},
 		{"invalid language", func(s *readinglanguage.Snapshot) { s.OriginalLanguage = "not a language" }},
 		{"unadmitted full text", func(s *readinglanguage.Snapshot) { s.Scope = readinglanguage.FullText }},
 	} {
