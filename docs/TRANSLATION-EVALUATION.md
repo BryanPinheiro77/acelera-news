@@ -100,3 +100,97 @@ Passing 24 examples is a smoke test of a candidate, not evidence that all future
 news will be correct. Repeatability, a fresh challenge set, unattended quality/
 withholding policy, durable scheduling/recovery and explicit activation approval
 remain separate work. The accepted news pipeline still has no routine manual queue.
+
+## Offline commands and artifact format
+
+From apps/api, prepare an input manifest without reading credentials or making
+network/database calls:
+
+```sh
+go run ./cmd/translation-eval > /tmp/acelera-translation-plan.json
+```
+
+The manifest contains 24 source payloads, synthetic=true and
+provider_calls_enabled=false. References/expectations remain in the corpus, never
+in the generated source payload. The prompt file is hashed, not modified or sent.
+A different frozen local prompt can be supplied explicitly with -prompt.
+
+Score a locally captured response artifact and optional review file:
+
+```sh
+go run ./cmd/translation-eval \
+  -responses /path/to/responses.json \
+  -reviews /path/to/reviews.json > /tmp/acelera-translation-report.json
+```
+
+Responses use this shape (placeholders are intentionally not runnable responses):
+
+```json
+{
+  "version": "translation-eval-v1",
+  "dataset_sha256": "<from-plan>",
+  "prompt_sha256": "<from-plan>",
+  "schema_sha256": "<from-plan>",
+  "origin": "synthetic_replay",
+  "model": "synthetic-model",
+  "prompt_version": "synthetic-fixture",
+  "items": [{"case_id": "en-pt-attribution", "body": "<exact model content as a JSON string>"}]
+}
+```
+
+body is a string containing the exact model content, including invalid JSON or
+blank text. This lets failed generations count as failures instead of being
+excluded by capture parsing. Exact inner UTF-8 content bytes determine the response
+hash; outer JSON indentation does not. Preserve partial output after failures.
+The eventual approved runner must separately retain ledger IDs, token usage and
+latency; these are not invented by this offline quality report.
+
+Reviews use this shape:
+
+```json
+{
+  "items": [{
+    "case_id": "en-pt-attribution",
+    "response_sha256": "<response hash from report>",
+    "reviewer": "<bilingual assessor identifier>",
+    "meaning": "faithful",
+    "language": "correct",
+    "naturalness": 4,
+    "notes": "<brief source/output comparison tied to this case>"
+  }]
+}
+```
+
+meaning accepts faithful/changed/uncertain; language accepts correct/wrong/uncertain.
+Naturalness must be 1–5 and notes are required. Unknown/duplicate IDs, stale review
+hashes, mismatched corpus/prompt/schema, unexpected fields, duplicate JSON keys,
+invalid UTF-8, excessive nesting and artifacts above 2 MiB are rejected. Missing
+cases count as incomplete; duplicate or unknown cases never increase the sample.
+
+Statuses: incomplete, blocked, needs_semantic_review, criteria_met. The last status
+means the supplied artifacts meet this pilot rubric. quality_approval is always
+false: the command cannot authorize deployment, provider calls, source admission or
+runtime publication. Exit 0 means plan preparation or a criteria_met report;
+missing semantic review, blocked or incomplete reports exit nonzero after emitting
+the report. Artifact parse/identity errors emit only a controlled error.
+
+origin is self-declared synthetic_replay or provider_capture; model/prompt identifiers
+and assessor metadata are also supplied, not independently authenticated. A replay
+of authored references, even with synthetic reviewer fixtures, tests the evaluator
+rather than model quality. Always retain this label and never present those reports
+as real provider evidence. The evaluator accepts valid alternative translations;
+it does not compare output strings for equality with references.
+
+## Verification and limits
+
+Go formatting/vet/race tests/build cover the corpus/plan and scorer. Negative cases
+exercise changed code/numbers, wrong target/input, extra fields, empty/malformed
+model output, missing/duplicate cases, stale reviews, wrong/uncertain language or
+meaning, and the exact 23/24 versus 22/24 style boundary. A negation mutation that
+passes token checks explicitly demonstrates their semantic limit.
+
+CLI smoke checks use authored synthetic reference replays only: no provider output
+was generated or bilingually reviewed. PostgreSQL and frontend were not rerun for
+this isolated tooling increment; no database, runtime reader, provider or UI behavior
+changed. Hosted CI awaits a separately approved push. This is not independent
+reviewer sign-off, model-quality evidence or authorization to spend API credits.

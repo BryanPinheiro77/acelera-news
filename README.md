@@ -44,6 +44,8 @@ deployed. Implemented locally:
   transactional capture/completion. Background timing after permitted publication
   is accepted. A dormant DeepSeek adapter now connects translation to the shared
   attempt/dollar ledger in local tests; no runtime trigger or paid call is active.
+- Offline translation-quality evaluation corpus and local artifact tool: 24
+  synthetic cases, accepted bilingual rubric and no paid execution.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

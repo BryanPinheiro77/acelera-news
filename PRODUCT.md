@@ -30,6 +30,9 @@
   available in that reading view and keep original attribution/links accessible.
 - Prepare translations in the background after permitted publication (ADR 0014).
   Target selection, scheduling and provider activation remain unimplemented.
+- Translation candidate evaluation uses automated checks plus a one-off bilingual
+  24-case review: no meaning/language errors and at least 23/24 naturalness scores
+  of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.
 - Preserve originals and original links. Show news in the selected platform
   language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with

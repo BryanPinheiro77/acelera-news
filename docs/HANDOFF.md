@@ -64,6 +64,28 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Current local increment: feat/16-translation-quality-evaluation prepares an offline
+24-case corpus/plan and local artifact scorer. Bryan accepted one-off bilingual
+review plus automated checks, zero meaning/language errors and at least 95% with
+naturalness >=4/5 (23/24). ADR 0015 records this; it does not introduce a routine
+manual news queue. Existing translation prompt/provider/runtime code is unchanged.
+
+The evaluator freezes corpus/prompt/schema identity, reuses exact Go InputID,
+checks annotated code/numeric spans and binds review notes to response hashes.
+Invalid/missing cases remain failures; absent semantic review cannot pass. Reports
+can meet the pilot rubric but always retain quality_approval=false and declared
+synthetic/provider origin. Authored replay fixtures are not real model outputs or
+independent bilingual assessments. No live runner or provider activation exists.
+
+Go formatting/vet/race/build and CLI smoke checks passed using local synthetic
+replays. No database/frontend behavior changed; PostgreSQL/frontend were not
+rerun for this isolated tooling increment. PR #39 merged as fb57c4e after all three
+hosted CI jobs and author-side review; #6/#16 remain open. New hosted CI awaits a
+separately approved push. No push or API spending is authorized for this branch.
+The proposed future pilot is at most 24 calls under existing shared limits, pending
+separate model/tokenizer/price review and explicit concrete authorization. See
+TRANSLATION-EVALUATION.md. Unrelated UI audit edits are preserved.
+
 Current local increment: feat/16-budgeted-translation-provider integrates the
 existing disabled DeepSeek transport with translation.Generator and the shared
 attempt/dollar ledger. Migration 009 admits translate without changing limits or
