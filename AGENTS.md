@@ -83,7 +83,10 @@ decisions and tradeoffs while delivering small functioning increments.
   Distinguish proposals from accepted decisions and implementation from plans.
 - Do not replace accepted technologies or select unresolved hosting, provider,
   authentication or agent mechanisms without discussing the meaningful choice.
-- Do not spawn additional agents unless Bryan asks for delegation.
+- Bryan authorizes specialized review agents as a standing requirement under
+  "Independent technical review" below. Other implementation/research delegation
+  still requires his explicit request. Do not confuse loading a skill with
+  running an independent reviewer.
 
 ## Product integrity
 
@@ -180,6 +183,52 @@ Start Colima when needed before Compose; Go commands do not load `.env` automati
   isolated PostgreSQL behavior tests. Check the actual PR run before claiming the
   new database job passed. See [CI/protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
   Branch enforcement settings require agreement; deployment/CD remains separate work.
+
+## Independent technical review
+
+Before declaring an increment complete or merging a PR, run an independent
+specialized review agent with the perspective of a critical senior tech lead.
+Select expertise for the changed areas; use separate backend/frontend specialists
+when one reviewer cannot adequately cover both. The author must also inspect and
+resolve the review. Passing CI and author-side self-review do not replace this step.
+
+- Review the entire diff from the merge base to the exact proposed head, including
+  relevant staged/uncommitted changes. Read surrounding code, callers, contracts,
+  tests, applicable AGENTS files and accepted ADRs. Follow flows end to end across
+  backend, database and frontend boundaries; do not review only selected snippets.
+- Challenge decisions and realistic simpler alternatives. Check compliance with
+  the modular monolith, Go-owned business rules, Next.js presentation boundaries,
+  system design, source/AI trust boundaries and established project patterns.
+  Distinguish accepted decisions from proposals; escalate meaningful changes to Bryan.
+- Examine correctness, security, concurrency, cancellation, retries/idempotency,
+  persistence/migrations, failure behavior and compatibility. Check that tests
+  exercise meaningful behavior and regressions rather than copying implementation.
+- Assess performance and resource use: query count/indexes, allocations/memory,
+  CPU/I/O, network calls, payload bounds, frontend bundles/rendering and provider
+  token/dollar consumption where applicable. Measure plausible bottlenecks before
+  optimizing; distinguish local measurements, estimates and unverified production
+  behavior. Review never authorizes paid calls, deployment or broader data access.
+- Assess code quality and consistency. Flag AI slop with concrete evidence:
+  unnecessary abstractions/dependencies, duplicated or dead code, speculative
+  scaffolding, excessive wrappers/comments, inconsistent naming and weak typing.
+  Prefer clear code that fits the repository; do not manufacture findings or
+  demand rewrites merely to express a stylistic preference.
+- Verify generated code against real APIs, installed versions and project files.
+  In React/Next.js, check TypeScript/TSX correctness, server/client boundaries,
+  hooks, imports, props, async behavior and type safety. Catch invented APIs,
+  framework/version confusion, unsafe casts/any/ts-ignore and accidental mixing
+  of JavaScript and TypeScript syntax or conventions. Legitimate JavaScript
+  configuration files and intentional interop are allowed. Apply the same rigor
+  to Go, SQL, dependencies and backend contracts.
+- Record the reviewed head/scope, prioritized findings with file/line references,
+  consequences, evidence/reproductions, alternatives and material limits. Say
+  which specialist agents actually ran and what they covered; a skill checklist
+  or the author's review must never be presented as independent review.
+- Resolve blocking findings, reproduce bugs where possible and add appropriate
+  regression coverage. Have the specialist re-review the corrected diff and its
+  affected flows; recheck CI on the exact pushed head before merging. Report
+  unresolved findings and review gaps candidly. If independent review is unavailable,
+  disclose that gap and obtain Bryan's explicit exception before merging.
 
 ## Git and GitHub
 
