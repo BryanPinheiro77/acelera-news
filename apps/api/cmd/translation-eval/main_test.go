@@ -102,6 +102,12 @@ func TestCLIExitContract(t *testing.T) {
 			if exit != tc.exit {
 				t.Fatalf("exit=%d, want=%d; stderr=%s", exit, tc.exit, stderr.String())
 			}
+			if tc.exit == 0 && stderr.Len() != 0 {
+				t.Fatalf("successful CLI emitted a diagnostic: %s", stderr.String())
+			}
+			if tc.exit != 0 && !strings.HasPrefix(stderr.String(), "translation evaluation failed:") {
+				t.Fatalf("failed CLI lost its diagnostic prefix: %s", stderr.String())
+			}
 			if tc.diagnostic != "" {
 				if len(output) != 0 || !strings.Contains(stderr.String(), tc.diagnostic) {
 					t.Fatalf("artifact/argument failure emitted success output or lost diagnostic: %s / %s", output, stderr.String())
@@ -118,9 +124,6 @@ func TestCLIExitContract(t *testing.T) {
 				if json.Unmarshal(output, &got) != nil || got.Status != tc.status || len(got.Cases) != 24 || got.QualityApproval || got.Origin != "synthetic_replay" {
 					t.Fatalf("unexpected report: %s", output)
 				}
-			}
-			if tc.exit == 0 && stderr.Len() != 0 || tc.exit != 0 && !strings.Contains(stderr.String(), "translation evaluation failed:") {
-				t.Fatalf("unexpected diagnostic: %s", stderr.String())
 			}
 		})
 	}

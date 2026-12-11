@@ -64,6 +64,16 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Latest local follow-up: test/16-evaluation-cli-exit-contract adds compiled-process
+regressions for the offline evaluator, including actual exit status and diagnostics.
+Go vet/race tests/build passed without provider calls; PostgreSQL/frontend were not
+rerun locally. Two logical commits separate review routing from the tests/docs.
+Bryan now requires the existing Orca PR Reviewer bot instead of fresh review agents.
+Its review request msg_5957b47b2ec6 covered full base 7c15f03 to head 9c18ea6, found
+no blockers and reproduced exit-code/parser regressions with isolated mutations.
+A follow-up tightens every failure diagnostic assertion before a final bot re-review.
+Push/PR/hosted CI await explicit approval; source rights and paid gates are unchanged.
+
 Current local increment: feat/16-translation-quality-evaluation prepares an offline
 24-case corpus/plan and local artifact scorer. Bryan accepted one-off bilingual
 review plus automated checks, zero meaning/language errors and at least 95% with
