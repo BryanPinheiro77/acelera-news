@@ -22,6 +22,8 @@
 
 | [0015 — Translation quality evaluation](0015-translation-quality-evaluation.md) | Accepted 24-case bilingual pilot rubric; offline preparation only, no paid authorization |
 
+| [0016 — Persistent translation job planning](0016-persistent-translation-job-planning.md) | PostgreSQL intent storage and pt-BR/en/es targets accepted; local contract/schema only, no queue consumer |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

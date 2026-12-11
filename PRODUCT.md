@@ -29,7 +29,9 @@
   text only for admitted sources permitting that use. Translate the content
   available in that reading view and keep original attribution/links accessible.
 - Prepare translations in the background after permitted publication (ADR 0014).
-  Target selection, scheduling and provider activation remain unimplemented.
+  PostgreSQL work intents and pt-BR/en/es targets, skipping the original language
+  family, are accepted in ADR 0016. Scheduling and provider activation remain
+  unimplemented; the current increment is contract/schema/tests only.
 - Translation candidate evaluation uses automated checks plus a one-off bilingual
   24-case review: no meaning/language errors and at least 23/24 naturalness scores
   of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.
