@@ -169,43 +169,35 @@ must not appear as functioning controls.
 - Don't replace the product identity with a component library's demo styling.
 - Don't silently replace the selected electric-N direction with a new symbol.
 
-The development-only populated preview includes working topic filters and topic
-labels on cards. These are fictional display assignments, not the production
-taxonomy or backend filters. The product header reserves disabled Entrar/Criar
-conta controls marked Em breve; actual sessions and account navigation remain #17.
+The development-only populated preview includes independent subject and content-type
+filters and topic labels on cards. These are fictional display assignments, not
+production taxonomy or backend filters. The selections intersect, so IA can be
+combined with Papers. Empty selections have a fictional-example message and a reset.
 
-The reading navbar is one rounded container inspired by Bryan's Fluid reference:
-wordmark, topic navigation (when available), account affordances and theme controls
-share the same header. The preview composes topic controls into SiteHeader via
-children; no second topic bar appears below it. Desktop uses a capsule outline;
-small screens keep one rounded enclosure with reflowed controls and wrapping
-topic buttons. At intermediate widths, topics use a full row within the same
-header so destinations remain visible. The logo is the feed destination; an
-additional Feed-only navigation row is omitted. Account placeholders remain
-after theme controls. Landing navigation is unchanged.
+The reading navbar keeps one rounded enclosure: wordmark, reading filters when
+available, and a global Preferences disclosure. The logo returns to /feed without
+a redundant Feed-only row. At narrow widths, filters move to a full row inside the
+same header; below 360px the two fields stack so long selected topics remain readable.
+The inactive Entrar/Criar conta placeholders are deferred. When authentication
+exists, real account access belongs at the far right after Preferences. See ADR 0015.
 
-Navbar refinement: one surface color from the surface token, with transparent topic,
-account and theme groups. Selected topics use accent text and an animated underline,
-not filled inner capsules. Hover/selection transitions use existing duration/easing
-tokens. Preview filter results animate with a short opacity/3px translation using
---dur-base and --ease-out, canceled on interruption and skipped for reduced motion.
-Papers is a content-type destination, independent of topical labels. Only the
-fictional preview implements this filter until the Go content model is designed.
+Preferences groups the existing custom System/Light/Dark control with visible labels
+and the platform-language form. The trigger is labeled; below 360px a library gear
+icon retains the accessible name. The solid popover stays within viewport gutters.
+Escape closes it and restores trigger focus; pointer/focus outside closes it without
+stealing content focus. Language submission retains pending/error feedback, autonyms,
+server-set cookies and focus restoration. The scope help explains interface/default
+reading language and the clearing of article overrides. Theme persistence, device
+default and the accepted reveal/reduced-motion guards are reused.
 
-Within the reading header, theme controls precede the far-right account actions.
-After real authentication, account access replaces sign-in/register in that same
-location. Only signed-out ordering is currently implemented.
-
-Language preference uses a custom globe/code disclosure before theme controls,
-with account actions still far right. The menu uses language autonyms, keyboard
-submission, Escape to close and focus restoration after saving. It shares the
-navbar surface at rest. Static interface text and dates follow the chosen locale;
-article/source text remains original with a visible translation-unavailable notice.
+Preview filter results retain the short opacity/3px transition with existing motion
+tokens, canceled on interruption and skipped for reduced motion. Only the fictional
+preview implements these display filters until production classification is designed.
 The fixed Open Graph artwork remains the selected original composition.
 
 The development-only feed preview demonstrates publication language using authored
-fictional variants. Each card consolidates original/demo-translation attribution into an
-inline disclosure with platform default, original and language autonyms. The
+fictional variants. Each card uses an explicitly labeled Reading language
+inline disclosure and nearby original/demo-translation attribution with platform default, original and language autonyms. The
 options expand in document flow, close on choice/Escape and restore trigger focus.
 Real feed translation projection remains unavailable. The internal reader now
 implements Go-backed language choice; translation execution/storage remain pending.

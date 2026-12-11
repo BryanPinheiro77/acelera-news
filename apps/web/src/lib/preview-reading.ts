@@ -16,3 +16,9 @@ export function selectPreviewText(article: PreviewArticle, platform: Locale, cho
   const language = choice === "original" ? article.original_language : choice === "platform" ? platform : choice;
   return { ...article.previewVariants[language], language, demonstrationTranslation: language !== article.original_language };
 }
+
+// Isolated display filters for authored fixtures, never production taxonomy.
+export type PreviewContentType = "all" | "news" | "paper";
+export function filterPreviewArticles(items: PreviewArticle[], topic: string, contentType: PreviewContentType) {
+  return items.filter((item) => (!topic || item.previewTopics.includes(topic)) && (contentType === "all" || item.previewContentType === contentType));
+}

@@ -1,10 +1,12 @@
 # Project Handoff
 
-A [focused header-density audit](audits/header-density-2026-12-10.md) now proposes
-one global Preferences entry, separate subject/type controls and deferring inactive
-account placeholders. These are proposals for Bryan's decision, not implemented
-changes or a replacement of the accepted identity/theme behavior. The local report
-includes current visible-control counts and viewport measurements.
+The [header simplification follow-up](audits/header-simplification-2026-12-11.md)
+implements the recommended grouping after Bryan asked to continue. Global
+Preferences now contains labeled theme choices and platform language; inactive
+account placeholders are deferred. Independent subject/type filters remain limited
+to fictional preview records, with empty/reset behavior. ADR 0015 records the
+navigation decision. This increment is local and needs separate push approval;
+PR #36 contains the previously published correction batch.
 
 The [UX/UI correction follow-up](audits/ux-ui-fixes-2026-12-10.md) implements the
 initial audit's ten findings on `fix/23-reading-ux`, in a separate Orca worktree.
@@ -12,12 +14,12 @@ It preserves admitted original titles, revalidates the loaded feed range on retu
 fixes light contrast, compacts navigation and language metadata, adds localized 404
 recovery and improves skeletons/touch targets. Local checks and scoped browser
 fixtures passed; real-record, assistive-technology and production-performance
-verification remain pending under issue #23. No push or deployment was authorized.
+verification remain pending under issue #23. That initial correction batch is
+published in PR #36; no deployment occurred.
 
-Latest reader direction: theme controls precede signed-out account actions, which
-sit at the far right. The JSX order is updated locally. After real authentication,
-replace sign-in/register with account access; no signed-in preview/session is
-implemented. Bryan requires topic interests, a personalized "Para você" feed and
+Latest reader direction: real account access will sit at the far right after
+Preferences when authentication exists. Disabled sign-in/register placeholders
+are now deferred under ADR 0015. Bryan requires topic interests, a personalized "Para você" feed and
 separate opt-in topic notifications. "Seguir tópico" was recommended over a topic
 like, but terminology, ranking, persistence and notification delivery still need
 design. See docs/ROADMAP.md and issues #11/#17/#18. These requirements do not enable

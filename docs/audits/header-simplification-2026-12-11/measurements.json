@@ -1,0 +1,371 @@
+{
+  "environment": "Next development server, explicitly fictional preview data. Initial measurements precede the 320px stacked-field correction; confirmation is final.",
+  "observations": [
+    {
+      "phase": "initial",
+      "case": "/feed/preview:390:dark",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/feed/preview:320:light",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 320
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/feed/preview:768:light",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 383.4296875,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 768
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/feed/preview:1440:light",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 377.8203125,
+        "headerHeight": 89,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 1440
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/feed:390:dark",
+      "value": {
+        "active": 2,
+        "disabled": 0,
+        "headerHeight": 76,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/feed/preview/98:390:dark",
+      "value": {
+        "active": 2,
+        "disabled": 0,
+        "headerHeight": 76,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "/:390:light",
+      "value": {
+        "active": 5,
+        "disabled": 0,
+        "headerHeight": 127,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "preferences-open:390",
+      "value": {
+        "active": 9,
+        "disabled": 1,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 568,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": {
+          "bottom": 420.390625,
+          "right": 357,
+          "x": 37,
+          "y": 81
+        },
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "escape:390",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "preferences-open:320",
+      "value": {
+        "active": 9,
+        "disabled": 1,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 568,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": {
+          "bottom": 439.5859375,
+          "right": 287,
+          "x": 35,
+          "y": 81
+        },
+        "width": 320
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "escape:320",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "IA-and-paper",
+      "value": {
+        "items": 1,
+        "topic": "IA",
+        "type": "paper"
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "empty",
+      "value": {
+        "items": 0,
+        "message": "Nenhum exemplo nesta seleção\n\nAltere o assunto ou o tipo para ver outros exemplos fictícios.\n\nLimpar filtros"
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "retained-language",
+      "value": "Idioma da leitura: inglês"
+    },
+    {
+      "phase": "initial",
+      "case": "locale:en",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "en",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "locale-focus:en",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false,
+        "reading": "Reading language: English"
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "locale:es",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 433.8203125,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "es",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "locale-focus:es",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false,
+        "reading": "Idioma de lectura: español"
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "locale:pt-BR",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "initial",
+      "case": "locale-focus:pt-BR",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false,
+        "reading": "Idioma da leitura: português (Brasil)"
+      }
+    },
+    {
+      "phase": "behavior",
+      "case": "theme-dark",
+      "value": {
+        "pressed": "true",
+        "stored": "dark",
+        "theme": "dark"
+      }
+    },
+    {
+      "phase": "behavior",
+      "case": "corta",
+      "value": []
+    },
+    {
+      "phase": "confirmation",
+      "case": "confirmation:320",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 535.2109375,
+        "headerHeight": 220,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 320
+      }
+    },
+    {
+      "phase": "confirmation",
+      "case": "long-topic",
+      "value": {
+        "selected": "Desenvolvimento",
+        "width": 254
+      }
+    },
+    {
+      "phase": "confirmation",
+      "case": "confirmation:390",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 460.2109375,
+        "headerHeight": 145,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 390
+      }
+    },
+    {
+      "phase": "confirmation",
+      "case": "confirmation:1440",
+      "value": {
+        "active": 4,
+        "disabled": 0,
+        "firstHeadline": 377.8203125,
+        "headerHeight": 89,
+        "height": 900,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": null,
+        "width": 1440
+      }
+    },
+    {
+      "phase": "confirmation",
+      "case": "confirmation-menu",
+      "value": {
+        "active": 9,
+        "disabled": 1,
+        "firstHeadline": 535.2109375,
+        "headerHeight": 220,
+        "height": 568,
+        "locale": "pt-BR",
+        "overflow": 0,
+        "popover": {
+          "bottom": 439.5859375,
+          "right": 287,
+          "x": 35,
+          "y": 81
+        },
+        "width": 320
+      }
+    },
+    {
+      "phase": "failure-and-motion",
+      "case": "save-error",
+      "value": {
+        "alert": "Não foi possível salvar o idioma. Tente novamente.",
+        "focus": "en",
+        "locale": "pt-BR",
+        "open": true
+      }
+    },
+    {
+      "phase": "failure-and-motion",
+      "case": "reduced-motion",
+      "value": {
+        "animations": 0,
+        "theme": "light"
+      }
+    },
+    {
+      "phase": "reset-focus",
+      "case": "reset-focus",
+      "value": {
+        "focus": "SELECT",
+        "items": 6,
+        "value": ""
+      }
+    }
+  ]
+}

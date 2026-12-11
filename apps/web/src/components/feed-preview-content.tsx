@@ -5,21 +5,21 @@ import { ArticleRow } from "@/components/article-feed";
 import { useI18n } from "./i18n-provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 import { SiteHeader } from "@/components/site-header";
-import { selectPreviewText, type PreviewArticle, type PreviewChoice } from "@/lib/preview-reading";
+import { selectPreviewText, filterPreviewArticles, type PreviewArticle, type PreviewChoice, type PreviewContentType } from "@/lib/preview-reading";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { locales } from "@/lib/i18n/locales";
-
-type Selection = { kind: "all" } | { kind: "topic"; label: string } | { kind: "papers" };
 
 export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
   const { locale, messages: m } = useI18n();
   const topicKeys: Record<string, MessageKey> = { "Todos": "all", "IA": "topicAI", "Segurança": "topicSecurity", "Desenvolvimento": "topicDevelopment", "Ciência": "topicScience", "Open source": "topicOpenSource", "Web": "topicWeb" };
   const label = (topic: string) => topicKeys[topic] ? m[topicKeys[topic]] : topic;
-  const [selection, setSelection] = useState<Selection>({ kind: "all" });
-  const selected = selection.kind === "all" ? "Todos" : selection.kind === "papers" ? "Papers" : selection.label;
-  const topics = ["Todos", ...new Set(items.flatMap((item) => item.previewTopics))];
-  const visible = selection.kind === "all" ? items : items.filter((item) => selection.kind === "papers" ? item.previewContentType === "paper" : item.previewTopics.includes(selection.label));
+  const [topic, setTopic] = useState("");
+  const [contentType, setContentType] = useState<PreviewContentType>("all");
+  const selected = `${topic}:${contentType}`;
+  const topics = [...new Set(items.flatMap((item) => item.previewTopics))];
+  const visible = filterPreviewArticles(items, topic, contentType);
   const list = useRef<HTMLUListElement>(null);
+  const subject = useRef<HTMLSelectElement>(null);
   const previousSelection = useRef(selected);
 
   useLayoutEffect(() => {
@@ -38,19 +38,25 @@ export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
 
   return <>
     <SiteHeader active="feed">
-      <nav className="feed-topics-nav" aria-label={m.previewNav}>
-        {topics.map((topic) => <button key={topic} aria-pressed={selected === topic} onClick={() => setSelection(topic === "Todos" ? { kind: "all" } : { kind: "topic", label: topic })}>{label(topic)}</button>)}
-        <button aria-pressed={selection.kind === "papers"} onClick={() => setSelection({ kind: "papers" })}>Papers</button>
+      <nav className="preview-filters" aria-label={m.previewNav}>
+        <label className="preview-filter"><span>{m.subject}</span><select ref={subject} value={topic} onChange={(event) => setTopic(event.target.value)}>
+          <option value="">{m.allSubjects}</option>
+          {topics.map((topic) => <option key={topic} value={topic}>{label(topic)}</option>)}
+        </select></label>
+        <label className="preview-filter"><span>{m.contentType}</span><select value={contentType} onChange={(event) => setContentType(event.target.value as PreviewContentType)}>
+          <option value="all">{m.allTypes}</option><option value="news">{m.news}</option><option value="paper">Papers</option>
+        </select></label>
       </nav>
     </SiteHeader>
     <main id="main-content" className="feed-main">
     <div className="feed-heading">
-      <h1>{selected === "Todos" ? m.publications : label(selected)}</h1>
+      <h1>{m.publications}</h1>
       <p>{m.feedDescription}</p>
     </div>
     <details className="preview-disclosure"><summary>{m.preview} {m.previewShortNotice}<ChevronDownIcon aria-hidden="true" /></summary><p>{m.previewNotice}</p><p>{m.previewTranslationNotice}</p></details>
     <section className="feed-content" aria-label={m.previewRegion}>
       <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? m.previewCountOne : m.previewCount}</p>
+      {visible.length === 0 ? <div className="feed-empty"><h2>{m.previewEmpty}</h2><p>{m.previewEmptyDetail}</p><button className="feed-button" onClick={() => { setTopic(""); setContentType("all"); subject.current?.focus({ preventScroll: true }); }}>{m.clearFilters}</button></div> : null}
       <PreviewPublications key={locale} items={visible} listRef={list} topicLabel={label} />
     </section>
     </main>
@@ -80,7 +86,7 @@ function PreviewPublications({ items, listRef, topicLabel }: {
           event.currentTarget.open = false;
           event.currentTarget.querySelector("summary")?.focus();
         }}>
-          <summary aria-label={`${m.readingLanguage}: ${names.of(display.language)}`}>{display.demonstrationTranslation ? m.demoTranslation : m.originalReading}: {names.of(display.language)}<ChevronDownIcon aria-hidden="true" /></summary>
+          <summary aria-label={`${m.readingLanguage}: ${names.of(display.language)}`}>{m.readingLanguage}: {names.of(display.language)}<ChevronDownIcon aria-hidden="true" /></summary>
           <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
             <p className="article-meta">{m.originalLanguage}: {names.of(article.original_language)}</p>
             {(["platform", "original", ...locales] as const).map((option) => <button key={option} type="button" aria-pressed={choice === option} lang={option === "platform" || option === "original" ? locale : option} onClick={(event) => {
@@ -90,6 +96,7 @@ function PreviewPublications({ items, listRef, topicLabel }: {
             }}>{option === "platform" ? `${m.usePlatformLanguage} (${names.of(locale)})` : option === "original" ? m.viewOriginal : autonyms[option]}</button>)}
           </div>
         </details>
+        <p className="article-reading-status">{display.demonstrationTranslation ? m.demoTranslation : m.originalReading}</p>
       </div>
     </ArticleRow>;
   })}</ul>;

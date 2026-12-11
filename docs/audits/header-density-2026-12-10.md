@@ -1,5 +1,7 @@
 # Header density and interaction audit
 
+Historical proposal. See the [accepted refinement and verification](header-simplification-2026-12-11.md) and ADR 0015 for the subsequent implementation.
+
 **Status:** proposal, not implementation. **Baseline:** `bd3c69e`, the issue #23
 worktree and open PR #36. **Focus:** frontend detail, cognitive load and reading
 usability, prompted by Bryan's cropped header screenshot. This is not a proposal

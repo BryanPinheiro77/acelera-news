@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useI18n } from "./i18n-provider";
-import { LanguageControl } from "./language-control";
+import { PreferencesControl } from "./preferences-control";
 import type { ReactNode } from "react";
 import { Logo } from "./logo";
 import { ThemeControl } from "./theme-control";
@@ -19,9 +19,7 @@ export function SiteHeader({ active, children }: { active: "project" | "feed"; c
         </nav> : null)}
         <div className="utility-controls">
           {active === "project" && <a className="github-link" href="https://github.com/BryanPinheiro77/acelera-news" target="_blank" rel="noreferrer" aria-label={m.github} title={m.githubTitle}><GitHubLogoIcon aria-hidden="true" /></a>}
-          <LanguageControl />
-          <ThemeControl />
-          {active === "feed" ? <div className="account-actions" aria-label={m.accountAccess}><button disabled>{m.signIn} <small>{m.soon}</small></button><button disabled>{m.register} <small>{m.soon}</small></button></div> : null}
+          <PreferencesControl><ThemeControl showLabels /></PreferencesControl>
         </div>
       </div>
     </header>

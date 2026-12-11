@@ -2,6 +2,17 @@ import type { Locale } from "./locales.ts";
 
 // Each tuple is pt-BR, English, Spanish. All interface locales share the same keys.
 const entries = {
+  preferences: ["Preferências", "Preferences", "Preferencias"],
+  platformLanguage: ["Idioma da plataforma", "Platform language", "Idioma de la plataforma"],
+  platformLanguageHelp: ["Define a interface e a leitura padrão. Limpa as escolhas de idioma das publicações.", "Sets the interface and default reading language. Clears publication language overrides.", "Define la interfaz y el idioma de lectura predeterminado. Borra las elecciones de idioma de las publicaciones."],
+  subject: ["Assunto", "Subject", "Tema"],
+  contentType: ["Tipo de conteúdo", "Content type", "Tipo de contenido"],
+  allSubjects: ["Todos os assuntos", "All subjects", "Todos los temas"],
+  allTypes: ["Todos os tipos", "All types", "Todos los tipos"],
+  news: ["Notícias", "News", "Noticias"],
+  previewEmpty: ["Nenhum exemplo nesta seleção", "No examples in this selection", "Ningún ejemplo en esta selección"],
+  previewEmptyDetail: ["Altere o assunto ou o tipo para ver outros exemplos fictícios.", "Change the subject or type to see other fictional examples.", "Cambia el tema o el tipo para ver otros ejemplos ficticios."],
+  clearFilters: ["Limpar filtros", "Clear filters", "Borrar filtros"],
   previewShortNotice: ["Conteúdo fictício. Traduções demonstrativas.", "Fictional content. Demo translations.", "Contenido ficticio. Traducciones de demostración."],
   aboutReading: ["Sobre esta leitura", "About this reading", "Sobre esta lectura"],
   articleLoadFailure: ["Não foi possível abrir esta publicação.", "Could not open this publication.", "No se pudo abrir esta publicación."],
@@ -32,7 +43,7 @@ const entries = {
   previewTranslationNotice: ["Títulos e resumos têm versões demonstrativas em três idiomas, preparadas para esta prévia. Nenhuma tradução automática é executada. A escolha de uma publicação vale só nesta visualização e é limpa ao mudar o idioma da plataforma.", "Titles and summaries have authored demo versions in three languages. No automatic translation runs. A publication choice lasts only in this view and resets when the platform language changes.", "Los títulos y resúmenes tienen versiones de demostración en tres idiomas, preparadas para esta vista. No se ejecuta traducción automática. La elección de una publicación dura solo en esta vista y se borra al cambiar el idioma de la plataforma."],
   demoTranslation: ["Tradução demonstrativa", "Demo translation", "Traducción de demostración"],
   originalText: ["Texto original do exemplo", "Original example text", "Texto original del ejemplo"],
-  readingLanguage: ["Idioma desta publicação", "Publication language", "Idioma de esta publicación"],
+  readingLanguage: ["Idioma da leitura", "Reading language", "Idioma de lectura"],
   usePlatformLanguage: ["Usar idioma da plataforma", "Use platform language", "Usar idioma de la plataforma"],
   viewOriginal: ["Ver original", "View original", "Ver original"],
   language: ["Idioma", "Language", "Idioma"],
