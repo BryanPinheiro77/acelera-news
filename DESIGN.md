@@ -175,15 +175,18 @@ production taxonomy or backend filters. The selections intersect, so IA can be
 combined with Papers. Empty selections have a fictional-example message and a reset.
 
 The reading navbar keeps one rounded enclosure: wordmark, reading filters when
-available, and a global Preferences disclosure. The logo returns to /feed without
+available, and a person-icon Account and preferences disclosure. The logo returns to /feed without
 a redundant Feed-only row. At narrow widths, filters move to a full row inside the
 same header; below 360px the two fields stack so long selected topics remain readable.
-The inactive Entrar/Criar conta placeholders are deferred. When authentication
-exists, real account access belongs at the far right after Preferences. See ADR 0016.
+The account section inside that disclosure lists Entrar/Criar conta under an
+Em breve label. They remain disabled until authentication exists. The menu stays at
+the far right. See ADR 0016.
 
-Preferences groups the existing custom System/Light/Dark control with visible labels
-and the platform-language form. The trigger is labeled; below 360px a library gear
-icon retains the accessible name. The solid popover stays within viewport gutters.
+The account menu groups signed-out account availability, platform language and the
+existing custom System/Light/Dark control with visible labels. Its 44px person-icon
+trigger has the accessible name Conta e preferências in Portuguese. The solid panel
+stays within viewport gutters and scrolls inside the height available below its
+anchor. Theme and language mechanisms are unchanged.
 Escape closes it and restores trigger focus; pointer/focus outside closes it without
 stealing content focus. Language submission retains pending/error feedback, autonyms,
 server-set cookies and focus restoration. The scope help explains interface/default

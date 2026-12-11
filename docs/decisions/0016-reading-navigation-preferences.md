@@ -21,14 +21,18 @@ System/Light/Dark controls and accepted language-preference lifecycle.
 
 ## Decision
 
-Use one global Preferences disclosure containing the existing custom theme control
-and platform-language form. Label both groups. Escape returns focus to the trigger;
+Bryan refined the initial Preferences trigger into a person icon opening a combined
+Account and preferences disclosure. Use a 44px accessible trigger at every width.
+The panel lists account access, platform language and the existing custom theme
+control, with labeled groups. Escape returns focus to the trigger;
 clicking or tabbing outside closes it. Keep the existing server-set locale cookie,
 manual theme persistence, device default, reveal and reduced-motion fallback.
 
-Defer inactive sign-in/register placeholders until account access is functional.
-Future account access remains at the far right after Preferences. This supersedes
-the previous signed-out-placeholder preparation, not the planned account scope.
+Keep sign-in/register inside the account section, visibly unavailable under one
+Coming soon label until authentication is implemented. These are disabled actions,
+not navigation to invented account routes. Future functional account access belongs
+in this same menu at the far right. This supersedes the earlier standalone account
+placeholders and the temporary decision to hide them entirely.
 
 In the development-only preview, separate one subject from content type. Their
 intersection demonstrates IA papers without treating Papers as a topic. Filters
@@ -41,9 +45,10 @@ translation attribution nearby. No translation execution or source rights change
 ## Consequences
 
 The product exposes fewer utility actions at rest and preserves theme/language
-functionality. Preferences need an extra activation. The narrowest layouts stack
+functionality. Preferences need an extra activation through the account icon. The narrowest layouts stack
 filter fields rather than truncating long selected topics. Future authentication
-must reintroduce real account access in its accepted position.
+must enable real account access in the existing menu. The panel scrolls within
+the available viewport height so all controls remain reachable on short screens.
 
 No UI dependency, backend rule, hosting mechanism or provider activation is added.
 

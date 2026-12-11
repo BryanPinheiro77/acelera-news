@@ -1,9 +1,10 @@
 # Project Handoff
 
 The [header simplification follow-up](audits/header-simplification-2026-12-11.md)
-implements the recommended grouping after Bryan asked to continue. Global
-Preferences now contains labeled theme choices and platform language; inactive
-account placeholders are deferred. Independent subject/type filters remain limited
+implements the recommended grouping after Bryan asked to continue. The person-icon
+Account and preferences menu now groups account availability, platform language and
+labeled theme choices. Entrar/Criar conta appear inside it as disabled Em breve
+actions; authentication is still unimplemented. Independent subject/type filters remain limited
 to fictional preview records, with empty/reset behavior. ADR 0016 records the
 navigation decision. This increment is local and needs separate push approval;
 PR #36 contains the previously published correction batch.
@@ -17,9 +18,9 @@ fixtures passed; real-record, assistive-technology and production-performance
 verification remain pending under issue #23. That initial correction batch is
 published in PR #36; no deployment occurred.
 
-Latest reader direction: real account access will sit at the far right after
-Preferences when authentication exists. Disabled sign-in/register placeholders
-are now deferred under ADR 0016. Bryan requires topic interests, a personalized "Para você" feed and
+Latest reader direction: the person icon at the far right opens account access
+and preferences. Sign-in/register are visible but unavailable inside the menu
+until authentication exists, under the updated ADR 0016. Bryan requires topic interests, a personalized "Para você" feed and
 separate opt-in topic notifications. "Seguir tópico" was recommended over a topic
 like, but terminology, ranking, persistence and notification delivery still need
 design. See docs/ROADMAP.md and issues #11/#17/#18. These requirements do not enable

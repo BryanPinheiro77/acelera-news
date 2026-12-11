@@ -2,6 +2,8 @@ import type { Locale } from "./locales.ts";
 
 // Each tuple is pt-BR, English, Spanish. All interface locales share the same keys.
 const entries = {
+  accountMenu: ["Conta e preferências", "Account and preferences", "Cuenta y preferencias"],
+  account: ["Conta", "Account", "Cuenta"],
   preferences: ["Preferências", "Preferences", "Preferencias"],
   platformLanguage: ["Idioma da plataforma", "Platform language", "Idioma de la plataforma"],
   platformLanguageHelp: ["Define a interface e a leitura padrão. Limpa as escolhas de idioma das publicações.", "Sets the interface and default reading language. Clears publication language overrides.", "Define la interfaz y el idioma de lectura predeterminado. Borra las elecciones de idioma de las publicaciones."],
