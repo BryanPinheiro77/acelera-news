@@ -98,6 +98,7 @@ func Execute(ctx context.Context, repo Repository, generator Generator, id strin
 	}
 	callCtx, stop := context.WithTimeout(ctx, 30*time.Second)
 	defer stop()
+	work.Request.RequestID = id
 	generated, err := generator.Generate(callCtx, work.Request)
 	if generated.Body != nil {
 		defer generated.Body.Close()

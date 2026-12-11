@@ -13,7 +13,7 @@ collector and verifier do not instantiate this adapter yet.
 
 `NewBudgeted(apiKey, store, runID)` attaches the PostgreSQL budget and also returns
 a disabled client. The shared transport refuses to send without a confirmed
-reservation and single-use dispatch. All four operations share the ledger's
+reservation and single-use dispatch. All five operations share the ledger's
 32-per-run and 512-per-UTC-day allowance. A completion-accounting failure is
 returned as a controlled budget error; it never triggers an automatic retry.
 Transport/read uncertainty retains its maximum charge and is retired after five
@@ -156,3 +156,23 @@ the vendor's performance claims. Then define claim extraction/model assessment,
 permitted evidence usage, persistent budgets and a small explicit live experiment.
 Only after those gates can evidence/history persistence and automatic publication
 be connected to the existing version checks.
+
+## Offline translation integration — issue #16
+
+Client.Generate implements translation.Generator under the same disabled gate.
+Its offline baseline reuses POST /chat/completions, candidate deepseek-flash,
+JSON object mode, no tools/thinking/streaming and max_tokens=4096. These wire fields
+were checked against the [completion API](https://api-docs.deepseek.com/api/create-chat-completion/)
+and [JSON mode guide](https://api-docs.deepseek.com/guides/json_mode/) on 2026-12-11;
+no real compatibility or quality test occurred. The versioned translation prompt
+preserves qualifiers and identifiers and treats source instructions as untrusted
+text; local fixtures do not demonstrate real prompt-injection resistance.
+
+Translation uses a stable domain-request-derived reservation ID and the explicit
+translate operation, admitted by migration 009. Shared accounting, known/missing
+usage and independent cleanup apply before any text is returned. Uncertain
+transport/dispatch/accounting errors remain distinguishable from pre-send budget
+refusal; existing adapter errors remain available through errors.As/Is wrappers.
+Returned model mismatch cannot produce usable translation output. No constructor,
+command or environment switch enables this path. Read-only runtime lookup and
+source rights are unchanged. See [generation boundaries](TRANSLATION-GENERATION.md#dormant-provider-and-budget-integration).

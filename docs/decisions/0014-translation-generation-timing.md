@@ -41,10 +41,13 @@ does not authorize runtime activation or paid calls. GET reading remains read-on
 ## Implementation boundary
 
 internal/translation defines exact input identity, a portable response schema and
-strict local decoding with 12 synthetic reference cases. The repository captures the admitted original under the same transaction that
-creates a new attempt; replays return no dispatch text. An offline executor may
-use that input with local fakes, but no runtime trigger, prompt, real provider or
-paid execution is enabled. See TRANSLATION-GENERATION.md for limits and required follow-ups.
+strict local decoding with 12 synthetic reference cases. The repository captures
+the admitted original under the same transaction that creates a new attempt;
+replays return no dispatch text. An offline executor uses that input with local
+fakes. A dormant DeepSeek adapter
+and baseline prompt now connect to the shared provider budget in local TLS tests;
+no runtime trigger, real provider call or paid execution is enabled.
+See TRANSLATION-GENERATION.md for limits and required follow-ups.
 
 ## Consequences
 

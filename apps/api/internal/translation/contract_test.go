@@ -88,6 +88,20 @@ func TestInputIdentityBindsEveryKeyAndTextDimension(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	attempt := r
+	attempt.RequestID = "synthetic-new-attempt"
+	attemptID, err := attempt.InputID()
+	if err != nil || attemptID != id {
+		t.Fatal("backend attempt identity changed reusable content identity", err)
+	}
+	payload, err := attempt.Payload()
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err := json.Marshal(payload)
+	if err != nil || strings.Contains(string(wire), attempt.RequestID) {
+		t.Fatal("backend attempt identity leaked to model payload", err)
+	}
 	for _, change := range []func(*Request){
 		func(r *Request) { r.Key.ArticleID++ }, func(r *Request) { r.Key.ContentVersion++ }, func(r *Request) { r.Key.ContentHash[0]++ },
 		func(r *Request) { r.Key.OriginalLanguage = "en-GB" }, func(r *Request) { r.Key.Target = readinglanguage.Spanish },

@@ -42,7 +42,8 @@ deployed. Implemented locally:
 - Provider-neutral translation generation contract, strict response decoder and
   12 authored synthetic cases, plus a fake-tested offline executor connected to
   transactional capture/completion. Background timing after permitted publication
-  is accepted; no runtime trigger, model or paid call is active.
+  is accepted. A dormant DeepSeek adapter now connects translation to the shared
+  attempt/dollar ledger in local tests; no runtime trigger or paid call is active.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

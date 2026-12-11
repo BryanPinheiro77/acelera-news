@@ -108,7 +108,7 @@ func (c *Client) Assess(ctx context.Context, input verification.Request) (verifi
 	}
 }
 
-func (c *Client) complete(ctx context.Context, operation, version, instruction, schema string, input any) (string, Call, error) {
+func (c *Client) complete(ctx context.Context, operation, version, instruction, schema string, input any, attemptIDs ...string) (string, Call, error) {
 	call := Call{RequestedModel: candidateModel, PromptVersion: version}
 	user, err := json.Marshal(input)
 	if err != nil {
@@ -141,7 +141,7 @@ func (c *Client) complete(ctx context.Context, operation, version, instruction, 
 			Total      *int64 `json:"total_tokens"`
 		} `json:"usage"`
 	}
-	if err := c.post(ctx, operation, "/chat/completions", request, &response); err != nil {
+	if err := c.post(ctx, operation, "/chat/completions", request, &response, attemptIDs...); err != nil {
 		return "", call, err
 	}
 	if !bounded(response.ID, 200, true) || !bounded(response.Model, 200, true) {
