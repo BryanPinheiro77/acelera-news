@@ -191,11 +191,20 @@ model output, missing/duplicate cases, stale reviews, wrong/uncertain language o
 meaning, and the exact 23/24 versus 22/24 style boundary. A negation mutation that
 passes token checks explicitly demonstrates their semantic limit.
 
-CLI smoke checks use authored synthetic reference replays only: no provider output
-was generated or bilingually reviewed. PostgreSQL and frontend were not rerun for
-this isolated tooling increment; no database, runtime reader, provider or UI behavior
-changed. Hosted CI awaits a separately approved push. This is not independent
-reviewer sign-off, model-quality evidence or authorization to spend API credits.
+The compiled CLI now has automated process-level regression tests in
+cmd/translation-eval/main_test.go. One bounded build serves all cases; each process
+runs outside the checkout with explicit fixture paths, a deadline and no inherited
+credentials. Tests assert actual exit status, stdout report/plan and stderr for
+success, missing reviews, changed meaning, incomplete capture, ambiguous fields
+and reviews supplied without responses. These run in ordinary Go CI without a
+provider key, database or frontend.
+
+Both these tests and earlier smoke checks use authored synthetic reference replays:
+no provider output was generated or bilingually reviewed. PostgreSQL/frontend are
+not rerun locally for this isolated test increment; no production code changed.
+Hosted CI for the new tests awaits an approved push. They are not model-quality
+evidence or authorization to spend API credits. PR #40's evaluation implementation
+merged as 7c15f03 after Go/frontend/PostgreSQL CI and independent specialist review.
 
 The [PR #40 review](reviews/0040-translation-quality-evaluation.md) records a
 reproduced field-alias defect, its regression/correction and local process timing/
