@@ -177,8 +177,8 @@ Bryan accepted PostgreSQL and pt-BR/en/es after permitted publication in
 `translation.PlanJobs` returns exact locale keys for a supplied snapshot. It skips
 same-language families and rejects unknown/malformed source language and invalid
 identity. Admission stays in the existing repository predicate `Store.admitted`;
-the future enqueue transaction must reload publication/evidence and source rights
-and call that predicate before selecting or saving work. Two targets apply to an original
+the local enqueue repository reloads publication/evidence and source rights and
+calls that predicate before selecting or saving work. Two targets apply to an original
 in an initial language; another known original language needs all three. This is
 not a scheduling order, admission API or provider authorization.
 
@@ -192,10 +192,10 @@ parent translation identity changes the reader reason from `translation_missing`
 to `translation_unavailable`; both retain unavailable status. Neither reason alone
 can tell a future UI whether work was queued or is permanently unavailable.
 
-This increment implements only the planning contract and storage foundation.
-No enqueue repository, claim/lease protocol, worker, publication hook, retries or
-runtime scheduling is implemented. A later repository must atomically reload
-publication/version/permissions and create keys/intents before a consumer can run.
+PR #42 merged the planning contract and storage foundation with all three CI jobs
+passing and independent Orca bot review. The next local increment adds the enqueue
+repository below. No claim/lease protocol, worker, publication hook, retries or
+runtime scheduling is implemented.
 Work must be revalidated again at execution/completion; SQL identity constraints
 alone cannot enforce Go admission. Existing pending/uncertain attempts remain
 blocked, not automatically recovered by the new intent table.
@@ -206,5 +206,36 @@ tests cover concurrent duplicate insertion, foreign keys/immutable requests,
 visibility to a new connection, locale/version separation, rollback and
 read/accounting isolation. No client/server restart or crash recovery was tested.
 Direct SQL in these tests is not a production enqueue implementation. Migration
-010 is exercised only in random synthetic schemas; hosted CI awaits an approved
-push. No source right, live quality claim or paid activation changes.
+010 is exercised only in random synthetic schemas; PR #42 also passed hosted
+PostgreSQL checks. No source right, live quality claim or paid activation changes.
+
+## Admission-rechecking enqueue repository
+
+`translationstorage.Store.Enqueue(ctx, expectedSnapshot)` accepts only a backend
+snapshot expectation, not caller-supplied text, locales or permission flags. Its
+five-second transaction locks the current article and source, rejects a changed
+snapshot, and uses the existing source/publication admission predicate. Only then
+does it select locales, validate the captured original against the generation
+contract and atomically create missing identities/intents. No text is copied to
+the job table. A failure rolls back every locale and returns zero result counts.
+
+The result counts newly created intents, existing intents and skipped keys with a
+domain attempt but no intent. Existing intents are reported as existing even if
+an attempt later completed. Any existing attempt blocks a new intent for that key:
+ready, pending, failed, canceled and uncertain histories are not retried by enqueue.
+This conservative boundary does not define future retry/recovery policy. Repeated
+and concurrent requests share the same immutable key; changing the original needs
+a new snapshot and renewed publication/admission. Old intents remain history.
+
+Enqueue has no runtime command, endpoint or publication caller. Its transaction
+is not integrated with the publication transition: crash-safe discovery of work
+between publication and enqueue remains future work, not an implemented outbox.
+No attempt/provider reservation, network call, schedule or reader write is added.
+The future consumer must recheck admission and versions; enqueue success neither
+authorizes spending nor guarantees eventual dispatch or translation quality.
+
+Tests use isolated synthetic schemas and private admission overrides only. They
+cover concurrent locale batches/replays, exact snapshots, withheld/failed evidence,
+fresh rights and production-policy refusal, invalid source input, existing-attempt
+reuse barriers, and unchanged read/accounting history. The same make check-api-db
+target includes these tests. No development database migration is required.
