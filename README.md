@@ -47,7 +47,8 @@ deployed. Implemented locally:
 - Offline translation-quality evaluation corpus and local artifact tool: 24
   synthetic cases, accepted bilingual rubric and no paid execution.
 - Local job-planning contract for pt-BR/en/es and PostgreSQL intent schema,
-  skipping the original language family. No enqueue service or worker is active.
+  skipping the original language family. An offline enqueue repository rechecks
+  admission and versions; no runtime caller or worker is active.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

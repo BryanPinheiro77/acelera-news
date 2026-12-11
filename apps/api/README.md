@@ -250,10 +250,10 @@ runtime environment. These are offline command-boundary checks, not model evalua
 ## Translation job foundation
 
 `internal/translation.PlanJobs` selects pt-BR/en/es keys from a snapshot, skipping
-the original language family. The existing repository owns admission; future
-enqueue must reload publication/evidence/source permissions in its transaction.
+the original language family. `translationstorage.Store.Enqueue` now reloads
+publication/evidence/source permissions in its transaction before saving intents.
 Migration 010 adds one immutable job intent per existing versioned translation
-identity. This is contract/schema only, not an enqueue service or running queue.
+identity. Enqueue is an offline repository method, not an endpoint or running queue.
 Isolated schema tests are included in `make check-api-db` through translationstorage.
-No schedule, runtime writer, claim/retry mechanism or paid call is enabled. See
+No schedule, runtime caller, claim/retry mechanism or paid call is enabled. See
 [job planning](../../docs/decisions/0016-persistent-translation-job-planning.md).

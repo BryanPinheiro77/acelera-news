@@ -64,6 +64,28 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+Enqueue review: Orca PR Reviewer request msg_1d99677e80b7 covered 3c93d96
+with no blockers and four detected admission/snapshot/attempt/input mutations.
+Follow-up documents ambiguous commit errors, recovery of attempt-only keys and
+precise test scenarios. Full Go/PostgreSQL checks covered 3c93d96; focused enqueue
+race/PostgreSQL tests passed again after the comment/docs/test-name adjustments.
+The corrected full diff awaits bot confirmation; no new push is authorized.
+
+Latest local increment: feat/16-translation-job-enqueue implements Store.Enqueue
+for an exact backend snapshot expectation. It reloads and locks article/source,
+rechecks publication/rights, validates stored input and saves all locale intents
+atomically. Replays return existing counts; keys with attempts but no intent are
+skipped for every outcome, with no automatic retry/recovery. Existing jobs never
+authorize execution. No runtime caller, worker, publication hook or paid API exists.
+Go vet/race tests/build and full make check-api-db passed on disposable PostgreSQL
+18 with random isolated schemas. Coverage includes concurrent dedupe, snapshot/
+permission refusal, attempt reuse barriers, rollback of the second locale and real
+lock waits through correction/withdrawal/revocation/cancellation. No development
+migration or data was touched; no frontend changes. Full-diff Orca PR Reviewer
+review and explicit push approval are pending. Next is a separate claim/recovery
+design before any consumer or publication hookup. PR #42 merged as 6eb82a8 after
+three passing CI jobs and exact-head bot review; remote branch removed, #16 open.
+
 Latest local increment: feat/16-translation-job-foundation. Bryan accepted a
 PostgreSQL queue and pt-BR/en/es preparation after permitted publication, skipping
 the original language family (ADR 0016). PlanJobs implements pure key selection;

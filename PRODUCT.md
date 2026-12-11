@@ -31,7 +31,8 @@
 - Prepare translations in the background after permitted publication (ADR 0014).
   PostgreSQL work intents and pt-BR/en/es targets, skipping the original language
   family, are accepted in ADR 0016. Scheduling and provider activation remain
-  unimplemented; the current increment is contract/schema/tests only.
+  unimplemented; planner/schema are merged and admission-rechecking enqueue is
+  implemented locally without runtime callers.
 - Translation candidate evaluation uses automated checks plus a one-off bilingual
   24-case review: no meaning/language errors and at least 23/24 naturalness scores
   of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.

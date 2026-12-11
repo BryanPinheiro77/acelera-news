@@ -1,6 +1,6 @@
 # 0016 — Persistent translation job planning
 
-- Status: Accepted for PostgreSQL intent storage and pt-BR/en/es targets; offline contract/schema only
+- Status: Accepted for PostgreSQL intent storage and pt-BR/en/es targets; offline planner/storage/enqueue, no runtime caller
 - Date: 2026-12-11
 
 ## Context and constraints
@@ -44,15 +44,16 @@ it does not authorize dispatch, retry, refund or grant source rights.
 ## Implementation boundary
 
 `translation.PlanJobs` selects locale keys from a supplied snapshot only. It does
-not load the database, evaluate admission or persist results. A future enqueue
-repository must reload publication/version and fresh source permissions inside
-its transaction, use the existing `Store.admitted` predicate, then select keys.
+not load the database, evaluate admission or persist results. The local enqueue
+repository reloads publication/version and fresh source permissions inside its
+transaction, uses the existing `Store.admitted` predicate, then selects keys.
 Keeping admission in the repository avoids a second status/permission policy in
 the locale selector. An old plan or browser fields cannot grant permission.
 
 Migration 010 stores only immutable intent identity and enqueue time. The database
 deduplicates references and retains them; it does not enforce Go source admission.
-Direct-SQL tests exercise that storage contract, not an operational enqueue API.
+Direct-SQL tests exercise that storage contract. Separate repository tests now
+exercise admission-rechecking enqueue; no runtime enqueue API is exposed.
 An intent alone leaves reader state unavailable, not an executing translation.
 
 This increment does not select claim leases, automatic retries, backlog order,
