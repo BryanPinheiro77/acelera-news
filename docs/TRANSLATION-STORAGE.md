@@ -128,6 +128,10 @@ Begin(ctx, requestID, key) validates the exact key, serializes matching request 
 with a transaction advisory lock, and locks the current article and source scope.
 It requires published/passed visibility and fresh original/translation permissions.
 It rejects changed snapshots, conflicting request IDs and a ready translation.
+A newly created attempt returns Original title/summary captured under those same
+locks. The generation contract validates the text and rejects unnecessary
+same-language generation before creating work. Capture does not grant spending
+authority. Replays return no original text.
 The same request/key can replay with Created=false; it must never cause another
 provider dispatch. A new request for a pending key returns ErrPending. A terminal
 uncertain_execution failure returns ErrUncertain for new attempts: no automatic
@@ -205,3 +209,12 @@ During this hookup, make db-migrate explicitly applied 007/008 to the dedicated
 ordinary development database. It still has 15 withheld articles and no translation
 or provider rows. The runtime lookup is wired; generation, paid calls and real
 publication are not activated. See INTERNAL-READING.md for the latest verification.
+
+## Offline generation adapter
+
+PrepareGeneration/FinishGeneration connect the provider-neutral executor to
+Begin/Complete, including machine provenance. Only local fake-based tests call
+this path; runtime GET still uses Lookup alone. Background timing is accepted in
+ADR 0014 without scheduler/provider activation. Unknown execution and persistence
+failures cannot cause automatic regeneration; see
+[execution boundaries](TRANSLATION-GENERATION.md#offline-execution-and-persistence).

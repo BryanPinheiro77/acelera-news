@@ -28,6 +28,8 @@
 - Provide internal reading for news and papers: source summaries first, with full
   text only for admitted sources permitting that use. Translate the content
   available in that reading view and keep original attribution/links accessible.
+- Prepare translations in the background after permitted publication (ADR 0014).
+  Target selection, scheduling and provider activation remain unimplemented.
 - Preserve originals and original links. Show news in the selected platform
   language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
@@ -95,7 +97,7 @@ is accepted in ADR 0002. Article-level publication checks are under discussion.
 
 ## Open decisions
 
-1. Reader audience and permitted translation scope/timing/provider.
+1. Reader audience and permitted translation scope/provider.
 2. Bryan's existing programming experience; architecture/backend is the learning priority.
 3. First milestone and what will deliberately wait.
 4. Exact InfoQ metadata/summary scope, publication workflow, and later source permissions.

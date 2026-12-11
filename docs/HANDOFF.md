@@ -65,6 +65,28 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 ## Current continuation state
 
 
+Current local increment: feat/16-translation-generation-contract adds the
+provider-neutral contract, strict decoder/schema and 12 synthetic cases, followed
+by transactional capture of admitted original text and a fake-tested offline
+executor. Bryan accepted background generation after permitted publication in
+ADR 0014. No runtime caller, provider, prompt, scheduler, target selection or paid
+execution is enabled. GET remains read-only; InfoQ translation rights remain false.
+
+New attempts capture original title/summary under the admission/snapshot lock;
+replays return no dispatch text. The executor validates output and records results
+through Complete with fresh version/permission checks. Local fake-based tests cover
+capture-to-reader persistence, replay/reuse without regeneration, stale originals,
+revocation, invalid output, cancellation, uncertain errors and persistence rollback
+that leaves pending work blocked. Go formatting/vet/race/build and the full
+PostgreSQL behavior target passed in isolated synthetic schemas. Contract fuzzing
+previously exercised 153,088 inputs; no actual model-quality claim is made.
+
+Provider/model/prompt, shared budget/dispatch linkage, eligible targets, scheduling
+and reconciliation still need separate work. See TRANSLATION-GENERATION.md.
+PR #37 merged read-only hookup as 322eb76 after all three CI jobs and author-side
+review passed. #6/#16 stay open. No push is authorized for this local batch;
+unrelated UI audit edits are preserved.
+
 Latest local increment: feat/16-reader-translation-lookup connects the reviewed
 PostgreSQL repository to reading.Service in cmd/api using Lookup only. PR #35
 merged as ab8e82a after all CI jobs passed on f6eced6 and author-side review

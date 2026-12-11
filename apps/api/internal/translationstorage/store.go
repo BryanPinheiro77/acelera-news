@@ -6,8 +6,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -54,6 +56,7 @@ func (s *Store) transaction(ctx context.Context, requestID string, f func(contex
 type currentArticle struct {
 	key                             readinglanguage.Snapshot
 	source, scope, status, evidence string
+	original                        reading.Text
 }
 
 func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (currentArticle, error) {
@@ -61,9 +64,9 @@ func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (currentArticle, erro
 	var hash []byte
 	a.key.ArticleID = id
 	a.key.Scope = readinglanguage.TitleSummary
-	err := tx.QueryRow(ctx, `SELECT a.content_version,a.content_hash,a.original_language,a.source_id,s.content_scope,a.publication_status,a.evidence_status
+	err := tx.QueryRow(ctx, `SELECT a.content_version,a.content_hash,a.original_language,a.source_id,s.content_scope,a.publication_status,a.evidence_status,a.title,a.summary
         FROM articles a JOIN sources s ON s.id=a.source_id WHERE a.id=$1 FOR UPDATE OF a FOR SHARE OF s`, id).
-		Scan(&a.key.ContentVersion, &hash, &a.key.OriginalLanguage, &a.source, &a.scope, &a.status, &a.evidence)
+		Scan(&a.key.ContentVersion, &hash, &a.key.OriginalLanguage, &a.source, &a.scope, &a.status, &a.evidence, &a.original.Title, &a.original.Summary)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotFound
 	}
@@ -125,6 +128,9 @@ func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage
 			result.Attempt = existing
 			return nil
 		}
+		if _, err := (translation.Request{Key: key, Original: a.original}).InputID(); err != nil {
+			return ErrInvalid
+		}
 		_, err = tx.Exec(ctx, `INSERT INTO translations(article_id,content_version,content_hash,original_language,content_scope,target_language)
             VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING`, key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target)
 		if err != nil {
@@ -160,7 +166,7 @@ func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage
 		if _, err := tx.Exec(ctx, `UPDATE translations SET current_attempt_id=$2 WHERE id=$1`, translationID, attempt.ID); err != nil {
 			return ErrUnavailable
 		}
-		result = BeginResult{Attempt: attempt, Created: true}
+		result = BeginResult{Attempt: attempt, Created: true, Original: a.original}
 		return nil
 	})
 	if err != nil {
