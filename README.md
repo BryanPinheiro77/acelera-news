@@ -39,6 +39,8 @@ deployed. Implemented locally:
 - Versioned PostgreSQL translation schema and synthetic behavior tests, with
   separate attempt/result history and a transactional Go repository. Read-only
   reader hookup is local; translation execution remains disabled.
+- Provider-neutral translation generation contract, strict response decoder and
+  12 authored synthetic cases; no model or generation trigger is active.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,

@@ -218,3 +218,12 @@ The reader hookup was verified through PostgreSQL-backed HTTP integration tests.
 Migrations 007/008 are now explicitly applied in the dedicated local database;
 there remain 15 withheld articles, no stored translations and zero provider attempts.
 Run migrations explicitly before using persisted translation reads on another checkout.
+
+## Offline translation generation contract
+
+internal/translation prepares title/summary payloads and strictly decodes responses
+bound to the exact input and target. A portable JSON Schema, 12 authored synthetic
+cases and a fuzz target cover structural/identity boundaries, not live translation
+quality. No model, prompt, worker, provider call or database write is introduced.
+Generation timing/provider/budget linkage remain design work; see
+[translation generation](../../docs/TRANSLATION-GENERATION.md) and proposed ADR 0014.

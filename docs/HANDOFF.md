@@ -65,6 +65,24 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 ## Current continuation state
 
 
+Current local increment: feat/16-translation-generation-contract adds the pure
+internal/translation input/response contract, portable schema and 12 authored
+synthetic cases. It binds the complete snapshot key plus exact title/summary to
+an input fingerprint, rejects stale/invalid/authority-bearing responses and has
+no provider, prompt, worker, database write or generation trigger. Go formatting,
+vet/race/build passed; the decoder fuzz run exercised 153,088 inputs without a
+failure. These are contract checks, not live translation quality measurements.
+
+Bryan requested generation/tests without API spending. A timing question is
+pending: background after permitted publication (recommended), explicit request,
+or a Portuguese-first hybrid. ADR 0014 is Proposed, not accepted. Provider/model,
+permissions and budget linkage also remain open; don't infer paid activation from
+this contract increment. See TRANSLATION-GENERATION.md for the current boundary.
+PR #37 already merged the read-only repository hookup as 322eb76 after Go,
+frontend and PostgreSQL CI and author-side review passed. #6/#16 stay open.
+No push is authorized for this new branch; unrelated UI audit edits are preserved.
+
+
 Latest local increment: feat/16-reader-translation-lookup connects the reviewed
 PostgreSQL repository to reading.Service in cmd/api using Lookup only. PR #35
 merged as ab8e82a after all CI jobs passed on f6eced6 and author-side review
