@@ -16,7 +16,7 @@
 
 | [0012 — Dedicated internal summary reading](0012-internal-summary-reading.md) | Accepted route and summary-first scope; implemented locally without translation activation |
 
-| [0013 — Versioned translation storage](0013-versioned-translation-storage.md) | Accepted PostgreSQL projection plus attempt history; schema and Go repository local; runtime hookup disabled |
+| [0013 — Versioned translation storage](0013-versioned-translation-storage.md) | Accepted PostgreSQL projection plus attempt history; schema/repository merged in PR #35; read-only reader hookup local, generation disabled |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

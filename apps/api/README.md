@@ -192,8 +192,8 @@ choice (original, pt-BR, en or es). The query reads only published/evidence-pass
 records; hidden/withdrawn/unknown IDs all return 404. The Go reading service applies
 fresh source/scope permissions and the existing exact-version language planner.
 Only admitted original title/summary content is enabled for InfoQ. Translation
-lookup remains unset: no provider, full-text collection, job or paid call is
-introduced. Synthetic tests cover ready/pending/failed/unavailable states; they do
+lookup now reads persisted exact-version records from PostgreSQL. It never
+creates work: no provider, full-text collection, job or paid call is introduced. Synthetic tests cover ready/pending/failed/unavailable states; they do
 not create production translations. Responses are no-store, bounded by the HTTP
 request deadline, and errors never include database/provider details.
 
@@ -209,7 +209,12 @@ synthetic isolated-schema concurrency, history, key and constraint tests.
 The Go repository now provides bounded transactional Begin/Complete/Lookup, with
 request replay/conflict checks, fresh source/publication admission and exact-key
 lookup. Migration 008 stores completion fingerprints for repeat-safe outcomes.
-No runtime command or reader instantiates it; there is no worker or provider. The internal view
+cmd/api connects only Lookup to the reader; Begin/Complete remain unused by
+runtime commands. There is no worker or provider. The internal view
 must never be served directly: publication/current-version/source permissions
-still belong in Go. InfoQ translation rights stay disabled, and the reader lookup
-remains unset. See [translation storage](../../docs/TRANSLATION-STORAGE.md).
+still belong in Go. InfoQ translation rights stay disabled, including for ready cached records. See [translation storage](../../docs/TRANSLATION-STORAGE.md).
+
+The reader hookup was verified through PostgreSQL-backed HTTP integration tests.
+Migrations 007/008 are now explicitly applied in the dedicated local database;
+there remain 15 withheld articles, no stored translations and zero provider attempts.
+Run migrations explicitly before using persisted translation reads on another checkout.

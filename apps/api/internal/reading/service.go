@@ -21,7 +21,7 @@ type Text struct {
 }
 
 // TranslationRecord binds a body to the same exact key as its descriptor.
-// No production translation store/provider is selected or enabled yet.
+// The repository can load stored results; no provider/generation is enabled.
 type TranslationRecord struct {
 	Descriptor readinglanguage.Translation
 	Text       *Text

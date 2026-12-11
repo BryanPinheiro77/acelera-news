@@ -6,8 +6,9 @@ Bryan selected a reusable translation per exact article snapshot and language,
 with separate attempt history. ADR 0013 records the decision. Migration 007 adds
 the schema. Migration 008 and internal/translationstorage now provide a Go
 repository with completion replay identity and isolated PostgreSQL behavior tests.
-No command instantiates the repository, and there is no generation command, worker,
-provider or public mutation endpoint. The real reader lookup remains unset.
+cmd/api now instantiates the repository for read-only reader lookup. There is no
+generation command, worker, provider or public mutation endpoint; Begin/Complete
+remain unused by runtime commands.
 
 This increment neither admits source translation rights nor changes publication.
 InfoQ remains original metadata/summary only. No provider credentials are needed,
@@ -74,7 +75,8 @@ matches every key field against the current article snapshot and rechecks
 publication and fresh scope-specific permissions. Tests demonstrate an exact
 snapshot join stops matching changed content while preserving historical data;
 the internal view alone does not implement lookup eligibility. The repository
-now performs that eligibility check; runtime reader integration remains disabled.
+now performs that eligibility check; cmd/api connects this read-only lookup
+to the existing reader without enabling generation.
 
 Likewise, the schema can store an old attempt's late result for history. It cannot
 know whether Go has admitted translation rights. The Go completion method now
@@ -119,7 +121,7 @@ unchanged; no frontend build is required for this schema/test increment.
 New(pool) uses sources.ReadingPermissions through a private admission function;
 there is no exported permission override or activation switch. Synthetic tests
 replace it inside the package only. InfoQ translation rights remain false and
-cmd/api does not instantiate or connect the store. The domain history does not
+cmd/api now connects only Lookup to reading.Service. The domain history does not
 replace or mutate provider budget records.
 
 Begin(ctx, requestID, key) validates the exact key, serializes matching request IDs
@@ -149,7 +151,8 @@ Lookup(ctx, key) rechecks publication, the exact current snapshot and trusted
 admission before reading the internal view. Missing/ineligible keys return nil;
 recorded pending/failed/unavailable states return descriptors without text; ready
 results return the matching text/kind. Corrupt shapes fail closed. The method fits
-the reader's lookup signature but is not wired into it by this increment.
+the reader's lookup signature and is now connected by cmd/api. This integration
+never starts domain attempts or remote work.
 
 All operations run remote-work-free transactions with a five-second upper bound,
 shorter caller cancellation/deadlines preserved, and separate two-second rollback
@@ -171,8 +174,7 @@ frontend changes require UI checks. Hosted CI remains pending an approved push.
 The ordinary database still has migrations 001–006, 15 withheld articles and zero
 provider attempts. No migration was implicitly applied to it.
 
-Next: discuss the bounded runtime hookup separately from generation. Keep #6/#16
-open; source rights, provider/timing, paid activation and translated feed projection
+The bounded read-only hookup is now implemented. Keep #6/#16 open; source rights, provider/timing, paid activation and translated feed projection
 remain unfinished. The contextual assistant is separately tracked in #34.
 
 ## Completion submission identity
@@ -189,3 +191,17 @@ be backfilled through ordinary UPDATE because results are immutable. The
 repository rejects completion replays lacking a fingerprint instead of
 guessing that two submissions were identical. Fingerprints are not provider
 idempotency tokens, spending reservations, quality checks or encryption.
+
+## Reader hookup and local database update
+
+The reader is now connected to Lookup. Six new PostgreSQL-backed HTTP integration
+tests exercise state/provenance, source policy, visibility/invalidation, interleaved
+correction and failures/cancellation through the actual reading path. They verify
+reads create no translations, attempts, outcomes or provider reservations. Production
+InfoQ policy still denies translation even if an exact ready fixture exists.
+
+The earlier isolated-only migration notes describe the schema/repository increments.
+During this hookup, make db-migrate explicitly applied 007/008 to the dedicated
+ordinary development database. It still has 15 withheld articles and no translation
+or provider rows. The runtime lookup is wired; generation, paid calls and real
+publication are not activated. See INTERNAL-READING.md for the latest verification.
