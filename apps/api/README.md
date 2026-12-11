@@ -246,3 +246,13 @@ call has occurred. See [evaluation protocol](../../docs/TRANSLATION-EVALUATION.m
 Ordinary Go tests now also build and exercise the evaluation CLI as a child process,
 checking its exit status, output and diagnostics with synthetic files and an empty
 runtime environment. These are offline command-boundary checks, not model evaluation.
+
+## Translation job foundation
+
+`internal/translation.PlanJobs` plans pt-BR/en/es keys after supplied publication,
+evidence and source-permission checks, skipping the original language family.
+Migration 010 adds one immutable job intent per existing versioned translation
+identity. This is contract/schema only, not an enqueue service or running queue.
+Isolated schema tests are included in `make check-api-db` through translationstorage.
+No schedule, runtime writer, claim/retry mechanism or paid call is enabled. See
+[job planning](../../docs/decisions/0016-persistent-translation-job-planning.md).
