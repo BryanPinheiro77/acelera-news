@@ -35,3 +35,20 @@ func TestPriceBookRequiresKnownBoundedContract(t *testing.T) {
 		t.Fatal("price review valid indefinitely")
 	}
 }
+
+func TestTranslationQuoteUsesModelBoundsAndSameRates(t *testing.T) {
+	now := time.Now()
+	b := PriceBook{Version: PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
+	q, err := b.Quote("translate", "deepseek-flash", 1000, 4096)
+	if err != nil || q.maximum != 5_215_200 || !q.valid("translate", now) || q.valid("assess", now) {
+		t.Fatal("translation quote not operation-bound", err)
+	}
+	for _, model := range []string{"", "unsupported"} {
+		if _, err := b.Quote("translate", model, 1000, 4096); err == nil {
+			t.Fatal("unsupported translation model priced")
+		}
+	}
+	if _, err := b.Quote("translate", "deepseek-flash", MaxInputTokens+1, 4096); err == nil {
+		t.Fatal("unbounded translation input priced")
+	}
+}
