@@ -2,16 +2,16 @@
 
 ## Current increment
 
-Bryan requested generation and tests without spending API credits. The initial
-provider-neutral contract is implemented in internal/translation. It has no
-HTTP client, database access, provider key, worker, trigger, prompt or tool access.
-It neither calls Begin/Complete nor changes the already-connected read-only lookup.
-Actual generation, scheduling and provider selection remain unfinished.
+Bryan accepted background generation after permitted publication (ADR 0014),
+without API spending now. internal/translation implements a provider-neutral
+contract and offline single-item executor. internal/translationstorage adapts
+transactional capture/completion; isolated tests inject a local fake generator.
+No runtime command or HTTP handler calls the executor. The existing GET reader
+continues to use only read-only lookup.
 
-The proposed timing decision is in ADR 0014. A compact question is pending with
-Bryan: background after publication (recommended), explicit reader request, or
-Portuguese in advance with other languages on request. No choice is inferred
-from the existing RSS/analysis cadence or from API credit availability.
+No real provider, model, prompt, scheduler, queue, locale-target selection or paid
+call is enabled. Source translation rights remain unchanged. Post-publication
+timing does not authorize those mechanisms or spending.
 
 ## Input and response identity
 
@@ -29,10 +29,10 @@ publication authority or instructions to run tools. A hash binds supplied data;
 it does not prove that the text matches the stored source, grant reuse rights,
 authenticate a caller or establish factual truth.
 
-A future executor must load permitted current originals from Go, check admission
-and publication, capture/bind the request and recheck before dispatch. Model text
-must not provide that authority. Do not construct generation inputs directly from
-arbitrary browser text or mix up the request fingerprint with the provider-spend
+The executor obtains originals only through the repository: Begin locks the
+article/source, checks visibility, exact snapshot and fresh permissions, then
+returns text only for newly created work. Model text must not provide authority.
+Do not construct generation inputs directly from arbitrary browser text or mix up the request fingerprint with the provider-spend
 ledger's attempt identity or a remote idempotency guarantee.
 
 Response JSON requires exactly contract_version, input_id, target_language, title
@@ -74,20 +74,48 @@ agree on semantic evaluation and rejection criteria for identifiers, numbers,
 negation, qualification and source meaning. Passing authored references must not
 be advertised as certification of a real model's quality.
 
-No schema, frontend or database behavior changed in this increment. PostgreSQL
-integration tests skip without TEST_DATABASE_URL in the ordinary Go suite; there
-is no new database code requiring a separate database check here. No external API,
-runtime generation, provider reservation, translation write or push is authorized
-by passing this contract. Unrelated local UI audit work is preserved.
+## Offline execution and persistence
 
-## Next decision and implementation
+Execute accepts an explicit backend key and request ID; it does not discover work.
+PrepareGeneration captures permitted original text or reports replay/ready reuse.
+Replays and ready variants never call the generator again. Pending keys and
+uncertain outcomes block new attempts through the existing repository.
 
-After timing is agreed, define the executor and its provider-neutral generation
-boundary with local fakes before any paid activation. Select a translation adapter/
-model and budget mapping separately. Existing provider pricing accepts specific
+A new attempt calls the injected Generator with a 30-second context deadline.
+Any future adapter must honor cancellation/deadlines during dispatch and body reads;
+the interface cannot forcibly interrupt an implementation that ignores its context.
+Responses are byte-bounded and closed; strict decoding precedes completion. Genuine
+provider/model/prompt identifiers must come from the trusted adapter, not its JSON.
+Complete rechecks source version and permission before retaining a ready body;
+changed originals or lost rights discard that body. Callers must inspect Saved.Status:
+a successfully recorded stale/unavailable result is not a ready translation.
+
+Cancellation before calling the generator records canceled work. After that call,
+unknown transport errors, canceled calls and broken streams record uncertain_execution.
+Only trusted typed failures can identify budget refusal or definitive provider failure.
+Malformed completed responses record invalid_output. No raw errors or response dumps
+are persisted. Outcome recording uses an independent five-second cleanup context.
+If recording fails, ErrPersistence leaves pending work blocked; the executor does
+not regenerate, refund, reconcile or recover it automatically.
+
+Local fake-based tests cover capture-to-reader persistence, machine labeling,
+unchanged originals, duplicate/reused work, admission refusal, source corrections,
+permission revocation, malformed responses, cancellation, uncertain execution and
+completion rollback without redispatch. Go formatting/vet/race/build and the full
+make check-api-db target passed against isolated PostgreSQL schemas. These checks
+make no provider calls and do not measure real translation quality. There is no
+new migration or frontend change; hosted CI has not run for this unpushed batch.
+
+## Remaining integration
+
+Select a translation adapter/model and connect shared budget reservation/dispatch
+and accounting before live use. Existing provider pricing accepts specific
 operations; do not disguise translation as assessment to bypass operation controls.
 Review current model/tokenizer/pricing bounds before a separately approved live
 experiment. Reuse the existing attempt/dollar controls rather than a second ledger.
+Define eligible targets, backlog ordering, durable dispatch and reconciliation of
+pending/uncertain work separately. No accepted RSS/analysis cadence implicitly
+sets a translation schedule.
 
 Domain attempts, provider reservations and remote uncertainty need explicit linkage:
 begin replay cannot dispatch twice, a missing output is not proof of zero cost,

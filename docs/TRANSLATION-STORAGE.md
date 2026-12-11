@@ -209,3 +209,12 @@ During this hookup, make db-migrate explicitly applied 007/008 to the dedicated
 ordinary development database. It still has 15 withheld articles and no translation
 or provider rows. The runtime lookup is wired; generation, paid calls and real
 publication are not activated. See INTERNAL-READING.md for the latest verification.
+
+## Offline generation adapter
+
+PrepareGeneration/FinishGeneration connect the provider-neutral executor to
+Begin/Complete, including machine provenance. Only local fake-based tests call
+this path; runtime GET still uses Lookup alone. Background timing is accepted in
+ADR 0014 without scheduler/provider activation. Unknown execution and persistence
+failures cannot cause automatic regeneration; see
+[execution boundaries](TRANSLATION-GENERATION.md#offline-execution-and-persistence).

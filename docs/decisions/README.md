@@ -18,7 +18,7 @@
 
 | [0013 — Versioned translation storage](0013-versioned-translation-storage.md) | Accepted PostgreSQL projection plus attempt history; schema/repository merged in PR #35; read-only reader hookup merged in PR #37; generation disabled |
 
-| [0014 — Translation generation timing](0014-translation-generation-timing.md) | Proposed trigger options; provider-neutral contract/tests local, no generation activated |
+| [0014 — Translation generation timing](0014-translation-generation-timing.md) | Background after permitted publication accepted; offline contract/executor/tests local, runtime generation disabled |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

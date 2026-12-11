@@ -224,6 +224,9 @@ Run migrations explicitly before using persisted translation reads on another ch
 internal/translation prepares title/summary payloads and strictly decodes responses
 bound to the exact input and target. A portable JSON Schema, 12 authored synthetic
 cases and a fuzz target cover structural/identity boundaries, not live translation
-quality. No model, prompt, worker, provider call or database write is introduced.
-Generation timing/provider/budget linkage remain design work; see
-[translation generation](../../docs/TRANSLATION-GENERATION.md) and proposed ADR 0014.
+quality. An offline executor captures admitted originals via the transactional
+repository, validates fake output and stores completion with fresh version/rights
+checks. Synthetic PostgreSQL tests exercise capture-to-reader behavior and failures.
+Background generation after permitted publication is accepted in ADR 0014, but
+no runtime caller, scheduler, prompt, provider or budget dispatch is enabled. See
+[translation generation](../../docs/TRANSLATION-GENERATION.md).
