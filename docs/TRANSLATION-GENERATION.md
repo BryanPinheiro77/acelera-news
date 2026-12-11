@@ -187,7 +187,10 @@ Migration 010 adds immutable `translation_jobs` intents keyed by the existing
 the job contains only its reference and enqueue time. Duplicate insertion cannot
 create another intent. A new source version uses a separate key and retains old
 intent/history. Intents contain no article text and do not create attempts, charge
-budgets or make the read-only reader report pending generation.
+budgets or make the read-only reader report pending generation. Precreating the
+parent translation identity changes the reader reason from `translation_missing`
+to `translation_unavailable`; both retain unavailable status. Neither reason alone
+can tell a future UI whether work was queued or is permanently unavailable.
 
 This increment implements only the planning contract and storage foundation.
 No enqueue repository, claim/lease protocol, worker, publication hook, retries or
@@ -200,7 +203,8 @@ blocked, not automatically recovered by the new intent table.
 Pure tests cover locale families/identity and the existing repository admission
 predicate independently. These do not implement an enqueue service. Isolated PostgreSQL
 tests cover concurrent duplicate insertion, foreign keys/immutable requests,
-reconnection, locale/version separation, rollback and read/accounting isolation.
+visibility to a new connection, locale/version separation, rollback and
+read/accounting isolation. No client/server restart or crash recovery was tested.
 Direct SQL in these tests is not a production enqueue implementation. Migration
 010 is exercised only in random synthetic schemas; hosted CI awaits an approved
 push. No source right, live quality claim or paid activation changes.

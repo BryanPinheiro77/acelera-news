@@ -12,7 +12,7 @@ import (
 
 // Direct SQL tests the storage contract only. It does not grant admission or
 // implement enqueue/claim behavior; those require a future locked repository.
-func TestJobSchemaConcurrentEnqueueIdentityAndReconnect(t *testing.T) {
+func TestJobSchemaConcurrentIntentIdentityAndNewConnectionVisibility(t *testing.T) {
 	f, store, key, _ := repositoryFixture(t)
 	id := f.translation(t, "pt-BR")
 	type result struct {
@@ -46,7 +46,7 @@ func TestJobSchemaConcurrentEnqueueIdentityAndReconnect(t *testing.T) {
 	}
 	conn, err := pgx.ConnectConfig(f.ctx, f.pool.Config().ConnConfig.Copy())
 	if err != nil {
-		t.Fatal("could not reconnect to isolated schema")
+		t.Fatal("could not open another connection to isolated schema")
 	}
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.Background(), 2*time.Second)
@@ -55,7 +55,7 @@ func TestJobSchemaConcurrentEnqueueIdentityAndReconnect(t *testing.T) {
 	}()
 	var recovered time.Time
 	if err := conn.QueryRow(f.ctx, `SELECT enqueued_at FROM translation_jobs WHERE translation_id=$1`, id).Scan(&recovered); err != nil || !recovered.Equal(enqueued) {
-		t.Fatal("reconnected client lost job identity", err)
+		t.Fatal("committed intent is not visible to a new connection", err)
 	}
 	// Queued intent alone must not make the current reader report generation.
 	record, err := store.Lookup(f.ctx, key)

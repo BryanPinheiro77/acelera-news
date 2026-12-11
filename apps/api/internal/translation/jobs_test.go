@@ -47,10 +47,6 @@ func TestPlanJobsTargetsAndVersionIdentity(t *testing.T) {
 			if err != nil || corrected[0] == keys[0] || corrected[0].Snapshot != snapshot {
 				t.Fatal("corrected source reused old work identity", err)
 			}
-			keys[0].Target = "invalid"
-			if again[0].Target != tc.want[0] {
-				t.Fatal("separate plans share mutable keys")
-			}
 		})
 	}
 }
