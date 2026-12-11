@@ -64,6 +64,16 @@ by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed 
 
 ## Current continuation state
 
+PR #43 merged as db40443 after three passing CI jobs on 03d79fc and exact-head
+Orca bot review; its remote branch is deleted and main is current. Issue #16 is
+closed after an independent read-only acceptance audit (msg_cd21b64f4f11) found
+its three written criteria met in the offline/synthetic boundary. Original and
+translated storage/reuse, reading states/labels/overrides, concurrency and version
+invalidation are implemented. This is not a running translation pipeline. #44 now
+tracks consumer/claim/recovery (including attempt-only keys); #45 tracks durable
+publication-to-enqueue linkage. Neither issue authorizes execution or spending.
+Bryan selected #11 next, with topic OR and content-type AND semantics.
+
 Enqueue review: Orca PR Reviewer request msg_1d99677e80b7 covered 3c93d96
 with no blockers and four detected admission/snapshot/attempt/input mutations.
 Follow-up documents ambiguous commit errors, recovery of attempt-only keys and
