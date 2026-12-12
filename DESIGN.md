@@ -207,6 +207,15 @@ options expand in document flow, close on choice/Escape and restore trigger focu
 Real feed translation projection remains unavailable. The internal reader now
 implements Go-backed language choice; translation execution/storage remain pending.
 
+The accepted Fluid pilot replaces the preview's long topic strip with News and
+Papers disclosures. Text-only, multi-select topics expand within the same solid
+rounded header enclosure and overlay content without changing reading position.
+Selected topics match with OR inside the chosen area and remain selected when
+switching areas. Escape/close restores trigger focus; outside pointer or focus
+leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior.
+Only the development preview imports Fluid; wider adoption and production
+discovery integration are pending. See docs/FLUID-UI.md.
+
 Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and
 comfortable Inter body retain the existing identity rather than copying Medium's

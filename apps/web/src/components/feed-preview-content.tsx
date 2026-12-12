@@ -3,21 +3,23 @@
 import { useLayoutEffect, useRef, useState, type Ref } from "react";
 import { ArticleRow } from "@/components/article-feed";
 import { useI18n } from "./i18n-provider";
-import type { MessageKey } from "@/lib/i18n/messages";
 import { SiteHeader } from "@/components/site-header";
 import { selectPreviewText, type PreviewArticle, type PreviewChoice } from "@/lib/preview-reading";
 import { locales } from "@/lib/i18n/locales";
-
-type Selection = { kind: "all" } | { kind: "topic"; label: string } | { kind: "papers" };
+import { PreviewDiscoveryNav } from "./preview-discovery-nav";
+import { matchesPreview, previewTopics, type PreviewArea, type PreviewTopic } from "@/lib/preview-discovery";
+import styles from "./preview-discovery-nav.module.css";
 
 export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
   const { locale, messages: m } = useI18n();
-  const topicKeys: Record<string, MessageKey> = { "Todos": "all", "IA": "topicAI", "Segurança": "topicSecurity", "Desenvolvimento": "topicDevelopment", "Ciência": "topicScience", "Open source": "topicOpenSource", "Web": "topicWeb" };
-  const label = (topic: string) => topicKeys[topic] ? m[topicKeys[topic]] : topic;
-  const [selection, setSelection] = useState<Selection>({ kind: "all" });
-  const selected = selection.kind === "all" ? "Todos" : selection.kind === "papers" ? "Papers" : selection.label;
-  const topics = ["Todos", ...new Set(items.flatMap((item) => item.previewTopics))];
-  const visible = selection.kind === "all" ? items : items.filter((item) => selection.kind === "papers" ? item.previewContentType === "paper" : item.previewTopics.includes(selection.label));
+  const label = (topic: string) => {
+    const entry = previewTopics.find((entry) => entry.fixture === topic);
+    return entry ? m[entry.message] : topic;
+  };
+  const [area, setArea] = useState<PreviewArea>("news");
+  const [topics, setTopics] = useState<PreviewTopic[]>([]);
+  const selected = `${area}:${topics.join(",")}`;
+  const visible = items.filter((item) => matchesPreview(item, area, topics));
   const list = useRef<HTMLUListElement>(null);
   const previousSelection = useRef(selected);
 
@@ -36,20 +38,18 @@ export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
   }, [selected]);
 
   return <>
-    <SiteHeader active="feed">
-      <nav className="feed-topics-nav" aria-label={m.previewNav}>
-        {topics.map((topic) => <button key={topic} aria-pressed={selected === topic} onClick={() => setSelection(topic === "Todos" ? { kind: "all" } : { kind: "topic", label: topic })}>{label(topic)}</button>)}
-        <button aria-pressed={selection.kind === "papers"} onClick={() => setSelection({ kind: "papers" })}>Papers</button>
-      </nav>
+    <SiteHeader active="feed" className={styles.header}>
+      <PreviewDiscoveryNav area={area} topics={topics} onArea={setArea} onTopics={setTopics} />
     </SiteHeader>
     <main id="main-content" className="feed-main">
     <div className="feed-heading">
-      <h1>{selected === "Todos" ? m.publications : label(selected)}</h1>
+      <h1>{area === "news" ? m.news : m.papers}</h1>
       <p>{m.feedDescription}</p>
     </div>
     <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewNotice} {m.previewTranslationNotice}</p>
     <section className="feed-content" aria-label={m.previewRegion}>
       <p className="sr-only" role="status">{visible.length} {visible.length === 1 ? m.previewCountOne : m.previewCount}</p>
+      {visible.length === 0 && <p>{m.noMatchingPreview}</p>}
       <PreviewPublications key={locale} items={visible} listRef={list} topicLabel={label} />
     </section>
     </main>

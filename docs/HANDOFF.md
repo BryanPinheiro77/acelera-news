@@ -1,5 +1,27 @@
 # Project Handoff
 
+## Accepted discovery pilot — 2026-12-12
+
+Bryan approved a Fluid navbar pilot before wider adoption and restricted the
+initial assistant to the published Acelera News catalog. Separate branch
+`feat/11-fluid-navbar-pilot` prepares News/Papers text-topic disclosures only in
+the development preview, with OR topic combinations, locale/theme preservation,
+empty state and reduced motion. See FLUID-UI.md and audits/fluid-navbar-pilot.md.
+Real feed/API and landing are unchanged. Issue #34 records topic/type/period
+catalog discovery alongside contextual questions; implementation/provider
+activation remains pending. PR #47 is still open at 26adfe5 and is not a dependency
+of this synthetic pilot. No merge or new push approval is assumed. No paid calls
+or source admission occurred. Independent review of this pilot is pending.
+
+Author checks: frontend lint, all 15 Node tests, typecheck and production build
+passed. Scoped Killer scan ran 4/4 detectors (token fallback), Refine passed,
+and browser checks covered desktop/mobile, both themes, three locales, Escape/
+Enter, OR/empty results and reduced motion. Production preview probes returned
+404. No Go/DB changes or tests; no hosted CI for this unpushed branch. The original
+checkout's pending UX audit files remain untouched. Pilot development URL is
+http://127.0.0.1:3001/feed/preview in its own checkout, not port 3000.
+
+
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is

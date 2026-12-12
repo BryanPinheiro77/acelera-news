@@ -1,7 +1,7 @@
 # Fluid UI Evaluation
 
 - Date: 2026-12-09
-- Status: Evaluated; adoption proposed, not installed.
+- Status: Navbar pilot accepted on 2026-12-12; development preview only.
 
 ## Verified sources
 
@@ -51,6 +51,27 @@ task and should not wait for decorative motion. Keep logo animation optional.
 Version 0.1.2 is early; pin the evaluated version and test React 19, SSR/hydration,
 keyboard, reduced motion, layout, and route bundle cost before accepting adoption.
 
-The current theme control remains our existing component with Radix icons; no
-Fluid CLI, agent skills, package, or animation has been installed. Bryan requested
-evaluation, not a framework migration. Provider/API credentials are not involved.
+## Accepted navbar pilot
+
+Bryan approved a pilot before wider adoption. `@usefluid/motion` is pinned to
+0.1.2. Only `PreviewDiscoveryNav` imports the engine: a critically damped `firm`
+spring moves the text-topic disclosure by four pixels. It does not animate layout
+dimensions or fade the solid surface over readable content. Reduced motion jumps
+to the target, including preference changes during animation; cleanup stops the
+ticker on interruption/unmount. Existing CSS duration/easing tokens still own
+hover and chevron transitions. This is an authored disclosure using the engine,
+not a copy of Fluid's hamburger-oriented MenuMorph component.
+
+The development-only `/feed/preview` groups text topics under News and Papers in
+one rounded enclosure. Topics combine with OR inside the selected area; changing
+area retains the topics. No selection means all topics in that area. A clear
+empty state explains combinations with no fictional matches. Explicit English
+topic IDs map to localized labels and the legacy fictional assignments. These
+selectors are demonstration code, not production classification or authorization.
+Production API filtering and topic routes remain issue #11 work.
+
+The header keeps its wordmark, custom theme/language controls and far-right
+disabled account affordances. The landing and real feed do not import the engine.
+There is no Fluid CLI, copied registry component, provider or paid activation.
+Wider adoption remains undecided. See [pilot audit](audits/fluid-navbar-pilot.md)
+for measured checks and remaining limits.
