@@ -26,6 +26,8 @@
 
 | [0017 — Topics and content-type filters](0017-topic-and-content-type-filters.md) | Reading areas and OR/AND semantics accepted; pure Go contract local, API/schema/UI pending |
 
+| [0018 — Discovery routes and continuation](0018-discovery-routes-and-continuation.md) | Routes, ID order and filter-bound cursor accepted; integration in progress |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

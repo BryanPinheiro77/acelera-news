@@ -1,5 +1,27 @@
 # Acelera News API
 
+## Discovery integration — issue #11
+
+After migration 011, `GET /v1/articles?area=news&topic=ai&topic=security` uses
+Go-owned area/type mapping and OR topics. `area=papers` selects research, including
+non-AI papers. Omit area to filter all public types by topic. Invalid IDs, scalar
+duplicates, empty values, oversized selections and malformed queries return 400.
+
+Discovery responses add `content_type`, optional `topics`, per-item `cursor_after`
+and page `next_cursor` (with `next_before: null`). Send `cursor` with the same
+selection to continue; changed filters require a fresh query. Order is descending
+ID and is not a source-date/relevance sort or a historical snapshot. Cursors are
+bounded/versioned, filter-bound public continuation data, not authorization.
+
+Unfiltered `limit`/numeric `before` and `next_before` remain for legacy clients;
+mixing `before` with discovery fields is invalid. See ADR 0018 for compatibility.
+`Store.SetClassification` validates a bounded topic array and the advisory/Security
+invariant against an exact article version/hash under lock. No command/endpoint
+classifies actual source text. Stale/missing metadata projects as unknown, never
+implicitly news/paper; classification does not change evidence or visibility.
+The new migration has been exercised only on isolated synthetic schemas at this
+stage, not applied to the dedicated development database.
+
 Go modular monolith. Requires Go 1.26+ and the dedicated PostgreSQL database.
 Business behavior lives in sources, collection and articles; command packages
 compose those modules. No scheduler, AI calls, translation or login is enabled.
