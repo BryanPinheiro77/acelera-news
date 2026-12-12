@@ -33,6 +33,13 @@ was authorized. Bryan then requested desktop hover opening. The local follow-up
 opens without changing results until selection and preserves touch/keyboard
 access. Checks passed; independent review and new push approval remain pending.
 
+Bryan also requested a cleaner favicon. The canonical vector previously touched
+the icon edges. Its generator now frames it with an eight-unit inset on a 64-unit
+rounded tile; SVG and 16/32/48px ICO were regenerated together. Header and Open
+Graph marks remain unchanged. The served ICO matched the file byte for byte, the
+three frames were checked, and generated browser metadata uses versioned icon
+URLs. No Safari tab-render/cache validation is claimed. Review/push remain pending.
+
 
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,

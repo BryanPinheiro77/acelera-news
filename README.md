@@ -188,6 +188,8 @@ node scripts/generate-favicon.mjs
 
 Exports embed Tektur and include its OFL license. Jersey 10 is a trial only on
 /brand; its resemblance does not identify the font in the supplied Discord image.
+The favicon uses the same vector inside a padded rounded tile; regenerate both
+SVG and multi-size ICO together so small tab icons retain the complete symbol.
 
 Set SITE_URL in the web build environment to the real website origin when
 deployment is approved. The local metadata default is http://127.0.0.1:3000.
