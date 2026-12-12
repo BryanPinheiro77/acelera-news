@@ -6,9 +6,9 @@ import { useI18n } from "./i18n-provider";
 import { SiteHeader } from "@/components/site-header";
 import { selectPreviewText, type PreviewArticle, type PreviewChoice } from "@/lib/preview-reading";
 import { locales } from "@/lib/i18n/locales";
-import { PreviewDiscoveryNav } from "./preview-discovery-nav";
+import { DiscoveryNav } from "./discovery-nav";
 import { matchesPreview, previewTopics, type PreviewArea, type PreviewTopic } from "@/lib/preview-discovery";
-import styles from "./preview-discovery-nav.module.css";
+import styles from "./discovery-nav.module.css";
 
 export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
   const { locale, messages: m } = useI18n();
@@ -39,7 +39,7 @@ export function FeedPreviewContent({ items }: { items: PreviewArticle[] }) {
 
   return <>
     <SiteHeader active="feed" className={styles.header}>
-      <PreviewDiscoveryNav area={area} topics={topics} onArea={setArea} onTopics={setTopics} />
+      <DiscoveryNav area={area} topics={topics} label={m.previewNav} onSelect={(area,topics) => { setArea(area); setTopics(topics); }} />
     </SiteHeader>
     <main id="main-content" className="feed-main">
     <div className="feed-heading">
@@ -71,7 +71,7 @@ function PreviewPublications({ items, listRef, topicLabel }: {
   return <ul ref={listRef} className="article-list">{items.map((article) => {
     const choice = choices[article.id] ?? "platform";
     const display = selectPreviewText(article, locale, choice);
-    return <ArticleRow key={article.id} href={`/feed/preview/${article.id}`} article={{ ...article, source_name: m.previewSource }} display={display} topics={article.previewTopics.map(topicLabel)} contentType={article.previewContentType}>
+    return <ArticleRow key={article.id} href={`/feed/preview/${article.id}`} article={{ ...article, source_name: m.previewSource }} demonstration display={display} topics={article.previewTopics.map(topicLabel)} contentType={article.previewContentType}>
       <div className="article-reading">
         <p className="article-reading-status" role="status">{display.demonstrationTranslation ? m.demoTranslation : m.originalText} · {names.of(display.language)}</p>
         <details className="article-language" onKeyDown={(event) => {

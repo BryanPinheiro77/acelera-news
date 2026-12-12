@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
-import { parseArticlePage, type Article, type ArticlePage } from "@/lib/article-contract";
+import { parseArticlePage, type Article, type ArticlePage, type ContentType } from "@/lib/article-contract";
+import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 
 function ArticleDate({ value, label }: { value: string | null; label: string }) {
@@ -13,7 +14,7 @@ function ArticleDate({ value, label }: { value: string | null; label: string }) 
   return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time></span>;
 }
 
-export function ArticleFeed() {
+export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const { messages: m } = useI18n();
   const [page, setPage] = useState<ArticlePage | null>(null);
   const [busy, setBusy] = useState(true);
@@ -29,9 +30,9 @@ export function ArticleFeed() {
     pending.current = controller;
     async function load() {
       try {
-        const response = await fetch("/api/articles", { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
+        const response = await fetch(articleURL(selection), { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
         if (!response.ok) throw new Error("Articles unavailable");
-        const result = parseArticlePage(await response.json());
+        const result = parseArticlePage(await response.json(), Boolean(selection));
         if (!controller.signal.aborted) { setPage(result); setFailed(false); }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
@@ -41,7 +42,7 @@ export function ArticleFeed() {
     }
     void load();
     return () => { controller.abort(); pending.current?.abort(); };
-  }, [attempt]);
+  }, [attempt, selection]);
 
   useEffect(() => {
     if (!page) return;
@@ -54,7 +55,7 @@ export function ArticleFeed() {
       const active = controller;
       pending.current = active;
       try {
-        const result = await fetchArticleWindow(page!.items.at(-1)?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]));
+        const result = await fetchArticleWindow(page!.items.at(-1)?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection);
         if (!active.signal.aborted) {
           setRefreshFailed(false);
           setUpdate(sameArticles(page!, result) ? null : result);
@@ -78,7 +79,7 @@ export function ArticleFeed() {
       document.removeEventListener("visibilitychange", visibilityChanged);
       controller?.abort();
     };
-  }, [page]);
+  }, [page, selection]);
 
   useLayoutEffect(() => {
     const anchor = scrollAnchor.current;
@@ -107,7 +108,8 @@ export function ArticleFeed() {
   }
 
   async function loadMore() {
-    if (!page?.next_before || busy) return;
+    const cursor = selection ? page?.next_cursor : page?.next_before;
+    if (!page || !cursor || busy) return;
     pending.current?.abort();
     const controller = new AbortController();
     pending.current = controller;
@@ -115,14 +117,16 @@ export function ArticleFeed() {
     setFailed(false);
     setUpdate(null);
     try {
-      const response = await fetch(`/api/articles?before=${encodeURIComponent(page.next_before)}`, {
+      const response = await fetch(articleURL(selection,cursor), {
         cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
       });
       if (!response.ok) throw new Error("Articles unavailable");
-      const result = parseArticlePage(await response.json());
+      const result = parseArticlePage(await response.json(), Boolean(selection));
+      const boundary = page.items.at(-1)?.id;
+      if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
       if (!controller.signal.aborted) setPage((current) => {
         const existing = new Set(current?.items.map((item) => item.id));
-        return { items: [...(current?.items ?? []), ...result.items.filter((item) => !existing.has(item.id))], next_before: result.next_before };
+        return { ...result, items: [...(current?.items ?? []), ...result.items.filter((item) => !existing.has(item.id))] };
       });
     } catch {
       if (!controller.signal.aborted) setFailed(true);
@@ -151,18 +155,18 @@ export function ArticleFeed() {
       {page?.items.length === 0 ? (
         <div className="feed-empty">
           <div className="empty-mark" aria-hidden="true"><span /><span /><span /></div>
-          <h2>{m.emptyTitle}</h2>
-          <p>{m.emptyDetail}</p>
+          <h2>{selection ? m.discoveryEmptyTitle : m.emptyTitle}</h2>
+          <p>{selection ? m.discoveryEmptyDetail : m.emptyDetail}</p>
         </div>
       ) : null}
       {page && page.items.length > 0 ? <p className="feed-notice">{m.translationNotice}</p> : null}
       {page && page.items.length > 0 ? (
         <ul className="article-list">
-          {page.items.map((article) => <ArticleRow key={article.id} article={article} />)}
+          {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} />)}
         </ul>
       ) : null}
       {page && failed ? <p role="status" className="feed-notice">{m.paginationFailure}</p> : null}
-      {page?.next_before ? (
+      {(selection ? page?.next_cursor : page?.next_before) ? (
         <div className="feed-pagination"><button className="feed-button" disabled={busy} onClick={() => void loadMore()}>{busy ? m.loadingShort : failed ? m.retryMore : m.loadMore}</button></div>
       ) : null}
       <noscript><p>{m.noScript}</p></noscript>
@@ -170,11 +174,13 @@ export function ArticleFeed() {
   );
 }
 
-export function ArticleRow({ article, topics = [], contentType, display, children, href }: {
+export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href }: {
   article: Article;
   href?: string;
   topics?: readonly string[];
-  contentType?: "news" | "paper";
+  contentType?: ContentType;
+  area?: Area;
+  demonstration?: boolean;
   display?: { title: string; summary: string; language: string };
   children?: ReactNode;
 }) {
@@ -189,11 +195,12 @@ export function ArticleRow({ article, topics = [], contentType, display, childre
   return (
     <li className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>{m.paperExample}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
+        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
         <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`}>{display?.title ?? article.title}</Link></h2>
         {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
-        {topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
-        <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span><ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
+        {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
+        <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span>{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

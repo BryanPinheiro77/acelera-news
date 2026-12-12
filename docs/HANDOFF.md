@@ -19,8 +19,21 @@ Work is isolated at `complete-discovery`, branch `feat/11-complete-discovery`,
 starting from #47's reviewed 26adfe5 and integrating merged main locally. The
 original checkout's unrelated UX audit files and the running pilot are preserved.
 No new push or #47 merge approval is assumed. Routing and cursor/filter binding
-questions were sent to Bryan and are pending; do not implement those choices
-until answered. See DISCOVERY-INTEGRATION.md for the proposed full PR scope.
+questions were answered by Bryan: `/feed`, `/papers`, `/topics/{id}` and
+ID-descending cursors bound to canonical filters are accepted (ADR 0018).
+The backend storage/API commit is ee6db58. Frontend integration now connects the
+same selection through routes, the proxy, Go and PostgreSQL, including pagination
+and reader-applied refresh. See DISCOVERY-INTEGRATION.md for the full PR scope
+and reproducible isolated browser fixture. Real classification/publication remains
+disabled. No new push or independent-review completion is claimed here.
+
+Author checks after resumption: Go vet/race/build, full isolated PostgreSQL
+target, frontend lint/19 Node tests/types/build, five real Go/PG browser scenarios
+and two shared-disclosure regressions passed. Browser fixture was restored after
+Colima stopped; its records are isolated and synthetic. Tagged fixture source is
+reproducible in `discovery_browser_test.go`, excluded from ordinary tests/builds.
+The browser evaluation helper was corrected to preserve returned string types.
+No provider calls, development migration or actual publication activation occurred.
 
 
 ## Accepted discovery pilot — 2026-12-12

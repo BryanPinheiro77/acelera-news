@@ -216,6 +216,12 @@ leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior
 Only the development preview imports Fluid; wider adoption and production
 discovery integration are pending. See docs/FLUID-UI.md.
 
+The local #11 integration reuses this approved disclosure on `/feed`, `/papers`
+and `/topics/{id}`. Hover opens the panel without changing the URL/results;
+selection navigates with canonical IDs. Real topic chips link to dedicated
+destinations and preserve the current reading area. Layout, locale/theme controls
+and source links retain the existing design; no real classifier is activated.
+
 Desktop disclosures open on mouse hover without changing results. Selecting an
 area/topic applies it. Touch uses tap, keyboard uses Enter/Space/Escape, and hover
 content can be reached across the header padding without premature dismissal.

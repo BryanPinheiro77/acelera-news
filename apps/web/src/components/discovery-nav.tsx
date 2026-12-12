@@ -5,17 +5,17 @@ import { CheckIcon, ChevronDownIcon, Cross2Icon } from "@radix-ui/react-icons";
 import { createSpring, play, springs } from "@usefluid/motion";
 import { useReducedMotion } from "@usefluid/motion/react";
 import { useI18n } from "./i18n-provider";
-import { previewTopics, type PreviewArea, type PreviewTopic } from "@/lib/preview-discovery";
-import styles from "./preview-discovery-nav.module.css";
+import { topicCatalog, type Area, type TopicID } from "@/lib/discovery";
+import styles from "./discovery-nav.module.css";
 
-export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
-  area: PreviewArea;
-  topics: readonly PreviewTopic[];
-  onArea: (area: PreviewArea) => void;
-  onTopics: (topics: PreviewTopic[]) => void;
+export function DiscoveryNav({ area, topics, onSelect, label }: {
+  area: Area;
+  topics: readonly TopicID[];
+  onSelect: (area: Area, topics: TopicID[]) => void;
+  label?: string;
 }) {
   const { messages: m } = useI18n();
-  const [expanded, setExpanded] = useState<PreviewArea | null>(null);
+  const [expanded, setExpanded] = useState<Area | null>(null);
   const root = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -73,7 +73,7 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
 
   const close = () => { setExpanded(null); trigger.current?.focus(); };
 
-  return <nav ref={root} className={styles.nav} aria-label={m.previewNav}
+  return <nav ref={root} className={styles.nav} aria-label={label ?? m.discoveryNav}
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(null); }}>
     <div className={styles.destinations}>
       {(["news", "papers"] as const).map((destination) => <button key={destination} type="button"
@@ -87,7 +87,7 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
         }}
         onClick={(event) => {
           trigger.current = event.currentTarget;
-          onArea(destination);
+          onSelect(destination, [...topics]);
           const mouseClick = event.detail > 0 && activationPointer.current === "mouse";
           activationPointer.current = "";
           setExpanded((current) => !mouseClick && current === destination ? null : destination);
@@ -103,13 +103,12 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
         <button type="button" className={styles.close} onClick={close} aria-label={m.closeTopics}><Cross2Icon aria-hidden="true" /></button>
       </div>
       <div className={styles.topics} role="group" aria-label={m.selectTopics}>
-        <button type="button" aria-pressed={topics.length === 0} onClick={() => { if (expanded) onArea(expanded); onTopics([]); }}>
+        <button type="button" aria-pressed={topics.length === 0} onClick={() => onSelect(expanded ?? area, [])}>
           {m.all}<CheckIcon aria-hidden="true" />
         </button>
-        {previewTopics.map((topic) => <button key={topic.id} type="button" aria-pressed={topics.includes(topic.id)}
+        {topicCatalog.map((topic) => <button key={topic.id} type="button" aria-pressed={topics.includes(topic.id)}
           onClick={() => {
-            if (expanded) onArea(expanded);
-            onTopics(topics.includes(topic.id) ? topics.filter((id) => id !== topic.id) : [...topics, topic.id]);
+            onSelect(expanded ?? area, topics.includes(topic.id) ? topics.filter((id) => id !== topic.id) : [...topics, topic.id]);
           }}>
           {m[topic.message]}<CheckIcon aria-hidden="true" />
         </button>)}

@@ -1,19 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { test } from "node:test";
+import { browserSession, loopbackOrigin } from "./browser-session.mjs";
 
 // Opt-in local browser checks. Requires Orca and the development preview on 3001.
-const cli = process.env.ACELERA_ORCA_CLI ?? process.env.ORCA_CLI_COMMAND ??
-  (process.platform === "linux" ? "orca-ide" : "orca");
-const url = "http://127.0.0.1:3001/feed/preview";
-function command(...args) {
-  const response = JSON.parse(execFileSync(cli, [...args, "--json"], { encoding: "utf8" }));
-  assert.equal(response.ok, true, JSON.stringify(response.error));
-  return response.result;
-}
-const page = command("tab", "create", "--url", url).browserPageId;
-function browser(...args) { return command(...args, "--page", page); }
-function evaluate(expression) { return JSON.parse(browser("eval", "--expression", expression).result); }
+const origin = loopbackOrigin(process.env.ACELERA_PREVIEW_ORIGIN ?? "http://127.0.0.1:3001");
+const { url,browser,evaluate,close } = browserSession(origin,"/feed/preview");
 const news = "nav button[aria-controls]:nth-child(1)";
 const papers = "nav button[aria-controls]:nth-child(2)";
 function reset() {
@@ -52,5 +43,5 @@ try {
     assert.equal(evaluate("document.querySelector('nav div[id]').hidden"), true);
   });
 } finally {
-  command("tab", "close", "--page", page);
+  close();
 }

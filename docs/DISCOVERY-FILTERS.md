@@ -2,8 +2,9 @@
 
 The accepted [ADR 0017](decisions/0017-topic-and-content-type-filters.md) separates
 content type from multiple topics. News and Papers are reading areas, each with
-topic filters; vulnerability advisories belong under Security. No live UI or feed
-filtering is implemented by this increment.
+topic filters; vulnerability advisories belong under Security. The original pure
+contract is now integrated locally through Go/PostgreSQL, the proxy and dedicated
+routes. Real classification/publication execution remains disabled.
 
 ## Pure Go behavior
 
@@ -36,7 +37,7 @@ security-advisory => security before saving; that invariant is not implemented
 by the pure matcher. A news article can reference a CVE without becoming an advisory.
 Paper type does not imply peer review. Original attribution and links are unaffected.
 
-## Limits and next increment
+## Original contract boundary (historical)
 
 No endpoint/query parsing, schema, classification writer, collector, topic page,
 navbar change, source admission or source/model execution is added. Existing feed
@@ -59,3 +60,18 @@ Run `go test -race ./internal/articles` from apps/api for synthetic contract tes
 Tests cover non-AI papers, any-topic matching, topic/type intersection, advisory
 placement, unknown metadata, empty results, invalid/bounded selection and immutable
 canonical filters. They perform no DB writes and imply no live source validation.
+
+## Integrated local implementation
+
+Migration 011 stores a bounded type/topic array per article version/hash.
+SetClassification validates, canonicalizes and locks the current article before
+writing; advisories require Security. Discover joins only fresh classification
+and filters before ID-descending pagination, preserving publication/evidence
+visibility. Missing/stale classification is unknown. No classifier is activated.
+
+Go owns News/Papers mapping and accepts canonical area/topic inputs with explicit
+validation errors. Versioned unsigned continuations bind to canonical filters;
+they cannot grant publication access or preserve historical membership. The
+legacy unfiltered numeric before query remains supported separately. See
+[ADR 0018](decisions/0018-discovery-routes-and-continuation.md) and
+[integration guide](DISCOVERY-INTEGRATION.md) for exact routes, checks and limits.

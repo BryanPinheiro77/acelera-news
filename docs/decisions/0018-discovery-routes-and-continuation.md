@@ -1,6 +1,6 @@
 # 0018 — Discovery routes and filter-bound continuation
 
-- Status: Accepted routes/order/binding; implementation in progress
+- Status: Accepted; implemented locally, full PR review/publication pending
 - Date: 2026-12-12
 
 ## Context

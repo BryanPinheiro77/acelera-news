@@ -18,7 +18,10 @@
 - Keep News and Papers as reading areas with shared topic filters. Papers are not
   restricted to AI. Vulnerability advisories appear under Security rather than a
   separate CVE area. Multiple selected topics match any topic; content type further
-  restricts the result (ADR 0017). Live taxonomy/filtering remains unimplemented.
+  restricts the result (ADR 0017). Go/PostgreSQL filters and dedicated topic routes
+  are implemented locally with synthetic integration checks. Real classification
+  execution and publication remain disabled. ADR 0018 accepts `/feed`, `/papers`
+  and `/topics/{id}` with descending-ID cursors bound to canonical filters.
 - Use compact three-column article cards on wide desktop screens, two at intermediate widths,
   and an editorial list on mobile,
   both in the feed and future topic pages; article images are not required.
