@@ -1,6 +1,6 @@
 # 0017 — Topics, content types and discovery filters
 
-- Status: Accepted for reading areas and filter semantics; pure Go contract only
+- Status: Accepted; original pure Go contract extended locally by ADR 0018
 - Date: 2026-12-11
 
 ## Context and constraints
@@ -45,6 +45,10 @@ remain frontend work; papers' peer-review status is separate metadata, not impli
 by the paper type. An article mentioning a CVE is not automatically an advisory.
 
 ## Implementation boundary
+
+This section describes the original contract increment. ADR 0018 now specifies
+the accepted storage/API/routes integration, implemented locally in the same PR.
+Statements below about pending integration are historical, not current status.
 
 `articles.NewFilter` validates, bounds, sorts and deduplicates selections into an
 immutable value. `Filter.Matches` evaluates supplied classification only. It neither
