@@ -78,5 +78,14 @@ order. The next missing capability is Go discovery integration/topic URLs.
 T2 frontend/motion rules and slop catalog were used; T3/revenue rules do not
 apply. Source gates passed within the limits above. Screen-reader speech, broad
 device coverage, factual/model quality and production performance were not
-certified. No numeric overall score or independent-review pass is claimed here.
+certified. No numeric overall score is claimed here.
 
+Independent review: PR Reviewer read the full diff at dc7a651, request
+msg_3e559dbc3c01, session 6dea1831-720c-4dbd-a461-006150f131a7, without
+specialists/subagents. No blockers or required functional corrections. It ran
+15 Node tests, lint/types in a disposable export and focused browser checks,
+including override preservation/reset, keyboard/outside dismissal and live
+reduced-motion changes. It inspected existing production artifacts but did not
+repeat build, HTTP production probes or source scanners. The extra EOF blank
+line it noted is removed in the documentation follow-up. CI remains pending an
+approved push; this review does not complete production discovery in #11.
