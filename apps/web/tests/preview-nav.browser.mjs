@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
 // Opt-in local browser checks. Requires Orca and the development preview on 3001.
-const cli = process.env.ACELERA_ORCA_CLI ?? "orca";
+const cli = process.env.ACELERA_ORCA_CLI ?? process.env.ORCA_CLI_COMMAND ??
+  (process.platform === "linux" ? "orca-ide" : "orca");
 const url = "http://127.0.0.1:3001/feed/preview";
 function command(...args) {
   const response = JSON.parse(execFileSync(cli, [...args, "--json"], { encoding: "utf8" }));
@@ -31,6 +32,23 @@ try {
     assert.equal(evaluate(`document.activeElement === document.querySelector('${news}')`), true);
     browser("keypress", "--key", "Escape");
     assert.equal(evaluate(`document.activeElement === document.querySelector('${news}')`), true);
+    assert.equal(evaluate("document.querySelector('nav div[id]').hidden"), true);
+  });
+
+  await test("touch activations toggle even when desktop hover capability is present", () => {
+    reset();
+    assert.equal(evaluate("matchMedia('(hover: hover) and (pointer: fine)').matches"), true);
+    // Synthetic input-mode regression, not a physical hybrid-device certification.
+    const tap = `(() => {
+      const trigger = document.querySelector('${news}');
+      trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      trigger.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch', detail: 1 }));
+      return true;
+    })()`;
+    evaluate(tap);
+    browser("wait", "--selector", `${news}[aria-expanded="true"]`);
+    evaluate(tap);
+    browser("wait", "--selector", `${news}[aria-expanded="false"]`);
     assert.equal(evaluate("document.querySelector('nav div[id]').hidden"), true);
   });
 } finally {

@@ -19,6 +19,7 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
   const root = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
+  const activationPointer = useRef("");
   const id = useId();
   const reduced = useReducedMotion();
   const motion = useRef<ReturnType<typeof createSpring> | null>(null);
@@ -78,6 +79,7 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
       {(["news", "papers"] as const).map((destination) => <button key={destination} type="button"
         className={styles.destination} aria-pressed={area === destination}
         aria-expanded={expanded === destination} aria-controls={id}
+        onPointerDown={(event) => { activationPointer.current = event.pointerType; }}
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
           trigger.current = event.currentTarget;
@@ -86,7 +88,8 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
         onClick={(event) => {
           trigger.current = event.currentTarget;
           onArea(destination);
-          const mouseClick = event.detail > 0 && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+          const mouseClick = event.detail > 0 && activationPointer.current === "mouse";
+          activationPointer.current = "";
           setExpanded((current) => !mouseClick && current === destination ? null : destination);
         }}>
         {destination === "news" ? m.news : m.papers}

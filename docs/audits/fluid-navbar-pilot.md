@@ -110,3 +110,12 @@ msg_e9bcdc2ef146): keyboard focus on News moved to a merely hovered Papers trigg
 The correction restores focus only when it is inside the panel being hidden.
 An opt-in Orca browser regression failed at the post-Escape focus assertion before
 the fix and passed afterward; lint/types passed. It creates/closes its own tab.
+
+The same review found that touch clicks were misclassified on hover-capable
+devices. Activations now record the actual pointer type at pointerdown; keyboard
+activation remains identified by zero click detail. A second browser regression
+uses synthetic touch pointerdown/click pairs while desktop hover/fine is true:
+it timed out waiting for the second tap to close before the fix, and passed
+afterward. Both regressions passed together; physical hybrid hardware remains
+untested. The script defaults to `orca-ide` on Linux to avoid the unrelated GNOME
+screen reader command, and accepts an explicit executable override.

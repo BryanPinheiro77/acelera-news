@@ -40,6 +40,14 @@ Graph marks remain unchanged. The served ICO matched the file byte for byte, the
 three frames were checked, and generated browser metadata uses versioned icon
 URLs. No Safari tab-render/cache validation is claimed. Review/push remain pending.
 
+PR Reviewer found two P2 input regressions at 6a2eef4 (msg_e9bcdc2ef146): Escape
+after keyboard News + hover Papers moved focus, and hybrid touch clicks used
+device-wide hover capability. Separate local corrections preserve an already
+focused trigger and record the actual activation pointer type. Opt-in Orca
+browser regressions failed before each fix and passed together afterward. They
+are separate from the 15 Node tests and hosted CI; hybrid input is synthetic.
+Corrected-diff review and push approval are still pending.
+
 
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
