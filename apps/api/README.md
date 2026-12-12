@@ -285,5 +285,6 @@ No schedule, runtime caller, claim/retry mechanism or paid call is enabled. See
 `articles.NewFilter` and `Filter.Matches` define immutable locale-independent topic
 and content-type selection: OR within dimensions, AND between them. Synthetic
 tests cover papers unrelated to AI, Security advisories, missing metadata and
-invalid selections. No current endpoint, SQL query, cursor or collector uses this
-contract yet. See [discovery filters](../../docs/DISCOVERY-FILTERS.md).
+invalid selections. The contract now drives the discovery endpoint, PostgreSQL
+query and filter-bound cursors described above. No collector/classification
+execution is enabled. See [discovery filters](../../docs/DISCOVERY-FILTERS.md).
