@@ -15,6 +15,10 @@
   After authentication, replace sign-in/register with access to the current account.
   These authenticated/personalized behaviors are requirements, not implemented.
 - Provide dedicated topic pages, allowing multiple topics per article.
+- Keep News and Papers as reading areas with shared topic filters. Papers are not
+  restricted to AI. Vulnerability advisories appear under Security rather than a
+  separate CVE area. Multiple selected topics match any topic; content type further
+  restricts the result (ADR 0017). Live taxonomy/filtering remains unimplemented.
 - Use compact three-column article cards on wide desktop screens, two at intermediate widths,
   and an editorial list on mobile,
   both in the feed and future topic pages; article images are not required.
