@@ -142,6 +142,11 @@ and safe to rerun unchanged; collection can also run without writes via
 
 ## Verification and CI
 
+The optional navbar browser regressions require Orca and `next dev` on port 3001.
+From `apps/web`, run `npm run test:preview-nav`; set `ACELERA_ORCA_CLI` to the
+resolved Orca executable if it is not on PATH. The script opens/closes its own
+development-preview tab and is separate from the headless Node tests/CI.
+
 ```sh
 make check
 ```

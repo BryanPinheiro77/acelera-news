@@ -104,3 +104,9 @@ Enter/Escape worked from a focused trigger. At 390px touch, hover media was fals
 tap opened the panel, and document overflow was 0px. The revised screen was
 opened and inspected. Lint, 15 tests, typecheck and build passed for the code.
 Independent follow-up review is pending; prior review applies only to a9f1483.
+
+PR Reviewer found an Escape focus regression at 6a2eef4 (request
+msg_e9bcdc2ef146): keyboard focus on News moved to a merely hovered Papers trigger.
+The correction restores focus only when it is inside the panel being hidden.
+An opt-in Orca browser regression failed at the post-Escape focus assertion before
+the fix and passed afterward; lint/types passed. It creates/closes its own tab.

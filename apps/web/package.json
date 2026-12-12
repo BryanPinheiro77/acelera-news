@@ -9,6 +9,7 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
     "test": "node --test tests/*.test.mjs",
+    "test:preview-nav": "node --test tests/preview-nav.browser.mjs",
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {

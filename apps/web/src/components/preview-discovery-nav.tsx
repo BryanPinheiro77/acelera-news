@@ -52,7 +52,7 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
-      if (root.current?.contains(document.activeElement)) trigger.current?.focus();
+      if (panel.current?.contains(document.activeElement)) trigger.current?.focus();
       setExpanded(null);
     };
     const leave = (event: PointerEvent) => {
