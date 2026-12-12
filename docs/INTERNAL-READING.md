@@ -117,6 +117,23 @@ Source permissions, grounded answers, citation behavior, conversation retention,
 rate/dollar limits, provider and concrete paid activation need design first.
 No selection popup, chat, agent tools or model calls are implemented by this increment.
 
+### Accepted initial discovery scope — 2026-12-12
+
+Bryan accepted starting with the Acelera News published catalog. The assistant
+may eventually find publications by topic, content type and bounded period (for
+example, papers about AI published this month), alongside contextual reading
+questions. External web research is a later capability with separate source
+admission, tool permissions and spending decisions, not an implicit fallback.
+
+Go will validate structured search arguments and query only currently published,
+admitted records. Every suggested result must bind to a real catalog ID and link
+to its internal reading page and original source. No matches must be reported
+honestly, not filled with generated papers or unpublished/withdrawn items. The
+model cannot grant publication visibility, translation rights or broader reading
+scope. Tool schemas, date semantics/time zones, access, retention, context bounds
+and grounding evaluations still need design. This records scope only; no search
+tool, model/provider choice, assistant UI or paid request is implemented.
+
 ## Repository lookup integration update
 
 The HTTP reader now loads actual stored translation descriptors/bodies through the
