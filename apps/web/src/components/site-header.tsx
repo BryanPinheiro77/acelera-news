@@ -8,10 +8,10 @@ import { Logo } from "./logo";
 import { ThemeControl } from "./theme-control";
 import { GitHubLogoIcon } from "@radix-ui/react-icons";
 
-export function SiteHeader({ active, children }: { active: "project" | "feed"; children?: ReactNode }) {
+export function SiteHeader({ active, children, className = "" }: { active: "project" | "feed"; children?: ReactNode; className?: string }) {
   const { messages: m } = useI18n();
   return (
-    <header className={`site-header${active === "feed" ? " product-header" : ""}`}>
+    <header className={`site-header${active === "feed" ? " product-header" : ""} ${className}`}>
       <Link className="wordmark" href={active === "feed" ? "/feed" : "/"} aria-label={m.home}><Logo /></Link>
       <div className="header-controls">
         {children ?? <nav aria-label={m.mainNav}>

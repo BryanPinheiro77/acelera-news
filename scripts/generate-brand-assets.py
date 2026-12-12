@@ -29,7 +29,7 @@ def generate():
         (OUTPUT / f"acelera-news-{variant}.svg").write_text(svg)
     symbol = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-labelledby="title"><title id="title">Acelera News symbol</title>{MARK.format(color="#65d8c6")}</svg>\n'
     (OUTPUT / "acelera-news-symbol.svg").write_text(symbol)
-    icon = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="8" fill="#0b100f"/>{MARK.format(color="#65d8c6")}</svg>\n'
+    icon = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0b100f"/><g transform="translate(8 8) scale(1.2)">{MARK.format(color="#65d8c6")}</g></svg>\n'
     (ROOT / "apps/web/src/app/icon.svg").write_text(icon)
     copyfile(FONT / "LICENSE", OUTPUT / "Tektur-OFL.txt")
 
