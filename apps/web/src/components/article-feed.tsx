@@ -23,6 +23,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const [update, setUpdate] = useState<ArticlePage | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
+  const loadedBoundary = useRef<{ id: number; cursor?: string } | null>(null);
   const scrollAnchor = useRef<{ id: string; top: number; fallbackY: number; focus: boolean } | null>(null);
 
   useEffect(() => {
@@ -33,7 +34,11 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
         const response = await fetch(articleURL(selection), { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
         if (!response.ok) throw new Error("Articles unavailable");
         const result = parseArticlePage(await response.json(), Boolean(selection));
-        if (!controller.signal.aborted) { setPage(result); setFailed(false); }
+        if (!controller.signal.aborted) {
+          const last = result.items.at(-1);
+          loadedBoundary.current = last ? { id: last.id, cursor: last.cursor_after } : null;
+          setPage(result); setFailed(false);
+        }
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
@@ -55,7 +60,8 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const active = controller;
       pending.current = active;
       try {
-        const result = await fetchArticleWindow(page!.items.at(-1)?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection);
+        const boundary = loadedBoundary.current;
+        const result = await fetchArticleWindow(boundary?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor);
         if (!active.signal.aborted) {
           setRefreshFailed(false);
           setUpdate(sameArticles(page!, result) ? null : result);
@@ -102,6 +108,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
     pending.current?.abort();
     const retained = new Set(update.items.map((item) => `article-${item.id}`));
     rememberPosition(retained, true);
+    if (!loadedBoundary.current) {
+      const last = update.items.at(-1);
+      if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+    }
     setPage(update);
     setUpdate(null);
     setFailed(false);
@@ -124,6 +134,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const result = parseArticlePage(await response.json(), Boolean(selection));
       const boundary = page.items.at(-1)?.id;
       if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
+      if (!controller.signal.aborted) {
+        const last = result.items.at(-1);
+        if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+      }
       if (!controller.signal.aborted) setPage((current) => {
         const existing = new Set(current?.items.map((item) => item.id));
         return { ...result, items: [...(current?.items ?? []), ...result.items.filter((item) => !existing.has(item.id))] };

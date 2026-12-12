@@ -55,3 +55,10 @@ test("filtered refresh retains selected query and a server token at the trimmed 
   assert.equal(result.next_cursor,"token_6");
   assert.deepEqual(calls,["/api/articles?area=papers&topic=ai&topic=security","/api/articles?area=papers&topic=ai&topic=security&cursor=token_7"]);
 });
+
+test("an emptied loaded window retains its previous bound cursor without loading older results",async(t)=>{
+  t.mock.method(globalThis,"fetch",async()=>Response.json({items:[item(4),item(3)],next_before:null,next_cursor:null}));
+  const result=await fetchArticleWindow(5,new AbortController().signal,selection,"previous_boundary_5");
+  assert.deepEqual(result.items,[]);
+  assert.equal(result.next_cursor,"previous_boundary_5");
+});

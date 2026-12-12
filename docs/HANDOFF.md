@@ -35,6 +35,16 @@ reproducible in `discovery_browser_test.go`, excluded from ordinary tests/builds
 The browser evaluation helper was corrected to preserve returned string types.
 No provider calls, development migration or actual publication activation occurred.
 
+Full-diff PR Reviewer assessment at 46a7b4e (msg_b927d914fde4, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists) found one P2 refresh gap:
+when every loaded item disappears, older unread items filled the emptied window.
+The correction retains the original ID/cursor boundary independently of current
+rows, returns an empty staged window plus the existing Go-issued continuation,
+and keeps older content behind Load more. Node regression failed before the fix;
+discovery and legacy regressions now pass. A real-Go browser scenario covers empty
+apply, repeated empty refresh and explicit continuation. Two stale documentation
+statuses were corrected separately. Corrected-diff review remains pending.
+
 
 ## Accepted discovery pilot — 2026-12-12
 

@@ -69,3 +69,17 @@ volume/query-plan benchmark or new bundle/INP/CPU measurement was performed.
 Historical pilot chunk sizes do not measure these production routes. Real content
 remains withheld; this verifies synthetic contracts/interaction, not truth,
 classification quality, scientific review status or source rights.
+
+## Review correction
+
+PR Reviewer independently reproduced an empty-window bug at 46a7b4e: all loaded
+items removed/reclassified caused older unread rows to fill the update. The new
+Node regression failed before correction. The fixed caller retains its loaded
+ID/Go cursor in a ref across empty applied updates; the helper returns no older
+rows and preserves that continuation. Legacy numeric paging has parallel coverage.
+The sixth discovery browser scenario uses actual server-issued older records as
+an intercepted refresh response, then verifies empty apply, repeated refresh and
+explicit Load more. This simulates reclassification at the response boundary;
+database invalidation/withdrawal is verified separately by PostgreSQL tests.
+Corrected-diff review pending. The initial full review ran Go/PG, 19 Node tests,
+lint/types and the seven prior browser cases independently, not the frontend build.

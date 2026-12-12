@@ -7,7 +7,7 @@ export function sameArticles(left: ArticlePage, right: ArticlePage): boolean {
 
 // Re-read the loaded ID range so removed/corrected entries are not blindly merged.
 // The API has no cross-request snapshot token; this is a best-effort read window.
-export async function fetchArticleWindow(minimumId: number | null, signal: AbortSignal, selection?: DiscoverySelection): Promise<ArticlePage> {
+export async function fetchArticleWindow(minimumId: number | null, signal: AbortSignal, selection?: DiscoverySelection, boundaryCursor?: string): Promise<ArticlePage> {
   let cursor: string | null = null;
   const items: ArticlePage["items"] = [];
   for (let count = 0; count < 50; count++) {
@@ -23,6 +23,10 @@ export async function fetchArticleWindow(minimumId: number | null, signal: Abort
     items.push(...page.items);
     if (!next || minimumId === null || (items.at(-1)?.id ?? Infinity) <= minimumId) {
       const retained = minimumId === null ? items : items.filter((item) => item.id >= minimumId);
+      if (retained.length === 0 && items.length > 0 && minimumId !== null) {
+        if (selection && !boundaryCursor) throw new Error("Missing loaded-window cursor");
+        return selection ? { items: [], next_before: null, next_cursor: boundaryCursor } : { items: [], next_before: String(minimumId) };
+      }
       // Do not expand into older pages merely to finish a refresh batch. The
       // cursor must point at the last retained row so no older item is skipped.
       if (retained.length > 0 && retained.length < items.length) {

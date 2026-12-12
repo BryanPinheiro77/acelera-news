@@ -80,6 +80,40 @@ try {
       evaluate("(()=>{window.__fixtureRelease?.();window.fetch=window.__fixtureFetch;return true})()");
     }
   });
+  await test("an emptied refresh window keeps older results behind Load more",()=>{
+    go("/feed");waitRows();
+    evaluate(`(async()=>{
+      const first=await (await fetch('/api/articles?area=news')).json();
+      window.__fixtureBoundary=first.items.at(-1).id;
+      const older=await (await fetch('/api/articles?area=news&cursor='+encodeURIComponent(first.next_cursor))).json();
+      window.__fixtureFetch=window.fetch;
+      window.__fixtureRefreshes=0;
+      window.fetch=(...args)=>{
+        if(String(args[0])!=='/api/articles?area=news')return window.__fixtureFetch(...args);
+        document.body.dataset.fixtureRefreshes=String(++window.__fixtureRefreshes);
+        return Promise.resolve(Response.json(older));
+      };
+      window.__fixtureClock=Date.now;
+      Date.now=()=>window.__fixtureClock()+61000;
+      document.dispatchEvent(new Event('visibilitychange'));
+      return true;
+    })()`);
+    try {
+      browser("wait","--selector",".feed-update button");
+      browser("click","--selector",".feed-update button");
+      assert.equal(rows(),0);
+      browser("wait","--selector",".feed-pagination button");
+      // A second empty refresh still uses the original loaded boundary.
+      evaluate("(()=>{Date.now=()=>window.__fixtureClock()+122000;document.dispatchEvent(new Event('visibilitychange'));return true})()");
+      browser("wait","--selector","body[data-fixture-refreshes='2']");
+      assert.equal(rows(),0);
+      evaluate("(()=>{window.fetch=window.__fixtureFetch;Date.now=window.__fixtureClock;return true})()");
+      browser("click","--selector",".feed-pagination button");waitRows();
+      assert.equal(evaluate("[...document.querySelectorAll('.article-row')].every(e=>Number(e.id.slice(8))<window.__fixtureBoundary)"),true);
+    } finally {
+      evaluate("(()=>{window.fetch=window.__fixtureFetch;Date.now=window.__fixtureClock;return true})()");
+    }
+  });
   await test("a new synthetic publication is staged then reader-applied with an anchored window",async()=>{
     go("/feed");waitRows();
     browser("click","--selector",".feed-pagination button");
