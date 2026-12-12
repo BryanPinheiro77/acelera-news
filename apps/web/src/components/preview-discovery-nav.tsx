@@ -49,23 +49,45 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
     const dismiss = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setExpanded(null);
     };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (root.current?.contains(document.activeElement)) trigger.current?.focus();
+      setExpanded(null);
+    };
+    const leave = (event: PointerEvent) => {
+      if (event.pointerType === "mouse" && !root.current?.querySelector(":focus-visible")) setExpanded(null);
+    };
+    // The panel and the header padding form one pointer region, with no gap.
+    const header = root.current?.closest("header");
     document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    header?.addEventListener("pointerleave", leave);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+      header?.removeEventListener("pointerleave", leave);
+    };
   }, [open]);
 
   const close = () => { setExpanded(null); trigger.current?.focus(); };
 
   return <nav ref={root} className={styles.nav} aria-label={m.previewNav}
-    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(null); }}
-    onKeyDown={(event) => { if (event.key === "Escape" && open) { event.preventDefault(); close(); } }}>
+    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(null); }}>
     <div className={styles.destinations}>
       {(["news", "papers"] as const).map((destination) => <button key={destination} type="button"
         className={styles.destination} aria-pressed={area === destination}
         aria-expanded={expanded === destination} aria-controls={id}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "mouse" || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+          trigger.current = event.currentTarget;
+          setExpanded(destination);
+        }}
         onClick={(event) => {
           trigger.current = event.currentTarget;
           onArea(destination);
-          setExpanded((current) => current === destination ? null : destination);
+          const mouseClick = event.detail > 0 && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+          setExpanded((current) => !mouseClick && current === destination ? null : destination);
         }}>
         {destination === "news" ? m.news : m.papers}
         {area === destination && topics.length > 0 && <span className={styles.count}>({topics.length})</span>}
@@ -74,15 +96,18 @@ export function PreviewDiscoveryNav({ area, topics, onArea, onTopics }: {
     </div>
     <div ref={panel} id={id} className={styles.panel} hidden={!open}>
       <div className={styles.panelHeading}>
-        <p>{m.selectTopics}</p>
+        <p>{expanded === "papers" ? m.papers : m.news} · {m.selectTopics}</p>
         <button type="button" className={styles.close} onClick={close} aria-label={m.closeTopics}><Cross2Icon aria-hidden="true" /></button>
       </div>
       <div className={styles.topics} role="group" aria-label={m.selectTopics}>
-        <button type="button" aria-pressed={topics.length === 0} onClick={() => onTopics([])}>
+        <button type="button" aria-pressed={topics.length === 0} onClick={() => { if (expanded) onArea(expanded); onTopics([]); }}>
           {m.all}<CheckIcon aria-hidden="true" />
         </button>
         {previewTopics.map((topic) => <button key={topic.id} type="button" aria-pressed={topics.includes(topic.id)}
-          onClick={() => onTopics(topics.includes(topic.id) ? topics.filter((id) => id !== topic.id) : [...topics, topic.id])}>
+          onClick={() => {
+            if (expanded) onArea(expanded);
+            onTopics(topics.includes(topic.id) ? topics.filter((id) => id !== topic.id) : [...topics, topic.id]);
+          }}>
           {m[topic.message]}<CheckIcon aria-hidden="true" />
         </button>)}
       </div>

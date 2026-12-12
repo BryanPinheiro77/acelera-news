@@ -26,6 +26,13 @@ Enter, OR/empty results and reduced motion. Production preview probes returned
 checkout's pending UX audit files remain untouched. Pilot development URL is
 http://127.0.0.1:3001/feed/preview in its own checkout, not port 3000.
 
+PR #48 publishes the three reviewed commits through a9f1483. Hosted run
+49004076629 passed Go, PostgreSQL and Frontend checks on that exact head, and
+PR Reviewer confirmed the published diff in request msg_2e1527902bb0. No merge
+was authorized. Bryan then requested desktop hover opening. The local follow-up
+opens without changing results until selection and preserves touch/keyboard
+access. Checks passed; independent review and new push approval remain pending.
+
 
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,

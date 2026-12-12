@@ -216,6 +216,10 @@ leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior
 Only the development preview imports Fluid; wider adoption and production
 discovery integration are pending. See docs/FLUID-UI.md.
 
+Desktop disclosures open on mouse hover without changing results. Selecting an
+area/topic applies it. Touch uses tap, keyboard uses Enter/Space/Escape, and hover
+content can be reached across the header padding without premature dismissal.
+
 Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and
 comfortable Inter body retain the existing identity rather than copying Medium's

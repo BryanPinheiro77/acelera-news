@@ -75,3 +75,11 @@ disabled account affordances. The landing and real feed do not import the engine
 There is no Fluid CLI, copied registry component, provider or paid activation.
 Wider adoption remains undecided. See [pilot audit](audits/fluid-navbar-pilot.md)
 for measured checks and remaining limits.
+
+Bryan's follow-up changes desktop opening to mouse hover. Hover previews an area
+without filtering the feed; choosing an area or a topic commits that selection.
+The panel heading identifies the previewed area. Pointer travel through header
+padding remains inside the shared enclosure. Leaving it dismisses the panel,
+except while keyboard-visible focus is inside the disclosure. Escape dismisses
+hover-opened content even when focus is elsewhere, without moving that focus.
+Touch retains tap opening; Enter/Space and the close button remain available.

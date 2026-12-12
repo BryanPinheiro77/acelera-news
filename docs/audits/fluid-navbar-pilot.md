@@ -89,3 +89,18 @@ reduced-motion changes. It inspected existing production artifacts but did not
 repeat build, HTTP production probes or source scanners. The extra EOF blank
 line it noted is removed in the documentation follow-up. CI remains pending an
 approved push; this review does not complete production discovery in #11.
+
+## Hover follow-up — 2026-12-12
+
+Bryan requested hover opening after the first push. Source defect/requirement:
+`PreviewDiscoveryNav` previously opened only on click. The follow-up opens on
+fine-pointer mouse entry, keeps touch tap/keyboard actions, and separates hovered
+area from committed results. Header/panel share the pointer dismissal region.
+
+Browser, 1440px: hover Papers opened without changing five News results; pointer
+travel to its AI topic kept the panel open; clicking selected Papers/AI (one
+result). Leaving the header closed it. Escape dismissed a hover-opened panel and
+Enter/Escape worked from a focused trigger. At 390px touch, hover media was false,
+tap opened the panel, and document overflow was 0px. The revised screen was
+opened and inspected. Lint, 15 tests, typecheck and build passed for the code.
+Independent follow-up review is pending; prior review applies only to a9f1483.
