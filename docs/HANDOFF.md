@@ -1,5 +1,16 @@
 # Project Handoff
 
+## Current work — issue #10
+
+PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
+and its remote branch deleted. The next issue is #10, isolated on
+`feat/10-arxiv-collection`. Bryan accepted seven arXiv categories (cs.AI/cs.LG/
+cs.CL/cs.CR/cs.DB/cs.DC/cs.SE), descriptive metadata plus complete original abstract
+stored separately from the short excerpt, no PDF/full text or real translation,
+and keeping the source disabled until separately admitted. ADR 0019 and
+ARXIV-SOURCE.md record current official research and design boundaries. No new
+push, paid execution or live collection authorization is assumed.
+
 ## Current issue-sized delivery — 2026-12-12
 
 Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
