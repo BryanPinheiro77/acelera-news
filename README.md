@@ -20,6 +20,10 @@ deployed. Implemented locally:
   initial skeletons, distinct empty/failure states, pagination and reader-applied
   updates checked every minute in visible tabs. Wide desktop uses three-column cards (two at intermediate widths);
   mobile uses an editorial list.
+- Local News/Papers discovery at /feed and /papers plus /topics/{id}, with
+  independent content types and multiple topics, Go/PostgreSQL filtering,
+  snapshot-bound classification and filter-bound ID-descending continuation.
+  Synthetic integration coverage does not enable real classification/publication.
 - Custom system/light/dark theme control, persisted manual choice, and device
   preference by default.
 - Self-hosted Tektur wordmark and Archivo/Inter reading fonts, Open Graph image, and SVG/ICO favicons.

@@ -21,7 +21,9 @@ meaningful mechanisms and tradeoffs together before implementing them.
   before applying changes. This is implemented locally; no provider is invoked.
 - Use compact three-column desktop cards (two at intermediate widths) and a mobile list in the feed and future
   topic pages. Each article may belong to multiple topics. Dedicated topic pages
-  are required; taxonomy, URLs and query/filter semantics remain part of #11.
+  are required; ADRs 0017/0018 accept taxonomy, routes and query/filter semantics.
+  The local #11 integration implements them with synthetic checks; PR review,
+  push approval and hosted CI remain pending. Real classification is disabled.
 
 ## Independent interface and article languages
 

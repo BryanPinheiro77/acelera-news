@@ -24,6 +24,10 @@
 
 | [0016 — Persistent translation job planning](0016-persistent-translation-job-planning.md) | PostgreSQL intents and pt-BR/en/es planner merged in #42; admission-rechecking enqueue local, no runtime caller/consumer |
 
+| [0017 — Topics and content-type filters](0017-topic-and-content-type-filters.md) | Reading areas and OR/AND semantics accepted; local API/schema/UI integration follows ADR 0018; full review/publication pending |
+
+| [0018 — Discovery routes and continuation](0018-discovery-routes-and-continuation.md) | Routes, ID order and filter-bound cursor accepted; integration in progress |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

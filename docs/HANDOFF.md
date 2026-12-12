@@ -1,5 +1,51 @@
 # Project Handoff
 
+## Current issue-sized delivery — 2026-12-12
+
+Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
+preserved, after all three CI jobs passed on a5fe202 and PR Reviewer resolved
+both input findings (msg_747bbad35fb1, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists). The remote pilot branch
+was deleted. #11 and #34 remain open; the preview is not production discovery.
+Historical pending review/push statements below describe earlier checkpoints.
+
+Bryan asked to avoid excessive PR fragmentation. Complete the remaining coherent
+#11 discovery flow in the existing PR #47, using separate buildable commits for
+storage, API and UI/tests rather than one PR per technical layer. Split only for
+an actual independent deliverable or a new meaningful decision, not every small
+increment. Do not treat a complete issue as one giant commit.
+
+Work is isolated at `complete-discovery`, branch `feat/11-complete-discovery`,
+starting from #47's reviewed 26adfe5 and integrating merged main locally. The
+original checkout's unrelated UX audit files and the running pilot are preserved.
+No new push or #47 merge approval is assumed. Routing and cursor/filter binding
+questions were answered by Bryan: `/feed`, `/papers`, `/topics/{id}` and
+ID-descending cursors bound to canonical filters are accepted (ADR 0018).
+The backend storage/API commit is ee6db58. Frontend integration now connects the
+same selection through routes, the proxy, Go and PostgreSQL, including pagination
+and reader-applied refresh. See DISCOVERY-INTEGRATION.md for the full PR scope
+and reproducible isolated browser fixture. Real classification/publication remains
+disabled. No new push or independent-review completion is claimed here.
+
+Author checks after resumption: Go vet/race/build, full isolated PostgreSQL
+target, frontend lint/19 Node tests/types/build, five real Go/PG browser scenarios
+and two shared-disclosure regressions passed. Browser fixture was restored after
+Colima stopped; its records are isolated and synthetic. Tagged fixture source is
+reproducible in `discovery_browser_test.go`, excluded from ordinary tests/builds.
+The browser evaluation helper was corrected to preserve returned string types.
+No provider calls, development migration or actual publication activation occurred.
+
+Full-diff PR Reviewer assessment at 46a7b4e (msg_b927d914fde4, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists) found one P2 refresh gap:
+when every loaded item disappears, older unread items filled the emptied window.
+The correction retains the original ID/cursor boundary independently of current
+rows, returns an empty staged window plus the existing Go-issued continuation,
+and keeps older content behind Load more. Node regression failed before the fix;
+discovery and legacy regressions now pass. A real-Go browser scenario covers empty
+apply, repeated empty refresh and explicit continuation. Two stale documentation
+statuses were corrected separately. Corrected-diff review remains pending.
+
+
 ## Accepted discovery pilot — 2026-12-12
 
 Bryan approved a Fluid navbar pilot before wider adoption and restricted the
@@ -112,6 +158,37 @@ behavior was not rerun for this fixture-only increment; those suites remain cove
 by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed on 8efc42e.
 
 ## Current continuation state
+
+Discovery review request msg_49dcc3dc67d4 covered ac9e0d4 without blockers;
+the existing Orca bot ran focused vet/race checks and two detected matching
+mutations, and verified the official CVE/KEV README research. Follow-up derives
+selection bounds from shared private catalogs, tests the complete catalog and
+records advisory-tag/UI-label/metadata-bound requirements for future integration.
+Full Go vet/race/build passed again; final corrected-diff review is pending.
+
+Latest local increment: feat/11-topic-filter-contract. Bryan accepted News and
+Papers as reading areas, with shared topic filters and vulnerability advisories
+under Security (no separate CVE area). Papers are not limited to AI. ADR 0017 and
+articles.NewFilter define immutable canonical IDs, OR within topics/types and AND
+between dimensions. Synthetic tests cover non-AI/security papers, advisory/news
+selection, missing metadata, empty results and invalid/immutable filters.
+Go vet/race tests/build passed. No API, SQL schema/query, route, live UI, classifier
+or collector changed; PostgreSQL/frontend were not rerun for this pure contract.
+CVE source research is documented in docs/CVE-SOURCES.md and issue #46; CISA KEV
+is only a proposed first source. No new source is admitted and no schedule, real
+collection, paid call or deployment occurred. Full-diff bot review and approval
+before pushing this batch are pending. Next: specify HTTP/cursor semantics before
+SQL-backed classification/filtering, then reading-area/topic UI in separate steps.
+
+PR #43 merged as db40443 after three passing CI jobs on 03d79fc and exact-head
+Orca bot review; its remote branch is deleted and main is current. Issue #16 is
+closed after an independent read-only acceptance audit (msg_cd21b64f4f11) found
+its three written criteria met in the offline/synthetic boundary. Original and
+translated storage/reuse, reading states/labels/overrides, concurrency and version
+invalidation are implemented. This is not a running translation pipeline. #44 now
+tracks consumer/claim/recovery (including attempt-only keys); #45 tracks durable
+publication-to-enqueue linkage. Neither issue authorizes execution or spending.
+Bryan selected #11 next, with topic OR and content-type AND semantics.
 
 Enqueue review: Orca PR Reviewer request msg_1d99677e80b7 covered 3c93d96
 with no blockers and four detected admission/snapshot/attempt/input mutations.

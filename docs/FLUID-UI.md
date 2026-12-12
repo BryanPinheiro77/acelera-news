@@ -53,6 +53,13 @@ keyboard, reduced motion, layout, and route bundle cost before accepting adoptio
 
 ## Accepted navbar pilot
 
+The following describes the merged pilot's original scope. The local #11
+integration now reuses that disclosure as DiscoveryNav in both real discovery
+routes and the fictional preview. Its dependency/version and motion behavior
+are unchanged. This is limited reuse for the agreed discovery flow, not adoption
+across unrelated controls. Production route bundle cost has not been measured
+again; the historical preview chunk measurement does not apply to the new routes.
+
 Bryan approved a pilot before wider adoption. `@usefluid/motion` is pinned to
 0.1.2. Only `PreviewDiscoveryNav` imports the engine: a critically damped `firm`
 spring moves the text-topic disclosure by four pixels. It does not animate layout

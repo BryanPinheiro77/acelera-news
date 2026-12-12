@@ -27,7 +27,7 @@ const themeScript = `try{const t=localStorage.getItem('acelera-news-theme');if(t
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { locale, messages } = await getI18n();
   return (
-    <html lang={locale} suppressHydrationWarning>
+    <html lang={locale} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head><script id="theme-init" dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body>
         <I18nProvider locale={locale} messages={messages}>
