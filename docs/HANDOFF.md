@@ -1,5 +1,77 @@
 # Project Handoff
 
+## Current issue-sized delivery — 2026-12-12
+
+Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
+preserved, after all three CI jobs passed on a5fe202 and PR Reviewer resolved
+both input findings (msg_747bbad35fb1, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists). The remote pilot branch
+was deleted. #11 and #34 remain open; the preview is not production discovery.
+Historical pending review/push statements below describe earlier checkpoints.
+
+Bryan asked to avoid excessive PR fragmentation. Complete the remaining coherent
+#11 discovery flow in the existing PR #47, using separate buildable commits for
+storage, API and UI/tests rather than one PR per technical layer. Split only for
+an actual independent deliverable or a new meaningful decision, not every small
+increment. Do not treat a complete issue as one giant commit.
+
+Work is isolated at `complete-discovery`, branch `feat/11-complete-discovery`,
+starting from #47's reviewed 26adfe5 and integrating merged main locally. The
+original checkout's unrelated UX audit files and the running pilot are preserved.
+No new push or #47 merge approval is assumed. Routing and cursor/filter binding
+questions were sent to Bryan and are pending; do not implement those choices
+until answered. See DISCOVERY-INTEGRATION.md for the proposed full PR scope.
+
+
+## Accepted discovery pilot — 2026-12-12
+
+Bryan approved a Fluid navbar pilot before wider adoption and restricted the
+initial assistant to the published Acelera News catalog. Separate branch
+`feat/11-fluid-navbar-pilot` prepares News/Papers text-topic disclosures only in
+the development preview, with OR topic combinations, locale/theme preservation,
+empty state and reduced motion. See FLUID-UI.md and audits/fluid-navbar-pilot.md.
+Real feed/API and landing are unchanged. Issue #34 records topic/type/period
+catalog discovery alongside contextual questions; implementation/provider
+activation remains pending. PR #47 is still open at 26adfe5 and is not a dependency
+of this synthetic pilot. No merge or new push approval is assumed. No paid calls
+or source admission occurred. PR Reviewer completed the full diff review at
+dc7a651 with no blockers (request msg_3e559dbc3c01, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists/subagents). It independently
+ran the 15 tests, lint/types and focused browser interaction checks. It inspected
+the author's production artifacts, without repeating the build/404 probes, and
+confirmed the limited bundle measurement. See the audit for scope and limits.
+
+Author checks: frontend lint, all 15 Node tests, typecheck and production build
+passed. Scoped Killer scan ran 4/4 detectors (token fallback), Refine passed,
+and browser checks covered desktop/mobile, both themes, three locales, Escape/
+Enter, OR/empty results and reduced motion. Production preview probes returned
+404. No Go/DB changes or tests; no hosted CI for this unpushed branch. The original
+checkout's pending UX audit files remain untouched. Pilot development URL is
+http://127.0.0.1:3001/feed/preview in its own checkout, not port 3000.
+
+PR #48 publishes the three reviewed commits through a9f1483. Hosted run
+49004076629 passed Go, PostgreSQL and Frontend checks on that exact head, and
+PR Reviewer confirmed the published diff in request msg_2e1527902bb0. No merge
+was authorized. Bryan then requested desktop hover opening. The local follow-up
+opens without changing results until selection and preserves touch/keyboard
+access. Checks passed; independent review and new push approval remain pending.
+
+Bryan also requested a cleaner favicon. The canonical vector previously touched
+the icon edges. Its generator now frames it with an eight-unit inset on a 64-unit
+rounded tile; SVG and 16/32/48px ICO were regenerated together. Header and Open
+Graph marks remain unchanged. The served ICO matched the file byte for byte, the
+three frames were checked, and generated browser metadata uses versioned icon
+URLs. No Safari tab-render/cache validation is claimed. Review/push remain pending.
+
+PR Reviewer found two P2 input regressions at 6a2eef4 (msg_e9bcdc2ef146): Escape
+after keyboard News + hover Papers moved focus, and hybrid touch clicks used
+device-wide hover capability. Separate local corrections preserve an already
+focused trigger and record the actual activation pointer type. Opt-in Orca
+browser regressions failed before each fix and passed together afterward. They
+are separate from the 15 Node tests and hosted CI; hybrid input is synthetic.
+Corrected-diff review and push approval are still pending.
+
+
 Latest reader direction: theme controls precede signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is

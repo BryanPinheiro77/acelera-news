@@ -207,6 +207,24 @@ options expand in document flow, close on choice/Escape and restore trigger focu
 Real feed translation projection remains unavailable. The internal reader now
 implements Go-backed language choice; translation execution/storage remain pending.
 
+The accepted Fluid pilot replaces the preview's long topic strip with News and
+Papers disclosures. Text-only, multi-select topics expand within the same solid
+rounded header enclosure and overlay content without changing reading position.
+Selected topics match with OR inside the chosen area and remain selected when
+switching areas. Escape/close restores trigger focus; outside pointer or focus
+leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior.
+Only the development preview imports Fluid; wider adoption and production
+discovery integration are pending. See docs/FLUID-UI.md.
+
+Desktop disclosures open on mouse hover without changing results. Selecting an
+area/topic applies it. Touch uses tap, keyboard uses Enter/Space/Escape, and hover
+content can be reached across the header padding without premature dismissal.
+
+Favicons frame the canonical electric-N vector inside a 64×64 rounded dark tile,
+with an eight-unit inset and a 48-unit symbol. The symbol must not touch the icon
+bounds. Regenerate the matching 16/32/48px ICO from icon.svg using the repository
+scripts; do not crop a screenshot or change the header/Open Graph mark.
+
 Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and
 comfortable Inter body retain the existing identity rather than copying Medium's
