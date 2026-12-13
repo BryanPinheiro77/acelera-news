@@ -83,7 +83,7 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 - [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — source research in docs/CVE-SOURCES.md; scope/admission and bounded Go collection need design, no collector active
 
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
-- [ ] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — PR #49 is open at 5385356 with independent review and three passing CI jobs. Seven categories, versioned metadata and complete original abstracts are prepared; source/provider/abstract admission remains disabled until separate approval.
+- [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
 - [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9)
 - [ ] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15)
 - [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)

@@ -16,17 +16,62 @@ notification design; #54/#55 track explicit interests and personalized reading.
 concrete agreement. #58/#59 are proposals for landing publications and read-only
 admin/product metrics, not accepted implementation or tool choices.
 
-#11 is merged/closed through PR #47 (d404f8c). PR #49 remains open at 5385356,
-with independent review and three passing CI jobs; arXiv runtime admission and
-provider gates remain disabled. PR #36 remains open at bd3c69e, conflicting with
-main; its current-context/cursor integration and accessible-name corrections
-must be resolved before new CI/re-review. Lucas-M7 volunteered a Proposed ADR
-without code for #17; coordinate before overlapping authentication work.
+#11 merged/closed through PR #47 (d404f8c). Bryan authorized PR #49 merge;
+it merged as 4a7f3a2 with its logical commits preserved after exact-head review
+and three passing CI jobs on 5385356. Issue #10 closed automatically and its
+remote branch was deleted. arXiv runtime admission and provider gates remain
+disabled; the original-only integration is not live collection or translation.
+PR #36 remains open at bd3c69e, conflicting with main; current-context/cursor
+integration and accessible-name corrections are required before fresh review/CI.
+Lucas-M7 volunteered a Proposed ADR without code for #17; coordinate before
+overlapping authentication work.
 
-This docs-only branch, docs/8-contributor-followups, refreshes the root roadmap
-without changing application code or merging either implementation PR. A new
-push still needs Bryan's explicit approval. Earlier sections below are historical
+Bryan also authorized the docs push/PR for docs/8-contributor-followups. The
+branch refreshes the roadmap and handoff only relative to the new main; no
+application changes or PR #36 merge are included. Earlier sections below are historical
 checkpoints; use current GitHub issue/PR state when they differ.
+
+## Current work — issue #10
+
+PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
+and its remote branch deleted. The next issue is #10, isolated on
+`feat/10-arxiv-collection`. Bryan accepted seven arXiv categories (cs.AI/cs.LG/
+cs.CL/cs.CR/cs.DB/cs.DC/cs.SE), descriptive metadata plus complete original abstract
+stored separately from the short excerpt, no PDF/full text or real translation,
+and keeping the source disabled until separately admitted. ADR 0019 and
+ARXIV-SOURCE.md record current official research and design boundaries. No new
+push, paid execution or live collection authorization is assumed.
+
+The local implementation now includes announcement parsing with synthetic Atom
+fixtures, disabled sequential HTTP collection, migration 012 paper metadata,
+atomic article/research/topic persistence and a version/hash-bound original
+reading projection. Abstract access has a separate `ReadAbstract` permission;
+the runtime registry grants none. Short-summary translations are unchanged.
+The reader/strict web contract support the original abstract; the development
+paper preview is fictional. Go vet/race tests/build, actual disposable PostgreSQL
+tests, and web lint/22 Node tests/types/build passed before final review preparation.
+No development database migration was applied. Independent review is pending;
+no push authorization has been requested for this batch.
+
+PR Reviewer is reviewing baseline 52597db (request msg_6f1f356a9488). Both author
+and reviewer reproduced the nil-authors Go/web mismatch; the reviewer additionally
+reproduced order-dependent same-version conflicts within one feed. Corrections
+and regressions are local; send the final corrected head for re-review. Colima
+became unavailable during the first independent PostgreSQL attempt; that attempt
+did not validate the database. The author restarted the disposable test service.
+
+Corrected-head review msg_e11c51ba0706 at 8a2dc6e resolved both P2s and independently
+passed full Go/real PostgreSQL race tests, vet/build and 22 Node tests. It found a
+non-blocking counter decrement that lost one entry after rejecting an ambiguous
+paper. Remove that decrement and assert total conservation, including a lower
+version alongside a conflicting higher version. Final corrected-head confirmation
+is pending; no push/CI is authorized or claimed. Existing PR Reviewer session
+6dea1831-720c-4dbd-a461-006150f131a7 performed both reviews without specialists.
+
+Lucas-M7 volunteered a Proposed ADR for #17 (authentication) without code. Bryan
+authorized the public reply welcoming that contribution and preserving the Go/
+Next boundary, optional accounts/public feed and cookie/hash direction. Coordinate
+with that proposal before starting overlapping authentication work.
 
 ## Current issue-sized delivery — 2026-12-12
 

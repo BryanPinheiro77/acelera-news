@@ -65,4 +65,9 @@ export const previewArticles: PreviewArticle[] = examples.map((example, index) =
   previewTopics: example.topics,
   previewContentType: example.type,
   previewVariants: example.variants,
+  ...(example.type !== "paper" ? {} : { previewResearch: {
+    id: "synthetic-preview", version: 2, authors: ["Autoria fictícia"], creator: "Autoria fictícia", categories: ["cs.AI", "cs.SE"],
+    license_url: "", announced_at: null, review_status: "unknown" as const,
+    abstract: "Este abstract é fictício e serve apenas para demonstrar a leitura de pesquisas dentro do Acelera News. Não descreve um estudo real, não apresenta resultados científicos e não foi coletado do arXiv.\n\nA leitura mantém o texto original separado do resumo curto mostrado no card. Assim, quem abre uma pesquisa pode acompanhar o contexto sem confundir o abstract com o artigo completo. Autoria, categorias e versão aparecem como dados da fonte; nenhum deles comprova revisão por pares.\n\nQuando houver uma tradução permitida do título e do resumo curto, ela terá seu próprio rótulo. O abstract original não será apresentado como se tivesse sido traduzido junto. Este exemplo não usa serviços de IA, PDFs ou conteúdo de terceiros.",
+  } }),
 }));

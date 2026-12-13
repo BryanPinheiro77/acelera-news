@@ -34,6 +34,9 @@ type Service struct {
 }
 
 type Document struct {
+	// Research is original-only metadata/abstract; Scope still describes the
+	// separate title/summary language contract, never an abstract translation.
+	Research          *Research                       `json:"research,omitempty"`
 	ID                int64                           `json:"id"`
 	SourceName        string                          `json:"source_name"`
 	OriginalURL       string                          `json:"original_url"`
@@ -50,6 +53,11 @@ type Document struct {
 	OriginalAvailable bool                            `json:"original_available"`
 	TranslationKind   readinglanguage.TranslationKind `json:"translation_kind"`
 	Content           *Text                           `json:"content"`
+}
+
+type Research struct {
+	articles.ResearchMetadata
+	ReviewStatus string `json:"review_status"`
 }
 
 func (s Service) Read(ctx context.Context, id int64, platform, choice string) (Document, error) {
@@ -105,6 +113,15 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		TranslationKind: plan.TranslationKind}
 	if plan.Status == readinglanguage.Original {
 		document.Content = &Text{Title: item.Title, Summary: item.Summary}
+		if permissions.ReadAbstract && item.SourceID == "arxiv" && item.Research != nil {
+			if articles.ValidateResearch(*item.Research) != nil {
+				return Document{}, errors.New("research unavailable")
+			}
+			metadata := *item.Research
+			metadata.Authors = append([]string{}, metadata.Authors...)
+			metadata.Categories = append([]string(nil), metadata.Categories...)
+			document.Research = &Research{ResearchMetadata: metadata, ReviewStatus: "unknown"}
+		}
 	} else if plan.Status == readinglanguage.Translated {
 		copy := *record.Text
 		document.Content = &copy

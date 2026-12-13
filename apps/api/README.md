@@ -1,5 +1,15 @@
 # Acelera News API
 
+## Offline arXiv integration — issue #10
+
+Migration 012 and `internal/arxiv` prepare seven-category Atom collection,
+versioned paper metadata and complete original abstracts. Discovery keeps the
+short excerpt; research storage is bound to the current article version/hash.
+Original reading requires separate abstract admission and never invokes a model.
+The source registry and collector remain disabled: no live command, environment
+switch or schedule enables arXiv. See [source boundaries](../../docs/ARXIV-SOURCE.md)
+and [ADR 0019](../../docs/decisions/0019-arxiv-metadata-and-abstract.md).
+
 ## Discovery integration — issue #11
 
 After migration 011, `GET /v1/articles?area=news&topic=ai&topic=security` uses

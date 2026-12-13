@@ -4,14 +4,15 @@ import "time"
 
 // Candidate contains permitted discovery metadata, never a full article mirror.
 type Candidate struct {
-	ExternalID string     `json:"external_id"`
-	URL        string     `json:"original_url"`
-	Title      string     `json:"title"`
-	Summary    string     `json:"summary"`
-	Author     string     `json:"author"`
-	Language   string     `json:"original_language"`
-	Published  *time.Time `json:"published_at"`
-	Updated    *time.Time `json:"source_updated_at"`
+	Research   *ResearchMetadata `json:"research,omitempty"`
+	ExternalID string            `json:"external_id"`
+	URL        string            `json:"original_url"`
+	Title      string            `json:"title"`
+	Summary    string            `json:"summary"`
+	Author     string            `json:"author"`
+	Language   string            `json:"original_language"`
+	Published  *time.Time        `json:"published_at"`
+	Updated    *time.Time        `json:"source_updated_at"`
 }
 
 type Article struct {

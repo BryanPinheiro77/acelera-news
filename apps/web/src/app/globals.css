@@ -307,7 +307,8 @@ html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
 .reading-label { color: var(--muted); font-size: 0.875rem; margin-block-end: 1.5rem; }
 .reading-prose { font-size: clamp(1.1rem, 2vw, 1.25rem); line-height: 1.9; overflow-wrap: anywhere; }
 .reading-prose p { margin: 0 0 1.5rem; }
-.reading-context { margin-block-start: 3rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; line-height: 1.8; }
+.reading-article > h2 { margin: 2rem 0 1rem; font-size: 1.25rem; line-height: 1.4; }
+.reading-context { margin-block-start: 3rem; padding-block-start: 1.5rem; border-block-start: 1px solid var(--line); color: var(--muted); font-size: 0.875rem; line-height: 1.8; overflow-wrap: anywhere; }
 .reading-context h2 { color: var(--ink); font-size: 1rem; margin: 0 0 0.5rem; }
 .reading-context p { margin: 0.5rem 0; }
 .reading-state p { font-size: 1.125rem; line-height: 1.8; }
