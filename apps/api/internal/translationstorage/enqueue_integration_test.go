@@ -74,7 +74,7 @@ func TestEnqueueAtomicLocalesAndConcurrentReplay(t *testing.T) {
 	}
 	before := jobCount(t, f)
 	response, doc := readHTTP(t, f, integratedReader(f, store), "?language=pt-BR")
-	if response.Code != 200 || doc.Status != readinglanguage.Unavailable || jobCount(t, f) != before {
+	if response.Code != 200 || doc.Status != readinglanguage.Queued || jobCount(t, f) != before {
 		t.Fatal("reading queued work changed state or reported execution", response.Code, doc.Status)
 	}
 }

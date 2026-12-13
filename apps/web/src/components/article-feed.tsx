@@ -226,11 +226,16 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   } catch { language = undefined; }
   const reading = article.reading;
   const shown = display ?? (reading?.status === "translated" ? { ...reading.content, language: reading.display_language } : undefined);
+  const translationStates = {
+    queued: m.feedTranslationQueued,
+    pending: m.feedTranslationPending,
+    failed: m.feedTranslationFailed,
+    unavailable: m.feedTranslationUnavailable,
+    original: null,
+  };
   const translation = reading?.status === "translated"
     ? reading.translation_kind === "human" ? m.humanTranslation : m.machineTranslation
-    : reading?.status === "pending" ? m.feedTranslationPending
-      : reading?.status === "failed" ? m.feedTranslationFailed
-        : reading?.status === "unavailable" ? m.feedTranslationUnavailable : null;
+    : reading ? translationStates[reading.status] : null;
   return (
     <li className="article-row" id={`article-${article.id}`}>
       <article>

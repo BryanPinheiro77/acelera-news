@@ -4,7 +4,7 @@ import { isLocale, type Locale } from "./i18n/locales.ts";
 export type ContentType = "unknown" | "news" | "paper" | "security-advisory";
 type FeedReading =
   | { status: "translated"; display_language: Locale; translation_kind: "machine" | "human"; content: { title: string; summary: string } }
-  | { status: "original" | "pending" | "failed" | "unavailable"; display_language: string };
+  | { status: "original" | "queued" | "pending" | "failed" | "unavailable"; display_language: string };
 
 export type Article = {
   id: number;
@@ -49,7 +49,7 @@ function parseFeedReading(value: unknown, locale: Locale): FeedReading {
     if (!title.trim() || Array.from(title).length > 500 || Array.from(summary).length > 1000) throw new Error("Invalid feed translation");
     return { status, display_language: locale, translation_kind, content: { title, summary } };
   }
-  if ((status !== "original" && status !== "pending" && status !== "failed" && status !== "unavailable") ||
+  if ((status !== "original" && status !== "queued" && status !== "pending" && status !== "failed" && status !== "unavailable") ||
       translation_kind !== undefined || content !== undefined ||
       typeof display_language !== "string" || !/^[a-z0-9-]{1,63}$/i.test(display_language)) throw new Error("Invalid feed reading");
   return { status, display_language };

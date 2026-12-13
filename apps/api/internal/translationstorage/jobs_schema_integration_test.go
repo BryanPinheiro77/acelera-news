@@ -59,7 +59,7 @@ func TestJobSchemaConcurrentIntentIdentityAndNewConnectionVisibility(t *testing.
 	}
 	// Queued intent alone must not make the current reader report generation.
 	record, err := store.Lookup(f.ctx, key)
-	if err != nil || record == nil || record.Descriptor.Status != readinglanguage.TranslationUnavailable || record.Text != nil {
+	if err != nil || record == nil || record.Descriptor.Status != readinglanguage.TranslationQueued || record.Text != nil {
 		t.Fatal("job pretended to be an executing/ready translation", err)
 	}
 	var attempts, results, provider int

@@ -146,7 +146,7 @@ func TestTranslationStatesNeverSilentlySubstituteOriginal(t *testing.T) {
 	for _, example := range []struct {
 		input  rl.TranslationStatus
 		output rl.ReadingStatus
-	}{{rl.TranslationPending, rl.Pending}, {rl.TranslationUnavailable, rl.Unavailable}, {rl.TranslationFailed, rl.Failed}} {
+	}{{rl.TranslationQueued, rl.Queued}, {rl.TranslationPending, rl.Pending}, {rl.TranslationUnavailable, rl.Unavailable}, {rl.TranslationFailed, rl.Failed}} {
 		got := resolve(t, s, prefs, admitted, descriptor(t, s, rl.Portuguese, example.input))
 		if got.Status != example.output || got.DisplayLanguage != "" || !got.OriginalAvailable || got.TranslationLabelRequired {
 			t.Fatalf("non-ready translation exposed display content: %+v", got)

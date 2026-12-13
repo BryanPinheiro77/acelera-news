@@ -22,6 +22,7 @@ no external API is called, and no synthetic content enters the real feed.
 | translation_attempts | Append-only attempt identity and caller request ID |
 | translation_results | Single-assignment terminal outcome, optional ready body and provenance |
 | translation_current | Internal view of the selected attempt/result; not serving eligibility |
+| translation_reading_current | Feed and reader view of the result and queue state; callers check current publication, identity and permissions |
 
 The unique reuse key includes article ID, positive content version, nonzero
 32-byte hash, original-language metadata, scope and target locale. Only

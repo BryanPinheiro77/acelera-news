@@ -23,13 +23,13 @@ test("shows a stored translation with its language and keeps the original source
     expect(response.ok()).toBe(true);
     const document = await response.json();
     expect(document.reading_language).toBe("es");
-    const [first, ...others] = document.items;
+    const [first, waiting, ...others] = document.items;
     await route.fulfill({ response, json: {
       ...document,
       items: [{ ...first, reading: {
         status: "translated", display_language: "es", translation_kind: "machine",
         content: { title: "Título sintético para la prueba", summary: "Traducción ficticia para la prueba." },
-      } }, ...others],
+      } }, { ...waiting, reading: { status: "queued", display_language: "en" } }, ...others],
     } });
   });
   await page.goto("/feed");
@@ -40,7 +40,10 @@ test("shows a stored translation with its language and keeps the original source
   await expect(card.getByRole("link", { name: /fuente/i })).toHaveAttribute(
     "href", "https://www.infoq.com/news/synthetic-ui-fixture-42/",
   );
-  await expect(page.getByText("Traducción no disponible", { exact: true })).toHaveCount(19);
+  const queued = page.locator(".article-row").nth(1);
+  await expect(queued.getByText("Traducción en cola", { exact: true })).toBeVisible();
+  await expect(queued.getByRole("heading", { name: fictionalTitle })).toHaveAttribute("lang", "en");
+  await expect(page.getByText("Traducción no disponible", { exact: true })).toHaveCount(18);
   await page.unroute("**/api/articles?area=news");
   const cardLink = await card.getByRole("heading").getByRole("link").getAttribute("href");
   // This production build is served over loopback HTTP in CI. Exercise the
@@ -61,7 +64,18 @@ test("opens a filtered paper and reads its admitted original summary", async ({ 
   await expect(titles).toHaveCount(7);
   await expect(titles.first()).toContainText("Synthetic publication 38");
   const title = await titles.first().innerText();
+  await page.route(/\/api\/articles\/\d+\/reading$/, async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    await route.fulfill({ response, json: {
+      ...await response.json(),
+      status: "queued",
+      reason: "translation_queued",
+    } });
+  });
   await titles.first().click();
+  await expect(page.getByText("A tradução para este idioma está na fila.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Verificar novamente" })).toBeVisible();
   await page.getByRole("button", { name: "Ler original aqui" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText(/Fictional publication for local discovery tests/)).toBeVisible();

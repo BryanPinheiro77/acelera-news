@@ -10,7 +10,7 @@ export type ReadingDocument = {
   source_updated_at: string | null;
   content_version: number;
   scope: "title_summary";
-  status: "original" | "translated" | "pending" | "unavailable" | "failed";
+  status: "original" | "translated" | "queued" | "pending" | "unavailable" | "failed";
   reason: string;
   target_language: string;
   display_language: string;
@@ -70,7 +70,7 @@ export function parseReading(value: unknown): ReadingDocument {
   }
   const url = new URL(d.original_url as string);
   if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) throw new Error("Invalid source URL");
-  if (d.scope !== "title_summary" || typeof d.original_available !== "boolean" || !["original", "translated", "pending", "unavailable", "failed"].includes(d.status as string)) throw new Error("Invalid reading state");
+  if (d.scope !== "title_summary" || typeof d.original_available !== "boolean" || !["original", "translated", "queued", "pending", "unavailable", "failed"].includes(d.status as string)) throw new Error("Invalid reading state");
   if (!d.original_available && d.original_title !== "") throw new Error("Unadmitted original title");
   const ready = d.status === "original" || d.status === "translated";
   if (ready) {

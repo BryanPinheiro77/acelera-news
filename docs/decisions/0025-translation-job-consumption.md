@@ -1,6 +1,6 @@
 # 0025 — Bounded translation job consumption
 
-- Status: Accepted for PostgreSQL leases per job and synthetic execution scope. Remaining processing policy is proposed.
+- Status: Accepted for PostgreSQL leases per job, oldest eligible work first, and synthetic execution scope. Remaining processing policy is proposed.
 - Date: 2026-12-13
 - Tracking: [#44](https://github.com/BryanPinheiro77/acelera-news/issues/44)
 
@@ -35,9 +35,10 @@ production execution and spending keep their existing authorization gates.
 Bryan accepted a lease per job in PostgreSQL and synthetic-only execution for
 the first implementation, with no automatic retry when dispatch may have
 happened. Store processing state separately from the intent and attempt history.
-For future queue selection, claim one available key at a time with
-`FOR UPDATE SKIP LOCKED`, ordered by enqueue time and translation ID.
-Skip locked work, so ordering is best-effort among eligible rows. Use the
+Bryan accepted selecting the oldest eligible intent first. Use
+`FOR UPDATE SKIP LOCKED` on article rows, ordered by enqueue time and translation
+ID. Skip locked articles and candidates without current admission, so ordering
+is best-effort among eligible rows. Use the
 database clock for expiry and a new ownership token for every claim. Serialize
 the first runner within its process and exercise competing claims in tests.
 Keep database transactions short and perform generation outside them.
@@ -91,7 +92,7 @@ after the dispatch boundary with isolated PostgreSQL and fake generators. Test
 crashes and lost commit responses only where a fixture can inject them, and
 report which scenarios ran.
 
-## First increment
+## Offline implementation
 
 Migration 013 adds the lease record. `ClaimUnstarted` claims an explicit key
 after checking the stored intent, snapshot, permissions and attempt history in
@@ -116,9 +117,34 @@ recovery leaves the caller without confirmation and can be repeated using the
 same request ID.
 
 Only fake generators exercise the leased executor. Its checks do not fence the
-separately committed provider dispatch. Queue selection, recovery based on
-durable proof of an unsent request, queued/executing reader states and any live
-integration remain pending.
+separately committed provider dispatch. Recovery based on durable proof of an
+unsent request and live integration remain pending.
+
+`RunOfflinePass` is called only from tests and examines at most 32 candidates
+per invocation. The database narrows the selection to published current keys
+without attempts or active leases. The existing claim logic rechecks rights,
+history and the key in the claim transaction. Execution starts after commit.
+An execution error stops the pass without retrying it. A returned position
+allows the next bounded pass to advance past denied rows. A fresh sweep from
+the start can revisit work skipped because an article was locked. This bounds
+candidate handling, not the number of rows PostgreSQL examines. No backlog
+throughput or production query-cost claim has been measured.
+
+## Reading projection
+
+Migration 014 adds a shared read-only projection for feed and reader. With
+current publication and translation rights, an intent without an attempt
+appears as `queued`, including a claim still preparing. An incomplete current
+attempt on a leased job appears as `pending` while the lease remains valid.
+After expiry, it appears as `unavailable` until explicit recovery records
+`failed`. Ready and terminal results retain their existing state, and
+attempts outside the job queue retain their existing reading behavior.
+
+The feed continues to show the admitted original in each non-ready state.
+The reader offers the original separately and can recheck queued work with
+a read-only request. Ship the web parsers that accept `queued` before the
+Go API emits it. Admission and exact snapshot checks remain mandatory.
+No polling, queue scheduling or provider activation is introduced here.
 
 ## Revisit when
 

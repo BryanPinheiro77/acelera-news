@@ -13,7 +13,7 @@ const original = {
 
 test("reading parser separates ready bodies, non-ready states and translation attribution", () => {
   assert.deepEqual(parseReading({ ...original, private_field: "hidden" }), original);
-  for (const status of ["pending", "failed", "unavailable"]) {
+  for (const status of ["queued", "pending", "failed", "unavailable"]) {
     const state = { ...original, status, display_language: "", content: null };
     assert.equal(parseReading(state).content, null);
     assert.equal(parseReading(state).original_title, original.original_title);
