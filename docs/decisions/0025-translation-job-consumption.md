@@ -1,6 +1,6 @@
 # 0025 — Bounded translation job consumption
 
-- Status: Proposed
+- Status: Accepted for PostgreSQL leases per job and synthetic execution scope. Remaining processing policy is proposed.
 - Date: 2026-12-13
 - Tracking: [#44](https://github.com/BryanPinheiro77/acelera-news/issues/44)
 
@@ -32,9 +32,11 @@ production execution and spending keep their existing authorization gates.
 
 ## Recommendation for discussion
 
-Use short claims and durable leases. Add processing state with an additive
-migration, preserving the intent and attempt history. Claim one available key at
-a time with `FOR UPDATE SKIP LOCKED`, ordered by enqueue time and translation ID.
+Bryan accepted a lease per job in PostgreSQL and synthetic-only execution for
+the first implementation, with no automatic retry when dispatch may have
+happened. Store processing state separately from the intent and attempt history.
+For future queue selection, claim one available key at a time with
+`FOR UPDATE SKIP LOCKED`, ordered by enqueue time and translation ID.
 Skip locked work, so ordering is best-effort among eligible rows. Use the
 database clock for expiry and a new ownership token for every claim. Serialize
 the first runner within its process and exercise competing claims in tests.
@@ -87,8 +89,17 @@ Verify competing claims, stale tokens, completion fencing, cancellation,
 withdrawal/correction, exact ready reuse, orphan attempts, and errors before and
 after the dispatch boundary with isolated PostgreSQL and fake generators. Test
 crashes and lost commit responses only where a fixture can inject them, and
-report which scenarios ran. No worker cadence, migration or generator wiring
-is implemented by this proposal.
+report which scenarios ran.
+
+## First increment
+
+Migration 013 adds the lease record. `ClaimUnstarted` claims an explicit key
+after checking the stored intent, snapshot, permissions and attempt history in
+the same transaction. It uses a one-minute database-clock deadline for this
+synthetic increment. Only an expired claim with no attempt can be replaced.
+The lease is not yet consumed by attempt preparation, completion or provider
+dispatch. Queue selection, the executor, recovery once an attempt exists and
+reader states are subsequent integration work.
 
 ## Revisit when
 

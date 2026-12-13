@@ -2,13 +2,13 @@
 
 ## Translation job consumption — issue #44
 
-[ADR 0025](decisions/0025-translation-job-consumption.md) proposes short
-PostgreSQL claims, durable leases, recovery based on persisted dispatch
-evidence and honest reader states. Bryan's decisions on ownership, ordering and
-recovery are pending. The proposed first pass is explicitly invoked in tests
-with fake generators. Runtime cadence and publication-to-enqueue linkage remain
-separate decisions. No implementation or provider activation is part of the
-proposal.
+[ADR 0025](decisions/0025-translation-job-consumption.md) records Bryan's
+choice of a PostgreSQL lease per job for a first increment tested with synthetic
+data. Migration 013 and `ClaimUnstarted` reserve one explicit admitted and
+unattempted key, with a new owner on pre-attempt expiry. Lease-aware execution,
+post-attempt recovery, queue ordering and reader states remain design or
+integration work. Runtime cadence and publication-to-enqueue linkage remain
+separate decisions. No generator is invoked by claiming.
 
 ## Translated feed projection — issue #52
 
