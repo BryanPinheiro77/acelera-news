@@ -7,10 +7,14 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"os"
+	"os/signal"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
@@ -19,10 +23,18 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
-// Explicitly opted-in local UI fixture; excluded from ordinary tests and application builds.
+// Explicitly opted-in browser fixture, excluded from ordinary tests and application builds.
 func TestDiscoveryBrowserFixture(t *testing.T) {
+	if os.Getenv("ACELERA_E2E") == "1" {
+		dsn := os.Getenv("TEST_DATABASE_URL")
+		cfg, err := pgx.ParseConfig(dsn)
+		if dsn == "" || err != nil || cfg.Host != "127.0.0.1" || cfg.Database != "acelera_ci" || cfg.TLSConfig != nil || len(cfg.Fallbacks) != 0 {
+			t.Fatal("E2E requires a disposable loopback PostgreSQL database named acelera_ci with sslmode=disable")
+		}
+	}
 	pool := isolatedDatabase(t)
-	ctx := context.Background()
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer cancel()
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +50,7 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	var sequence atomic.Int64
-	add := func(kind articles.ContentType, topics []articles.Topic) error {
+	add := func(kind articles.ContentType, topics []articles.Topic, published bool) error {
 		n := sequence.Add(1)
 		item := articles.Candidate{ExternalID: fmt.Sprintf("ui-fixture-%d", n), URL: fmt.Sprintf("https://www.infoq.com/news/synthetic-ui-fixture-%d/", n), Title: fmt.Sprintf("Synthetic publication %02d — technology, research and software", n), Summary: "Fictional publication for local discovery tests. This is not a real news report or paper. The summary checks readable cards, source attribution and topic navigation.", Language: "en"}
 		if _, err := store.Save(ctx, source.ID, []articles.Candidate{item}, time.Now(), 0, 0); err != nil {
@@ -52,6 +64,9 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 		}
 		if err := store.SetClassification(ctx, id, version, hash, articles.Classification{Type: kind, Topics: topics}); err != nil {
 			return err
+		}
+		if !published {
+			return nil
 		}
 		_, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published' WHERE id=$1`, id)
 		return err
@@ -67,16 +82,19 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 			kind = articles.ContentSecurityAdvisory
 			labels = []articles.Topic{articles.TopicSecurity}
 		}
-		if err := add(kind, labels); err != nil {
+		if err := add(kind, labels, true); err != nil {
 			t.Fatal(err)
 		}
+	}
+	if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}, false); err != nil {
+		t.Fatal(err)
 	}
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions}
 	mux := http.NewServeMux()
 	stop := make(chan struct{})
 	var once sync.Once
 	mux.HandleFunc("POST /__fixture/publish", func(w http.ResponseWriter, r *http.Request) {
-		if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}); err != nil {
+		if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}, true); err != nil {
 			http.Error(w, "fixture failed", 500)
 			return
 		}
@@ -94,6 +112,7 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 	t.Log("SYNTHETIC_DISCOVERY_FIXTURE_READY on loopback 8082")
 	select {
 	case <-stop:
+	case <-ctx.Done():
 	case <-time.After(40 * time.Minute):
 	}
 }
