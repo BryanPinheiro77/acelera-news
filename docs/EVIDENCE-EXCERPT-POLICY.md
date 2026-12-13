@@ -112,6 +112,15 @@ or nested markup and other unsupported paragraph markup cause refusal. The
 [Go site's page template](https://github.com/golang/website/blob/master/_content/site.tmpl)
 documents the layout this extractor expects.
 
+The release-history extractor accepts a single dated patch paragraph with an
+explicit `released` or `planned for` label. It requires the paragraph ID and
+the stated version to agree, validates the calendar date and preserves the
+date and caveats in the text. The reference carries the release status
+separately. The date in the entry describes the release, not the publication
+time of the page. Major-release headings and links are outside this
+extractor's scope. The [Go release-history template](https://github.com/golang/website/blob/master/_content/doc/devel/release.html)
+documents the paragraph format.
+
 The approval comes from trusted code and is bound to the canonical URL and
 SHA-256 of the entire HTML body. Changes outside the paragraph, including
 surrounding caveats or page chrome, invalidate the approval. The approval
@@ -119,8 +128,8 @@ attests to project authorship, attribution and enough context for the proposed
 use. The extractor does not decide those questions or infer them from HTML.
 The normal excerpt selector still checks use permission, freshness and limits.
 
-The loopback fixture tests retrieval through excerpt preparation with synthetic
-prose and attribution. There is no runtime caller, provider payload or database
-writer. Go release history and other publishers have no HTML extractor in this
+Loopback fixtures test both Go formats from retrieval through excerpt preparation
+with synthetic prose and attribution. There is no runtime caller, provider
+payload or database writer. Other publishers have no HTML extractor in this
 increment. The Kubernetes changelog remains link-only, and the PostgreSQL archive
 still requires a trusted match to the canonical chapter.

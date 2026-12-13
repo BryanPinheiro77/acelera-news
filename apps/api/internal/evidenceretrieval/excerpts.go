@@ -185,8 +185,7 @@ func eligibleSection(target sources.EvidenceTarget, section extractedSection) er
 		case "https://kubernetes.io/releases/", "https://kubernetes.io/releases/notes/":
 			return errLinkOnly
 		case "https://kubernetes.io/releases/patch-releases/":
-			allowed = section.kind == kubernetesScheduleRow &&
-				(section.dateKind == plannedRelease || section.dateKind == actualRelease)
+			allowed = section.kind == kubernetesScheduleRow
 		case "https://kubernetes.io/docs/reference/using-api/feature-gates/":
 			allowed = section.kind == kubernetesFeatureRow
 		case "https://kubernetes.io/docs/reference/using-api/deprecation-guide/":
@@ -198,9 +197,18 @@ func eligibleSection(target sources.EvidenceTarget, section extractedSection) er
 		}
 	}
 	if !allowed || !section.projectOwned || !section.complete ||
-		!metadataLabel(section.id, 128) || !metadataLabel(section.version, 64) ||
-		(section.kind != kubernetesScheduleRow && section.dateKind != 0) {
+		!metadataLabel(section.id, 128) || !metadataLabel(section.version, 64) {
 		return errSection
+	}
+	switch section.kind {
+	case goReleaseEntry, kubernetesScheduleRow:
+		if section.dateKind != plannedRelease && section.dateKind != actualRelease {
+			return errSection
+		}
+	default:
+		if section.dateKind != 0 {
+			return errSection
+		}
 	}
 	rights := section.rights
 	if rights.license != license || !metadataLabel(rights.attribution, 500) ||

@@ -10,45 +10,46 @@ import (
 	"golang.org/x/net/html"
 )
 
+type goHTMLApproval struct {
+	url        string
+	bodyDigest [sha256.Size]byte
+	rights     excerptRights
+}
+
 // A trusted review authorizes one complete, project-authored paragraph in this
 // exact HTML body. Binding the entire body also invalidates the approval when
 // surrounding caveats change, even if the selected paragraph is unchanged.
 type goParagraphApproval struct {
-	url        string
-	bodyDigest [sha256.Size]byte
-	headingID  string
-	paragraph  int // Zero-based among direct sibling paragraphs before the next heading.
-	rights     excerptRights
+	goHTMLApproval
+	headingID string
+	paragraph int // Zero-based among direct sibling paragraphs before the next heading.
 }
 
-func extractGoReleaseParagraph(doc directDocument, approval goParagraphApproval) (excerptDocument, error) {
+func approvedGoArticle(doc directDocument, approval goHTMLApproval, documentType string) (*html.Node, error) {
 	target, err := sources.EvidenceFor("go", doc.observation.FinalURL)
 	if err != nil {
-		return excerptDocument{}, ErrLocation
+		return nil, ErrLocation
 	}
-	if target.DocumentType != "release_notes" {
-		return excerptDocument{}, errLinkOnly
+	if target.DocumentType != documentType {
+		return nil, errLinkOnly
 	}
 	if len(doc.body) > maxNormalizedBytes {
-		return excerptDocument{}, errBodyLimit
+		return nil, errBodyLimit
 	}
 	if doc.mediaType != "text/html" || !utf8.ValidString(doc.body) {
-		return excerptDocument{}, errResponse
+		return nil, errResponse
 	}
 	if approval.url != target.URL || approval.bodyDigest != sha256.Sum256([]byte(doc.body)) {
-		return excerptDocument{}, ErrPermission
-	}
-	if !metadataLabel(approval.headingID, 120) || approval.paragraph < 0 {
-		return excerptDocument{}, errSection
+		return nil, ErrPermission
 	}
 
 	page, err := html.Parse(strings.NewReader(doc.body))
 	if err != nil {
-		return excerptDocument{}, errResponse
+		return nil, errResponse
 	}
 	main := nodeWithID(page, "main-content")
 	if !visibleElement(main, "main") {
-		return excerptDocument{}, errSection
+		return nil, errSection
 	}
 	var article *html.Node
 	for child := range main.ChildNodes() {
@@ -56,15 +57,25 @@ func extractGoReleaseParagraph(doc directDocument, approval goParagraphApproval)
 			continue
 		}
 		if article != nil || !visibleElement(child, "article") {
-			return excerptDocument{}, errSection
+			return nil, errSection
 		}
 		article = child
 	}
 	if article == nil {
+		return nil, errSection
+	}
+	return article, nil
+}
+
+func extractGoReleaseParagraph(doc directDocument, approval goParagraphApproval) (excerptDocument, error) {
+	article, err := approvedGoArticle(doc, approval.goHTMLApproval, "release_notes")
+	if err != nil {
+		return excerptDocument{}, err
+	}
+	if !metadataLabel(approval.headingID, 120) || approval.paragraph < 0 {
 		return excerptDocument{}, errSection
 	}
-
-	version := strings.TrimPrefix(target.URL, "https://go.dev/doc/go")
+	version := strings.TrimPrefix(approval.url, "https://go.dev/doc/go")
 	anchor := nodeWithID(article, approval.headingID)
 	if anchor == nil || anchor.Parent != article || !heading(anchor) ||
 		anchor.Data == "h1" || !visibleElement(anchor, anchor.Data) {
@@ -96,7 +107,7 @@ func extractGoReleaseParagraph(doc directDocument, approval goParagraphApproval)
 			if !boundedExcerptField(text, maxExcerptRunes) {
 				return excerptDocument{}, errExcerptLimit
 			}
-			return excerptDocument{project: target.Project, observation: doc.observation, text: text,
+			return excerptDocument{project: "go", observation: doc.observation, text: text,
 				sections: []extractedSection{{
 					kind: goChange, id: approval.headingID, version: version, end: len(text),
 					projectOwned: true, complete: true, rights: approval.rights,

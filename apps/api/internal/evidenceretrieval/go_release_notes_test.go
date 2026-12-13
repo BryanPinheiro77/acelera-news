@@ -107,8 +107,11 @@ func TestGoReleaseParagraphRejectsUnsupportedSelections(t *testing.T) {
 
 func syntheticApproval(body string) goParagraphApproval {
 	return goParagraphApproval{
-		url: documentURL, bodyDigest: sha256.Sum256([]byte(body)), headingID: "tools",
-		rights: excerptRights{license: ccByLicense, attribution: "Synthetic Go project attribution"},
+		goHTMLApproval: goHTMLApproval{
+			url: documentURL, bodyDigest: sha256.Sum256([]byte(body)),
+			rights: excerptRights{license: ccByLicense, attribution: "Synthetic Go project attribution"},
+		},
+		headingID: "tools",
 	}
 }
 

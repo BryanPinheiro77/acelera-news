@@ -2,11 +2,12 @@
 
 ## Evidence excerpts — issue #50
 
-The local extractor accepts an approved paragraph from version-specific Go
-release notes. A trusted approval binds the canonical URL, entire HTML digest,
-heading, paragraph position and rights record. The loopback TLS fixture runs
-the bounded fetch, HTML extraction and existing excerpt policy together. It
-checks preservation of the synthetic caveat, version, provenance and attribution.
+Local extractors accept an approved paragraph from version-specific Go release
+notes or a dated patch paragraph from the Go release history. Trusted approval
+binds the canonical URL, entire HTML digest, location and rights record.
+Loopback TLS fixtures cover bounded fetching, HTML extraction and excerpt
+preparation. They check preservation of the caveat, version, provenance and
+attribution, as well as planned versus released status for patch entries.
 There is no runtime caller, collection from publishers, provider submission,
 or persistence. See [excerpt policy](EVIDENCE-EXCERPT-POLICY.md) for supported
 markup and pending publisher formats.

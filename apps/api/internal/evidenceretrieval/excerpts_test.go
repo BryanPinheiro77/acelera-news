@@ -79,7 +79,9 @@ func TestPrepareExcerptSourceBoundary(t *testing.T) {
 		want    error
 	}{
 		{"Go version note", "go", documentURL, goChange, nil, nil},
-		{"Go release history", "go", "https://go.dev/doc/devel/release", goReleaseEntry, nil, nil},
+		{"Go release history", "go", "https://go.dev/doc/devel/release", goReleaseEntry,
+			func(s *extractedSection) { s.dateKind = plannedRelease }, nil},
+		{"Go release history without date kind", "go", "https://go.dev/doc/devel/release", goReleaseEntry, nil, errSection},
 		{"wrong Go section", "go", documentURL, goReleaseEntry, nil, errSection},
 		{"incomplete caveat", "go", documentURL, goChange, func(s *extractedSection) { s.complete = false }, errSection},
 		{"third party content", "go", documentURL, goChange, func(s *extractedSection) { s.projectOwned = false }, errSection},
