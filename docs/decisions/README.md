@@ -32,9 +32,9 @@
 | [0019 — arXiv metadata and abstracts](0019-arxiv-metadata-and-abstract.md) | Seven-category original metadata/abstract scope accepted; source disabled |
 
 | [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
+
 | [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Go contract and direct transport exercised with local fixtures. Source permissions and runtime integration remain pending. |
 
-| [0021 — Account authentication and cookie sessions](0021-accounts-and-cookie-sessions.md) | Proposed; login method, recovery and session lifetimes pending Bryan |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
