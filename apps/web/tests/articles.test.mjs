@@ -29,7 +29,7 @@ test("projects stored translations and keeps original fields for each fallback s
   };
   const page = (reading) => ({ items: [{ ...article, reading }], next_before: null, reading_language: "pt-BR" });
   assert.deepEqual(parseArticlePage(page(projection), false, "pt-BR"), page(projection));
-  for (const status of ["original", "pending", "failed", "unavailable"]) {
+  for (const status of ["original", "queued", "pending", "failed", "unavailable"]) {
     const fallback = { status, display_language: "en" };
     assert.deepEqual(parseArticlePage(page(fallback)), page(fallback));
     assert.throws(() => parseArticlePage(page({ ...fallback, content: projection.content })));

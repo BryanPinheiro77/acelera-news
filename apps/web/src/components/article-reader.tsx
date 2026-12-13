@@ -85,6 +85,14 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     summary.current?.focus();
     choose(value);
   }
+  const translationStates = {
+    queued: m.readingQueued,
+    pending: m.readingPending,
+    failed: m.readingFailed,
+    unavailable: m.readingUnavailable,
+    translated: m.readingUnavailable,
+    original: m.readingUnavailable,
+  };
   return <>
     <ReadingBack preview={preview} id={doc.id} />
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
@@ -120,9 +128,9 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
           {doc.research.license_url ? <a href={doc.research.license_url} target="_blank" rel="noopener noreferrer">{m.researchLicense}<span className="sr-only"> ({m.sourceNewTab})</span></a> : null}
         </section> : null}
       </> : <div className="reading-state" role="status">
-        <p>{!doc.original_available ? m.originalUnavailable : doc.status === "pending" ? m.readingPending : doc.status === "failed" ? m.readingFailed : m.readingUnavailable}</p>
+        <p>{!doc.original_available ? m.originalUnavailable : translationStates[doc.status]}</p>
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
-        {onRefresh && (doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
+        {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
       <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
