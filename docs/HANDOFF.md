@@ -1,5 +1,33 @@
 # Project Handoff
 
+## Current contributor planning — 2026-12-12
+
+Bryan authorized standardizing the 17 existing open issues and recording ten
+bounded follow-ups. Issues #50–#59 are published with current state, accepted and
+pending decisions, code/ADR references, ownership/dependencies and acceptance
+checks. Existing PR Reviewer reviewed the ten drafts in msg_ba38ede90233
+(session 6dea1831-720c-4dbd-a461-006150f131a7; no specialists). Their bodies and
+labels were read back exactly; no code, source, provider or setting was activated.
+
+Parent #6 retains language/integration context; #52 owns translated-feed
+projection and #53 is a separate abstract scope. Parent #18 retains preference/
+notification design; #54/#55 track explicit interests and personalized reading.
+#57 follows the unapplied main-protection plan from closed #7; settings still need
+concrete agreement. #58/#59 are proposals for landing publications and read-only
+admin/product metrics, not accepted implementation or tool choices.
+
+#11 is merged/closed through PR #47 (d404f8c). PR #49 remains open at 5385356,
+with independent review and three passing CI jobs; arXiv runtime admission and
+provider gates remain disabled. PR #36 remains open at bd3c69e, conflicting with
+main; its current-context/cursor integration and accessible-name corrections
+must be resolved before new CI/re-review. Lucas-M7 volunteered a Proposed ADR
+without code for #17; coordinate before overlapping authentication work.
+
+This docs-only branch, docs/8-contributor-followups, refreshes the root roadmap
+without changing application code or merging either implementation PR. A new
+push still needs Bryan's explicit approval. Earlier sections below are historical
+checkpoints; use current GitHub issue/PR state when they differ.
+
 ## Current issue-sized delivery — 2026-12-12
 
 Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
