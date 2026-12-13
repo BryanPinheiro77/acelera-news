@@ -35,7 +35,7 @@
 
 | [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Go contract and direct transport exercised with local fixtures. Source permissions and runtime integration remain pending. |
 | [0022 — Evidence checking and publication pipeline](0022-evidence-publication-pipeline.md) | Accepted explicit offline checks, official-release eligibility, qualification and conservative recovery. Production implementation and activation remain pending. |
-| [0024 — Translated titles and summaries in the feed](0024-translated-feed-projection.md) | Proposed locale and response contract for reading already stored translations |
+| [0024 — Translated titles and summaries in the feed](0024-translated-feed-projection.md) | Accepted locale and response contract for reading already stored translations |
 
 | [0023 — Account authentication and cookie sessions](0023-accounts-and-cookie-sessions.md) | Proposed; login method, recovery, session lifetimes and CSRF boundary pending Bryan |
 

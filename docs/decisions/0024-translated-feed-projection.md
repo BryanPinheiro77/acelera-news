@@ -1,6 +1,6 @@
 # 0024 — Translated titles and summaries in the feed
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-13
 - Tracking: [#52](https://github.com/BryanPinheiro77/acelera-news/issues/52)
 
@@ -9,7 +9,7 @@
 [ADR 0011](0011-platform-language-preferences.md) defines the platform language
 cookie and temporary article choices. The [reader](../INTERNAL-READING.md) already
 shows versioned stored translations and explicit language states. The feed,
-Papers and topic routes still show original titles and summaries. This change
+Papers and topic routes previously showed original titles and summaries. This change
 projects stored results for already published articles. Translation generation,
 abstract translation and new source rights have separate scopes.
 
@@ -25,7 +25,11 @@ Opening the feed must perform no write, enqueue or model call.
 | Translation pending, failed or unavailable | Show the admitted original with its language and a localized state. Readers can still scan the feed. | Show state and source link only. This hides useful original text in the feed. |
 | Feed response | Add an optional reading projection to the existing response. Legacy clients retain original fields. | Introduce a separate localized feed endpoint. This increases routing and compatibility work and risks divergence in selection. |
 
-## Recommended decision
+## Decision
+
+Cards follow the platform language. Per-article choices stay in the reader. Cards
+show the admitted original and identify its language and state when a translation
+is pending, failed or unavailable.
 
 Add opt-in `language=pt-BR|en|es` on `GET /v1/articles`. Without it, keep
 the current original response and query behavior. Reject an invalid or repeated
@@ -79,8 +83,9 @@ requests retain their existing contract.
 Go keeps source and scope admission authoritative and uses exact article ID,
 version, content hash, original language, `title_summary` scope and target locale
 for lookup. Read only currently published and evidence-passed rows. Load matching
-translation metadata and bodies for the bounded page in one query or a fixed
-number of reads sharing a snapshot. Perform no per-card lookup or reader call.
+translation metadata and bodies for the bounded page with one batch lookup after
+the discovery query, in a read-only REPEATABLE READ transaction. Empty pages
+need only the discovery query. Perform no per-card lookup or reader call.
 Keep internal hashes, attempt IDs and provider information out of the response.
 
 The Next.js proxy validates the optional page and item fields without choosing

@@ -1,5 +1,6 @@
 import { parseReading } from "./reading-contract.ts";
 import { parseArticlePage } from "./article-contract.ts";
+import type { Locale } from "./i18n/locales.ts";
 
 const headers = { "Cache-Control": "no-store" };
 const MAX_RESPONSE_BYTES = 1024 * 1024;
@@ -30,7 +31,7 @@ async function boundedJSON(response: Response): Promise<unknown> {
 }
 
 // Presentation-only forwarding: Go remains responsible for query/publication rules.
-export async function forwardArticles(request: Request, origin: string): Promise<Response> {
+export async function forwardArticles(request: Request, origin: string, locale?: Locale): Promise<Response> {
   try {
     const base = new URL(origin);
     if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.pathname !== "/" || base.search || base.hash) {
@@ -41,6 +42,7 @@ export async function forwardArticles(request: Request, origin: string): Promise
     for (const key of ["limit", "before", "area", "topic", "cursor"]) {
       for (const value of input.getAll(key)) target.searchParams.append(key, value);
     }
+    if (locale) target.searchParams.set("language", locale);
     const response = await fetch(target, {
       cache: "no-store",
       redirect: "error",
@@ -56,7 +58,8 @@ export async function forwardArticles(request: Request, origin: string): Promise
       throw new Error("Articles unavailable");
     }
     const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
-    return Response.json(parseArticlePage(await boundedJSON(response), discovery), { headers });
+    const page = parseArticlePage(await boundedJSON(response), discovery, locale);
+    return Response.json(page, { headers });
   } catch {
     return Response.json({ error: "articles_unavailable" }, { status: 503, headers });
   }

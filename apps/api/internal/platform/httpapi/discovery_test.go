@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
 
 func TestDiscoveryQueryCursorAndLegacyBoundary(t *testing.T) {
@@ -52,5 +54,46 @@ func TestDiscoveryQueryCursorAndLegacyBoundary(t *testing.T) {
 	}
 	if called != 2 {
 		t.Fatal("invalid queries reached store", called)
+	}
+}
+
+func TestFeedLanguageIsOptInAndIndependentOfDiscoveryCursor(t *testing.T) {
+	filter, err := articles.AreaFilter("papers", []string{"security"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	cursor := articles.EncodeCursor(filter, 7)
+	calls := 0
+	localized := func(_ context.Context, limit int, before int64, got articles.Filter, locale readinglanguage.Locale) ([]articles.Article, error) {
+		calls++
+		if limit != 21 || before != 7 || articles.EncodeCursor(got, before) != cursor || locale != "es" {
+			t.Fatalf("unexpected localized query: %d, %d, %v, %s", limit, before, got, locale)
+		}
+		return []articles.Article{}, nil
+	}
+	list := func(context.Context, int, int64) ([]articles.Article, error) {
+		return []articles.Article{{ID: 7}}, nil
+	}
+	handler := NewLocalizedHandler(nil, list, nil, nil, localized)
+	get := func(query string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "/v1/articles"+query, nil))
+		return response
+	}
+	if response := get(""); response.Code != 200 || strings.Contains(response.Body.String(), "reading_language") {
+		t.Fatal("legacy response changed", response.Code, response.Body.String())
+	}
+	if response := get("?area=papers&topic=security&cursor=" + cursor + "&language=es"); response.Code != 200 ||
+		!strings.Contains(response.Body.String(), `"reading_language":"es"`) {
+		t.Fatal("localized continuation failed", response.Code, response.Body.String())
+	}
+	for _, query := range []string{"?language=", "?language=fr", "?language=en&language=es", "?language=pt-br",
+		"?area=news&topic=security&cursor=" + cursor + "&language=es"} {
+		if response := get(query); response.Code != 400 {
+			t.Fatal("invalid query accepted", query, response.Code)
+		}
+	}
+	if calls != 1 {
+		t.Fatal("invalid or legacy request reached localized store", calls)
 	}
 }

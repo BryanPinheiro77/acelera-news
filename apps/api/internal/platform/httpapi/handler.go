@@ -6,11 +6,22 @@ import (
 	"net/http"
 	"net/url"
 	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
 
 type databaseCheck func(context.Context) error
 
 func NewHandler(check databaseCheck, list articleList, read articleRead, discovery ...articleDiscovery) http.Handler {
+	var find articleDiscovery
+	if len(discovery) > 0 {
+		find = discovery[0]
+	}
+	return NewLocalizedHandler(check, list, read, find, nil)
+}
+
+func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead, find articleDiscovery, localized articleLocalization) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/articles", func(w http.ResponseWriter, r *http.Request) {
 		query, err := url.ParseQuery(r.URL.RawQuery)
@@ -19,20 +30,46 @@ func NewHandler(check databaseCheck, list articleList, read articleRead, discove
 			return
 		}
 		for key := range query {
-			if key != "limit" && key != "before" && key != "area" && key != "topic" && key != "cursor" {
+			if key != "limit" && key != "before" && key != "area" && key != "topic" && key != "cursor" && key != "language" {
 				respond(w, http.StatusBadRequest, "invalid_query")
 				return
 			}
 		}
-		if query.Has("area") || query.Has("topic") || query.Has("cursor") {
-			var find articleDiscovery
-			if len(discovery) > 0 {
-				find = discovery[0]
+		var locale readinglanguage.Locale
+		if query.Has("language") {
+			values := query["language"]
+			if len(values) != 1 {
+				respond(w, http.StatusBadRequest, "invalid_query")
+				return
 			}
-			discoveryHandler(find)(w, r)
+			preferences, err := readinglanguage.NewPreferences("").WithPlatform(values[0])
+			if err != nil {
+				respond(w, http.StatusBadRequest, "invalid_query")
+				return
+			}
+			if localized == nil {
+				respond(w, http.StatusServiceUnavailable, "unavailable")
+				return
+			}
+			locale = preferences.Platform()
+		}
+		if query.Has("area") || query.Has("topic") || query.Has("cursor") {
+			browse := find
+			if locale != "" {
+				browse = func(ctx context.Context, limit int, before int64, filter articles.Filter) ([]articles.Article, error) {
+					return localized(ctx, limit, before, filter, locale)
+				}
+			}
+			discoveryHandler(browse, locale)(w, r)
 			return
 		}
-		articleHandler(list)(w, r)
+		load := list
+		if locale != "" {
+			load = func(ctx context.Context, limit int, before int64) ([]articles.Article, error) {
+				return localized(ctx, limit, before, articles.Filter{}, locale)
+			}
+		}
+		articleHandler(load, locale)(w, r)
 	})
 	mux.HandleFunc("GET /v1/articles/{id}/reading", readingHandler(read))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

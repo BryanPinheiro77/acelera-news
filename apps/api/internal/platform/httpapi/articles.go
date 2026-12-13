@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
 
 type articleList func(context.Context, int, int64) ([]articles.Article, error)
+type articleLocalization func(context.Context, int, int64, articles.Filter, readinglanguage.Locale) ([]articles.Article, error)
 
-func articleHandler(list articleList) http.HandlerFunc {
+func articleHandler(list articleList, locale readinglanguage.Locale) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		limit := 20
 		if value := r.URL.Query().Get("limit"); value != "" {
@@ -55,8 +57,9 @@ func articleHandler(list articleList) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(struct {
-			Items []articles.Article `json:"items"`
-			Next  *string            `json:"next_before"`
-		}{items, next})
+			Items  []articles.Article     `json:"items"`
+			Next   *string                `json:"next_before"`
+			Locale readinglanguage.Locale `json:"reading_language,omitempty"`
+		}{items, next, locale})
 	}
 }

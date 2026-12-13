@@ -2,12 +2,19 @@
 
 ## Translated feed projection — issue #52
 
-[ADR 0024](decisions/0024-translated-feed-projection.md) proposes an opt-in read
-projection with unchanged original fields, exact stored translation identity and
-bounded page-level lookup. The plan preserves filter-bound cursors and avoids
-translation work on GET. Card language, temporary article choices and original
-fallback behavior await agreement. ADR number 0023 is reserved by the current
-authentication proposal in PR #63.
+[ADR 0024](decisions/0024-translated-feed-projection.md) records the accepted
+platform language for cards and keeps per-article overrides inside the reader.
+Go uses a read-only snapshot for discovery and batched exact-key translation
+lookup. Next.js sends the validated cookie locale and renders the stored title
+and summary with provenance, or the admitted original with its language and the
+localized pending, failed or unavailable state. The original fields, links and
+filter-bound cursors stay compatible; older clients omit the language parameter.
+Refresh can stage a changed translation at the same article ID.
+
+The implementation adds no queue, translation generation, paid call, migration
+or source grant. InfoQ still permits original summaries only. The positive
+translation cases use an isolated synthetic grant and stored results, and the
+web checks use synthetic responses.
 
 ## Evidence checking and publication pipeline — issue #51
 
