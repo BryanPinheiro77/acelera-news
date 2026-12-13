@@ -5,7 +5,7 @@ import { forwardReading } from "../src/lib/article-upstream.ts";
 
 const original = {
   id: 1, source_name: "Synthetic test source", original_url: "https://example.invalid/source",
-  original_language: "en", author: "", published_at: null, source_updated_at: null,
+  original_title: "Synthetic original", original_language: "en", author: "", published_at: null, source_updated_at: null,
   content_version: 1, scope: "title_summary", status: "original", reason: "same_language",
   target_language: "en", display_language: "en", original_available: true, translation_kind: "",
   content: { title: "Synthetic original", summary: "Synthetic summary" },
@@ -16,14 +16,40 @@ test("reading parser separates ready bodies, non-ready states and translation at
   for (const status of ["pending", "failed", "unavailable"]) {
     const state = { ...original, status, display_language: "", content: null };
     assert.equal(parseReading(state).content, null);
+    assert.equal(parseReading(state).original_title, original.original_title);
     assert.throws(() => parseReading({ ...state, content: original.content }));
     assert.throws(() => parseReading({ ...state, display_language: "en" }));
   }
+  assert.throws(() => parseReading({ ...original, status: "unavailable", original_available: false, content: null, display_language: "" }));
+  assert.equal(parseReading({ ...original, status: "unavailable", original_available: false, original_title: "", content: null, display_language: "" }).original_title, "");
   assert.throws(() => parseReading({ ...original, status: "translated" }));
   assert.equal(parseReading({ ...original, status: "translated", translation_kind: "machine" }).translation_kind, "machine");
   for (const patch of [{ original_url: "javascript:alert(1)" }, { original_url: "https://user:secret@example.invalid" }, { published_at: "nope" }, { scope: "full_text" }, { id: 0 }, { original_available: false }, { content: null }]) {
     assert.throws(() => parseReading({ ...original, ...patch }));
   }
+});
+
+test("original research abstracts are bounded, separately labeled and never substituted into translations", async () => {
+  const research = {
+    id: "2612.00001", version: 2, abstract: "Fictional original abstract. ".repeat(100),
+    authors: [], creator: "Synthetic author, supplied verbatim", categories: ["cs.CR", "cs.DB"],
+    license_url: "https://creativecommons.org/licenses/by/4.0/", announced_at: "2026-12-12T00:00:00Z", review_status: "unknown",
+  };
+  const parsed = parseReading({ ...original, research: { ...research, private_field: "discard" } });
+  assert.deepEqual(parsed.research, research);
+  assert.equal(parsed.content.summary, original.content.summary);
+  for (const patch of [{ abstract: "x".repeat(32001) }, { abstract: "" }, { review_status: "peer_reviewed" }, { version: 0 }, { license_url: "javascript:alert(1)" }, { authors: [1] }, { categories: [] }, { announced_at: "invalid" }]) {
+    assert.throws(() => parseReading({ ...original, research: { ...research, ...patch } }));
+  }
+  assert.throws(() => parseReading({ ...original, research, status: "translated", translation_kind: "machine" }));
+  assert.throws(() => parseReading({ ...original, research, status: "unavailable", content: null, display_language: "" }));
+  const saved = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => Response.json({ ...original, research });
+    const response = await forwardReading(new Request("http://localhost/api/articles/1/reading?choice=original"), "http://127.0.0.1:8080", "1", "en");
+    assert.equal(response.status, 200);
+    assert.deepEqual((await response.json()).research, research);
+  } finally { globalThis.fetch = saved; }
 });
 
 test("reading proxy forwards only ID, explicit choice and the server locale", async () => {

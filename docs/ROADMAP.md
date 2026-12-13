@@ -21,7 +21,9 @@ meaningful mechanisms and tradeoffs together before implementing them.
   before applying changes. This is implemented locally; no provider is invoked.
 - Use compact three-column desktop cards (two at intermediate widths) and a mobile list in the feed and future
   topic pages. Each article may belong to multiple topics. Dedicated topic pages
-  are required; taxonomy, URLs and query/filter semantics remain part of #11.
+  are required; ADRs 0017/0018 accept taxonomy, routes and query/filter semantics.
+  The #11 integration merged in PR #47 after independent review and hosted CI,
+  with synthetic API/browser checks. Real classification is disabled.
 
 ## Independent interface and article languages
 
@@ -35,8 +37,9 @@ A per-article language selector overrides that default for the particular articl
 without changing the platform preference. For example: platform English -> news
 English by default -> select Portuguese for one article -> navigation and other
 articles stay English. Changing the platform language resets the default reading
-target; an explicit article choice remains scoped to that article. Exact override
-persistence and precedence across later preference changes need discussion.
+target. ADR 0011 accepts mounted-tab article overrides across client navigation;
+changing the platform language or fully reloading clears them. URLs stay unchanged
+and the explicit platform preference uses a server-set cookie.
 
 Retain original source text/language and the original source URL. Store translations
 separately, with machine-translation labels and provenance. Translation pending,
@@ -45,7 +48,10 @@ untranslated story as matching the chosen language. Keep the original accessible
 as an explicit alternative, without hiding translation failure.
 
 Cache/reuse permitted translations by source-content version and target language;
-provider, timing, jobs and cache implementation are still open. Interface strings
+the offline storage/executor/intents foundation is merged under #16. ADR 0014
+accepts post-publication generation; runtime consumption/recovery is #44 and
+durable publication linkage is #45. Feed projection is #52 and separate abstract
+translation scope is #53. Provider activation and source rights remain gated. Interface strings
 can be localized without AI. The initial InfoQ scope is permitted metadata/summary
 and attribution plus source link, not full-article republication. A platform language
 preference does not expand a source's redistribution/translation rights. Discuss

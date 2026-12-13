@@ -4,10 +4,67 @@ Issue #7 covers the workflow increment and a concrete protection proposal. The
 workflow is code-reviewed through a PR; the repository settings below are **not
 applied** and require separate agreement with Bryan. No deployment is configured.
 
-## Workflow change
+## Workflow
 
-The CI workflow keeps the existing Go checks and Frontend checks, and adds a
-parallel PostgreSQL checks job on a GitHub-hosted Ubuntu runner. It starts a
+| Job | Checks on each pull request |
+| --- | --- |
+| Go checks | Go formatting and vet, Staticcheck correctness and unused code rules, Go vulnerability analysis, race tests, coverage report, and build. Also validates workflow definitions with actionlint. |
+| PostgreSQL checks | Integration suites against a disposable PostgreSQL 18 service. |
+| Frontend checks | ESLint with Next.js and TypeScript rules, TypeScript and production build, Node behavior tests with coverage for imported library code, and npm audit at high severity or above. |
+| Browser E2E | Playwright Chromium, Firefox, and WebKit against a production Next.js build, the real Go HTTP handler, and a separate disposable PostgreSQL 18 service. |
+
+Go uses a minimum of 1.26.12 to include the standard-library security fixes
+identified during validation. The Go advisory database and npm registry can
+report new findings without changes to the repository. Coverage appears in the
+job logs. The frontend report covers the library modules loaded by the Node
+tests. Use those reports to identify missing cases before setting thresholds.
+
+The browser suite exercises feed pagination with a withheld candidate and an
+end-to-end topic-to-paper reading journey with original attribution. The
+reading view also runs axe checks for selected WCAG 2.0/2.1 rules at mobile
+width. The runs use fictional fixtures, with failure traces and screenshots
+retained for seven days. Accessibility checks cover the exercised state and
+complement manual validation tracked by #23. Playwright WebKit is an engine
+test, separate from validation in Safari on a physical device.
+
+### Run the browser suite locally
+
+Use Node.js 24 and the Go version from `apps/api/go.mod`. Start Docker or Colima
+and run from the repository root:
+
+```sh
+docker run --rm -d --name acelera-local-e2e --tmpfs /var/lib/postgresql \
+  -p 127.0.0.1:55439:5432 -e POSTGRES_DB=acelera_ci \
+  -e POSTGRES_USER=synthetic_ci -e POSTGRES_PASSWORD=synthetic-ci-only postgres:18-alpine
+docker exec acelera-local-e2e pg_isready -U synthetic_ci -d acelera_ci
+```
+
+Wait for PostgreSQL readiness before running the test. Use ports 8082 and 3100
+for the automatically started fixture and web server, respectively.
+
+```sh
+(
+  cd apps/web
+  npm ci
+  npx --no-install playwright install chromium firefox webkit
+  npm run build
+  TEST_DATABASE_URL='postgres://synthetic_ci:synthetic-ci-only@127.0.0.1:55439/acelera_ci?sslmode=disable' \
+    npm run test:e2e
+)
+docker stop acelera-local-e2e
+```
+
+Use `npm run test:e2e -- --project chromium` for a targeted iteration. If
+Firefox on macOS exits with a profile folder error, run the suite with
+`CFFIXED_USER_HOME` set to a fresh temporary directory for the browser process.
+See [Playwright issue #42768](https://github.com/microsoft/playwright/issues/42768).
+CI also installs the Linux system packages required by the browsers. Local traces are
+under `apps/web/test-results/` and can be opened with
+`npx --no-install playwright show-trace <path-to-trace.zip>` from `apps/web`.
+
+### PostgreSQL service and workflow permissions
+
+The PostgreSQL integration job runs on a GitHub-hosted Ubuntu runner. It starts a
 disposable postgres:18-alpine service with a health check, a loopback port and
 public synthetic fixture credentials. There is no connection to the Mac's database,
 production data, provider keys or repository environment secrets.
@@ -30,8 +87,10 @@ GitHub's approval policy for first-time external contributors may still require 
 maintainer to allow a workflow run; do not bypass it automatically.
 
 Workflow triggers remain main pushes, pull requests and workflow_dispatch, with
-per-ref cancellation and ten-minute job limits. No path filters hide a required
-job. PostgreSQL checks is a distinct stable check name for future protection.
+per-ref cancellation and job limits of ten minutes for the existing three jobs
+and fifteen for the browser job. All four jobs run without path filters. The
+protection proposal below predates the new Browser E2E job. Discuss required
+checks and protection settings separately in #57 after observing hosted runs.
 
 ## Proposed settings — pending Bryan's approval
 

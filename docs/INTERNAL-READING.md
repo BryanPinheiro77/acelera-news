@@ -117,6 +117,48 @@ Source permissions, grounded answers, citation behavior, conversation retention,
 rate/dollar limits, provider and concrete paid activation need design first.
 No selection popup, chat, agent tools or model calls are implemented by this increment.
 
+## Original-title continuity
+
+The reading response includes `original_title` only when the current source scope
+admits original reading (`original_available`). Non-ready translations retain that
+admitted original title as the page heading, tagged with its original language.
+The field is empty when original reading is not admitted. Translation readiness,
+body visibility and publication filtering remain authoritative in Go; the browser
+parser rejects an original title accompanying a denied original scope.
+
+## Returning to the feed
+
+The mounted tab retains only the loaded minimum ID and a selected-row scroll/focus
+anchor, scoped to platform locale and canonical area/topics. It retains the Go-issued
+boundary cursor and requested article identity, never article records. Reader return
+uses that canonical origin with /feed as a direct-entry fallback. Both the visible return link and browser
+history can reconstruct that window through fresh publication-filtered API reads.
+No article bodies or feed records are persisted in this navigation memory. A failed
+revalidation shows retry and an explicit “View latest” action instead of a stale cached list.
+The latter clears the saved window and anchor, then reads only the latest page.
+This also lets readers recover when their previous range exceeds the bounded
+fifty-page restoration limit; a withdrawn anchor cannot
+be restored and focus falls back to the feed heading. Reload clears the anchor;
+a changed platform locale ignores the old window. In-page polling remains
+reader-applied under ADR 0010.
+
+### Accepted initial discovery scope — 2026-12-12
+
+Bryan accepted starting with the Acelera News published catalog. The assistant
+may eventually find publications by topic, content type and bounded period (for
+example, papers about AI published this month), alongside contextual reading
+questions. External web research is a later capability with separate source
+admission, tool permissions and spending decisions, not an implicit fallback.
+
+Go will validate structured search arguments and query only currently published,
+admitted records. Every suggested result must bind to a real catalog ID and link
+to its internal reading page and original source. No matches must be reported
+honestly, not filled with generated papers or unpublished/withdrawn items. The
+model cannot grant publication visibility, translation rights or broader reading
+scope. Tool schemas, date semantics/time zones, access, retention, context bounds
+and grounding evaluations still need design. This records scope only; no search
+tool, model/provider choice, assistant UI or paid request is implemented.
+
 ## Repository lookup integration update
 
 The HTTP reader now loads actual stored translation descriptors/bodies through the

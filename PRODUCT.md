@@ -11,10 +11,19 @@
   você" feed and separately enabled topic notifications. Following a topic must
   not automatically subscribe the reader to notifications. The exact interest
   action terminology (following versus liking), ranking and delivery remain open.
-- Reading navigation puts account access at the far right, after theme controls.
-  After authentication, replace sign-in/register with access to the current account.
-  These authenticated/personalized behaviors are requirements, not implemented.
+- Reading navigation puts a person icon at the far right, opening account access,
+  platform language and custom theme controls. Sign-in/register remain disabled
+  under Coming soon until authentication exists. After authentication, this entry
+  provides access to the current account. Authenticated/personalized behaviors
+  are requirements, not implemented.
 - Provide dedicated topic pages, allowing multiple topics per article.
+- Keep News and Papers as reading areas with shared topic filters. Papers are not
+  restricted to AI. Vulnerability advisories appear under Security rather than a
+  separate CVE area. Multiple selected topics match any topic; content type further
+  restricts the result (ADR 0017). Go/PostgreSQL filters and dedicated topic routes
+  are implemented locally with synthetic integration checks. Real classification
+  execution and publication remain disabled. ADR 0018 accepts `/feed`, `/papers`
+  and `/topics/{id}` with descending-ID cursors bound to canonical filters.
 - Use compact three-column article cards on wide desktop screens, two at intermediate widths,
   and an editorial list on mobile,
   both in the feed and future topic pages; article images are not required.

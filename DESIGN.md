@@ -3,7 +3,7 @@ name: Acelera News
 description: An independent editorial technology hub with a community-rooted identity.
 colors:
   primary: "#65d8c6"
-  primary-light: "#087d65"
+  primary-light: "#076b57"
   background-dark: "#0b100f"
   background-light: "#f4f7f4"
   surface-dark: "#111a17"
@@ -169,50 +169,81 @@ must not appear as functioning controls.
 - Don't replace the product identity with a component library's demo styling.
 - Don't silently replace the selected electric-N direction with a new symbol.
 
-The development-only populated preview includes working topic filters and topic
-labels on cards. These are fictional display assignments, not the production
-taxonomy or backend filters. The product header reserves disabled Entrar/Criar
-conta controls marked Em breve; actual sessions and account navigation remain #17.
+The fictional populated preview reuses the accepted News/Papers and multi-topic
+discovery navigation. Its fixture assignments remain isolated from production data.
+Empty selections have an explicit fictional-example message and reset action.
 
-The reading navbar is one rounded container inspired by Bryan's Fluid reference:
-wordmark, topic navigation (when available), account affordances and theme controls
-share the same header. The preview composes topic controls into SiteHeader via
-children; no second topic bar appears below it. Desktop uses a capsule outline;
-small screens keep one rounded enclosure with reflowed controls and horizontally
-scrollable topic buttons. Landing navigation is unchanged.
+The reading navbar keeps one rounded enclosure with the wordmark, discovery
+navigation and a person-icon Account and preferences disclosure at the far right.
+The logo returns to /feed. Account actions remain disabled under Em breve until
+authentication exists. See ADR 0020 for the menu and ADRs 0017/0018 for discovery.
 
-Navbar refinement: one surface color from the surface token, with transparent topic,
-account and theme groups. Selected topics use accent text and an animated underline,
-not filled inner capsules. Hover/selection transitions use existing duration/easing
-tokens. Preview filter results animate with a short opacity/3px translation using
---dur-base and --ease-out, canceled on interruption and skipped for reduced motion.
-Papers is a content-type destination, independent of topical labels. Only the
-fictional preview implements this filter until the Go content model is designed.
+The account menu groups signed-out account availability, platform language and the
+existing custom System/Light/Dark control with visible labels. Its 44px person-icon
+trigger has the accessible name Conta e preferências in Portuguese. The solid panel
+stays within viewport gutters and scrolls inside the height available below its
+anchor. Theme and language mechanisms are unchanged.
+Escape closes it and restores trigger focus; pointer/focus outside closes it without
+stealing content focus. Language submission retains pending/error feedback, autonyms,
+server-set cookies and focus restoration. The scope help explains interface/default
+reading language and the clearing of article overrides. Theme persistence, device
+default and the accepted reveal/reduced-motion guards are reused.
 
-Within the reading header, theme controls precede the far-right account actions.
-After real authentication, account access replaces sign-in/register in that same
-location. Only signed-out ordering is currently implemented.
-
-Language preference uses a custom globe/code disclosure before theme controls,
-with account actions still far right. The menu uses language autonyms, keyboard
-submission, Escape to close and focus restoration after saving. It shares the
-navbar surface at rest. Static interface text and dates follow the chosen locale;
-article/source text remains original with a visible translation-unavailable notice.
+Preview filter results retain the short opacity/3px transition with existing motion
+tokens, canceled on interruption and skipped for reduced motion. The preview uses fictional assignments; real discovery uses the Go-owned catalog.
 The fixed Open Graph artwork remains the selected original composition.
 
 The development-only feed preview demonstrates publication language using authored
-fictional variants. Each card shows original/demo-translation attribution and an
-inline disclosure with platform default, original and language autonyms. The
+fictional variants. Each card uses an explicitly labeled Reading language
+inline disclosure and nearby original/demo-translation attribution with platform default, original and language autonyms. The
 options expand in document flow, close on choice/Escape and restore trigger focus.
 Real feed translation projection remains unavailable. The internal reader now
-implements Go-backed language choice; translation execution/storage remain pending.
+implements Go-backed language choice; stored-translation lookup is implemented, while live execution remains disabled.
+
+The accepted Fluid pilot replaces the preview's long topic strip with News and
+Papers disclosures. Text-only, multi-select topics expand within the same solid
+rounded header enclosure and overlay content without changing reading position.
+Selected topics match with OR inside the chosen area and remain selected when
+switching areas. Escape/close restores trigger focus; outside pointer or focus
+leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior.
+The accepted disclosure is shared by the development preview and real discovery. See docs/FLUID-UI.md.
+
+The local #11 integration reuses this approved disclosure on `/feed`, `/papers`
+and `/topics/{id}`. Hover opens the panel without changing the URL/results;
+selection navigates with canonical IDs. Real topic chips link to dedicated
+destinations and preserve the current reading area. Layout, locale/theme controls
+and source links retain the existing design; no real classifier is activated.
+
+Desktop disclosures open on mouse hover without changing results. Selecting an
+area/topic applies it. Touch uses tap, keyboard uses Enter/Space/Escape, and hover
+content can be reached across the header padding without premature dismissal.
+
+Favicons frame the canonical electric-N vector inside a 64×64 rounded dark tile,
+with an eight-unit inset and a 48-unit symbol. The symbol must not touch the icon
+bounds. Regenerate the matching 16/32/48px ICO from icon.svg using the repository
+scripts; do not crop a screenshot or change the header/Open Graph mark.
 
 Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and
 comfortable Inter body retain the existing identity rather than copying Medium's
 brand. Language/source controls precede prose; source attribution and available
-dates stay visible. A restrained scope/correction context follows the summary.
+dates stay visible. The source-summary heading precedes prose; detailed scope/correction context
+follows in a disclosure.
 Unavailable, pending and failed translations have honest messages and an explicit
 original alternative. No full-text or AI-chat control is implied by this layout.
 /feed/preview/{id} reuses the reading layout with clearly labeled authored fixtures;
 both preview routes are blocked in production.
+
+## UX audit corrections
+
+The light accent is #076b57 to retain readable small text on both paper and card
+surfaces. Standalone text/footer links provide at least 44px of clickable height.
+Feed and reader skeletons reserve multi-line headings and summary space; reader
+skeletons also reserve attribution/tools. Their geometry approximates variable
+content and is not a zero-CLS guarantee.
+
+Development-preview notices keep fictional/demo status visible and put longer
+mechanics behind a native disclosure. Card language provenance is also a native
+disclosure, with library chevrons, preserved original-language details and working
+keyboard choices. Reader failures use article-specific copy; missing routes use
+the shared themed shell and translated recovery text.

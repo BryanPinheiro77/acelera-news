@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
@@ -27,7 +28,7 @@ func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 		return nil, nil
 	}
 	doc, err := s.Read(context.Background(), 1, "pt-BR", "")
-	if err != nil || doc.Status != readinglanguage.Unavailable || doc.Content != nil || !doc.OriginalAvailable || doc.Reason != readinglanguage.TranslationNotAdmitted {
+	if err != nil || doc.Status != readinglanguage.Unavailable || doc.Content != nil || !doc.OriginalAvailable || doc.Reason != readinglanguage.TranslationNotAdmitted || doc.OriginalTitle != "Synthetic original" {
 		t.Fatalf("%+v %v", doc, err)
 	}
 	for _, choice := range []string{"original", "en"} {
@@ -40,7 +41,7 @@ func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 		return readinglanguage.Permissions{}
 	}
 	doc, err = s.Read(context.Background(), 1, "en", "original")
-	if err != nil || doc.Content != nil || doc.OriginalAvailable || doc.OriginalURL == "" {
+	if err != nil || doc.Content != nil || doc.OriginalAvailable || doc.OriginalTitle != "" || doc.OriginalURL == "" {
 		t.Fatal("revoked content exposed or source link lost")
 	}
 	for _, scope := range []readinglanguage.Scope{readinglanguage.FullText, readinglanguage.TitleSummary} {
@@ -57,8 +58,15 @@ func TestReadTranslationStatesAndExactBodies(t *testing.T) {
 	for _, status := range []readinglanguage.TranslationStatus{"ready", "pending", "failed", "unavailable", "missing", "stale", "no_body", "invalid_body"} {
 		t.Run(string(status), func(t *testing.T) {
 			s := fixtureService()
+			load := s.Load
+			s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+				item, err := load(ctx, id)
+				item.SourceID = "arxiv"
+				item.Research = &articles.ResearchMetadata{ID: "2612.00001", Version: 1, Abstract: "Synthetic original abstract", Categories: []string{"cs.AI"}, AnnounceType: "new", FeedGeneratedAt: time.Now().UTC()}
+				return item, err
+			}
 			s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
-				return readinglanguage.Permissions{ReadOriginal: true, Translate: true}
+				return readinglanguage.Permissions{ReadOriginal: true, ReadAbstract: true, Translate: true}
 			}
 			s.LookupTranslation = func(ctx context.Context, key readinglanguage.TranslationKey) (*TranslationRecord, error) {
 				if key.Target != readinglanguage.Portuguese || key.Scope != readinglanguage.TitleSummary {
@@ -94,8 +102,11 @@ func TestReadTranslationStatesAndExactBodies(t *testing.T) {
 			case "failed":
 				expected = readinglanguage.Failed
 			}
-			if doc.Status != expected || !doc.OriginalAvailable {
+			if doc.Status != expected || !doc.OriginalAvailable || doc.OriginalTitle != "Synthetic original" {
 				t.Fatalf("%+v", doc)
+			}
+			if doc.Research != nil {
+				t.Fatal("original abstract included in non-original reading")
 			}
 			if expected == readinglanguage.Translated {
 				if doc.Content == nil || doc.Content.Title != "Tradução sintética" || doc.TranslationKind != readinglanguage.Machine || doc.DisplayLanguage != "pt-BR" {

@@ -44,24 +44,31 @@ evidence and no routine manual editorial queue.
 - [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [x] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and dollar limits merged in PR #25 after CI/review; paid execution disabled
 - [x] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — history and atomic transition/correction/withdrawal mechanics merged in PRs #27/#28 after CI/review; live policy/activation remains separate
+- [ ] [#50 — Evidence retrieval provenance and security](https://github.com/BryanPinheiro77/acelera-news/issues/50) — agree and enforce final-origin, redirect, freshness and retrieval boundaries using local fixtures
+- [ ] [#51 — Automated checking/publication pipeline](https://github.com/BryanPinheiro77/acelera-news/issues/51) — production eligibility/flow design and synthetic end-to-end integration of the existing foundations; no live activation
 
-Open decisions: evidence permissions/provenance, semantic acceptance criteria,
-claim extraction, retry/budget policy and a bounded live experiment. A source URL
+Open decisions: evidence permissions/provenance, production semantic acceptance,
+pipeline recovery and a bounded live quality experiment. Existing extraction,
+publication and persistent-budget foundations remain accepted. A source URL
 or matching quote alone does not prove a claim. Paid experiments need separate
 approval; development can use synthetic fixtures and local transports.
 
-## 2. Open reading and languages — planned
+## 2. Open reading and languages — in progress
 
 Goal: a useful public feed with honest loading/error states, original attribution
 and the reader's chosen language.
 
 - [x] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
 - [x] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13) — merged in PR #33 after Go, frontend and PostgreSQL CI and author-side review; dedicated internal summary reader with source/context UI
-- [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences merged in PR #33; authored demo variants and per-article controls work in the development preview; Go-backed internal reader and tab-memory overrides merged in PR #33; actual translation storage/execution and translated feed projection remain pending
-- [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16) — storage/repository and read-only reader lookup merged in PRs #35/#37; offline executor and dormant budgeted provider merged in #38/#39; 24-case quality evaluation and compiled CLI checks merged in #40/#41; PostgreSQL intents and pt-BR/en/es planner merged in #42 (ADR 0016). Admission-rechecking enqueue repository/tests are local. Worker claiming/recovery, publication hookup, scheduling, real quality validation and runtime activation remain pending.
-- [ ] [#34 — Contextual reading assistant](https://github.com/BryanPinheiro77/acelera-news/issues/34) — select a passage, attach its quote and ask AI; scope, privacy, provider and spending design pending (see docs/INTERNAL-READING.md)
-- [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
+- [x] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — merged in PR #47 as d404f8c after exact-head CI and independent review. Go/PostgreSQL classification, topic filters, bound cursors, News/Papers routes and topic pages have synthetic API/browser checks; real classification/publication execution stays disabled.
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — cookie-backed pt-BR/en/es interface and Go-backed tab-memory overrides are merged; versioned storage/read-only lookup is part of the closed #16 foundation. Feed projection is tracked separately below; runtime generation/rights remain pending.
+- [ ] [#52 — Translated feed projection](https://github.com/BryanPinheiro77/acelera-news/issues/52) — implementation follow-up of #6, reusing exact stored title/summary translations and honest availability states
+- [ ] [#53 — Separate research-abstract translation scope](https://github.com/BryanPinheiro77/acelera-news/issues/53) — follow-up to original-only #10; agree scope/rights, bounds, storage/jobs and quality evaluation without widening title_summary implicitly
+- [x] [#16 — Versioned translation foundation](https://github.com/BryanPinheiro77/acelera-news/issues/16) — written offline acceptance criteria complete through PR #43, with exact-head CI/bot review and acceptance audit. Storage, reader states/overrides, executor, dormant budgeted adapter, evaluation preparation, intents and enqueue are implemented. Runtime translation is not active; consumer/recovery is #44 and durable publication linkage is #45. Real quality, source rights and activation remain separate.
+- [ ] [#44 — Translation consumer, claiming and recovery](https://github.com/BryanPinheiro77/acelera-news/issues/44) — design pending; include attempt-only keys, honest queued states, cadence and shared budgets, without paid activation
+- [ ] [#45 — Durable publication-to-enqueue linkage](https://github.com/BryanPinheiro77/acelera-news/issues/45) — choose outbox/transaction/reconciliation with Bryan; no implementation or crash-safety guarantee yet
+- [ ] [#34 — Contextual reading assistant](https://github.com/BryanPinheiro77/acelera-news/issues/34) — attach a selected quote and ask within the reading page, separately from translation; initial discovery is the published internal catalog. Interaction, privacy, provider and spending design remain pending.
+- [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23) — PR #36 is open/conflicting; integrate continuity with current filters/cursors and correct accessible names before fresh review/CI. Real-content, assistive-technology and production-performance validation remains separate.
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
@@ -73,8 +80,10 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 
 ## 3. Broader and reliable collection — planned
 
+- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — source research in docs/CVE-SOURCES.md; scope/admission and bounded Go collection need design, no collector active
+
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
-- [ ] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10)
+- [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
 - [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9)
 - [ ] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15)
 - [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)
@@ -90,6 +99,8 @@ and grouping still need discussion; analysis must respect shared provider limits
 
 - [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented; YAML/basic structure checked, GitHub form rendering not browser-tested
 - [x] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — merged in PR #29 with all three hosted jobs passing; main-protection settings remain a proposal awaiting separate agreement
+- [ ] [#57 — Effective main protection](https://github.com/BryanPinheiro77/acelera-news/issues/57) — follow-up to #7; agree concrete settings before applying them, preserving a usable sole-maintainer/fork workflow
+- [ ] [#56 — Public API abuse/resource protection](https://github.com/BryanPinheiro77/acelera-news/issues/56) — agree rate/concurrency/identity boundaries and test legitimate polling/pagination as well as refusals; no new storage service selected
 - [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19)
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
 - [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20)
@@ -101,8 +112,10 @@ release continuity are separate problems. No deployment is authorized.
 
 ## 5. Optional accounts and delivery — planned, design pending
 
-- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17)
+- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — Lucas-M7 volunteered a Proposed ADR without code; coordinate before overlapping work. No login/session mechanism is selected by that proposal.
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
+- [ ] [#54 — Topic interest persistence and controls](https://github.com/BryanPinheiro77/acelera-news/issues/54) — implementation follow-up of #18, coordinated with #17; interests never implicitly enable notifications
+- [ ] [#55 — Personalized feed from explicit interests](https://github.com/BryanPinheiro77/acelera-news/issues/55) — follow-up of #18; agree selection/empty states/cursor behavior, without implied tracking or an AI recommender
 
 Reading remains open. Login method, account features, retention and delivery
 channel/provider need discussion. If password login is selected, store salted
@@ -116,6 +129,14 @@ interests/personalization/notification preferences. Their backend and authentica
 UI remain unimplemented. "Seguir tópico" is the recommended wording; interaction
 semantics, ranking and delivery channels still need agreement.
 
+## 6. Product proposals — confirmation required
+
+- [ ] [#58 — Recent publications on the landing](https://github.com/BryanPinheiro77/acelera-news/issues/58) — agree placement/coverage/states before implementation; use only current public API results and preserve the accepted hero/navigation
+- [ ] [#59 — Read-only administration and product metrics](https://github.com/BryanPinheiro77/acelera-news/issues/59) — evaluate scope/privacy/access and simpler alternatives; separate from #19 operational observability, without an editorial approval queue
+
+Recording these proposals does not accept their implementation or select tools,
+providers, analytics, roles or tracking mechanisms.
+
 ## Start contributing
 
 Issues carry area labels for backend, frontend, sources, verification, i18n, auth,
@@ -123,6 +144,11 @@ notifications, operations and community. Start with an unclaimed task whose
 decisions are settled. A status:needs-design issue starts with discussion; a
 status:in-progress issue requires coordination with its current work. Large design
 tasks should produce smaller implementation issues after the decision is accepted.
+
+Open issues now identify current state, expected delivery, accepted/pending
+decisions, code/ADR references, dependencies, first contribution and verification.
+Follow-up issues own bounded delivery; parent #6/#18 retain cross-cutting design
+and integration context. Comment before implementation to avoid duplicate work.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Permission research in
 [#1](https://github.com/BryanPinheiro77/acelera-news/issues/1) is a bounded first-contribution opportunity. The templates from

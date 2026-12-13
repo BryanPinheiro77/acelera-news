@@ -1,6 +1,242 @@
 # Project Handoff
 
-Latest reader direction: theme controls precede signed-out account actions, which
+## README refresh — issue #8
+
+Bryan requested a more organized, branded and current project README, using the
+FinanceBot backend/frontend, XSwap and Sonar Vision READMEs as references. The
+refresh reuses the canonical theme-aware wordmarks, adds linked stack/CI badges,
+separates implemented capabilities from disabled runtime paths, updates discovery
+and the merged arXiv foundation, and moves detailed history behind documentation
+links. Local setup no longer requires collecting real metadata to start reading.
+No application behavior, source admission, paid execution or deployment changes.
+PR #61 publishes the README refresh. Its original three CI jobs passed.
+PR Reviewer examined ffd22da under msg_b43e59b2dfea (existing session
+6dea1831-720c-4dbd-a461-006150f131a7, no specialists), with no blockers and one
+wording clarification: application-release continuity must not imply a decided
+hot-replacement mechanism. The follow-up corrects that sentence; final corrected
+review is tracked in the review correspondence. Author checks cover 43 local
+references, heading slugs, command dry-runs and GitHub Markdown API rendering.
+Local light/desktop and dark/mobile wrappers were inspected; these use approximate
+styling and do not certify actual github.com/Mermaid rendering. No application
+build or test suite was run for this documentation-only change.
+PRs #36, #60 and #62 have merged. The README reflects reading-position
+restoration, the Go 1.26.12 minimum and browser E2E in CI. The UX and contributor
+checkpoints below preserve their original context.
+
+## Current UX integration — PR #36
+
+The existing PR Reviewer reviewed the complete old-base diff and focus correction
+through `a5c1e4a`, via requests `msg_ac233099c511` and `msg_b4427cda5eee` in Home
+session `6dea1831-720c-4dbd-a461-006150f131a7`. No specialists were used by the bot.
+The [assessment](audits/pr-reviewer-2026-12-12.md) identified main integration
+requirements; it did not approve a merge. Main `8f234b9` (including the documentation-only PR #60) is now integrated locally,
+preserving discovery cursors/selection, the empty loaded-window fix and research
+abstract admission/metadata alongside the admitted original title. Navigation
+memory is scoped to locale and canonical area/topics, retains the Go boundary
+cursor and returns to the clicked article’s origin; direct access falls back to
+/feed. ADR 0020 avoids the accepted translation-planning ADR 0016. The focus
+correction retains Publications as the explicit latest-page recovery destination.
+
+Lint/typecheck, 24 Node tests, frontend build and Go vet/race/build passed on the
+integrated code. No new database integration run was performed. Browser checks
+cover menu widths/locales/themes and original research versus short-summary
+translation. All six synthetic return/browser-Back cases also passed for News,
+Papers and topics, withdrawal, retries/caps and origin isolation; see the
+[integration report](audits/account-menu-integration-2026-12-12.md). The combined head still requires the same bot’s re-review and
+separate push approval. Earlier specialist reviews are historical.
+
+
+The [header simplification follow-up](audits/header-simplification-2026-12-11.md)
+implements the recommended grouping after Bryan asked to continue. The person-icon
+Account and preferences menu now groups account availability, platform language and
+labeled theme choices. Entrar/Criar conta appear inside it as disabled Em breve
+actions; authentication is still unimplemented. The preview now reuses main’s accepted News/Papers and OR-topic discovery
+controls, with fictional assignments and empty/reset behavior. ADR 0020 records the
+navigation decision. This increment is local and needs separate push approval;
+PR #36 contains the previously published correction batch.
+
+The [UX/UI correction follow-up](audits/ux-ui-fixes-2026-12-10.md) implements the
+initial audit's ten findings on `fix/23-reading-ux`, in a separate Orca worktree.
+It preserves admitted original titles, revalidates the loaded feed range on return,
+fixes light contrast, compacts navigation and language metadata, adds localized 404
+recovery and improves skeletons/touch targets. Local checks and scoped browser
+fixtures passed; real-record, assistive-technology and production-performance
+verification remain pending under issue #23. That initial correction batch is
+published in PR #36; no deployment occurred.
+
+Latest reader direction: the person icon at the far right opens account access
+and preferences. Sign-in/register are visible but unavailable inside the menu
+until authentication exists, under the updated ADR 0020.
+
+## Current contributor planning — 2026-12-12
+
+Bryan authorized standardizing the 17 existing open issues and recording ten
+bounded follow-ups. Issues #50–#59 are published with current state, accepted and
+pending decisions, code/ADR references, ownership/dependencies and acceptance
+checks. Existing PR Reviewer reviewed the ten drafts in msg_ba38ede90233
+(session 6dea1831-720c-4dbd-a461-006150f131a7; no specialists). Their bodies and
+labels were read back exactly; no code, source, provider or setting was activated.
+
+Parent #6 retains language/integration context; #52 owns translated-feed
+projection and #53 is a separate abstract scope. Parent #18 retains preference/
+notification design; #54/#55 track explicit interests and personalized reading.
+#57 follows the unapplied main-protection plan from closed #7; settings still need
+concrete agreement. #58/#59 are proposals for landing publications and read-only
+admin/product metrics, not accepted implementation or tool choices.
+
+#11 merged/closed through PR #47 (d404f8c). Bryan authorized PR #49 merge;
+it merged as 4a7f3a2 with its logical commits preserved after exact-head review
+and three passing CI jobs on 5385356. Issue #10 closed automatically and its
+remote branch was deleted. arXiv runtime admission and provider gates remain
+disabled; the original-only integration is not live collection or translation.
+PR #36 remains open at bd3c69e, conflicting with main; current-context/cursor
+integration and accessible-name corrections are required before fresh review/CI.
+Lucas-M7 volunteered a Proposed ADR without code for #17; coordinate before
+overlapping authentication work.
+
+Bryan also authorized the docs push/PR for docs/8-contributor-followups. The
+branch refreshes the roadmap and handoff only relative to the new main; no
+application changes or PR #36 merge are included. Earlier sections below are historical
+checkpoints; use current GitHub issue/PR state when they differ.
+
+## Current work — issue #10
+
+PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
+and its remote branch deleted. The next issue is #10, isolated on
+`feat/10-arxiv-collection`. Bryan accepted seven arXiv categories (cs.AI/cs.LG/
+cs.CL/cs.CR/cs.DB/cs.DC/cs.SE), descriptive metadata plus complete original abstract
+stored separately from the short excerpt, no PDF/full text or real translation,
+and keeping the source disabled until separately admitted. ADR 0019 and
+ARXIV-SOURCE.md record current official research and design boundaries. No new
+push, paid execution or live collection authorization is assumed.
+
+The local implementation now includes announcement parsing with synthetic Atom
+fixtures, disabled sequential HTTP collection, migration 012 paper metadata,
+atomic article/research/topic persistence and a version/hash-bound original
+reading projection. Abstract access has a separate `ReadAbstract` permission;
+the runtime registry grants none. Short-summary translations are unchanged.
+The reader/strict web contract support the original abstract; the development
+paper preview is fictional. Go vet/race tests/build, actual disposable PostgreSQL
+tests, and web lint/22 Node tests/types/build passed before final review preparation.
+No development database migration was applied. Independent review is pending;
+no push authorization has been requested for this batch.
+
+PR Reviewer is reviewing baseline 52597db (request msg_6f1f356a9488). Both author
+and reviewer reproduced the nil-authors Go/web mismatch; the reviewer additionally
+reproduced order-dependent same-version conflicts within one feed. Corrections
+and regressions are local; send the final corrected head for re-review. Colima
+became unavailable during the first independent PostgreSQL attempt; that attempt
+did not validate the database. The author restarted the disposable test service.
+
+Corrected-head review msg_e11c51ba0706 at 8a2dc6e resolved both P2s and independently
+passed full Go/real PostgreSQL race tests, vet/build and 22 Node tests. It found a
+non-blocking counter decrement that lost one entry after rejecting an ambiguous
+paper. Remove that decrement and assert total conservation, including a lower
+version alongside a conflicting higher version. Final corrected-head confirmation
+is pending; no push/CI is authorized or claimed. Existing PR Reviewer session
+6dea1831-720c-4dbd-a461-006150f131a7 performed both reviews without specialists.
+
+Lucas-M7 volunteered a Proposed ADR for #17 (authentication) without code. Bryan
+authorized the public reply welcoming that contribution and preserving the Go/
+Next boundary, optional accounts/public feed and cookie/hash direction. Coordinate
+with that proposal before starting overlapping authentication work.
+
+## Current issue-sized delivery — 2026-12-12
+
+Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
+preserved, after all three CI jobs passed on a5fe202 and PR Reviewer resolved
+both input findings (msg_747bbad35fb1, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists). The remote pilot branch
+was deleted. #11 and #34 remain open; the preview is not production discovery.
+Historical pending review/push statements below describe earlier checkpoints.
+
+Bryan asked to avoid excessive PR fragmentation. Complete the remaining coherent
+#11 discovery flow in the existing PR #47, using separate buildable commits for
+storage, API and UI/tests rather than one PR per technical layer. Split only for
+an actual independent deliverable or a new meaningful decision, not every small
+increment. Do not treat a complete issue as one giant commit.
+
+Work is isolated at `complete-discovery`, branch `feat/11-complete-discovery`,
+starting from #47's reviewed 26adfe5 and integrating merged main locally. The
+original checkout's unrelated UX audit files and the running pilot are preserved.
+No new push or #47 merge approval is assumed. Routing and cursor/filter binding
+questions were answered by Bryan: `/feed`, `/papers`, `/topics/{id}` and
+ID-descending cursors bound to canonical filters are accepted (ADR 0018).
+The backend storage/API commit is ee6db58. Frontend integration now connects the
+same selection through routes, the proxy, Go and PostgreSQL, including pagination
+and reader-applied refresh. See DISCOVERY-INTEGRATION.md for the full PR scope
+and reproducible isolated browser fixture. Real classification/publication remains
+disabled. No new push or independent-review completion is claimed here.
+
+Author checks after resumption: Go vet/race/build, full isolated PostgreSQL
+target, frontend lint/19 Node tests/types/build, five real Go/PG browser scenarios
+and two shared-disclosure regressions passed. Browser fixture was restored after
+Colima stopped; its records are isolated and synthetic. Tagged fixture source is
+reproducible in `discovery_browser_test.go`, excluded from ordinary tests/builds.
+The browser evaluation helper was corrected to preserve returned string types.
+No provider calls, development migration or actual publication activation occurred.
+
+Full-diff PR Reviewer assessment at 46a7b4e (msg_b927d914fde4, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists) found one P2 refresh gap:
+when every loaded item disappears, older unread items filled the emptied window.
+The correction retains the original ID/cursor boundary independently of current
+rows, returns an empty staged window plus the existing Go-issued continuation,
+and keeps older content behind Load more. Node regression failed before the fix;
+discovery and legacy regressions now pass. A real-Go browser scenario covers empty
+apply, repeated empty refresh and explicit continuation. Two stale documentation
+statuses were corrected separately. Corrected-diff review remains pending.
+
+
+## Accepted discovery pilot — 2026-12-12
+
+Bryan approved a Fluid navbar pilot before wider adoption and restricted the
+initial assistant to the published Acelera News catalog. Separate branch
+`feat/11-fluid-navbar-pilot` prepares News/Papers text-topic disclosures only in
+the development preview, with OR topic combinations, locale/theme preservation,
+empty state and reduced motion. See FLUID-UI.md and audits/fluid-navbar-pilot.md.
+Real feed/API and landing are unchanged. Issue #34 records topic/type/period
+catalog discovery alongside contextual questions; implementation/provider
+activation remains pending. PR #47 is still open at 26adfe5 and is not a dependency
+of this synthetic pilot. No merge or new push approval is assumed. No paid calls
+or source admission occurred. PR Reviewer completed the full diff review at
+dc7a651 with no blockers (request msg_3e559dbc3c01, session
+6dea1831-720c-4dbd-a461-006150f131a7; no specialists/subagents). It independently
+ran the 15 tests, lint/types and focused browser interaction checks. It inspected
+the author's production artifacts, without repeating the build/404 probes, and
+confirmed the limited bundle measurement. See the audit for scope and limits.
+
+Author checks: frontend lint, all 15 Node tests, typecheck and production build
+passed. Scoped Killer scan ran 4/4 detectors (token fallback), Refine passed,
+and browser checks covered desktop/mobile, both themes, three locales, Escape/
+Enter, OR/empty results and reduced motion. Production preview probes returned
+404. No Go/DB changes or tests; no hosted CI for this unpushed branch. The original
+checkout's pending UX audit files remain untouched. Pilot development URL is
+http://127.0.0.1:3001/feed/preview in its own checkout, not port 3000.
+
+PR #48 publishes the three reviewed commits through a9f1483. Hosted run
+49004076629 passed Go, PostgreSQL and Frontend checks on that exact head, and
+PR Reviewer confirmed the published diff in request msg_2e1527902bb0. No merge
+was authorized. Bryan then requested desktop hover opening. The local follow-up
+opens without changing results until selection and preserves touch/keyboard
+access. Checks passed; independent review and new push approval remain pending.
+
+Bryan also requested a cleaner favicon. The canonical vector previously touched
+the icon edges. Its generator now frames it with an eight-unit inset on a 64-unit
+rounded tile; SVG and 16/32/48px ICO were regenerated together. Header and Open
+Graph marks remain unchanged. The served ICO matched the file byte for byte, the
+three frames were checked, and generated browser metadata uses versioned icon
+URLs. No Safari tab-render/cache validation is claimed. Review/push remain pending.
+
+PR Reviewer found two P2 input regressions at 6a2eef4 (msg_e9bcdc2ef146): Escape
+after keyboard News + hover Papers moved focus, and hybrid touch clicks used
+device-wide hover capability. Separate local corrections preserve an already
+focused trigger and record the actual activation pointer type. Opt-in Orca
+browser regressions failed before each fix and passed together afterward. They
+are separate from the 15 Node tests and hosted CI; hybrid input is synthetic.
+Corrected-diff review and push approval are still pending.
+
+
+Historical navigation checkpoint (superseded by ADR 0020): theme controls preceded signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is
 implemented. Bryan requires topic interests, a personalized "Para você" feed and
@@ -63,6 +299,37 @@ behavior was not rerun for this fixture-only increment; those suites remain cove
 by the now-enabled CI service. Hosted Go, PostgreSQL and frontend checks passed on 8efc42e.
 
 ## Current continuation state
+
+Discovery review request msg_49dcc3dc67d4 covered ac9e0d4 without blockers;
+the existing Orca bot ran focused vet/race checks and two detected matching
+mutations, and verified the official CVE/KEV README research. Follow-up derives
+selection bounds from shared private catalogs, tests the complete catalog and
+records advisory-tag/UI-label/metadata-bound requirements for future integration.
+Full Go vet/race/build passed again; final corrected-diff review is pending.
+
+Latest local increment: feat/11-topic-filter-contract. Bryan accepted News and
+Papers as reading areas, with shared topic filters and vulnerability advisories
+under Security (no separate CVE area). Papers are not limited to AI. ADR 0017 and
+articles.NewFilter define immutable canonical IDs, OR within topics/types and AND
+between dimensions. Synthetic tests cover non-AI/security papers, advisory/news
+selection, missing metadata, empty results and invalid/immutable filters.
+Go vet/race tests/build passed. No API, SQL schema/query, route, live UI, classifier
+or collector changed; PostgreSQL/frontend were not rerun for this pure contract.
+CVE source research is documented in docs/CVE-SOURCES.md and issue #46; CISA KEV
+is only a proposed first source. No new source is admitted and no schedule, real
+collection, paid call or deployment occurred. Full-diff bot review and approval
+before pushing this batch are pending. Next: specify HTTP/cursor semantics before
+SQL-backed classification/filtering, then reading-area/topic UI in separate steps.
+
+PR #43 merged as db40443 after three passing CI jobs on 03d79fc and exact-head
+Orca bot review; its remote branch is deleted and main is current. Issue #16 is
+closed after an independent read-only acceptance audit (msg_cd21b64f4f11) found
+its three written criteria met in the offline/synthetic boundary. Original and
+translated storage/reuse, reading states/labels/overrides, concurrency and version
+invalidation are implemented. This is not a running translation pipeline. #44 now
+tracks consumer/claim/recovery (including attempt-only keys); #45 tracks durable
+publication-to-enqueue linkage. Neither issue authorizes execution or spending.
+Bryan selected #11 next, with topic OR and content-type AND semantics.
 
 Enqueue review: Orca PR Reviewer request msg_1d99677e80b7 covered 3c93d96
 with no blockers and four detected admission/snapshot/attempt/input mutations.
