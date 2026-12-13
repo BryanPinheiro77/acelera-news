@@ -68,12 +68,18 @@ explicit bounded inputs and test that failures remain invisible to public reads.
 
 1. Capture the article ID, version, content hash, displayed fields and declared
    contract, prompt and model versions with the history store. Use a backend-owned
-   run ID and attempt ID. Validate the claim manifest against the captured text.
+   run ID and attempt ID. Check the article source's current admission, scope and
+   permission to process or submit its captured title and summary. Reader rights
+   alone are insufficient for provider submission. Use explicitly permitted
+   synthetic text in tests. Run extraction outside the transaction with the same
+   managed-call budget and replay rules as assessment. Validate the returned
+   manifest against the captured text.
 2. Retrieve current, approved excerpts through the #50 boundary. Check source
    rights, provenance and applicability. Bind the exact excerpts and claim
    manifest to the assessment request snapshot. Check expiry and permission
    immediately before use. Keep text only in memory for the run.
-3. Run assessment outside database transactions. Reuse the existing
+3. Recheck the candidate source's permission for any article text included as
+   claim context. Run assessment outside database transactions. Reuse the existing
    [provider budget ledger](../PROVIDER-BUDGET.md) semantics for managed calls,
    with synthetic accounting fixtures. A denied budget blocks dispatch.
    A possibly dispatched call remains charged on uncertain outcome and is
