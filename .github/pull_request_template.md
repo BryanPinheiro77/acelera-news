@@ -1,18 +1,16 @@
-## Problem and resulting behavior
+## Summary
 
-Explain the concrete trigger, behavior change and related issue. Link accepted
-decisions where relevant; identify any product/architecture choice still pending.
-Use `Closes #N` only for an issue fully completed by this PR; otherwise use `Refs #N`.
+<!-- Describe the problem, resulting behavior, and the key decision or trade-off. Link any relevant ADR. -->
+<!-- Link the issue with Closes #N when all acceptance criteria are met, or Refs #N for partial work. -->
 
 ## Verification
 
-List the meaningful checks performed, results and remaining limitations. For UI
-changes, include safe evidence for mobile, both themes and relevant states.
+<!-- List the checks run, their results, and any gaps. For UI changes, share evidence for the relevant states, viewport sizes, and themes. Omit secrets, private data, and article bodies. -->
 
-## Scope and risks
+## Risks and rollout
 
-Describe compatibility, migration, source-permission or operational implications
-when applicable. Keep directly related code, tests and documentation in coherent
-buildable commits. Do not include credentials, private data or article body dumps.
-Merge only after CI passes and review is complete. Delete the remote branch after
-merge and confirm closure of any issue completed by the PR.
+<!-- When relevant, describe compatibility, migrations, rollout order, permissions, or resource and provider costs. -->
+
+## Review
+
+<!-- Maintainer: record the independent review and its commit SHA. Link CI for the commit proposed for merge. -->
