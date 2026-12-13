@@ -187,11 +187,50 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes 
 // Dispatch is a single-use transition. Only a successful committed transition
 // permits its caller to attempt the network operation; replay is rejected.
 func (s Store) Dispatch(ctx context.Context, id, owner string) error {
+	return s.dispatch(ctx, id, owner, nil)
+}
+
+// DispatchTranslation commits a translation reservation only after its job
+// authorizes the same transaction and supplies the locked lease's deadline.
+// The guard acquires its domain locks after the shared budget gate.
+func (s Store) DispatchTranslation(ctx context.Context, id, owner string, guard func(context.Context, pgx.Tx) (time.Time, error)) error {
+	if guard == nil {
+		return ErrInvalid
+	}
+	return s.dispatch(ctx, id, owner, guard)
+}
+
+func (s Store) dispatch(ctx context.Context, id, owner string, guard func(context.Context, pgx.Tx) (time.Time, error)) error {
 	if !identifier(id) || !identifier(owner) {
 		return ErrInvalid
 	}
 	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		result, err := tx.Exec(ctx, `UPDATE provider_attempts SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes' WHERE id=$1 AND owner_token=$2 AND state='reserved' AND recover_after>clock_timestamp() AND price_expires_at>clock_timestamp() AND NOT (SELECT halted FROM provider_budget_gate WHERE id=1)`, id, owner)
+		var leaseDeadline *time.Time
+		if guard != nil {
+			// Take the reservation row lock before consulting the job. The
+			// final UPDATE evaluates time after all locks have been acquired.
+			var reservedID string
+			err := tx.QueryRow(ctx, `SELECT id FROM provider_attempts
+				WHERE id=$1 AND owner_token=$2 AND state='reserved' AND operation='translate'
+				FOR UPDATE`, id, owner).Scan(&reservedID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrState
+			}
+			if err != nil {
+				return ErrUnavailable
+			}
+			deadline, err := guard(ctx, tx)
+			if err != nil {
+				return err
+			}
+			leaseDeadline = &deadline
+		}
+		result, err := tx.Exec(ctx, `UPDATE provider_attempts
+			SET state='dispatched',updated_at=clock_timestamp(),recover_after=clock_timestamp()+interval '5 minutes'
+			WHERE id=$1 AND owner_token=$2 AND state='reserved'
+			AND recover_after>clock_timestamp() AND price_expires_at>clock_timestamp()
+			AND NOT (SELECT halted FROM provider_budget_gate WHERE id=1)
+			AND ($3::timestamptz IS NULL OR $3>clock_timestamp())`, id, owner, leaseDeadline)
 		if err != nil {
 			return ErrUnavailable
 		}

@@ -173,3 +173,39 @@ func TestTranslationExecutorWithPostgresBudgetAndLocalTLS(t *testing.T) {
 		})
 	}
 }
+
+func TestClaimedTranslationDispatchRefusalNeverReachesTransport(t *testing.T) {
+	ledger, ctx := translationLedger(t)
+	request := translationInput()
+	var calls atomic.Int32
+	client := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		_ = json.NewEncoder(w).Encode(translationEnvelope(translatedWire(t, request)))
+	})
+	client.budget = ledger
+	if _, err := client.GenerateClaimed(ctx, request, nil); err == nil {
+		t.Fatal("missing executor authorization was accepted")
+	}
+	// This simulates a refusal from the executor after a real reservation.
+	authorizations := 0
+	result, err := client.GenerateClaimed(ctx, request, func(_ context.Context, r providerbudget.Reservation) error {
+		authorizations++
+		checkID, err := TranslationOperationID(request.RequestID)
+		if err != nil || r.ID != checkID || r.Operation != "translate" {
+			t.Fatal("adapter authorized a different operation", r, err)
+		}
+		return providerbudget.ErrState
+	})
+	var failure *translation.Failure
+	if !errors.As(err, &failure) || failure.Reason != "uncertain_execution" || authorizations != 1 || calls.Load() != 0 || result.Body != nil {
+		t.Fatal("refused dispatch reached transport or exposed a completion", err)
+	}
+	id, err := TranslationOperationID(request.RequestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := ledger.Pool.QueryRow(ctx, `SELECT state FROM provider_attempts WHERE id=$1`, id).Scan(&state); err != nil || state != "reserved" {
+		t.Fatal("dispatch refusal did not preserve the reservation", state, err)
+	}
+}

@@ -2,13 +2,12 @@ package deepseek
 
 import (
 	"context"
-	"crypto/sha256"
 	_ "embed"
-	"encoding/hex"
 	"errors"
 	"io"
 	"strings"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 )
 
@@ -27,22 +26,26 @@ func (e *executionFailure) Unwrap() error { return e.err }
 // TranslationOperationID binds one domain request to one provider reservation.
 // It is not a provider-side idempotency guarantee or permission to retry.
 func TranslationOperationID(requestID string) (string, error) {
-	if len(requestID) < 1 || len(requestID) > 128 {
-		return "", translation.ErrInput
+	return translation.OperationID(requestID)
+}
+
+// GenerateClaimed uses the executor's lease-bound authorization before
+// transport. It never falls back to ordinary budget-only dispatch.
+func (c *Client) GenerateClaimed(ctx context.Context, request translation.Request, authorize func(context.Context, providerbudget.Reservation) error) (translation.Generated, error) {
+	if authorize == nil {
+		return translation.Generated{}, &translation.Failure{Reason: "budget_denied"}
 	}
-	for _, r := range requestID {
-		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '_' || r == '-') {
-			return "", translation.ErrInput
-		}
-	}
-	hash := sha256.Sum256([]byte(requestID))
-	return "translation-" + hex.EncodeToString(hash[:]), nil
+	return c.generateTranslation(ctx, request, authorize)
 }
 
 // Generate satisfies translation.Generator but remains disabled in every public
 // constructor. Only same-package tests activate local TLS. It accounts for the
 // completed exchange before exposing text to the domain's strict decoder.
 func (c *Client) Generate(ctx context.Context, request translation.Request) (translation.Generated, error) {
+	return c.generateTranslation(ctx, request, nil)
+}
+
+func (c *Client) generateTranslation(ctx context.Context, request translation.Request, dispatch func(context.Context, providerbudget.Reservation) error) (translation.Generated, error) {
 	if err := c.checkEnabled(); err != nil {
 		return translation.Generated{}, errors.Join(err, &translation.Failure{Reason: "provider_failure"})
 	}
@@ -54,7 +57,7 @@ func (c *Client) Generate(ctx context.Context, request translation.Request) (tra
 	if err != nil {
 		return translation.Generated{}, &translation.Failure{Reason: "provider_failure"}
 	}
-	content, call, err := c.complete(ctx, "translate", translationPromptVersion, translationPrompt, translation.ResponseSchema, payload, id)
+	content, call, err := c.complete(ctx, "translate", translationPromptVersion, translationPrompt, translation.ResponseSchema, payload, dispatchPlan{id: id, authorize: dispatch})
 	if err != nil {
 		return translation.Generated{}, translationFailure(err)
 	}

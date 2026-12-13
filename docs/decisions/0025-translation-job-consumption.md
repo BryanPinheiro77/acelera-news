@@ -1,6 +1,6 @@
 # 0025 — Bounded translation job consumption
 
-- Status: Accepted for PostgreSQL leases per job, oldest eligible work first, and synthetic execution scope. Remaining processing policy is proposed.
+- Status: Accepted for PostgreSQL leases per job, oldest eligible work first, a shared dispatch transaction, and synthetic execution scope. Remaining processing policy is proposed.
 - Date: 2026-12-13
 - Tracking: [#44](https://github.com/BryanPinheiro77/acelera-news/issues/44)
 
@@ -116,9 +116,9 @@ result. The existing reader reports the reconciled state as failed. A failed
 recovery leaves the caller without confirmation and can be repeated using the
 same request ID.
 
-Only fake generators exercise the leased executor. Its checks do not fence the
-separately committed provider dispatch. Recovery based on durable proof of an
-unsent request and live integration remain pending.
+Only synthetic tests exercise the leased executor. Its attempt mutations are
+separate from the dispatch boundary described below. Recovery based on durable
+proof of an unsent request and runtime activation remain pending.
 
 `RunOfflinePass` is called only from tests and examines at most 32 candidates
 per invocation. The database narrows the selection to published current keys
@@ -145,6 +145,38 @@ The reader offers the original separately and can recheck queued work with
 a read-only request. Ship the web parsers that accept `queued` before the
 Go API emits it. Admission and exact snapshot checks remain mandatory.
 No polling, queue scheduling or provider activation is introduced here.
+
+## Dispatch authorization
+
+Bryan accepted one PostgreSQL transaction to authorize a leased provider send.
+The alternative, a separate dispatch outbox, adds a durable handoff and useful
+independent processing, while its sender would still need an atomic ownership
+and budget check.
+
+The leased executor derives the budget operation ID from the stable translation
+request ID. It acquires the budget gate and reservation lock before article,
+source, translation and lease locks. It checks the exact attempt key and
+captured original, current publication and rights, current attempt identity,
+absence of a terminal result, and current lease owner. The reserved-to-dispatched
+write checks the locked lease's expiry against PostgreSQL time and preserves
+the existing budget owner, reservation deadline, pricing and halt checks.
+
+The explicit job executor binds authorization to its lease for both a single
+job and the bounded queue pass. DeepSeek requires that authorization in its
+claimed generation path before transport. A confirmed
+commit permits one send, and HTTP runs outside the transaction. The operation
+ID provides local replay protection only. A refusal or unconfirmed commit does
+not permit transport or an immediate refund. A committed dispatch is potentially
+sent even when the process stops before HTTP; a reserved operation remains
+eligible only for the ledger's existing pre-dispatch recovery policy.
+
+Synthetic coverage includes ownership and identity mismatch, lease expiry
+during a lock wait, corrected or withdrawn content, revoked rights, completed
+attempts, a halted budget, competing dispatches, and a transaction rollback
+caused by a deferred database error. This last case exercises a refused commit;
+it does not simulate a lost confirmation after a successful commit. Tests use
+isolated PostgreSQL and fake generation or local transport. The provider stays
+disabled in runtime construction.
 
 ## Revisit when
 
