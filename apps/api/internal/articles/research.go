@@ -37,6 +37,9 @@ var legacyPaperID = regexp.MustCompile(`^[a-z][a-z-]*(\.[A-Z]{2})?/[0-9]{2}(0[1-
 var paperCategory = regexp.MustCompile(`^[a-z][a-z-]*(\.[A-Z]{2})?$`)
 
 func ValidPaperID(id string) bool {
+	if len(id) > 64 {
+		return false
+	}
 	if match := modernPaperID.FindStringSubmatch(id); match != nil {
 		if strings.Trim(match[3], "0") == "" {
 			return false
@@ -88,7 +91,8 @@ func ValidateResearch(value ResearchMetadata) error {
 		return errors.New("missing feed generation date")
 	}
 	body, err := json.Marshal(value)
-	if err != nil || len(body) > 262144 {
+	// Leave room for PostgreSQL JSONB's textual spacing under the schema byte cap.
+	if err != nil || len(body) > 250000 {
 		return errors.New("oversized research metadata")
 	}
 	return nil

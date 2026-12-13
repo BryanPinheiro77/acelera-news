@@ -118,7 +118,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 				return Document{}, errors.New("research unavailable")
 			}
 			metadata := *item.Research
-			metadata.Authors = append([]string(nil), metadata.Authors...)
+			metadata.Authors = append([]string{}, metadata.Authors...)
 			metadata.Categories = append([]string(nil), metadata.Categories...)
 			document.Research = &Research{ResearchMetadata: metadata, ReviewStatus: "unknown"}
 		}

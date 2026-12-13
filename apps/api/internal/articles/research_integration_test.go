@@ -2,6 +2,7 @@ package articles_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -101,6 +102,22 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 	if err != nil || doc.Research == nil || doc.Research.Abstract != stored.Research.Abstract || doc.Research.ReviewStatus != "unknown" || doc.Scope != readinglanguage.TitleSummary {
 		t.Fatalf("original projection: %+v %v", doc, err)
 	}
+	if doc.Research.Authors == nil {
+		t.Fatal("missing structured authors must serialize as an empty public list")
+	}
+	wire, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roundTrip struct {
+		Research struct {
+			Authors []string `json:"authors"`
+			Creator string   `json:"creator"`
+		} `json:"research"`
+	}
+	if json.Unmarshal(wire, &roundTrip) != nil || roundTrip.Research.Authors == nil || roundTrip.Research.Creator != meta.Creator {
+		t.Fatal("creator-only public JSON lost its empty authors array")
+	}
 	doc, err = reader.Read(ctx, id, "pt-BR", "")
 	if err != nil || doc.Research != nil || doc.Content != nil {
 		t.Fatal("abstract silently substituted for unavailable translation")
@@ -142,5 +159,8 @@ func TestResearchBatchRollbackAndMissingMetadata(t *testing.T) {
 	}
 	if _, err := pool.Exec(ctx, `UPDATE paper_metadata SET metadata=metadata-'abstract'`); err == nil {
 		t.Fatal("schema accepted missing abstract")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE paper_metadata SET metadata=jsonb_set(metadata,'{version}','null')`); err == nil {
+		t.Fatal("schema accepted null research version")
 	}
 }

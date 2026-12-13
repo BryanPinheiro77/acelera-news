@@ -102,3 +102,22 @@ func TestPaperIdentifiers(t *testing.T) {
 		}
 	}
 }
+
+func TestConflictingDuplicatePaperIsRejectedRegardlessOfOrder(t *testing.T) {
+	conflict := strings.Replace(fixtureEntry, "A fictional abstract for isolated tests.", "A conflicting synthetic abstract.", 1)
+	longOriginal := strings.Replace(fixtureEntry, "A fictional abstract for isolated tests.", strings.Repeat("x", 1000)+"original ending", 1)
+	longConflict := strings.Replace(longOriginal, "original ending", "conflicting ending", 1)
+	for _, entries := range []string{fixtureEntry + conflict, conflict + fixtureEntry, fixtureEntry + conflict + fixtureEntry, longOriginal + longConflict, longConflict + longOriginal} {
+		batch, err := Parse(fixtureFeed(entries), fixtureNow)
+		if err != nil || len(batch.Items) != 0 || batch.Rejected != 1 {
+			t.Fatalf("ambiguous duplicate accepted: %+v %v", batch, err)
+		}
+	}
+	newer := strings.ReplaceAll(fixtureEntry, "v1", "v2")
+	for _, entries := range []string{fixtureEntry + conflict + newer, newer + conflict + fixtureEntry} {
+		batch, err := Parse(fixtureFeed(entries), fixtureNow)
+		if err != nil || len(batch.Items) != 1 || batch.Items[0].Research.Version != 2 || batch.Rejected != 0 {
+			t.Fatalf("valid newer version lost: %+v %v", batch, err)
+		}
+	}
+}

@@ -22,6 +22,18 @@ tests, and web lint/22 Node tests/types/build passed before final review prepara
 No development database migration was applied. Independent review is pending;
 no push authorization has been requested for this batch.
 
+PR Reviewer is reviewing baseline 52597db (request msg_6f1f356a9488). Both author
+and reviewer reproduced the nil-authors Go/web mismatch; the reviewer additionally
+reproduced order-dependent same-version conflicts within one feed. Corrections
+and regressions are local; send the final corrected head for re-review. Colima
+became unavailable during the first independent PostgreSQL attempt; that attempt
+did not validate the database. The author restarted the disposable test service.
+
+Lucas-M7 volunteered a Proposed ADR for #17 (authentication) without code. Bryan
+authorized the public reply welcoming that contribution and preserving the Go/
+Next boundary, optional accounts/public feed and cookie/hash direction. Coordinate
+with that proposal before starting overlapping authentication work.
+
 ## Current issue-sized delivery — 2026-12-12
 
 Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits

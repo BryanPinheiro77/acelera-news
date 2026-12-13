@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"net/url"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -186,6 +187,7 @@ func Parse(body []byte, now time.Time) (Batch, error) {
 	}
 	batch := Batch{Items: []articles.Candidate{}, FetchedAt: now.UTC()}
 	seen := map[string]int{}
+	conflicts := map[string]bool{}
 	for _, value := range feed.Entries {
 		item, err := parseEntry(value, *generated, now)
 		if err != nil {
@@ -196,11 +198,39 @@ func Parse(body []byte, now time.Time) (Batch, error) {
 			batch.Duplicates++
 			if item.Research.Version > batch.Items[index].Research.Version {
 				batch.Items[index] = item
+				delete(conflicts, item.ExternalID)
+			} else if item.Research.Version == batch.Items[index].Research.Version && !samePaperContent(item, batch.Items[index]) {
+				conflicts[item.ExternalID] = true
 			}
 			continue
 		}
 		seen[item.ExternalID] = len(batch.Items)
 		batch.Items = append(batch.Items, item)
 	}
+	accepted := batch.Items[:0]
+	for _, item := range batch.Items {
+		if conflicts[item.ExternalID] {
+			batch.Rejected++
+			batch.Duplicates--
+			continue
+		}
+		accepted = append(accepted, item)
+	}
+	batch.Items = accepted
 	return batch, nil
+}
+
+func samePaperContent(a, b articles.Candidate) bool {
+	// Announcement observations may differ across cross-listings, not paper text.
+	copyMetadata := func(m *articles.ResearchMetadata) *articles.ResearchMetadata {
+		copy := *m
+		copy.AnnounceType = ""
+		copy.AnnouncedAt = nil
+		copy.FeedGeneratedAt = time.Time{}
+		copy.EntryGeneratedAt = nil
+		return &copy
+	}
+	a.Research = copyMetadata(a.Research)
+	b.Research = copyMetadata(b.Research)
+	return reflect.DeepEqual(a, b)
 }

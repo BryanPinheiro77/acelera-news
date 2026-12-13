@@ -44,6 +44,13 @@ and feed-generation time are rejected. Announcement kind/timestamps do not cause
 content revisions by themselves. Missing journal/DOI/license remains missing;
 review status is always `unknown` in this integration.
 
+Within one feed, conflicting bodies for the highest supplied version reject that
+paper independent of entry order; a valid higher version supersedes conflicts
+in an older version. Rejected counts represent rejected unique paper candidates,
+with remaining repeated entries counted as duplicates. Missing structured authors
+remain absent in stored provenance and project as an empty public list, preserving
+the supplied creator string separately.
+
 Source categories map to existing canonical topics in Go: cs.AI/cs.LG/cs.CL → ai,
 cs.CR → security, cs.DB/cs.DC/cs.SE → development. Other supplied categories are
 preserved without inventing additional topic mappings. Content type is `paper`.

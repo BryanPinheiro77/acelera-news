@@ -29,7 +29,7 @@ test("reading parser separates ready bodies, non-ready states and translation at
 test("original research abstracts are bounded, separately labeled and never substituted into translations", async () => {
   const research = {
     id: "2612.00001", version: 2, abstract: "Fictional original abstract. ".repeat(100),
-    authors: ["Synthetic author"], creator: "Synthetic author", categories: ["cs.CR", "cs.DB"],
+    authors: [], creator: "Synthetic author, supplied verbatim", categories: ["cs.CR", "cs.DB"],
     license_url: "https://creativecommons.org/licenses/by/4.0/", announced_at: "2026-12-12T00:00:00Z", review_status: "unknown",
   };
   const parsed = parseReading({ ...original, research: { ...research, private_field: "discard" } });
