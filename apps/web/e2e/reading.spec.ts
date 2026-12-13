@@ -43,8 +43,10 @@ test("shows a stored translation with its language and keeps the original source
   await expect(page.getByText("Traducción no disponible", { exact: true })).toHaveCount(19);
   await page.unroute("**/api/articles?area=news");
   const cardLink = await card.getByRole("heading").getByRole("link").getAttribute("href");
-  await page.locator("summary[aria-label='Cuenta y preferencias']").click();
-  await page.getByRole("button", { name: "English" }).click();
+  // This production build is served over loopback HTTP in CI. Exercise the
+  // saved preference without relying on WebKit accepting a Secure Set-Cookie.
+  await context.addCookies([{ name: languageCookie, value: "en", url: baseURL! }]);
+  await page.reload();
   await expect(page.getByRole("heading", { name: "News", exact: true })).toBeVisible();
   await expect(card.getByRole("heading", { name: /^Synthetic publication 42 —/ })).toHaveAttribute("lang", "en");
   expect(await card.getByRole("heading").getByRole("link").getAttribute("href")).toBe(cardLink);
