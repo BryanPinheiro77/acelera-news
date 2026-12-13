@@ -1,5 +1,13 @@
 # Project Handoff
 
+## Evidence checking and publication pipeline — issue #51
+
+PR #64 closed the offline evidence retrieval foundation in #50.
+[ADR 0022](decisions/0022-evidence-publication-pipeline.md) proposes an explicit
+single-candidate test flow and an initial scope limited to claims directly
+supported by official release documentation. Execution shape and scope await
+agreement. Publication, provider execution and scheduling remain disabled.
+
 ## Evidence excerpts — issue #50
 
 Local extractors accept an approved paragraph from version-specific Go release
