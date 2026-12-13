@@ -2,7 +2,9 @@ package translationstorage
 
 import (
 	"testing"
+	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 )
@@ -125,5 +127,114 @@ func TestRecoverExpiredAttemptPreservesUnleasedAndCompletedAttempts(t *testing.T
 	}
 	if tableCounts(t, f) != [4]int64{2, 2, 1, 0} {
 		t.Fatal("recovery modified unrelated history")
+	}
+}
+
+func TestRecoverExpiredAttemptUsesExactProviderHistory(t *testing.T) {
+	for _, scenario := range []struct {
+		name, state, outcome, reason string
+		released                     bool
+	}{
+		{"explicit cancellation", "canceled", "canceled", "canceled", true},
+		{"reservation expiry", "canceled", "canceled", "canceled", true},
+		{"possible send", "dispatched", "failed", "uncertain_execution", false},
+		{"dispatch expiry", "abandoned_unknown", "failed", "uncertain_execution", false},
+		{"unrelated operation", "canceled", "failed", "uncertain_execution", true},
+	} {
+		t.Run(scenario.name, func(t *testing.T) {
+			f, store, key, allow := repositoryFixture(t)
+			if _, err := store.Enqueue(f.ctx, key.Snapshot); err != nil {
+				t.Fatal(err)
+			}
+			lease, err := store.ClaimUnstarted(f.ctx, key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			const id = "synthetic-recover-exact-translation"
+			work, err := store.begin(f.ctx, id, key, lease.OwnerToken)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ledger := providerbudget.Store{Pool: f.pool}
+			var reservation providerbudget.Reservation
+			if scenario.name == "unrelated operation" {
+				now := time.Now()
+				prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now.Add(-time.Minute), ValidUntil: now.Add(time.Hour)}
+				quote, err := prices.Quote("search", "", 0, 0)
+				if err != nil {
+					t.Fatal(err)
+				}
+				operation, err := translation.OperationID(id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				reservation, err = ledger.Reserve(f.ctx, "synthetic-wrong-operation", operation, "search", quote)
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				reservation = reserveTranslation(t, f, id)
+			}
+			request := translation.Request{RequestID: id, Key: key, Original: work.Original}
+			if scenario.name == "possible send" || scenario.name == "dispatch expiry" {
+				if err := store.dispatchClaimed(f.ctx, lease, request, reservation); err != nil {
+					t.Fatal(err)
+				}
+			}
+			expireFixtureLease(t, f)
+			allow.Store(false)
+			switch scenario.name {
+			case "explicit cancellation", "unrelated operation":
+				if err := ledger.Cancel(f.ctx, reservation.ID, reservation.Owner); err != nil {
+					t.Fatal(err)
+				}
+			case "reservation expiry", "dispatch expiry":
+				if scenario.name == "reservation expiry" {
+					changed, err := store.RecoverExpiredAttempt(f.ctx, id)
+					if err != nil || changed {
+						t.Fatalf("recorded an outcome before provider reservation was recovered: %v %v", changed, err)
+					}
+					checkReservationState(t, f, reservation.ID, "reserved")
+				}
+				if _, err := f.pool.Exec(f.ctx, `UPDATE provider_attempts
+					SET recover_after=clock_timestamp()-interval '1 second' WHERE id=$1`, reservation.ID); err != nil {
+					t.Fatal(err)
+				}
+				if err := ledger.Recover(f.ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if changed, err := store.RecoverExpiredAttempt(f.ctx, id); err != nil || !changed {
+				t.Fatalf("recovery did not record the outcome: %v %v", changed, err)
+			}
+			if changed, err := store.RecoverExpiredAttempt(f.ctx, id); err != nil || changed {
+				t.Fatalf("replayed recovery modified history: %v %v", changed, err)
+			}
+			var outcome, reason string
+			err = f.pool.QueryRow(f.ctx, `SELECT outcome,reason FROM translation_results WHERE attempt_id=$1`, work.Attempt.ID).
+				Scan(&outcome, &reason)
+			if err != nil || outcome != scenario.outcome || reason != scenario.reason {
+				t.Fatalf("recovered %s/%s, want %s/%s: %v", outcome, reason, scenario.outcome, scenario.reason, err)
+			}
+			var state string
+			var reserved, charged int64
+			var used int
+			err = f.pool.QueryRow(f.ctx, `SELECT p.state,p.reserved_nanos,p.charged_nanos,r.used
+				FROM provider_attempts p JOIN provider_budget_runs r ON r.id=p.run_id WHERE p.id=$1`, reservation.ID).
+				Scan(&state, &reserved, &charged, &used)
+			if err != nil || state != scenario.state || reserved <= 0 {
+				t.Fatalf("unexpected provider history: %s %d %v", state, reserved, err)
+			}
+			if scenario.released && (charged != 0 || used != 0) ||
+				!scenario.released && (charged != reserved || used != 1) {
+				t.Fatalf("unexpected provider accounting: reserved=%d charged=%d used=%d", reserved, charged, used)
+			}
+			allow.Store(true)
+			_, err = store.ClaimUnstarted(f.ctx, key)
+			requireError(t, err, ErrConflict)
+			if err := store.dispatchClaimed(f.ctx, lease, request, reservation); err == nil {
+				t.Fatal("recovery authorized a send")
+			}
+		})
 	}
 }

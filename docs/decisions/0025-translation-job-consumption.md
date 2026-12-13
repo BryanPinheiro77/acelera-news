@@ -62,7 +62,7 @@ leave a race. A commit error grants no permission to call a provider.
 
 ### Recovery
 
-| Durable evidence | Proposed handling |
+| Durable evidence | Handling |
 | --- | --- |
 | Expired claim before any execution attempt was created | Reclaim under a new owner after verifying the previous owner can no longer start. |
 | Attempt exists and durable records prove dispatch never happened | Close the old attempt as unsent. Cancel a reservation only if the ledger still proves it is refundable. A new attempt requires a separate request. |
@@ -108,17 +108,23 @@ If expiry prevents completion, the attempt remains recorded and the claim
 path refuses takeover.
 
 `RecoverExpiredAttempt` reconciles one explicit request ID in isolated tests.
-For an expired leased key with an incomplete current attempt, it appends a
-failed result with reason `uncertain_execution` to the existing attempt.
-It serializes with completion and takeover, preserves existing results and
-leaves provider accounting untouched. Repeating recovery cannot write a second
-result. The existing reader reports the reconciled state as failed. A failed
-recovery leaves the caller without confirmation and can be repeated using the
-same request ID.
+It acts only on the current incomplete attempt after the job lease expires.
+An exact translation operation in the provider ledger's terminal `canceled`
+state proves that dispatch never committed. Recovery appends a canceled result
+to the existing attempt. An exact operation still in `reserved` waits for
+normal provider cancellation or expiry. Provider recovery remains responsible
+for releasing the original charge once; translation recovery does not write
+budget records. Missing evidence and potentially dispatched history append
+a failure with reason `uncertain_execution`.
 
-Only synthetic tests exercise the leased executor. Its attempt mutations are
-separate from the dispatch boundary described below. Recovery based on durable
-proof of an unsent request and runtime activation remain pending.
+Recovery holds the same article lock as completion and guarded dispatch.
+A terminal canceled reservation cannot be dispatched; if a concurrent ledger
+transaction cancels a still-reserved operation after it was read, the next
+recovery call sees that proof. Existing results are immutable. A commit error
+does not authorize a send, and repeating recovery by request ID is safe.
+The reader uses its existing unavailable state for a canceled attempt and
+failed state for an uncertain outcome. Neither outcome enters the automatic
+queue again. Explicit new-attempt policy and runtime activation remain open.
 
 `RunOfflinePass` is called only from tests and examines at most 32 candidates
 per invocation. The database narrows the selection to published current keys
