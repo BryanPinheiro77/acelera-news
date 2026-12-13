@@ -30,9 +30,29 @@ jobs:
           go-version-file: apps/api/go.mod
           cache-dependency-path: apps/api/go.sum
       - name: Check formatting
-        run: test -z "$(gofmt -l cmd internal)"
+        run: |
+          unformatted="$(gofmt -l cmd internal)"
+          if [[ -n "$unformatted" ]]; then
+            printf '%s\n' "$unformatted"
+            exit 1
+          fi
+      - name: Install Go and workflow analyzers
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@v0.7.0
+          go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          go env GOPATH | sed 's|$|/bin|' >> "$GITHUB_PATH"
+      - name: Validate workflow definitions
+        working-directory: .
+        run: actionlint
+      - run: go mod verify
       - run: go vet ./...
-      - run: go test -race ./...
+      - run: staticcheck -checks 'SA*,U1000' ./...
+      - run: govulncheck ./...
+      - name: Race tests and Go coverage
+        run: |
+          go test -race -coverprofile="$RUNNER_TEMP/go-coverage.out" ./...
+          go tool cover -func="$RUNNER_TEMP/go-coverage.out"
       - run: go build ./...
 
   database:
@@ -84,7 +104,58 @@ jobs:
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
       - run: npm ci --no-fund
+      - run: npm audit --audit-level=high
       - run: npm run lint
-      - run: npm test
+      - run: npm run test:coverage
       - run: npm run typecheck
       - run: npm run build
+
+  browser:
+    name: Browser E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: synthetic_ci
+          POSTGRES_PASSWORD: synthetic-ci-only
+          POSTGRES_DB: acelera_ci
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U synthetic_ci -d acelera_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-fund
+      - run: npx --no-install playwright install --with-deps chromium firefox webkit
+      - run: npm run build
+      - name: Run reader journeys across browsers
+        env:
+          TEST_DATABASE_URL: postgres://synthetic_ci:synthetic-ci-only@127.0.0.1:5432/acelera_ci?sslmode=disable
+        run: npm run test:e2e
+      - name: Save browser evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: browser-failures
+          path: apps/web/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
