@@ -1,5 +1,28 @@
 # Project Handoff
 
+## README refresh — issue #8
+
+Bryan requested a more organized, branded and current project README, using the
+FinanceBot backend/frontend, XSwap and Sonar Vision READMEs as references. The
+refresh reuses the canonical theme-aware wordmarks, adds linked stack/CI badges,
+separates implemented capabilities from disabled runtime paths, updates discovery
+and the merged arXiv foundation, and moves detailed history behind documentation
+links. Local setup no longer requires collecting real metadata to start reading.
+No application behavior, source admission, paid execution or deployment changes.
+PR #61 publishes the README refresh. Its original three CI jobs passed.
+PR Reviewer examined ffd22da under msg_b43e59b2dfea (existing session
+6dea1831-720c-4dbd-a461-006150f131a7, no specialists), with no blockers and one
+wording clarification: application-release continuity must not imply a decided
+hot-replacement mechanism. The follow-up corrects that sentence; final corrected
+review is tracked in the review correspondence. Author checks cover 43 local
+references, heading slugs, command dry-runs and GitHub Markdown API rendering.
+Local light/desktop and dark/mobile wrappers were inspected; these use approximate
+styling and do not certify actual github.com/Mermaid rendering. No application
+build or test suite was run for this documentation-only change.
+PRs #36, #60 and #62 have merged. The README reflects reading-position
+restoration, the Go 1.26.12 minimum and browser E2E in CI. The UX and contributor
+checkpoints below preserve their original context.
+
 ## Current UX integration — PR #36
 
 The existing PR Reviewer reviewed the complete old-base diff and focus correction
