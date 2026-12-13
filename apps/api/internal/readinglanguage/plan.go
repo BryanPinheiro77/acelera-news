@@ -44,6 +44,7 @@ type TranslationStatus string
 
 const (
 	TranslationReady       TranslationStatus = "ready"
+	TranslationQueued      TranslationStatus = "queued"
 	TranslationPending     TranslationStatus = "pending"
 	TranslationUnavailable TranslationStatus = "unavailable"
 	TranslationFailed      TranslationStatus = "failed"
@@ -76,6 +77,7 @@ type ReadingStatus string
 const (
 	Original    ReadingStatus = "original"
 	Translated  ReadingStatus = "translated"
+	Queued      ReadingStatus = "queued"
 	Pending     ReadingStatus = "pending"
 	Unavailable ReadingStatus = "unavailable"
 	Failed      ReadingStatus = "failed"
@@ -90,6 +92,7 @@ const (
 	TranslationNotAdmitted  Reason = "translation_not_admitted"
 	TranslationMissing      Reason = "translation_missing"
 	TranslationMismatch     Reason = "translation_mismatch"
+	TranslationWaiting      Reason = "translation_queued"
 	TranslationInProgress   Reason = "translation_pending"
 	TranslationNotAvailable Reason = "translation_unavailable"
 	TranslationError        Reason = "translation_failed"
@@ -193,6 +196,8 @@ func Resolve(snapshot Snapshot, preferences Preferences, permissions Permissions
 		}
 		plan.Status, plan.Reason, plan.DisplayLanguage = Translated, TranslationMatched, target
 		plan.TranslationLabelRequired, plan.TranslationKind = true, translation.Kind
+	case TranslationQueued:
+		plan.Status, plan.Reason = Queued, TranslationWaiting
 	case TranslationPending:
 		plan.Status, plan.Reason = Pending, TranslationInProgress
 	case TranslationUnavailable:

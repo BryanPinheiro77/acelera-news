@@ -270,11 +270,11 @@ func TestReaderHTTPLookupFailureAndCanceledContext(t *testing.T) {
 	}
 	reader := integratedReader(f, s)
 	// Force a real PostgreSQL lookup failure only in this random test schema.
-	if _, err := f.pool.Exec(f.ctx, `DROP VIEW translation_current`); err != nil {
+	if _, err := f.pool.Exec(f.ctx, `DROP VIEW translation_reading_current`); err != nil {
 		t.Fatal(err)
 	}
 	response, _ := readHTTP(t, f, reader, "?language=pt-BR")
-	if response.Code != 503 || strings.Contains(response.Body.String(), "translation_current") {
+	if response.Code != 503 || strings.Contains(response.Body.String(), "translation_reading_current") {
 		t.Fatal("lookup error leaked details or looked like success")
 	}
 	response, doc := readHTTP(t, f, reader, "?language=pt-BR&choice=original")

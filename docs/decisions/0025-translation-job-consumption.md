@@ -117,8 +117,8 @@ recovery leaves the caller without confirmation and can be repeated using the
 same request ID.
 
 Only fake generators exercise the leased executor. Its checks do not fence the
-separately committed provider dispatch. Recovery based on durable proof of an unsent request, queued/executing reader
-states and any live integration remain pending.
+separately committed provider dispatch. Recovery based on durable proof of an
+unsent request and live integration remain pending.
 
 `RunOfflinePass` is called only from tests and examines at most 32 candidates
 per invocation. The database narrows the selection to published current keys
@@ -129,6 +129,22 @@ allows the next bounded pass to advance past denied rows. A fresh sweep from
 the start can revisit work skipped because an article was locked. This bounds
 candidate handling, not the number of rows PostgreSQL examines. No backlog
 throughput or production query-cost claim has been measured.
+
+## Reading projection
+
+Migration 014 adds a shared read-only projection for feed and reader. With
+current publication and translation rights, an intent without an attempt
+appears as `queued`, including a claim still preparing. An incomplete current
+attempt on a leased job appears as `pending` while the lease remains valid.
+After expiry, it appears as `unavailable` until explicit recovery records
+`failed`. Ready and terminal results retain their existing state, and
+attempts outside the job queue retain their existing reading behavior.
+
+The feed continues to show the admitted original in each non-ready state.
+The reader offers the original separately and can recheck queued work with
+a read-only request. Ship the web parsers that accept `queued` before the
+Go API emits it. Admission and exact snapshot checks remain mandatory.
+No polling, queue scheduling or provider activation is introduced here.
 
 ## Revisit when
 

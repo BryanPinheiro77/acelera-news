@@ -69,9 +69,19 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 	exec(`INSERT INTO translations (article_id, content_version, content_hash, original_language, content_scope, target_language)
 		SELECT id,content_version,content_hash,original_language,'title_summary',target
 		FROM articles CROSS JOIN (VALUES ('pt-BR'),('es')) AS targets(target)`)
+	exec(`INSERT INTO translation_jobs (translation_id) SELECT id FROM translations WHERE target_language='pt-BR'`)
+	read("pt-BR", rl.Queued)
+	permissions.Translate = false
+	read("pt-BR", rl.Unavailable)
+	permissions.Translate = true
+	exec(`INSERT INTO translation_job_leases(translation_id,owner_token,expires_at)
+		SELECT id,repeat('A',26),clock_timestamp()+interval '1 minute' FROM translations WHERE target_language='pt-BR'`)
+	read("pt-BR", rl.Queued)
 	exec(`INSERT INTO translation_attempts (translation_id,request_id) SELECT id,'fixture-' || target_language FROM translations`)
 	exec(`UPDATE translations t SET current_attempt_id=a.id FROM translation_attempts a WHERE a.translation_id=t.id`)
 	read("pt-BR", rl.Pending)
+	exec(`UPDATE translation_job_leases SET expires_at=clock_timestamp()-interval '1 second'`)
+	read("pt-BR", rl.Unavailable)
 	exec(`INSERT INTO translation_results (attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version)
 		SELECT id,'ready','translation_completed','machine','Título sintético','Resumo sintético','fixture','fixture','fixture'
 		FROM translation_attempts WHERE request_id='fixture-pt-BR'`)

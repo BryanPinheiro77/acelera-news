@@ -74,7 +74,7 @@ func projectFeed(ctx context.Context, tx pgx.Tx, items []Article, preferences re
 	rows, err := tx.Query(ctx, `SELECT a.id,a.content_version,a.content_hash,s.content_scope,
 		t.status,t.translation_kind,t.title,t.summary
 		FROM articles a JOIN sources s ON s.id=a.source_id
-		LEFT JOIN translation_current t ON t.article_id=a.id AND t.content_version=a.content_version
+		LEFT JOIN translation_reading_current t ON t.article_id=a.id AND t.content_version=a.content_version
 			AND t.content_hash=a.content_hash AND t.original_language=a.original_language
 			AND t.content_scope='title_summary' AND t.target_language=$2
 		WHERE a.id=ANY($1::bigint[]) AND a.publication_status='published' AND a.evidence_status='passed'`,

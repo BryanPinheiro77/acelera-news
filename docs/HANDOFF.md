@@ -13,7 +13,9 @@ attempt appends one uncertain failure and preserves the lease, attempt and
 provider ledger. Bryan accepted the oldest eligible work first. An explicit
 synthetic pass uses the existing claim logic, skips locked or denied work and
 resumes from an enqueue-time/ID position. Provider dispatch fencing, recovery
-for proven unsent work and reader states remain pending. Runtime cadence and
+for proven unsent work remain pending. Migration 014 projects queued work,
+active attempts and expired attempts consistently in the reader and feed.
+The web parsers must accept `queued` before the API can emit it. Runtime cadence and
 publication-to-enqueue linkage remain separate decisions.
 
 ## Translated feed projection — issue #52

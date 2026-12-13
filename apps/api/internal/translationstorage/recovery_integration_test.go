@@ -12,18 +12,30 @@ func TestRecoverExpiredAttemptRecordsUncertaintyOnce(t *testing.T) {
 	if _, err := store.Enqueue(f.ctx, key.Snapshot); err != nil {
 		t.Fatal(err)
 	}
+	checkState := func(want readinglanguage.ReadingStatus, reason readinglanguage.Reason) {
+		t.Helper()
+		response, doc := readHTTP(t, f, integratedReader(f, store), "?language="+string(key.Target))
+		if response.Code != 200 || doc.Status != want || doc.Reason != reason || doc.Content != nil ||
+			!doc.OriginalAvailable || doc.OriginalTitle == "" {
+			t.Fatalf("expected %s (%s), got %d %+v", want, reason, response.Code, doc)
+		}
+	}
+	checkState(readinglanguage.Queued, readinglanguage.TranslationWaiting)
 	lease, err := store.ClaimUnstarted(f.ctx, key)
 	if err != nil {
 		t.Fatal(err)
 	}
+	checkState(readinglanguage.Queued, readinglanguage.TranslationWaiting)
 	const id = "synthetic-interrupted-recovery"
 	if _, err := store.begin(f.ctx, id, key, lease.OwnerToken); err != nil {
 		t.Fatal(err)
 	}
+	checkState(readinglanguage.Pending, readinglanguage.TranslationInProgress)
 	if changed, err := store.RecoverExpiredAttempt(f.ctx, id); err != nil || changed {
 		t.Fatalf("active lease was reconciled: %v %v", changed, err)
 	}
 	expireFixtureLease(t, f)
+	checkState(readinglanguage.Unavailable, readinglanguage.TranslationNotAvailable)
 
 	// Revocation must not prevent recording a possibly dispatched attempt.
 	allow.Store(false)
@@ -70,10 +82,7 @@ func TestRecoverExpiredAttemptRecordsUncertaintyOnce(t *testing.T) {
 		generator.calls != 0 || tableCounts(t, f) != [4]int64{2, 1, 1, 0} {
 		t.Fatalf("unexpected recovered history: %s %s %v", outcome, reason, err)
 	}
-	doc, err := integratedReader(f, store).Read(f.ctx, key.ArticleID, string(key.Target), "")
-	if err != nil || doc.Status != readinglanguage.Failed || doc.Content != nil {
-		t.Fatalf("interrupted attempt should no longer read as pending: %+v %v", doc, err)
-	}
+	checkState(readinglanguage.Failed, readinglanguage.TranslationError)
 }
 
 func TestRecoverExpiredAttemptPreservesUnleasedAndCompletedAttempts(t *testing.T) {

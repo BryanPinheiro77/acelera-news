@@ -30,7 +30,7 @@ func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) 
 		}
 		var status string
 		var title, summary, kind *string
-		err = tx.QueryRow(ctx, `SELECT status,title,summary,translation_kind FROM translation_current
+		err = tx.QueryRow(ctx, `SELECT status,title,summary,translation_kind FROM translation_reading_current
             WHERE article_id=$1 AND content_version=$2 AND content_hash=$3 AND original_language=$4 AND content_scope=$5 AND target_language=$6`,
 			key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target).Scan(&status, &title, &summary, &kind)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -50,7 +50,7 @@ func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) 
 			if !validText(value.Text) || (value.Descriptor.Kind != readinglanguage.Machine && value.Descriptor.Kind != readinglanguage.Human) {
 				return ErrUnavailable
 			}
-		case readinglanguage.TranslationPending, readinglanguage.TranslationFailed, readinglanguage.TranslationUnavailable:
+		case readinglanguage.TranslationQueued, readinglanguage.TranslationPending, readinglanguage.TranslationFailed, readinglanguage.TranslationUnavailable:
 			if title != nil || summary != nil || kind != nil {
 				return ErrUnavailable
 			}

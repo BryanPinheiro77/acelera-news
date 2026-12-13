@@ -108,6 +108,9 @@ Check that replacing the locale preserves selection and sort semantics.
 Test synthetic PostgreSQL results and the client in the browser. No live
 translation model, source admission change or production activation is required.
 
+[ADR 0025](0025-translation-job-consumption.md#reading-projection) extends the
+feed and reader with an explicit queued state and lease-aware pending results.
+
 ## Revisit when
 
 Readers need card-level overrides, translated abstracts gain separate admission,
