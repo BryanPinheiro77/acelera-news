@@ -1,6 +1,20 @@
 # Project Handoff
 
+## Translation job consumption — issue #44
+
+[ADR 0025](decisions/0025-translation-job-consumption.md) proposes short
+PostgreSQL claims, durable leases, recovery based on persisted dispatch
+evidence and honest reader states. Bryan's decisions on ownership, ordering and
+recovery are pending. The proposed first pass is explicitly invoked in tests
+with fake generators. Runtime cadence and publication-to-enqueue linkage remain
+separate decisions. No implementation or provider activation is part of the
+proposal.
+
 ## Translated feed projection — issue #52
+
+[PR #66](https://github.com/BryanPinheiro77/acelera-news/pull/66) merged this
+increment and closed #52. Go, PostgreSQL, frontend and all nine Playwright
+cases passed on its reviewed head.
 
 [ADR 0024](decisions/0024-translated-feed-projection.md) records the accepted
 platform language for cards and keeps per-article overrides inside the reader.

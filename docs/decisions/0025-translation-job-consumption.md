@@ -1,0 +1,96 @@
+# 0025 — Bounded translation job consumption
+
+- Status: Proposed
+- Date: 2026-12-13
+- Tracking: [#44](https://github.com/BryanPinheiro77/acelera-news/issues/44)
+
+## Context and constraints
+
+[ADR 0016](0016-persistent-translation-job-planning.md) stores an immutable
+PostgreSQL intent per exact translation key. The executor can run an explicit
+request with a fake generator. It creates an attempt through the translation
+repository and deliberately skips dispatch on a replay. The
+[provider ledger](../PROVIDER-BUDGET.md) separately records reservation,
+single-use dispatch and outcome. A job lease cannot replace either boundary.
+
+This increment can exercise processing in PostgreSQL with synthetic intents and
+fake generators. [#45](https://github.com/BryanPinheiro77/acelera-news/issues/45)
+owns the durable publication trigger. Source rights, quality qualification,
+production execution and spending keep their existing authorization gates.
+
+## Options
+
+1. **Short claims with durable leases.** Store mutable processing state separately
+   from immutable intents. Claim one eligible row in a short transaction and
+   require its ownership token on later mutations. This allows bounded recovery
+   and competing-worker tests. It requires explicit coordination with the
+   attempt and provider ledger.
+2. **One global runner lock.** Serialize an entire run using a PostgreSQL advisory
+   lock. This is simpler to claim from, but retains a dedicated connection while
+   processing and still needs durable per-attempt recovery if the connection or
+   worker dies while dispatch may be in flight.
+
+## Recommendation for discussion
+
+Use short claims and durable leases. Add processing state with an additive
+migration, preserving the intent and attempt history. Claim one available key at
+a time with `FOR UPDATE SKIP LOCKED`, ordered by enqueue time and translation ID.
+Skip locked work, so ordering is best-effort among eligible rows. Use the
+database clock for expiry and a new ownership token for every claim. Serialize
+the first runner within its process and exercise competing claims in tests.
+Keep database transactions short and perform generation outside them.
+
+Start with an explicitly invoked, bounded pass that only tests wire up. Process
+up to the caller's synthetic item limit and stop on exhaustion or cancellation.
+The existing executor has a 30-second call deadline and bounded completion
+cleanup. Select a lease with room for those operations during implementation.
+Use one stable budget run ID per pass and one stable operation ID per execution
+attempt if the provider ledger participates. Keep the ledger's shared limits
+and single-use dispatch authoritative. Leave polling cadence and live worker
+count to a separate activation decision informed by backlog and budget.
+
+Recheck publication, exact revision and source rights before execution and when
+applying output. A claimed key with a ready translation reuses that result. An
+expired or replaced claim cannot prepare, dispatch or publish a result. The
+ownership check and the state changes it protects must serialize with takeover.
+For an adapter that records provider dispatch, its committed dispatch boundary
+must also reject a stale owner. A check before a separate transaction would
+leave a race. A commit error grants no permission to call a provider.
+
+### Recovery
+
+| Durable evidence | Proposed handling |
+| --- | --- |
+| Expired claim before any execution attempt was created | Reclaim under a new owner after verifying the previous owner can no longer start. |
+| Attempt exists and durable records prove dispatch never happened | Close the old attempt as unsent. Cancel a reservation only if the ledger still proves it is refundable. A new attempt requires a separate request. |
+| Dispatch may have happened, or the history cannot establish whether it did | Preserve or reconcile the attempt and ledger using the original identities. Do not refund, replay the send or publish an uncommitted result. |
+| Known failure or cancellation | Preserve the completion. Keep automatic generation retries disabled in the first increment. |
+| Attempt exists without an intent | Reuse an exact ready result where applicable. Leave other keys out of the queue and surface them through reconciliation rather than treating absence of an intent as proof of an unsent request. |
+
+For admitted content, expose queued work only when an eligible intent and its
+processing state support it. An active claim with an active attempt can show
+work in progress. An intent alone or an interrupted attempt with no owner
+cannot establish active execution. Keep GET read-only and show the admitted
+original with an honest state in the feed. Define reader reasons against these
+conditions before changing the response schema.
+
+## Consequences
+
+The queue survives process loss and preserves storage and provider history.
+An expired lease revokes local ownership while already dispatched remote work
+may continue. Recovery and provider dispatch need a shared serialization
+boundary; lease expiry cannot prove that a remote call stopped or that it was
+free. Leaving generation retries disabled makes failures visible and requires
+a later policy for retryable cases.
+
+Verify competing claims, stale tokens, completion fencing, cancellation,
+withdrawal/correction, exact ready reuse, orphan attempts, and errors before and
+after the dispatch boundary with isolated PostgreSQL and fake generators. Test
+crashes and lost commit responses only where a fixture can inject them, and
+report which scenarios ran. No worker cadence, migration or generator wiring
+is implemented by this proposal.
+
+## Revisit when
+
+Measured queue delay, failed-job volume, contention or available provider
+budget justify different ordering, batch sizes, retries or concurrency.
