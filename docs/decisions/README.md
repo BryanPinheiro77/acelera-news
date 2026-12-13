@@ -24,6 +24,8 @@
 
 | [0016 — Persistent translation job planning](0016-persistent-translation-job-planning.md) | PostgreSQL intents and pt-BR/en/es planner merged in #42; admission-rechecking enqueue local, no runtime caller/consumer |
 
+| [0017 — Account authentication and cookie sessions](0017-accounts-and-cookie-sessions.md) | Proposed; login method, recovery and session lifetimes pending Bryan |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.
