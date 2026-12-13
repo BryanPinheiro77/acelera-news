@@ -9,8 +9,17 @@ separates implemented capabilities from disabled runtime paths, updates discover
 and the merged arXiv foundation, and moves detailed history behind documentation
 links. Local setup no longer requires collecting real metadata to start reading.
 No application behavior, source admission, paid execution or deployment changes.
-This batch is local on `docs/8-readme-refresh`; independent review is pending and
-no push is authorized. PR #49 merged as 4a7f3a2 and closed #10; historical arXiv
+This batch is local on `docs/8-readme-refresh`; no push is authorized.
+PR Reviewer examined ffd22da under msg_b43e59b2dfea (existing session
+6dea1831-720c-4dbd-a461-006150f131a7, no specialists), with no blockers and one
+wording clarification: application-release continuity must not imply a decided
+hot-replacement mechanism. The follow-up corrects that sentence; final corrected
+review is tracked in the review correspondence. Author checks cover 43 local
+references, heading slugs, command dry-runs and GitHub Markdown API rendering.
+Local light/desktop and dark/mobile wrappers were inspected; these use approximate
+styling and do not certify actual github.com/Mermaid rendering. No application
+build or test suite was run for this documentation-only change.
+PR #49 merged as 4a7f3a2 and closed #10; historical arXiv
 checkpoints below predate that merge. Contributor-roadmap documentation is tracked
 separately in PR #60; this refresh does not merge it or the unresolved PR #36.
 
