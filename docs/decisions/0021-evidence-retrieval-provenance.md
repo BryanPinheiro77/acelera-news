@@ -102,9 +102,9 @@ and [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-regi
 ## Consequences
 
 Go can distinguish candidate discovery, observed provenance, reuse rights
-and factual assessment. The first increment does not grant retention rights,
-persist raw documents or select a live provider. Check usage permissions
-per source before enabling excerpts or storage.
+and factual assessment. Apply the
+[excerpt and retention policy](../EVIDENCE-EXCERPT-POLICY.md) before enabling
+assessment or persisting new provenance fields.
 
 Tests exercise refused destinations, private DNS answers, the validated connection
 address, redirect refusal, bounded response sizes and cancellation. The transport
