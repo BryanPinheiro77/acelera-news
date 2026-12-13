@@ -1,6 +1,24 @@
 # Project Handoff
 
+## Translation job consumption — issue #44
+
+[ADR 0025](decisions/0025-translation-job-consumption.md) records Bryan's
+choice of a PostgreSQL lease per job for a first increment tested with synthetic
+data. Migration 013 and `ClaimUnstarted` reserve one explicit admitted and
+unattempted key, with a new owner on pre-attempt expiry. The explicit offline
+executor checks ownership and expiry at attempt preparation and completion.
+Synthetic tests cover takeover, owner mismatch, same-request replay, expired
+completion and failed attempts. Explicit recovery of an expired incomplete
+attempt appends one uncertain failure and preserves the lease, attempt and
+provider ledger. Provider dispatch fencing, recovery for proven unsent work,
+queue ordering and reader states remain pending. Runtime cadence and
+publication-to-enqueue linkage remain separate decisions.
+
 ## Translated feed projection — issue #52
+
+[PR #66](https://github.com/BryanPinheiro77/acelera-news/pull/66) merged this
+increment and closed #52. Go, PostgreSQL, frontend and all nine Playwright
+cases passed on its reviewed head.
 
 [ADR 0024](decisions/0024-translated-feed-projection.md) records the accepted
 platform language for cards and keeps per-article overrides inside the reader.

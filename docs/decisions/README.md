@@ -37,6 +37,7 @@
 | [0022 — Evidence checking and publication pipeline](0022-evidence-publication-pipeline.md) | Accepted explicit offline checks, official-release eligibility, qualification and conservative recovery. Production implementation and activation remain pending. |
 | [0023 — Account authentication and cookie sessions](0023-accounts-and-cookie-sessions.md) | Accepted for email/password sign-in, PostgreSQL sessions, email verification and recovery through Resend, deletion and CSRF boundary; implementation pending |
 | [0024 — Translated titles and summaries in the feed](0024-translated-feed-projection.md) | Accepted locale and response contract for reading already stored translations |
+| [0025 — Bounded translation job consumption](0025-translation-job-consumption.md) | PostgreSQL leases accepted; queue selection, dispatch fencing and recovery policy pending |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

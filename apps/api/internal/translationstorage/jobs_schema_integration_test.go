@@ -82,11 +82,13 @@ func TestJobSchemaImmutableIdentityAndForeignKey(t *testing.T) {
 	sqlState(t, err, "23505")
 	_, err = f.pool.Exec(f.ctx, `INSERT INTO translation_jobs(translation_id) VALUES($1)`, other+1000)
 	sqlState(t, err, "23503")
+	_, err = f.pool.Exec(f.ctx, `TRUNCATE translation_jobs`)
+	sqlState(t, err, "0A000") // The lease foreign key blocks truncating intents alone.
 	for _, statement := range []string{
 		`UPDATE translation_jobs SET enqueued_at=enqueued_at+interval '1 second'`,
 		`UPDATE translation_jobs SET translation_id=(SELECT max(id) FROM translations)`,
 		`DELETE FROM translation_jobs`,
-		`TRUNCATE translation_jobs`,
+		`TRUNCATE translation_jobs, translation_job_leases`,
 	} {
 		_, err = f.pool.Exec(f.ctx, statement)
 		sqlState(t, err, "55000")
