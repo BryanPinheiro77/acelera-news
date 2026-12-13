@@ -26,6 +26,7 @@ try {
     for (const width of [1440, 390]) {
       browser("viewport", "--width", String(width), "--height", "950");
       for (const theme of ["Claro", "Escuro"]) {
+        if (!evaluate("document.querySelector('.account-menu').open")) browser("click", "--selector", ".account-menu > summary");
         browser("click", "--selector", `button[aria-label="Tema: ${theme}"]`);
         const geometry = evaluate("({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,measure:document.querySelector('.reading-main').getBoundingClientRect().width})");
         assert.ok(geometry.scroll <= geometry.width);

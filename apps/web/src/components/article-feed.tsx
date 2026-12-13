@@ -7,6 +7,7 @@ import { ArrowTopRightIcon } from "@radix-ui/react-icons";
 import { parseArticlePage, type Article, type ArticlePage, type ContentType } from "@/lib/article-contract";
 import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
+import { useReadingPreferences } from "./reading-preferences";
 
 function ArticleDate({ value, label }: { value: string | null; label: string }) {
   const { locale } = useI18n();
@@ -15,11 +16,13 @@ function ArticleDate({ value, label }: { value: string | null; label: string }) 
 }
 
 export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
-  const { messages: m } = useI18n();
+  const { locale, messages: m } = useI18n();
+  const { feedNavigation } = useReadingPreferences();
   const [page, setPage] = useState<ArticlePage | null>(null);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [canStartLatest, setCanStartLatest] = useState(false);
   const [update, setUpdate] = useState<ArticlePage | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -30,24 +33,26 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
     const controller = new AbortController();
     pending.current = controller;
     async function load() {
+      const saved = feedNavigation.read(locale, selection);
       try {
-        const response = await fetch(articleURL(selection), { cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]) });
-        if (!response.ok) throw new Error("Articles unavailable");
-        const result = parseArticlePage(await response.json(), Boolean(selection));
+        // Saved geometry never bypasses fresh Go publication/admission checks.
+        const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor);
         if (!controller.signal.aborted) {
           const last = result.items.at(-1);
-          loadedBoundary.current = last ? { id: last.id, cursor: last.cursor_after } : null;
+          loadedBoundary.current = saved?.minimumId != null ? { id: saved.minimumId, cursor: saved.cursor } : last ? { id: last.id, cursor: last.cursor_after } : null;
+          if (saved) { scrollAnchor.current = saved; feedNavigation.clear(); }
+          setCanStartLatest(false);
           setPage(result); setFailed(false);
         }
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) { setFailed(true); setCanStartLatest(saved !== null); }
       } finally {
         if (!controller.signal.aborted) { setBusy(false); pending.current = null; }
       }
     }
     void load();
     return () => { controller.abort(); pending.current?.abort(); };
-  }, [attempt, selection]);
+  }, [attempt, locale, selection, feedNavigation]);
 
   useEffect(() => {
     if (!page) return;
@@ -161,9 +166,17 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       {!page && busy ? <FeedSkeleton /> : null}
       {!page && failed ? (
         <div className="feed-empty">
-          <h2>{m.loadFailure}</h2>
-          <p>{m.loadFailureDetail}</p>
-          <button className="feed-button" onClick={retry}>{m.retry}</button>
+          <h2>{canStartLatest ? m.restoreFeedTitle : m.loadFailure}</h2>
+          <p>{canStartLatest ? m.restoreFeedFailure : m.loadFailureDetail}</p>
+          <div className="feed-recovery-actions">
+            <button className="feed-button" onClick={retry}>{m.retry}</button>
+            {canStartLatest ? <button className="feed-button" onClick={() => {
+              feedNavigation.clear();
+              scrollAnchor.current = { id: "feed-title", top: 0, fallbackY: 0, focus: true };
+              setCanStartLatest(false);
+              retry();
+            }}>{m.startLatest}</button> : null}
+          </div>
         </div>
       ) : null}
       {page?.items.length === 0 ? (
@@ -176,7 +189,11 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       {page && page.items.length > 0 ? <p className="feed-notice">{m.translationNotice}</p> : null}
       {page && page.items.length > 0 ? (
         <ul className="article-list">
-          {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} />)}
+          {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} onOpen={() => {
+            const row = document.getElementById(`article-${article.id}`);
+            const boundary = loadedBoundary.current;
+            feedNavigation.save({ locale, selection, articleId: article.id, minimumId: boundary?.id ?? null, cursor: boundary?.cursor, id: row?.id ?? "", top: row?.getBoundingClientRect().top ?? 0, fallbackY: window.scrollY, focus: true });
+          }} />)}
         </ul>
       ) : null}
       {page && failed ? <p role="status" className="feed-notice">{m.paginationFailure}</p> : null}
@@ -188,9 +205,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   );
 }
 
-export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href }: {
+export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href, onOpen }: {
   article: Article;
   href?: string;
+  onOpen?: () => void;
   topics?: readonly string[];
   contentType?: ContentType;
   area?: Area;
@@ -210,11 +228,13 @@ export function ArticleRow({ article, topics, contentType = article.content_type
     <li className="article-row" id={`article-${article.id}`}>
       <article>
         <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
-        <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`}>{display?.title ?? article.title}</Link></h2>
+        <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
+          if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
+        }}>{display?.title ?? article.title}</Link></h2>
         {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
-        <div className="article-meta"><span>{m.originalLanguage}: {languageName ?? m.unknown}</span>{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

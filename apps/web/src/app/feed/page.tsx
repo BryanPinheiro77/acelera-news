@@ -5,8 +5,7 @@ import type { SearchValues } from "@/lib/discovery";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { messages: m } = await getI18n();
-  // EXCEPTION to copy/pipe-separator: preserve the existing browser-title brand convention, not body copy.
-  return { title: `${m.news} | Acelera News`, description: m.feedDescription };
+  return { title: `${m.news}: Acelera News`, description: m.feedDescription };
 }
 
 export default async function Feed({ searchParams }: { searchParams: Promise<SearchValues> }) {

@@ -1,0 +1,226 @@
+[
+  {
+    "case": "closed:/feed/preview:320",
+    "value": {
+      "height": 44,
+      "label": "Conta e prefer\u00eancias",
+      "overflow": 0,
+      "width": 44
+    }
+  },
+  {
+    "case": "open:/feed/preview:320",
+    "value": {
+      "accounts": [
+        {
+          "disabled": true,
+          "label": "Entrar"
+        },
+        {
+          "disabled": true,
+          "label": "Criar conta"
+        }
+      ],
+      "bottom": 552,
+      "clientHeight": 469,
+      "groups": [
+        "Conta\nEm breve",
+        "Idioma da plataforma",
+        "Tema"
+      ],
+      "height": 568,
+      "right": 287,
+      "scrollHeight": 503,
+      "top": 81,
+      "x": 35
+    }
+  },
+  {
+    "case": "theme-reachable:/feed/preview:320",
+    "value": {
+      "bottom": 551.0859375,
+      "pageScroll": 0,
+      "panelBottom": 552,
+      "panelTop": 81,
+      "top": 507.0859375
+    }
+  },
+  {
+    "case": "closed:/feed/preview:390",
+    "value": {
+      "height": 44,
+      "label": "Conta e prefer\u00eancias",
+      "overflow": 0,
+      "width": 44
+    }
+  },
+  {
+    "case": "open:/feed/preview:390",
+    "value": {
+      "accounts": [
+        {
+          "disabled": true,
+          "label": "Entrar"
+        },
+        {
+          "disabled": true,
+          "label": "Criar conta"
+        }
+      ],
+      "bottom": 566.390625,
+      "clientHeight": 483,
+      "groups": [
+        "Conta\nEm breve",
+        "Idioma da plataforma",
+        "Tema"
+      ],
+      "height": 900,
+      "right": 357,
+      "scrollHeight": 483,
+      "top": 81,
+      "x": 37
+    }
+  },
+  {
+    "case": "theme-reachable:/feed/preview:390",
+    "value": {
+      "bottom": 549.390625,
+      "pageScroll": 0,
+      "panelBottom": 566.390625,
+      "panelTop": 81,
+      "top": 505.390625
+    }
+  },
+  {
+    "case": "closed:/feed/preview:1440",
+    "value": {
+      "height": 44,
+      "label": "Conta e prefer\u00eancias",
+      "overflow": 0,
+      "width": 44
+    }
+  },
+  {
+    "case": "open:/feed/preview:1440",
+    "value": {
+      "accounts": [
+        {
+          "disabled": true,
+          "label": "Entrar"
+        },
+        {
+          "disabled": true,
+          "label": "Criar conta"
+        }
+      ],
+      "bottom": 575.890625,
+      "clientHeight": 483,
+      "groups": [
+        "Conta\nEm breve",
+        "Idioma da plataforma",
+        "Tema"
+      ],
+      "height": 900,
+      "right": 1289.40625,
+      "scrollHeight": 483,
+      "top": 90.5,
+      "x": 969.40625
+    }
+  },
+  {
+    "case": "theme-reachable:/feed/preview:1440",
+    "value": {
+      "bottom": 558.890625,
+      "pageScroll": 0,
+      "panelBottom": 575.890625,
+      "panelTop": 90.5,
+      "top": 514.890625
+    }
+  },
+  {
+    "case": "closed:/:320",
+    "value": {
+      "height": 44,
+      "label": "Conta e prefer\u00eancias",
+      "overflow": 0,
+      "width": 44
+    }
+  },
+  {
+    "case": "open:/:320",
+    "value": {
+      "accounts": [
+        {
+          "disabled": true,
+          "label": "Entrar"
+        },
+        {
+          "disabled": true,
+          "label": "Criar conta"
+        }
+      ],
+      "bottom": 552,
+      "clientHeight": 436,
+      "groups": [
+        "Conta\nEm breve",
+        "Idioma da plataforma",
+        "Tema"
+      ],
+      "height": 568,
+      "right": 300,
+      "scrollHeight": 503,
+      "top": 114,
+      "x": 48
+    }
+  },
+  {
+    "case": "theme-reachable:/:320",
+    "value": {
+      "bottom": 535.0859375,
+      "pageScroll": 0,
+      "panelBottom": 552,
+      "panelTop": 114,
+      "top": 491.0859375
+    }
+  },
+  {
+    "case": "locale:en",
+    "value": {
+      "focus": "SUMMARY",
+      "label": "Account and preferences",
+      "lang": "en",
+      "open": false
+    }
+  },
+  {
+    "case": "locale:es",
+    "value": {
+      "focus": "SUMMARY",
+      "label": "Cuenta y preferencias",
+      "lang": "es",
+      "open": false
+    }
+  },
+  {
+    "case": "locale:pt-BR",
+    "value": {
+      "focus": "SUMMARY",
+      "label": "Conta e prefer\u00eancias",
+      "lang": "pt-BR",
+      "open": false
+    }
+  },
+  {
+    "case": "invalid-locale",
+    "value": {
+      "error": "N\u00e3o foi poss\u00edvel salvar o idioma. Tente novamente.",
+      "focus": "en",
+      "lang": "pt-BR",
+      "open": true
+    }
+  },
+  {
+    "case": "clipping",
+    "value": []
+  }
+]

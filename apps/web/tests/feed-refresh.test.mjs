@@ -57,3 +57,36 @@ test("legacy refresh keeps an empty loaded range separate from unread older rows
   const result=await fetchArticleWindow(5,new AbortController().signal);
   assert.deepEqual(result,{items:[],next_before:"5"});
 });
+
+test("returning to a loaded window rereads withdrawn rows and fails closed on partial recovery", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+    if (String(url).includes("before=")) return Response.json({ items: [article(2)], next_before: null });
+    return Response.json({ items: [article(5), article(4)], next_before: "4" });
+  });
+  const result = await fetchArticleWindow(3, new AbortController().signal);
+  assert.deepEqual(result.items.map((item) => item.id), [5, 4]);
+  assert.equal(result.next_before, "4");
+  assert.equal(mock.mock.callCount(), 2);
+  mock.mock.mockImplementation(async (url) => String(url).includes("before=")
+    ? new Response(null, { status: 503 })
+    : Response.json({ items: [article(5)], next_before: "5" }));
+  await assert.rejects(fetchArticleWindow(3, new AbortController().signal));
+});
+
+
+test("a capped deep-window failure can recover with a fresh latest-page read", async (t) => {
+  let calls = 0;
+  const mock = t.mock.method(globalThis, "fetch", async () => {
+    const id = 2000 - calls++;
+    return Response.json({ items: [article(id)], next_before: String(id) });
+  });
+  await assert.rejects(fetchArticleWindow(1, new AbortController().signal), /window exceeded/);
+  assert.equal(calls, 50);
+  mock.mock.mockImplementation(async (url) => {
+    assert.equal(String(url), "/api/articles");
+    return Response.json({ items: [article(3000)], next_before: "3000" });
+  });
+  const latest = await fetchArticleWindow(null, new AbortController().signal);
+  assert.deepEqual(latest.items.map((item) => item.id), [3000]);
+  assert.equal(mock.mock.callCount(), 51);
+});

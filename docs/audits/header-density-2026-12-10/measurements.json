@@ -1,0 +1,362 @@
+[
+  {
+    "activeCount": 13,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "Todos"
+      },
+      {
+        "disabled": false,
+        "label": "IA"
+      },
+      {
+        "disabled": false,
+        "label": "Seguran\u00e7a"
+      },
+      {
+        "disabled": false,
+        "label": "Desenvolvimento"
+      },
+      {
+        "disabled": false,
+        "label": "Ci\u00eancia"
+      },
+      {
+        "disabled": false,
+        "label": "Open source"
+      },
+      {
+        "disabled": false,
+        "label": "Web"
+      },
+      {
+        "disabled": false,
+        "label": "Papers"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "firstHeadline": 525.3984375,
+    "headerHeight": 210.1875,
+    "overflow": 0,
+    "route": "/feed/preview",
+    "width": 390
+  },
+  {
+    "activeCount": 13,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "Todos"
+      },
+      {
+        "disabled": false,
+        "label": "IA"
+      },
+      {
+        "disabled": false,
+        "label": "Seguran\u00e7a"
+      },
+      {
+        "disabled": false,
+        "label": "Desenvolvimento"
+      },
+      {
+        "disabled": false,
+        "label": "Ci\u00eancia"
+      },
+      {
+        "disabled": false,
+        "label": "Open source"
+      },
+      {
+        "disabled": false,
+        "label": "Web"
+      },
+      {
+        "disabled": false,
+        "label": "Papers"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "firstHeadline": 617.3984375,
+    "headerHeight": 302.1875,
+    "overflow": 0,
+    "route": "/feed/preview",
+    "width": 320
+  },
+  {
+    "activeCount": 13,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "Todos"
+      },
+      {
+        "disabled": false,
+        "label": "IA"
+      },
+      {
+        "disabled": false,
+        "label": "Seguran\u00e7a"
+      },
+      {
+        "disabled": false,
+        "label": "Desenvolvimento"
+      },
+      {
+        "disabled": false,
+        "label": "Ci\u00eancia"
+      },
+      {
+        "disabled": false,
+        "label": "Open source"
+      },
+      {
+        "disabled": false,
+        "label": "Web"
+      },
+      {
+        "disabled": false,
+        "label": "Papers"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "firstHeadline": 367.6171875,
+    "headerHeight": 129.1875,
+    "overflow": 0,
+    "route": "/feed/preview",
+    "width": 768
+  },
+  {
+    "activeCount": 13,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "Todos"
+      },
+      {
+        "disabled": false,
+        "label": "IA"
+      },
+      {
+        "disabled": false,
+        "label": "Seguran\u00e7a"
+      },
+      {
+        "disabled": false,
+        "label": "Desenvolvimento"
+      },
+      {
+        "disabled": false,
+        "label": "Ci\u00eancia"
+      },
+      {
+        "disabled": false,
+        "label": "Open source"
+      },
+      {
+        "disabled": false,
+        "label": "Web"
+      },
+      {
+        "disabled": false,
+        "label": "Papers"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "firstHeadline": 364.8203125,
+    "headerHeight": 76,
+    "overflow": 0,
+    "route": "/feed/preview",
+    "width": 1440
+  },
+  {
+    "activeCount": 5,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "headerHeight": 110.1875,
+    "overflow": 0,
+    "route": "/feed",
+    "width": 390
+  },
+  {
+    "activeCount": 5,
+    "controls": [
+      {
+        "disabled": false,
+        "label": "aceleranews"
+      },
+      {
+        "disabled": false,
+        "label": "PT"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Sistema"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Claro"
+      },
+      {
+        "disabled": false,
+        "label": "Tema: Escuro"
+      },
+      {
+        "disabled": true,
+        "label": "Entrar\nEm breve"
+      },
+      {
+        "disabled": true,
+        "label": "Criar conta\nEm breve"
+      }
+    ],
+    "disabledCount": 2,
+    "headerHeight": 110.1875,
+    "overflow": 0,
+    "route": "/feed/preview/98",
+    "width": 390
+  }
+]
