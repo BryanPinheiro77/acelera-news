@@ -188,10 +188,9 @@ func TestEveryTranslationBindingDimensionMustMatch(t *testing.T) {
 
 func TestFreshPermissionsOverrideCachedReadiness(t *testing.T) {
 	s, prefs := snapshot(), rl.NewPreferences("pt-BR")
-	tr := descriptor(t, s, rl.Portuguese, rl.TranslationReady)
 	for _, scope := range []rl.Scope{rl.TitleOnly, rl.TitleSummary, rl.FullText} {
 		s.Scope = scope
-		tr = descriptor(t, s, rl.Portuguese, rl.TranslationReady)
+		tr := descriptor(t, s, rl.Portuguese, rl.TranslationReady)
 		got := resolve(t, s, prefs, rl.Permissions{}, tr)
 		if got.OriginalAvailable || got.Status != rl.Unavailable || got.Reason != rl.OriginalNotAdmitted || got.DisplayLanguage != "" {
 			t.Fatalf("unadmitted scope became readable: %+v", got)
