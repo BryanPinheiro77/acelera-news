@@ -98,8 +98,9 @@ after checking the stored intent, snapshot, permissions and attempt history in
 the same transaction. It uses a one-minute database-clock deadline for this
 synthetic increment. Only an expired claim with no attempt can be replaced.
 `ExecuteClaimed` connects the explicit lease to the offline executor. Attempt
-preparation and completion check the owner and expiry under the same article
-lock used for takeover. An unowned call cannot change a claimed key. A
+preparation and completion check the owner and database-clock expiry in the
+insertion statements, after acquiring the translation row lock and under the
+same article lock used for takeover. An unowned call cannot change a claimed key. A
 same-request replay under the valid lease does not run generation again. A
 different request cannot retry an existing failed attempt under that lease.
 If expiry prevents completion, the attempt remains recorded and the claim

@@ -128,10 +128,10 @@ func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage
 		if !s.admitted(a) {
 			return ErrNotAdmitted
 		}
-		if err := checkJobLease(ctx, tx, key, owner); err != nil {
-			return err
-		}
 		if existing.ID != 0 {
+			if err := checkJobLease(ctx, tx, key, owner); err != nil {
+				return err
+			}
 			result.Attempt = existing
 			return nil
 		}
@@ -151,6 +151,9 @@ func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage
 			return ErrUnavailable
 		}
 		if current != nil {
+			if err := checkJobLease(ctx, tx, key, owner); err != nil {
+				return err
+			}
 			var outcome, reason string
 			err := tx.QueryRow(ctx, `SELECT outcome,reason FROM translation_results WHERE attempt_id=$1`, *current).Scan(&outcome, &reason)
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -170,7 +173,14 @@ func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage
 			}
 		}
 		attempt := Attempt{RequestID: requestID, Key: key}
-		if err := tx.QueryRow(ctx, `INSERT INTO translation_attempts(translation_id,request_id) VALUES($1,$2) RETURNING id`, translationID, requestID).Scan(&attempt.ID); err != nil {
+		err = tx.QueryRow(ctx, `INSERT INTO translation_attempts(translation_id,request_id)
+			SELECT $1,$2 WHERE COALESCE((SELECT owner_token=$3 AND expires_at>clock_timestamp()
+				FROM translation_job_leases WHERE translation_id=$1),$3='')
+			RETURNING id`, translationID, requestID, owner).Scan(&attempt.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrJobLeaseLost
+		}
+		if err != nil {
 			return ErrUnavailable
 		}
 		if _, err := tx.Exec(ctx, `UPDATE translations SET current_attempt_id=$2 WHERE id=$1`, translationID, attempt.ID); err != nil {
@@ -210,12 +220,12 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		if err != nil {
 			return err
 		}
-		if err := checkJobLease(ctx, tx, attempt.Key, owner); err != nil {
-			return err
-		}
 		var savedHash []byte
 		err = tx.QueryRow(ctx, `SELECT outcome,reason,submission_hash FROM translation_results WHERE attempt_id=$1`, attempt.ID).Scan(&result.Outcome, &result.Reason, &savedHash)
 		if err == nil {
+			if err := checkJobLease(ctx, tx, attempt.Key, owner); err != nil {
+				return err
+			}
 			if !bytes.Equal(savedHash, fingerprint[:]) {
 				return ErrConflict
 			}
@@ -225,8 +235,9 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		if !errors.Is(err, pgx.ErrNoRows) {
 			return ErrUnavailable
 		}
+		var translationID int64
 		var current *int64
-		if err := tx.QueryRow(ctx, `SELECT current_attempt_id FROM translations WHERE id=(SELECT translation_id FROM translation_attempts WHERE id=$1) FOR UPDATE`, attempt.ID).Scan(&current); err != nil {
+		if err := tx.QueryRow(ctx, `SELECT id,current_attempt_id FROM translations WHERE id=(SELECT translation_id FROM translation_attempts WHERE id=$1) FOR UPDATE`, attempt.ID).Scan(&translationID, &current); err != nil {
 			return ErrUnavailable
 		}
 		if current == nil || *current != attempt.ID {
@@ -250,10 +261,16 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		if outcome.Provenance != (Provenance{}) {
 			provider, model, prompt = outcome.Provenance.Provider, outcome.Provenance.Model, outcome.Provenance.PromptVersion
 		}
-		_, err = tx.Exec(ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version,submission_hash)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, attempt.ID, outcome.Outcome, outcome.Reason, kind, title, summary, provider, model, prompt, fingerprint[:])
+		tag, err := tx.Exec(ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version,submission_hash)
+			SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
+			WHERE COALESCE((SELECT owner_token=$12 AND expires_at>clock_timestamp()
+				FROM translation_job_leases WHERE translation_id=$11),$12='')`,
+			attempt.ID, outcome.Outcome, outcome.Reason, kind, title, summary, provider, model, prompt, fingerprint[:], translationID, owner)
 		if err != nil {
 			return ErrUnavailable
+		}
+		if tag.RowsAffected() == 0 {
+			return ErrJobLeaseLost
 		}
 		result = CompletionResult{AttemptID: attempt.ID, Outcome: outcome.Outcome, Reason: outcome.Reason}
 		return nil
