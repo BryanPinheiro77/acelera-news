@@ -38,8 +38,8 @@ export async function forwardArticles(request: Request, origin: string): Promise
     }
     const target = new URL("/v1/articles", base);
     const input = new URL(request.url).searchParams;
-    for (const key of ["limit", "before"]) {
-      if (input.has(key)) target.searchParams.set(key, input.get(key)!);
+    for (const key of ["limit", "before", "area", "topic", "cursor"]) {
+      for (const value of input.getAll(key)) target.searchParams.append(key, value);
     }
     const response = await fetch(target, {
       cache: "no-store",
@@ -55,7 +55,8 @@ export async function forwardArticles(request: Request, origin: string): Promise
       await response.body?.cancel();
       throw new Error("Articles unavailable");
     }
-    return Response.json(parseArticlePage(await boundedJSON(response)), { headers });
+    const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
+    return Response.json(parseArticlePage(await boundedJSON(response), discovery), { headers });
   } catch {
     return Response.json({ error: "articles_unavailable" }, { status: 503, headers });
   }

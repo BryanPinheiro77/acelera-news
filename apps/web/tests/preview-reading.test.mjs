@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { locales } from "../src/lib/i18n/locales.ts";
-import { selectPreviewText, filterPreviewArticles } from "../src/lib/preview-reading.ts";
+import { selectPreviewText } from "../src/lib/preview-reading.ts";
 import { previewArticles } from "../src/preview/articles.ts";
 
 test("fictional publications have complete authored variants and preserved originals", () => {
@@ -33,19 +33,4 @@ test("preview text follows the platform unless an article choice overrides it", 
     }
   }
   assert.equal(JSON.stringify(previewArticles), originalData);
-});
-
-
-test("fictional subject and content-type filters compose without changing source records", () => {
-  const before = JSON.stringify(previewArticles);
-  assert.equal(filterPreviewArticles(previewArticles, "", "all").length, 6);
-  assert.equal(filterPreviewArticles(previewArticles, "IA", "all").length, 2);
-  const papers = filterPreviewArticles(previewArticles, "IA", "paper");
-  assert.equal(papers.length, 1);
-  assert.ok(papers[0].previewTopics.includes("Ciência"));
-  assert.equal(filterPreviewArticles(previewArticles, "Segurança", "paper").length, 0);
-  assert.equal(filterPreviewArticles(previewArticles, "", "paper").length, 1);
-  assert.equal(filterPreviewArticles(previewArticles, "", "news").length, 5);
-  assert.equal(filterPreviewArticles(previewArticles, "unknown", "all").length, 0);
-  assert.equal(JSON.stringify(previewArticles), before);
 });

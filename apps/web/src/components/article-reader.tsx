@@ -45,18 +45,19 @@ function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; c
     }
   }, [result, restoreFocusRef]);
   if (result === "error" || result === "not_found") return <>
-    <ReadingBack />
+    <ReadingBack id={id} />
     <h1 ref={errorHeadingRef} tabIndex={-1}>{result === "not_found" ? m.readingNotFound : m.articleLoadFailure}</h1>
     <p>{result === "not_found" ? m.readingNotFoundDetail : m.articleLoadFailureDetail}</p>
     {result === "error" ? <button className="feed-button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>{m.retry}</button> : null}
   </>;
-  if (!result) return <><ReadingBack /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-meta" /><span className="skeleton-tools" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
+  if (!result) return <><ReadingBack id={id} /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-meta" /><span className="skeleton-tools" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
   return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { setResult(null); setAttempt((value) => value + 1); }} />;
 }
 
-function ReadingBack({ preview = false }: { preview?: boolean }) {
-  const { messages: m } = useI18n();
-  return <Link className="reading-back" href={preview ? "/feed/preview" : "/feed"}><ArrowLeftIcon aria-hidden="true" />{preview ? m.backToPreview : m.backToFeed}</Link>;
+function ReadingBack({ preview = false, id }: { preview?: boolean; id: number }) {
+  const { locale, messages: m } = useI18n();
+  const { feedNavigation } = useReadingPreferences();
+  return <Link className="reading-back" href={preview ? "/feed/preview" : feedNavigation.returnTo(locale, id)}><ArrowLeftIcon aria-hidden="true" />{preview ? m.backToPreview : m.backToFeed}</Link>;
 }
 
 export function ReadingView({ document: doc, choice, choose, onRefresh, preview = false, restoreFocusRef }: {
@@ -85,7 +86,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     choose(value);
   }
   return <>
-    <ReadingBack preview={preview} />
+    <ReadingBack preview={preview} id={doc.id} />
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
     <article className="reading-article">
       <h1 lang={doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
@@ -107,15 +108,23 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
       {doc.content ? <>
-        <h2 className="reading-scope">{m.summaryScope}</h2>
+        <h2 className="reading-scope">{doc.research ? m.researchAbstract : m.summaryScope}</h2>
         {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
-        <div className="reading-prose" lang={doc.display_language}>{doc.content.summary ? doc.content.summary.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+        <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+        {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
+          <h2>arXiv:{doc.research.id}v{doc.research.version}</h2>
+          <p>{doc.research.authors.length ? doc.research.authors.join(", ") : doc.research.creator || m.unknown}</p>
+          <p>{doc.research.categories.join(" · ")}</p>
+          {doc.research.announced_at ? <p>{m.researchAnnounced}: <time dateTime={doc.research.announced_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.research.announced_at))}</time></p> : null}
+          <p>{m.researchReviewUnknown}</p>
+          {doc.research.license_url ? <a href={doc.research.license_url} target="_blank" rel="noopener noreferrer">{m.researchLicense}<span className="sr-only"> ({m.sourceNewTab})</span></a> : null}
+        </section> : null}
       </> : <div className="reading-state" role="status">
         <p>{!doc.original_available ? m.originalUnavailable : doc.status === "pending" ? m.readingPending : doc.status === "failed" ? m.readingFailed : m.readingUnavailable}</p>
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
-      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
+      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
 }

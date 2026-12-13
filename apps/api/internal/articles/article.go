@@ -4,23 +4,27 @@ import "time"
 
 // Candidate contains permitted discovery metadata, never a full article mirror.
 type Candidate struct {
-	ExternalID string     `json:"external_id"`
-	URL        string     `json:"original_url"`
-	Title      string     `json:"title"`
-	Summary    string     `json:"summary"`
-	Author     string     `json:"author"`
-	Language   string     `json:"original_language"`
-	Published  *time.Time `json:"published_at"`
-	Updated    *time.Time `json:"source_updated_at"`
+	Research   *ResearchMetadata `json:"research,omitempty"`
+	ExternalID string            `json:"external_id"`
+	URL        string            `json:"original_url"`
+	Title      string            `json:"title"`
+	Summary    string            `json:"summary"`
+	Author     string            `json:"author"`
+	Language   string            `json:"original_language"`
+	Published  *time.Time        `json:"published_at"`
+	Updated    *time.Time        `json:"source_updated_at"`
 }
 
 type Article struct {
 	ID int64 `json:"id"`
 	Candidate
-	SourceID         string    `json:"source_id"`
-	SourceName       string    `json:"source_name"`
-	CollectedAt      time.Time `json:"collected_at"`
-	LanguageEvidence string    `json:"language_evidence"`
-	Validation       string    `json:"technical_validation"`
-	EvidenceStatus   string    `json:"evidence_status"`
+	ContentType      ContentType `json:"content_type,omitempty"`
+	Topics           []Topic     `json:"topics,omitempty"`
+	CursorAfter      string      `json:"cursor_after,omitempty"`
+	SourceID         string      `json:"source_id"`
+	SourceName       string      `json:"source_name"`
+	CollectedAt      time.Time   `json:"collected_at"`
+	LanguageEvidence string      `json:"language_evidence"`
+	Validation       string      `json:"technical_validation"`
+	EvidenceStatus   string      `json:"evidence_status"`
 }

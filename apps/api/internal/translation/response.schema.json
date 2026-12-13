@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Acelera News title/summary translation response",
+  "description": "Provider-neutral shape only. Go also checks input identity, target, text bounds and original-summary availability. This does not establish semantic fidelity or source permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "input_id", "target_language", "title", "summary"],
+  "properties": {
+    "contract_version": {"type": "string", "const": "translation-v1"},
+    "input_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "target_language": {"type": "string", "enum": ["pt-BR", "en", "es"]},
+    "title": {"type": "string", "minLength": 1, "maxLength": 500},
+    "summary": {"type": "string", "maxLength": 1000}
+  }
+}

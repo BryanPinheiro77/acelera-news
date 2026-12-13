@@ -101,7 +101,7 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes 
 		return Reservation{}, ErrInvalid
 	}
 	switch operation {
-	case "search", "fetch", "extract", "assess":
+	case "search", "fetch", "extract", "assess", "translate":
 	default:
 		return Reservation{}, ErrInvalid
 	}

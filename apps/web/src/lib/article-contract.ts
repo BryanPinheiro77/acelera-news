@@ -1,3 +1,5 @@
+import { isTopic, type TopicID } from "./discovery.ts";
+export type ContentType = "unknown" | "news" | "paper" | "security-advisory";
 export type Article = {
   id: number;
   title: string;
@@ -7,9 +9,14 @@ export type Article = {
   source_name: string;
   published_at: string | null;
   source_updated_at: string | null;
+  content_type?: ContentType;
+  topics?: TopicID[];
+  cursor_after?: string;
 };
 
-export type ArticlePage = { items: Article[]; next_before: string | null };
+export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null };
+
+function cursor(value: unknown): value is string { return typeof value === "string" && /^[A-Za-z0-9_-]{1,256}$/.test(value); }
 
 function text(value: unknown): string {
   if (typeof value !== "string") throw new Error("Invalid article response");
@@ -24,26 +31,43 @@ function date(value: unknown): string | null {
 }
 
 // This checks the transport shape, never source admission or factual accuracy.
-export function parseArticlePage(value: unknown): ArticlePage {
+export function parseArticlePage(value: unknown, discovery = false): ArticlePage {
   if (!value || typeof value !== "object") throw new Error("Invalid article page");
   const page = value as Record<string, unknown>;
   if (!Array.isArray(page.items) || page.items.length > 50) throw new Error("Invalid article page");
+  if ((discovery || page.next_cursor !== undefined) && page.next_cursor !== null && !cursor(page.next_cursor)) throw new Error("Invalid discovery cursor");
   if (page.next_before !== null && (typeof page.next_before !== "string" || !/^[1-9]\d{0,18}$/.test(page.next_before))) {
     throw new Error("Invalid article cursor");
   }
   const ids = new Set<number>();
+  let previousID = Infinity;
   const items = page.items.map((value: unknown): Article => {
     if (!value || typeof value !== "object") throw new Error("Invalid article");
     const item = value as Record<string, unknown>;
+    const extra: Pick<Article,"content_type"|"topics"|"cursor_after"> = {};
+    if (discovery || item.content_type !== undefined) {
+      if (item.content_type !== "unknown" && item.content_type !== "news" && item.content_type !== "paper" && item.content_type !== "security-advisory") throw new Error("Invalid content type");
+      extra.content_type = item.content_type;
+      const topics = item.topics ?? [];
+      if (!Array.isArray(topics) || topics.length > 6 || !topics.every((topic): topic is TopicID => typeof topic === "string" && isTopic(topic)) || new Set(topics).size !== topics.length) throw new Error("Invalid article topics");
+      extra.topics = topics;
+    }
+    if (discovery || item.cursor_after !== undefined) {
+      if (!cursor(item.cursor_after)) throw new Error("Invalid article cursor");
+      extra.cursor_after = item.cursor_after;
+    }
     if (typeof item.id !== "number" || !Number.isSafeInteger(item.id) || item.id < 1 || ids.has(item.id)) {
       throw new Error("Invalid article identity");
     }
     ids.add(item.id);
+    if (item.id >= previousID) throw new Error("Invalid article order");
+    previousID = item.id;
     const original = new URL(text(item.original_url));
     if (!["https:", "http:"].includes(original.protocol) || original.username || original.password) {
       throw new Error("Invalid article link");
     }
     return {
+      ...extra,
       id: item.id,
       title: text(item.title),
       summary: text(item.summary),
@@ -54,5 +78,6 @@ export function parseArticlePage(value: unknown): ArticlePage {
       source_updated_at: date(item.source_updated_at),
     };
   });
-  return { items, next_before: page.next_before as string | null };
+  if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");
+  return { items, next_before: page.next_before as string | null, ...(page.next_cursor !== undefined ? { next_cursor: page.next_cursor as string | null } : {}) };
 }

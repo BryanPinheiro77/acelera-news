@@ -333,7 +333,7 @@ func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
 	book := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
 	model := ""
 	var input, output int64
-	if operation == "extract" || operation == "assess" {
+	if operation == "extract" || operation == "assess" || operation == "translate" {
 		model = "deepseek-flash"
 		input = 1000
 		output = 4096

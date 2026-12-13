@@ -20,6 +20,10 @@ deployed. Implemented locally:
   initial skeletons, distinct empty/failure states, pagination and reader-applied
   updates checked every minute in visible tabs. Wide desktop uses three-column cards (two at intermediate widths);
   mobile uses an editorial list.
+- Local News/Papers discovery at /feed and /papers plus /topics/{id}, with
+  independent content types and multiple topics, Go/PostgreSQL filtering,
+  snapshot-bound classification and filter-bound ID-descending continuation.
+  Synthetic integration coverage does not enable real classification/publication.
 - Custom system/light/dark theme control, persisted manual choice, and device
   preference by default.
 - Self-hosted Tektur wordmark and Archivo/Inter reading fonts, Open Graph image, and SVG/ICO favicons.
@@ -34,7 +38,21 @@ deployed. Implemented locally:
 - Go publication-language preferences and version/scope-bound translation plans,
   now used by the publication-filtered internal title/summary reading endpoint.
   The /articles/{id} reader has tab-memory language choices and honest translation
-  states. Translation lookup/provider execution remain unset.
+  states. The reader now uses the PostgreSQL translation lookup; provider execution
+  and source translation rights remain disabled.
+- Versioned PostgreSQL translation schema and synthetic behavior tests, with
+  separate attempt/result history and a transactional Go repository. Read-only
+  reader hookup is local; translation execution remains disabled.
+- Provider-neutral translation generation contract, strict response decoder and
+  12 authored synthetic cases, plus a fake-tested offline executor connected to
+  transactional capture/completion. Background timing after permitted publication
+  is accepted. A dormant DeepSeek adapter now connects translation to the shared
+  attempt/dollar ledger in local tests; no runtime trigger or paid call is active.
+- Offline translation-quality evaluation corpus and local artifact tool: 24
+  synthetic cases, accepted bilingual rubric and no paid execution.
+- Local job-planning contract for pt-BR/en/es and PostgreSQL intent schema,
+  skipping the original language family. An offline enqueue repository rechecks
+  admission and versions; no runtime caller or worker is active.
 - Verification CI and community policies.
 
 Not implemented: live factual-evidence validation/publication automation, scheduling,
@@ -128,6 +146,11 @@ and safe to rerun unchanged; collection can also run without writes via
 
 ## Verification and CI
 
+The optional navbar browser regressions require Orca and `next dev` on port 3001.
+From `apps/web`, run `npm run test:preview-nav`; set `ACELERA_ORCA_CLI` to the
+resolved Orca executable if it is not on PATH. The script opens/closes its own
+development-preview tab and is separate from the headless Node tests/CI.
+
 ```sh
 make check
 ```
@@ -174,6 +197,8 @@ node scripts/generate-favicon.mjs
 
 Exports embed Tektur and include its OFL license. Jersey 10 is a trial only on
 /brand; its resemblance does not identify the font in the supplied Discord image.
+The favicon uses the same vector inside a padded rounded tile; regenerate both
+SVG and multi-size ICO together so small tab icons retain the complete symbol.
 
 Set SITE_URL in the web build environment to the real website origin when
 deployment is approved. The local metadata default is http://127.0.0.1:3000.

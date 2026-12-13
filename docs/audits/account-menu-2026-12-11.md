@@ -3,7 +3,7 @@
 Bryan requested a person icon in place of the Preferences label/gear, opening
 account access, platform language and theme in one place. This supersedes the
 trigger/account-access arrangement in the [previous header report](header-simplification-2026-12-11.md).
-[ADR 0016](../decisions/0016-reading-navigation-preferences.md) records the accepted navigation.
+[ADR 0020](../decisions/0020-reading-navigation-preferences.md) records the accepted navigation.
 
 ## Visible result
 

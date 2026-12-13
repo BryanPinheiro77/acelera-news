@@ -6,7 +6,7 @@
 > their original scope; they do not depict the current header.
 
 The [density audit](header-density-2026-12-10.md) is now implemented locally after
-Bryan asked to continue with the recommended arrangement. [ADR 0016](../decisions/0016-reading-navigation-preferences.md)
+Bryan asked to continue with the recommended arrangement. [ADR 0020](../decisions/0020-reading-navigation-preferences.md)
 records the decision. This follow-up keeps the selected identity, one rounded
 header, custom System/Light/Dark behavior and existing preference lifecycle.
 

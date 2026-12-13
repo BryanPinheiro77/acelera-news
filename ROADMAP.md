@@ -56,22 +56,26 @@ Goal: a useful public feed with honest loading/error states, original attributio
 and the reader's chosen language.
 
 - [x] [#5 — Connect the feed, skeletons and non-disruptive refresh](https://github.com/BryanPinheiro77/acelera-news/issues/5) — merged in PR #31 after Go, PostgreSQL and frontend CI passed and author-side review; live publication remains disabled
-- [ ] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13) — dedicated /articles/{id}, published-summary API, language states and source/context UI implemented locally; PR/hosted review pending
-- [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — dedicated topic pages required; taxonomy, URLs and query semantics still need design
-- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences are local/unpublished; authored demo variants and per-article controls work in the development preview; Go-backed internal reader and tab-memory overrides are now local; actual translation storage/execution and translated feed projection remain pending
-- [ ] [#16 — Versioned translation jobs](https://github.com/BryanPinheiro77/acelera-news/issues/16)
-- [ ] Contextual reading assistant — select a passage, attach its quote and ask AI; scope, privacy, provider and spending design pending (see docs/INTERNAL-READING.md)
+- [x] [#13 — Article reading and evidence/correction context](https://github.com/BryanPinheiro77/acelera-news/issues/13) — merged in PR #33 after Go, frontend and PostgreSQL CI and author-side review; dedicated internal summary reader with source/context UI
+- [ ] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — Go/PostgreSQL classification, topic filters, filter-bound cursors, News/Papers routes and dedicated topic pages implemented locally (ADRs 0017/0018), with synthetic API/browser checks. Full PR #47 review, push approval and exact-head CI remain pending; real classification/publication execution stays disabled.
+- [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — offline Go language contract merged in PR #32; cookie-backed pt-BR/en/es interface preferences merged in PR #33; authored demo variants and per-article controls work in the development preview; Go-backed internal reader and tab-memory overrides merged in PR #33; actual translation storage/execution and translated feed projection remain pending
+- [x] [#16 — Versioned translation foundation](https://github.com/BryanPinheiro77/acelera-news/issues/16) — written offline acceptance criteria complete through PR #43, with exact-head CI/bot review and acceptance audit. Storage, reader states/overrides, executor, dormant budgeted adapter, evaluation preparation, intents and enqueue are implemented. Runtime translation is not active; consumer/recovery is #44 and durable publication linkage is #45. Real quality, source rights and activation remain separate.
+- [ ] [#44 — Translation consumer, claiming and recovery](https://github.com/BryanPinheiro77/acelera-news/issues/44) — design pending; include attempt-only keys, honest queued states, cadence and shared budgets, without paid activation
+- [ ] [#45 — Durable publication-to-enqueue linkage](https://github.com/BryanPinheiro77/acelera-news/issues/45) — choose outbox/transaction/reconciliation with Bryan; no implementation or crash-safety guarantee yet
+- [ ] [#34 — Contextual reading assistant](https://github.com/BryanPinheiro77/acelera-news/issues/34) — select a passage, attach its quote and ask AI; scope, privacy, provider and spending design pending (see docs/INTERNAL-READING.md)
 - [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23)
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
 the platform. Preserve original links and identify translations. Open decisions:
-translation rights/timing and reader ordering. ADR 0011 accepts unchanged URLs,
+translation rights/provider and reader ordering. ADR 0011 accepts unchanged URLs,
 a preference cookie and temporary tab-scoped article overrides.
 Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
 compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 
 ## 3. Broader and reliable collection — planned
+
+- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — source research in docs/CVE-SOURCES.md; scope/admission and bounded Go collection need design, no collector active
 
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [ ] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10)

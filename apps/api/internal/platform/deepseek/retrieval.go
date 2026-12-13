@@ -140,7 +140,7 @@ func (c *Client) checkEnabled() error {
 	return nil
 }
 
-func (c *Client) post(ctx context.Context, operation, path string, input, output any) (resultErr error) {
+func (c *Client) post(ctx context.Context, operation, path string, input, output any, attemptIDs ...string) (resultErr error) {
 	if err := c.checkEnabled(); err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	}
 	c.used++
 	c.mu.Unlock()
-	reservation, err := c.reserveAttempt(ctx, operation, input)
+	reservation, err := c.reserveAttempt(ctx, operation, input, attemptIDs...)
 	if err != nil {
 		return err
 	}
@@ -180,7 +180,10 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
 		if err := c.budget.Finish(cleanup, reservation.ID, reservation.Owner, outcome, usage); err != nil {
-			resultErr = budgetFailure(err)
+			resultErr = &executionFailure{err: budgetFailure(err)}
+		}
+		if resultErr != nil && outcome == "unknown" {
+			resultErr = &executionFailure{err: resultErr}
 		}
 	}()
 	dispatchContext, dispatchCancel := context.WithDeadline(ctx, reservation.Deadline)

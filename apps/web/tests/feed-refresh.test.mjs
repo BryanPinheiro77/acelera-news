@@ -52,6 +52,12 @@ test("refresh does not grow into unread older rows or skip them in pagination", 
   assert.equal(result.next_before, "4");
 });
 
+test("legacy refresh keeps an empty loaded range separate from unread older rows", async(t)=>{
+  t.mock.method(globalThis,"fetch",async()=>Response.json({items:[article(4),article(3)],next_before:null}));
+  const result=await fetchArticleWindow(5,new AbortController().signal);
+  assert.deepEqual(result,{items:[],next_before:"5"});
+});
+
 test("returning to a loaded window rereads withdrawn rows and fails closed on partial recovery", async (t) => {
   const mock = t.mock.method(globalThis, "fetch", async (url) => {
     if (String(url).includes("before=")) return Response.json({ items: [article(2)], next_before: null });

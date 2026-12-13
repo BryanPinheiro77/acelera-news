@@ -67,7 +67,8 @@ decisions and tradeoffs while delivering small functioning increments.
   implemented locally using a server-set cookie and unchanged URLs. Internal
   title/summary reading now calls Go for publication visibility, fresh scope
   admission and language/translation states. Translation storage/execution/provider
-  and source rights remain pending; production translation lookup is unset.
+  and source rights remain pending. The reader now uses the PostgreSQL read-only
+  lookup; opening a publication never invokes Begin/Complete or remote execution.
   Overrides live in mounted tab memory across client navigation and clear on a
   platform-language change or full reload.
 - Explain unfamiliar terms briefly in context; do not turn every small edit into a lecture.
@@ -82,7 +83,10 @@ decisions and tradeoffs while delivering small functioning increments.
   Distinguish proposals from accepted decisions and implementation from plans.
 - Do not replace accepted technologies or select unresolved hosting, provider,
   authentication or agent mechanisms without discussing the meaningful choice.
-- Do not spawn additional agents unless Bryan asks for delegation.
+- Bryan requires review through the existing Orca bot PR Reviewer, under
+  "Independent technical review" below, instead of spawning a new review agent.
+  Other implementation/research delegation still requires his explicit request.
+  Do not confuse loading a skill with receiving an independent review.
 
 ## Product integrity
 
@@ -179,6 +183,58 @@ Start Colima when needed before Compose; Go commands do not load `.env` automati
   isolated PostgreSQL behavior tests. Check the actual PR run before claiming the
   new database job passed. See [CI/protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
   Branch enforcement settings require agreement; deployment/CD remains separate work.
+
+## Independent technical review
+
+Before declaring an increment complete or merging a PR, send the full review to
+the existing PR Reviewer bot in Orca and wait for its assessment. Follow the
+version-matched orca-cli guide, discover its current address with `bot list`,
+and use Orca messaging to request a review,
+not a transfer of implementation ownership. Its SOUL.md holds the critical senior
+tech-lead review instructions. Do not spawn a replacement review agent or silently
+substitute author-side review. If the bot is unavailable, report the gap and ask
+Bryan how to proceed. The author must inspect and resolve the returned findings;
+passing CI does not replace this review. Any specialists the bot uses must be
+identified with their scope and limits.
+
+- Review the entire diff from the merge base to the exact proposed head, including
+  relevant staged/uncommitted changes. Read surrounding code, callers, contracts,
+  tests, applicable AGENTS files and accepted ADRs. Follow flows end to end across
+  backend, database and frontend boundaries; do not review only selected snippets.
+- Challenge decisions and realistic simpler alternatives. Check compliance with
+  the modular monolith, Go-owned business rules, Next.js presentation boundaries,
+  system design, source/AI trust boundaries and established project patterns.
+  Distinguish accepted decisions from proposals; escalate meaningful changes to Bryan.
+- Examine correctness, security, concurrency, cancellation, retries/idempotency,
+  persistence/migrations, failure behavior and compatibility. Check that tests
+  exercise meaningful behavior and regressions rather than copying implementation.
+- Assess performance and resource use: query count/indexes, allocations/memory,
+  CPU/I/O, network calls, payload bounds, frontend bundles/rendering and provider
+  token/dollar consumption where applicable. Measure plausible bottlenecks before
+  optimizing; distinguish local measurements, estimates and unverified production
+  behavior. Review never authorizes paid calls, deployment or broader data access.
+- Assess code quality and consistency. Flag AI slop with concrete evidence:
+  unnecessary abstractions/dependencies, duplicated or dead code, speculative
+  scaffolding, excessive wrappers/comments, inconsistent naming and weak typing.
+  Prefer clear code that fits the repository; do not manufacture findings or
+  demand rewrites merely to express a stylistic preference.
+- Verify generated code against real APIs, installed versions and project files.
+  In React/Next.js, check TypeScript/TSX correctness, server/client boundaries,
+  hooks, imports, props, async behavior and type safety. Catch invented APIs,
+  framework/version confusion, unsafe casts/any/ts-ignore and accidental mixing
+  of JavaScript and TypeScript syntax or conventions. Legitimate JavaScript
+  configuration files and intentional interop are allowed. Apply the same rigor
+  to Go, SQL, dependencies and backend contracts.
+- Record the reviewed head/scope, prioritized findings with file/line references,
+  consequences, evidence/reproductions, alternatives and material limits. Say
+  which PR Reviewer request/session produced the assessment and which specialists
+  it actually used; a skill checklist or the author's review must never be
+  presented as independent review.
+- Resolve blocking findings, reproduce bugs where possible and add appropriate
+  regression coverage. Have PR Reviewer re-review the corrected diff and its
+  affected flows; recheck CI on the exact pushed head before merging. Report
+  unresolved findings and review gaps candidly. If independent review is unavailable,
+  disclose that gap and obtain Bryan's explicit exception before merging.
 
 ## Git and GitHub
 

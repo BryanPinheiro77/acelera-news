@@ -169,18 +169,14 @@ must not appear as functioning controls.
 - Don't replace the product identity with a component library's demo styling.
 - Don't silently replace the selected electric-N direction with a new symbol.
 
-The development-only populated preview includes independent subject and content-type
-filters and topic labels on cards. These are fictional display assignments, not
-production taxonomy or backend filters. The selections intersect, so IA can be
-combined with Papers. Empty selections have a fictional-example message and a reset.
+The fictional populated preview reuses the accepted News/Papers and multi-topic
+discovery navigation. Its fixture assignments remain isolated from production data.
+Empty selections have an explicit fictional-example message and reset action.
 
-The reading navbar keeps one rounded enclosure: wordmark, reading filters when
-available, and a person-icon Account and preferences disclosure. The logo returns to /feed without
-a redundant Feed-only row. At narrow widths, filters move to a full row inside the
-same header; below 360px the two fields stack so long selected topics remain readable.
-The account section inside that disclosure lists Entrar/Criar conta under an
-Em breve label. They remain disabled until authentication exists. The menu stays at
-the far right. See ADR 0016.
+The reading navbar keeps one rounded enclosure with the wordmark, discovery
+navigation and a person-icon Account and preferences disclosure at the far right.
+The logo returns to /feed. Account actions remain disabled under Em breve until
+authentication exists. See ADR 0020 for the menu and ADRs 0017/0018 for discovery.
 
 The account menu groups signed-out account availability, platform language and the
 existing custom System/Light/Dark control with visible labels. Its 44px person-icon
@@ -194,8 +190,7 @@ reading language and the clearing of article overrides. Theme persistence, devic
 default and the accepted reveal/reduced-motion guards are reused.
 
 Preview filter results retain the short opacity/3px transition with existing motion
-tokens, canceled on interruption and skipped for reduced motion. Only the fictional
-preview implements these display filters until production classification is designed.
+tokens, canceled on interruption and skipped for reduced motion. The preview uses fictional assignments; real discovery uses the Go-owned catalog.
 The fixed Open Graph artwork remains the selected original composition.
 
 The development-only feed preview demonstrates publication language using authored
@@ -203,7 +198,30 @@ fictional variants. Each card uses an explicitly labeled Reading language
 inline disclosure and nearby original/demo-translation attribution with platform default, original and language autonyms. The
 options expand in document flow, close on choice/Escape and restore trigger focus.
 Real feed translation projection remains unavailable. The internal reader now
-implements Go-backed language choice; translation execution/storage remain pending.
+implements Go-backed language choice; stored-translation lookup is implemented, while live execution remains disabled.
+
+The accepted Fluid pilot replaces the preview's long topic strip with News and
+Papers disclosures. Text-only, multi-select topics expand within the same solid
+rounded header enclosure and overlay content without changing reading position.
+Selected topics match with OR inside the chosen area and remain selected when
+switching areas. Escape/close restores trigger focus; outside pointer or focus
+leaving the disclosure closes it. Native buttons retain Tab/Enter/Space behavior.
+The accepted disclosure is shared by the development preview and real discovery. See docs/FLUID-UI.md.
+
+The local #11 integration reuses this approved disclosure on `/feed`, `/papers`
+and `/topics/{id}`. Hover opens the panel without changing the URL/results;
+selection navigates with canonical IDs. Real topic chips link to dedicated
+destinations and preserve the current reading area. Layout, locale/theme controls
+and source links retain the existing design; no real classifier is activated.
+
+Desktop disclosures open on mouse hover without changing results. Selecting an
+area/topic applies it. Touch uses tap, keyboard uses Enter/Space/Escape, and hover
+content can be reached across the header padding without premature dismissal.
+
+Favicons frame the canonical electric-N vector inside a 64×64 rounded dark tile,
+with an eight-unit inset and a 48-unit symbol. The symbol must not touch the icon
+bounds. Regenerate the matching 16/32/48px ICO from icon.svg using the repository
+scripts; do not crop a screenshot or change the header/Open Graph mark.
 
 Internal reading uses /articles/{id}: card titles open in the same tab, with a
 separate original-source link. A centered 720px column, Archivo heading and

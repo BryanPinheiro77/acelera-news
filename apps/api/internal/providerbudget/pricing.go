@@ -51,7 +51,7 @@ func (b PriceBook) Quote(operation, model string, input, output int64) (Quote, e
 			return Quote{}, ErrInvalid
 		}
 		q.fixed = 750_000 // $0.75 per 1,000 requests, conservatively reserved for failures too.
-	case "extract", "assess":
+	case "extract", "assess", "translate":
 		if model != "deepseek-flash" || input <= 0 || input > MaxInputTokens || output <= 0 || output > MaxOutputTokens {
 			return Quote{}, ErrInvalid
 		}

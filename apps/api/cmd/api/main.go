@@ -15,6 +15,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -42,10 +43,11 @@ func run() error {
 	defer pool.Close()
 
 	store := articles.Store{Pool: pool}
-	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions}
+	translations := translationstorage.New(pool)
+	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           httpapi.NewHandler(pool.Ping, store.ListPublished, reader.Read),
+		Handler:           httpapi.NewHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

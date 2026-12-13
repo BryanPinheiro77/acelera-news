@@ -31,9 +31,11 @@ readinglanguage planner. sources.ReadingPermissions admits original InfoQ metada
 and summaries only; translation/full-text rights remain false. No read path fetches
 a publisher, queues work, publishes content or calls a provider.
 
-An optional trusted translation lookup is an integration boundary for future #16
-work. Production composition leaves it nil. Tests supply synthetic records; no
-translation database/cache/provider is selected. Descriptors and bodies use the
+The trusted translation lookup now connects reading.Service to
+translationstorage.New(pool).Lookup in cmd/api. It only reads persisted results;
+no command calls Begin/Complete or creates translation work. Tests supply synthetic
+records. The PostgreSQL repository/schema merged in PR #35; translation generation,
+provider and source translation rights remain open. Descriptors and bodies use the
 exact snapshot/scope/target key. A ready descriptor without a valid title/summary
 body becomes unavailable. Stale keys never supply translated text.
 
@@ -105,7 +107,7 @@ The harness was stopped and removed; normal API_ORIGIN was restored. No schema o
 translation-provider activation was added. Desktop/mobile reading was inspected
 with the existing themes; no translation-quality/accessibility certification is claimed.
 
-## Contextual assistant — future scope
+## Contextual assistant — issue #34, future scope
 
 Bryan requested selecting text and choosing "Ask AI", opening a conversation with
 the quote attached and a field for the question. Record publication ID, content
@@ -127,7 +129,9 @@ parser rejects an original title accompanying a denied original scope.
 ## Returning to the feed
 
 The mounted tab retains only the loaded minimum ID and a selected-row scroll/focus
-anchor, scoped to the platform locale. Both the visible return link and browser
+anchor, scoped to platform locale and canonical area/topics. It retains the Go-issued
+boundary cursor and requested article identity, never article records. Reader return
+uses that canonical origin with /feed as a direct-entry fallback. Both the visible return link and browser
 history can reconstruct that window through fresh publication-filtered API reads.
 No article bodies or feed records are persisted in this navigation memory. A failed
 revalidation shows retry and an explicit “View latest” action instead of a stale cached list.
@@ -137,3 +141,49 @@ fifty-page restoration limit; a withdrawn anchor cannot
 be restored and focus falls back to the feed heading. Reload clears the anchor;
 a changed platform locale ignores the old window. In-page polling remains
 reader-applied under ADR 0010.
+
+### Accepted initial discovery scope — 2026-12-12
+
+Bryan accepted starting with the Acelera News published catalog. The assistant
+may eventually find publications by topic, content type and bounded period (for
+example, papers about AI published this month), alongside contextual reading
+questions. External web research is a later capability with separate source
+admission, tool permissions and spending decisions, not an implicit fallback.
+
+Go will validate structured search arguments and query only currently published,
+admitted records. Every suggested result must bind to a real catalog ID and link
+to its internal reading page and original source. No matches must be reported
+honestly, not filled with generated papers or unpublished/withdrawn items. The
+model cannot grant publication visibility, translation rights or broader reading
+scope. Tool schemas, date semantics/time zones, access, retention, context bounds
+and grounding evaluations still need design. This records scope only; no search
+tool, model/provider choice, assistant UI or paid request is implemented.
+
+## Repository lookup integration update
+
+The HTTP reader now loads actual stored translation descriptors/bodies through the
+Go repository, with the existing public response shape. Fresh source admission,
+publication status and exact snapshot matching apply at both composition boundaries.
+InfoQ translation permission is still false; a stored ready result cannot grant
+that permission. Default/single-article language rules and original links persist.
+The feed's original-only projection and the development authored demo are unchanged.
+
+Six new PostgreSQL-backed HTTP integration tests (with state/invalidation subcases)
+cover stored machine/human-ready, pending/failed/canceled/missing translations,
+original/same-language choices, another target, real InfoQ permission refusal even
+with a matching ready fixture, changed/withdrawn/withheld/unknown publications,
+revoked rights, correction between Load and Lookup, canceled requests, bounded
+lock waits, controlled lookup failure and original access without translation storage.
+They compose the actual article store, translation store, reading service and HTTP
+handler. Admission overrides and published fixtures exist only in random isolated
+schemas; no public test switch or new source permission is added. Counts verify
+GET does not create translation/history/provider rows. Responses exclude internal
+fingerprints, request identities and provider configuration.
+
+Go formatting/vet/race/build and the full isolated PostgreSQL target passed locally.
+Migrations 007/008 were then explicitly applied to the dedicated local database.
+Checks found the same 15 withheld articles and zero translations/attempts/results/
+provider attempts. The API was restarted with the new composition: readiness 200,
+empty feed 200 and a withheld article's reading 404. No real-content publication,
+provider call or website deployment was performed. Frontend code is unchanged.
+Hosted CI is pending a separately approved push.

@@ -17,6 +17,13 @@
   provides access to the current account. Authenticated/personalized behaviors
   are requirements, not implemented.
 - Provide dedicated topic pages, allowing multiple topics per article.
+- Keep News and Papers as reading areas with shared topic filters. Papers are not
+  restricted to AI. Vulnerability advisories appear under Security rather than a
+  separate CVE area. Multiple selected topics match any topic; content type further
+  restricts the result (ADR 0017). Go/PostgreSQL filters and dedicated topic routes
+  are implemented locally with synthetic integration checks. Real classification
+  execution and publication remain disabled. ADR 0018 accepts `/feed`, `/papers`
+  and `/topics/{id}` with descending-ID cursors bound to canonical filters.
 - Use compact three-column article cards on wide desktop screens, two at intermediate widths,
   and an editorial list on mobile,
   both in the feed and future topic pages; article images are not required.
@@ -30,6 +37,14 @@
 - Provide internal reading for news and papers: source summaries first, with full
   text only for admitted sources permitting that use. Translate the content
   available in that reading view and keep original attribution/links accessible.
+- Prepare translations in the background after permitted publication (ADR 0014).
+  PostgreSQL work intents and pt-BR/en/es targets, skipping the original language
+  family, are accepted in ADR 0016. Scheduling and provider activation remain
+  unimplemented; planner/schema are merged and admission-rechecking enqueue is
+  implemented locally without runtime callers.
+- Translation candidate evaluation uses automated checks plus a one-off bilingual
+  24-case review: no meaning/language errors and at least 23/24 naturalness scores
+  of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.
 - Preserve originals and original links. Show news in the selected platform
   language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
@@ -97,7 +112,7 @@ is accepted in ADR 0002. Article-level publication checks are under discussion.
 
 ## Open decisions
 
-1. Reader audience and permitted translation scope/timing/provider.
+1. Reader audience and permitted translation scope/provider.
 2. Bryan's existing programming experience; architecture/backend is the learning priority.
 3. First milestone and what will deliberately wait.
 4. Exact InfoQ metadata/summary scope, publication workflow, and later source permissions.

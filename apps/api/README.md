@@ -1,5 +1,37 @@
 # Acelera News API
 
+## Offline arXiv integration — issue #10
+
+Migration 012 and `internal/arxiv` prepare seven-category Atom collection,
+versioned paper metadata and complete original abstracts. Discovery keeps the
+short excerpt; research storage is bound to the current article version/hash.
+Original reading requires separate abstract admission and never invokes a model.
+The source registry and collector remain disabled: no live command, environment
+switch or schedule enables arXiv. See [source boundaries](../../docs/ARXIV-SOURCE.md)
+and [ADR 0019](../../docs/decisions/0019-arxiv-metadata-and-abstract.md).
+
+## Discovery integration — issue #11
+
+After migration 011, `GET /v1/articles?area=news&topic=ai&topic=security` uses
+Go-owned area/type mapping and OR topics. `area=papers` selects research, including
+non-AI papers. Omit area to filter all public types by topic. Invalid IDs, scalar
+duplicates, empty values, oversized selections and malformed queries return 400.
+
+Discovery responses add `content_type`, optional `topics`, per-item `cursor_after`
+and page `next_cursor` (with `next_before: null`). Send `cursor` with the same
+selection to continue; changed filters require a fresh query. Order is descending
+ID and is not a source-date/relevance sort or a historical snapshot. Cursors are
+bounded/versioned, filter-bound public continuation data, not authorization.
+
+Unfiltered `limit`/numeric `before` and `next_before` remain for legacy clients;
+mixing `before` with discovery fields is invalid. See ADR 0018 for compatibility.
+`Store.SetClassification` validates a bounded topic array and the advisory/Security
+invariant against an exact article version/hash under lock. No command/endpoint
+classifies actual source text. Stale/missing metadata projects as unknown, never
+implicitly news/paper; classification does not change evidence or visibility.
+The new migration has been exercised only on isolated synthetic schemas at this
+stage, not applied to the dedicated development database.
+
 Go modular monolith. Requires Go 1.26+ and the dedicated PostgreSQL database.
 Business behavior lives in sources, collection and articles; command packages
 compose those modules. No scheduler, AI calls, translation or login is enabled.
@@ -192,10 +224,77 @@ choice (original, pt-BR, en or es). The query reads only published/evidence-pass
 records; hidden/withdrawn/unknown IDs all return 404. The Go reading service applies
 fresh source/scope permissions and the existing exact-version language planner.
 Only admitted original title/summary content is enabled for InfoQ. Translation
-lookup remains unset: no provider, full-text collection, job or paid call is
-introduced. Synthetic tests cover ready/pending/failed/unavailable states; they do
+lookup now reads persisted exact-version records from PostgreSQL. It never
+creates work: no provider, full-text collection, job or paid call is introduced. Synthetic tests cover ready/pending/failed/unavailable states; they do
 not create production translations. Responses are no-store, bounded by the HTTP
 request deadline, and errors never include database/provider details.
 
 See [internal reading](../../docs/INTERNAL-READING.md) and
 [ADR 0012](../../docs/decisions/0012-internal-summary-reading.md).
+
+## Translation schema foundation
+
+Migration 007 and internal/translationstorage add versioned translation identities,
+separate append-only attempts/results and an internal current-state view. The
+scope is title/summary with pt-BR/en/es targets. make check-api-db includes its
+synthetic isolated-schema concurrency, history, key and constraint tests.
+The Go repository now provides bounded transactional Begin/Complete/Lookup, with
+request replay/conflict checks, fresh source/publication admission and exact-key
+lookup. Migration 008 stores completion fingerprints for repeat-safe outcomes.
+cmd/api connects only Lookup to the reader; Begin/Complete remain unused by
+runtime commands. There is no runtime worker or active provider. The internal view
+must never be served directly: publication/current-version/source permissions
+still belong in Go. InfoQ translation rights stay disabled, including for ready cached records. See [translation storage](../../docs/TRANSLATION-STORAGE.md).
+
+The reader hookup was verified through PostgreSQL-backed HTTP integration tests.
+Migrations 007/008 are now explicitly applied in the dedicated local database;
+there remain 15 withheld articles, no stored translations and zero provider attempts.
+Run migrations explicitly before using persisted translation reads on another checkout.
+
+## Offline translation generation contract
+
+internal/translation prepares title/summary payloads and strictly decodes responses
+bound to the exact input and target. A portable JSON Schema, 12 authored synthetic
+cases and a fuzz target cover structural/identity boundaries, not live translation
+quality. An offline executor captures admitted originals via the transactional
+repository, validates fake output and stores completion with fresh version/rights
+checks. Synthetic PostgreSQL tests exercise capture-to-reader behavior and failures.
+Background generation after permitted publication is accepted in ADR 0014, but
+a dormant DeepSeek Generator now connects the shared budget/dispatch/accounting
+path under the disabled gate, with a baseline prompt and local TLS fixtures.
+Migration 009 adds translate without resetting allowances; tests apply it only in
+isolated schemas. No runtime caller, scheduler or real provider call is enabled. See
+[translation generation](../../docs/TRANSLATION-GENERATION.md).
+
+## Offline translation-quality evaluation
+
+From apps/api, `go run ./cmd/translation-eval` emits a frozen 24-case input plan.
+It never creates a provider client or reads credentials. Optional local -responses
+and -reviews files produce a per-case quality report tied to exact corpus/prompt/
+response hashes. The accepted rubric requires no meaning/language errors and
+at least 23/24 naturalness scores of 4/5 or higher. No real evaluation or paid
+call has occurred. See [evaluation protocol](../../docs/TRANSLATION-EVALUATION.md).
+
+Ordinary Go tests now also build and exercise the evaluation CLI as a child process,
+checking its exit status, output and diagnostics with synthetic files and an empty
+runtime environment. These are offline command-boundary checks, not model evaluation.
+
+## Translation job foundation
+
+`internal/translation.PlanJobs` selects pt-BR/en/es keys from a snapshot, skipping
+the original language family. `translationstorage.Store.Enqueue` now reloads
+publication/evidence/source permissions in its transaction before saving intents.
+Migration 010 adds one immutable job intent per existing versioned translation
+identity. Enqueue is an offline repository method, not an endpoint or running queue.
+Isolated schema tests are included in `make check-api-db` through translationstorage.
+No schedule, runtime caller, claim/retry mechanism or paid call is enabled. See
+[job planning](../../docs/decisions/0016-persistent-translation-job-planning.md).
+
+## Offline discovery filters
+
+`articles.NewFilter` and `Filter.Matches` define immutable locale-independent topic
+and content-type selection: OR within dimensions, AND between them. Synthetic
+tests cover papers unrelated to AI, Security advisories, missing metadata and
+invalid selections. The contract now drives the discovery endpoint, PostgreSQL
+query and filter-bound cursors described above. No collector/classification
+execution is enabled. See [discovery filters](../../docs/DISCOVERY-FILTERS.md).

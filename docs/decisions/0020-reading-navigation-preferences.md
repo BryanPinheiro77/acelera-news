@@ -1,4 +1,4 @@
-# 0016 — Reading navigation and on-demand preferences
+# 0020 — Reading navigation and on-demand preferences
 
 - Status: Accepted
 - Date: 2026-12-11
@@ -34,10 +34,11 @@ not navigation to invented account routes. Future functional account access belo
 in this same menu at the far right. This supersedes the earlier standalone account
 placeholders and the temporary decision to hide them entirely.
 
-In the development-only preview, separate one subject from content type. Their
-intersection demonstrates IA papers without treating Papers as a topic. Filters
-remain local fixture presentation; production taxonomy, query URLs and multi-topic
-semantics remain #11. Keep an explicit fictional empty state and a reset action.
+The initial preview used separate subject/type selectors. Accepted ADRs 0017/0018
+subsequently replaced these with News/Papers areas and OR-combined topics, reused
+by real discovery and the isolated fictional preview. Preserve that newer
+navigation and canonical query/cursor contract. Keep an explicit fictional empty
+state and a reset action in the preview.
 
 Use explicit Reading language action labels while retaining original/demo
 translation attribution nearby. No translation execution or source rights change.
@@ -45,8 +46,7 @@ translation attribution nearby. No translation execution or source rights change
 ## Consequences
 
 The product exposes fewer utility actions at rest and preserves theme/language
-functionality. Preferences need an extra activation through the account icon. The narrowest layouts stack
-filter fields rather than truncating long selected topics. Future authentication
+functionality. Preferences need an extra activation through the account icon. Reading discovery retains its own responsive disclosure. Future authentication
 must enable real account access in the existing menu. The panel scrolls within
 the available viewport height so all controls remain reachable on short screens.
 
@@ -56,3 +56,12 @@ No UI dependency, backend rule, hosting mechanism or provider activation is adde
 
 Measured reader behavior shows preference discovery problems, real taxonomy/query
 requirements are agreed, or functional authentication needs account navigation.
+
+## Integration note — 2026-12-12
+
+Renumbered from the local 0016 to 0020 because main already uses 0016 for
+persistent translation job planning. This does not reopen the accepted menu choice.
+Feed continuity uses locale plus canonical area/topics and the Go-issued boundary
+cursor; reader return uses its saved origin, falling back to /feed for direct entry.
+No article records are cached. Research reading retains its separately admitted
+original abstract and provenance under ADR 0019.

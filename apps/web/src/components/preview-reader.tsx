@@ -18,6 +18,7 @@ function PreviewReading({ article }: { article: PreviewArticle }) {
   const text = selectPreviewText(article, locale, choice ?? "platform");
   // Authored, isolated display fixture; never a real publication/translation.
   const doc: ReadingDocument = {
+    ...(!text.demonstrationTranslation && article.previewResearch ? { research: article.previewResearch } : {}),
     id: article.id, source_name: m.previewSource, original_url: article.original_url,
     original_title: article.previewVariants[article.original_language as keyof typeof article.previewVariants].title,
     original_language: article.original_language, author: "", published_at: article.published_at,
