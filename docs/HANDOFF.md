@@ -3,10 +3,25 @@
 ## Evidence checking and publication pipeline — issue #51
 
 PR #64 closed the offline evidence retrieval foundation in #50.
-[ADR 0022](decisions/0022-evidence-publication-pipeline.md) proposes an explicit
-single-candidate test flow and an initial scope limited to claims directly
-supported by official release documentation. Execution shape and scope await
-agreement. Publication, provider execution and scheduling remain disabled.
+[ADR 0022](decisions/0022-evidence-publication-pipeline.md) records Bryan's
+acceptance of explicit single-candidate tests without a new queue, with an
+initial scope limited to claims directly supported by official release
+documentation. Production eligibility and activation remain pending.
+
+`TestSyntheticOfficialReleaseFlow` composes the baseline in an isolated
+PostgreSQL schema. It saves a synthetic candidate, captures its exact content,
+passes test responses through the extraction and assessment decoders, binds
+an authored #50 observation and commits simulated extraction/assessment budget
+entries. The existing history and test-only publication transition feed the
+real News HTTP handler. Supported evidence makes the candidate visible.
+Incomplete or contradictory evidence and exhausted attempt budget leave it
+withheld. Reapplying the stored result returns the same event.
+
+The test supplies provenance, permission and semantic applicability as
+fixture facts. It uses the existing offline policy and revalidates before
+applying. A reusable orchestrator, provenance retained with the result,
+revalidation at the publication lock and the separate production policy
+remain pending. No provider or runtime entry point is enabled.
 
 ## Evidence excerpts — issue #50
 

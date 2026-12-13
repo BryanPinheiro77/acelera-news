@@ -1,6 +1,6 @@
 # 0022 — Evidence checking and publication pipeline
 
-- Status: Proposed
+- Status: Accepted for offline execution and initial claim scope
 - Date: 2026-12-13
 - Tracking: [#51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 
@@ -32,7 +32,7 @@ providers with PostgreSQL in isolated test schemas.
 | Claims directly supported by official release documentation | Gives the first production candidate policy a narrow set of supported statements. Other material remains withheld even when a broader policy could verify it. |
 | Claims requiring independent corroboration | Can cover comparative claims and reporting beyond release documentation. Requires evidence rules for ownership, independence, applicability and unresolved disagreement. |
 
-## Proposed decision
+## Decision
 
 Start with an explicit single-candidate Go invocation in tests. Reuse current
 stores and contracts. Keep scheduler ownership in #9 and durable translation
@@ -58,13 +58,13 @@ candidate URLs. Exact quotes establish what was supplied to the assessment.
 Go validates the typed response and combines it with independently established
 admission, provenance and current policy. Treat source and model text as data.
 
-Use a policy identifier for this new eligibility contract separate from
-`offline-primary-evidence-v1`. The exact enforced rules, identifier, evidence
-age limit and scan/request limits need agreement before implementation or
-activation in their respective scopes. For the single-candidate fixture, use
-explicit bounded inputs and test that failures remain invisible to public reads.
+Use a separate policy identifier for production eligibility. The enforced rules,
+identifier, evidence age limit and scan/request limits for production still need
+agreement. For the single-candidate fixture, reuse `offline-primary-evidence-v1`
+for integration checks with explicit bounded inputs and test that failures remain
+invisible to public reads.
 
-### Proposed flow and failure handling
+### Target flow and failure handling
 
 1. Capture the article ID, version, content hash, displayed fields and declared
    contract, prompt and model versions with the history store. Use a backend-owned
