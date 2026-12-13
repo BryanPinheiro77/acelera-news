@@ -155,7 +155,8 @@ the job owner. A queued translation needs both checks at the same boundary.
 1. **One PostgreSQL transaction (recommended).** Reuse the budget gate and the
    operation ID derived from the translation attempt. Acquire the budget gate
    before taking article or source locks. Verify that the attempt is still
-   current, the original is still admitted and the job owner matches. Check
+   current and has no terminal result, the original is still admitted and the
+   job owner matches. Check
    lease expiry using the database clock at the reserved-to-dispatched update.
    The caller may proceed only after a confirmed commit. Keep HTTP outside the
    transaction and preserve the existing budget owner and pricing checks.
@@ -167,7 +168,8 @@ the job owner. A queued translation needs both checks at the same boundary.
 
 Use only isolated PostgreSQL and synthetic transport in the next increment.
 Test owner mismatch, a deadline that expires while waiting for a lock,
-correction or withdrawal, current source rights, and competing dispatches.
+correction or withdrawal, current source rights, competing dispatches, and
+refusal when completion wins before dispatch.
 Keep ambiguous commits conservative. A committed dispatch marks work as
 potentially sent even if the process stopped before HTTP. A reservation may
 be refunded only through the budget ledger's existing pre-dispatch rule.
