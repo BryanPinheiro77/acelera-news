@@ -104,13 +104,21 @@ same article lock used for takeover. An unowned call cannot change a claimed key
 same-request replay under the valid lease does not run generation again. A
 different request cannot retry an existing failed attempt under that lease.
 If expiry prevents completion, the attempt remains recorded and the claim
-path refuses takeover. Reader handling of that incomplete attempt remains
-unchanged until recovery and reader-state policy is implemented.
+path refuses takeover.
 
-Only fake generators exercise this entry point. The checks at preparation
-and completion do not fence the separately committed provider dispatch.
-Queue selection, post-attempt recovery, reader states and any live integration
-remain pending.
+`RecoverExpiredAttempt` reconciles one explicit request ID in isolated tests.
+For an expired leased key with an incomplete current attempt, it appends a
+failed result with reason `uncertain_execution` to the existing attempt.
+It serializes with completion and takeover, preserves existing results and
+leaves provider accounting untouched. Repeating recovery cannot write a second
+result. The existing reader reports the reconciled state as failed. A failed
+recovery leaves the caller without confirmation and can be repeated using the
+same request ID.
+
+Only fake generators exercise the leased executor. Its checks do not fence the
+separately committed provider dispatch. Queue selection, recovery based on
+durable proof of an unsent request, queued/executing reader states and any live
+integration remain pending.
 
 ## Revisit when
 
