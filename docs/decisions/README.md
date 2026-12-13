@@ -35,6 +35,7 @@
 
 | [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Go contract and direct transport exercised with local fixtures. Source permissions and runtime integration remain pending. |
 
+| [0023 — Account authentication and cookie sessions](0023-accounts-and-cookie-sessions.md) | Proposed; login method, recovery, session lifetimes and CSRF boundary pending Bryan |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

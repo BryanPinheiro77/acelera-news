@@ -1,4 +1,4 @@
-# 0021 — Account authentication and cookie sessions
+# 0023 — Account authentication and cookie sessions
 
 - Status: Proposed
 - Date: 2026-12-13
@@ -101,13 +101,60 @@ Recommendation, pending Bryan's acceptance. Nothing below is implemented.
   must not be exposed to browsers (consistent with the server-only `API_ORIGIN`).
   Whether it can stay private depends on the hosting decision (#20).
 
-### CSRF
+### CSRF and origin boundary
 
-- `SameSite=Lax` plus verification of the `Origin`/`Host` headers on every
-  state-changing request. No state change on GET.
-- To verify before acceptance: what the installed Next.js version already enforces
-  for Server Actions. `apps/web/AGENTS.md` asks that framework behavior be checked
-  in the installed documentation rather than assumed.
+Where each check happens:
+
+1. **Server Actions (Next.js).** Per the installed Next.js 16.5.1 documentation, the
+   framework accepts only `POST` and compares the host of the `Origin` header with
+   `x-forwarded-host` (or `host` when it is absent), aborting mismatches.
+   `experimental.serverActions.allowedOrigins` adds trusted hosts. The same
+   documentation states that requests **without** an `Origin` header bypass this
+   comparison, and that framework protections do not replace checks inside each action.
+2. **Route handlers (Next.js).** In the documentation reviewed, the Origin comparison
+   is described for Server Actions only; no equivalent is stated for route handlers.
+   No state-changing route handler exists today (the current ones are read-only GET
+   proxies). Any future one must run the application check below.
+3. **Go API.** Browsers do not call it. It reads no cookies and trusts no
+   browser-supplied identity.
+
+Application-level origin check: one shared helper in Next.js, called first in every
+state-changing Server Action and route handler, before any cookie is read and before
+any request is sent to Go.
+
+- Compare `Origin` against an explicit allow-list taken from a server-only setting
+  that holds the canonical public origin (scheme, host and port). The allowed origin
+  is never derived from the request's `Host` or `X-Forwarded-Host`.
+- Missing `Origin`: accept only when `Sec-Fetch-Site` is `same-origin`; otherwise
+  reject. This is deliberately stricter than the framework default.
+- `Origin: null`, malformed values, and any other scheme, host or port (including
+  lookalike hosts and unlisted subdomains): reject.
+- A rejection returns HTTP 403 with a generic body, changes no state, creates or
+  modifies no session, and logs without cookies, tokens or credentials.
+- Login and logout are covered as well (login CSRF). State changes use
+  POST/PUT/PATCH/DELETE only; GET never changes state.
+- The framework check still runs. Both checks must pass.
+
+Proxy headers:
+
+- By default no forwarded header is trusted: `X-Forwarded-Host`, `X-Forwarded-Proto`,
+  `Forwarded` and `X-Forwarded-For` are ignored by the application check.
+- Trusting them is an explicit setting, allowed only when the hosting decision (#20)
+  names a specific proxy that overwrites these headers rather than appending to them
+  and when the application is reachable only through it. Only in that mode would the
+  client address for rate limiting come from a forwarded header.
+- Go never takes a user identity, role or owner from any header. It authenticates by
+  the session token alone.
+
+Credential transport between Next.js and Go: Next.js forwards the session token in
+the `Authorization` header, server to server. Go does not read the `Cookie` header and
+sends no CORS headers, so a cross-site browser request to Go carries no ambient
+credential and cannot be authorized. If the Go API were reachable from browsers by
+mistake, cookie replay would still not work against it.
+
+Open for discussion: whether rejecting a missing `Origin` is acceptable for privacy
+tools that strip it, whether `Sec-Fetch-Site` should be a primary signal, and whether
+`allowedOrigins` is needed once hosting is chosen.
 
 ### Password handling (if option 1)
 
@@ -165,7 +212,8 @@ Implementation would add numbered migrations and never edit applied ones.
 | Session theft through XSS | HttpOnly cookie, no credentials in browser storage, existing sanitization; add CSP separately |
 | Stolen cookie replay | Server-side revocation, idle and absolute expiry. Device binding is out of scope here |
 | Session fixation | Server-generated tokens, new token on login and password change |
-| CSRF | SameSite, Origin/Host verification, no state change on GET |
+| CSRF | SameSite, explicit origin check in Next.js before any mutation, no cookie handling in Go, no state change on GET |
+| Access to another account's data | Owner always derived from the session in Go, ownership checks, uniform responses |
 | Credential stuffing and brute force | Throttling, uniform errors, breached-password handling to be decided |
 | Account enumeration | Uniform responses and equivalent timing |
 | Database leak | Hashed passwords, hashed session tokens |
@@ -181,6 +229,42 @@ effective on the next request; concurrent logins; throttling behavior; password
 verification and hash upgrade; token and password absence from logs and responses;
 deletion removing dependent rows; and cookie attributes for both development and
 production settings.
+
+### Negative tests: origin checks and cross-account access
+
+Origin and CSRF (Next.js):
+
+- Server Action `POST` with a foreign `Origin`: rejected, no cookie set, no call to Go.
+- Missing `Origin` without `Sec-Fetch-Site: same-origin`: rejected. With it: accepted.
+- `Origin: null`, a malformed `Origin`, a different scheme or a different port: rejected.
+- Lookalike hosts (for example `example.com.evil.test`, `evil-example.com`) and
+  unlisted subdomains: rejected.
+- Valid `Origin` with `X-Forwarded-Host` or `Forwarded` naming another host: judged
+  against the canonical origin only; forwarded headers ignored unless explicitly enabled.
+- Cross-site form `POST` (`application/x-www-form-urlencoded`, `multipart/form-data`,
+  `text/plain`) to a state-changing route handler: rejected.
+- `GET` to any state-changing path: no side effect.
+- Login and logout from a foreign origin: rejected.
+
+Go API:
+
+- A valid session cookie without an `Authorization` header: unauthenticated.
+- Identity headers such as `X-User-Id` or `X-Forwarded-User`: ignored.
+- Cross-origin preflight (`OPTIONS`) and normal responses carry no `Access-Control-Allow-*` headers.
+
+Cross-account access (authorization):
+
+- User A with a valid session tries to read or change user B's account, credentials,
+  saved interests, notification preferences or sessions through an ID in the path,
+  query or body: rejected, no row changes.
+- A body or query carrying `user_id` (or any owner field): ignored or rejected. The
+  owner always comes from the session.
+- User A tries to list or revoke user B's session by session ID: rejected.
+- Account deletion and password change affect only the session owner's account.
+- Unauthenticated, expired, revoked and malformed tokens: 401 on every protected operation.
+- A missing resource and a resource owned by another user produce the same response,
+  so IDs and accounts cannot be enumerated.
+- After a password change or "sign out everywhere", the old token fails on the next request.
 
 ### Interaction with other decisions
 
@@ -220,3 +304,6 @@ cost justifies reconsidering the session model.
 4. Approval to add `golang.org/x/crypto` if password login is chosen.
 5. Which retention and deletion commitments should be written in the product
    documentation?
+6. Is rejecting state-changing requests with a missing `Origin` (unless
+   `Sec-Fetch-Site` is `same-origin`) acceptable, given that the framework default
+   lets them through?
