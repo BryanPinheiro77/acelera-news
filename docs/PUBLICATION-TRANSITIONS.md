@@ -89,6 +89,25 @@ rollback cleanup. No model/network work runs inside a transaction.
 
 ## Verification
 
+### Explicit offline check
+
+`RunObservedCheck` composes capture, claim extraction, admitted observed
+evidence, assessment history and the publication transition for one candidate.
+The caller supplies trusted Go collaborators. Managed calls must use the
+existing budget ledger. The caller's evidence source determines applicability
+and primary status. Go checks the candidate's scope and rights before extraction
+and assessment, verifies the extraction snapshot, and revalidates evidence
+before sending it to assessment. The final transition rechecks candidate and
+evidence rights under the article lock. Runtime constructors keep this method
+disabled.
+
+Only the invocation that committed the first history capture for an attempt ID
+may call the collaborators. A repeated invocation returns an already committed
+action event, or `ErrCheckStarted` if none exists. It performs no redispatch or
+automatic resume. Cancellation can record a controlled failure with a bounded
+cleanup context. Procedures for recovering incomplete attempts and
+coordinating a durable rights authority still require separate design.
+
 With TEST_DATABASE_URL set, make check-api-db exercises isolated schemas for
 publication, history, articles and budgets. Cases cover positive/negative/failure
 outcomes, fresh/current snapshots, stale responses, concurrent applies and collector

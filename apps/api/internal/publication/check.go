@@ -1,0 +1,147 @@
+package publication
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
+	"github.com/jackc/pgx/v5"
+)
+
+// ErrCheckStarted means this attempt has a capture but no committed
+// publication event. An automatic retry must not dispatch it again.
+var ErrCheckStarted = errors.New("verification check already started without a publication event")
+
+type CheckEvidence struct {
+	ID      string
+	Primary bool
+	Excerpt verificationhistory.ObservedExcerpt
+}
+
+// CheckServices are trusted Go collaborators. AllowsArticle checks current
+// candidate rights through local rules without I/O. Managed calls must use the
+// budget ledger. Retrieve assigns primary applicability independently of the model.
+type CheckServices struct {
+	AllowsArticle func(verificationhistory.Capture) bool
+	Extract       func(context.Context, verification.ExtractionInput) (verification.Extraction, error)
+	Retrieve      func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error)
+	Assess        func(context.Context, verification.Request) (verification.Assessment, error)
+}
+
+// RunObservedCheck joins the offline stores for one explicit attempt. A
+// committed capture is required before any collaborator runs. Existing attempts
+// only expose a committed transition event and never repeat model work.
+func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID int64, versions verificationhistory.Versions,
+	policy evidenceretrieval.Policy, services CheckServices) (Result, error) {
+	if err := s.gate(); err != nil {
+		return Result{}, err
+	}
+	if !identifier(policy.RunID) || len(policy.RunID) > 64 || policy.MaxAge <= 0 || policy.AllowsExcerpt == nil ||
+		services.AllowsArticle == nil || services.Extract == nil || services.Retrieve == nil || services.Assess == nil {
+		return Result{}, ErrInvalid
+	}
+	history := verificationhistory.Store{Pool: s.pool}
+	capture, created, err := history.Start(ctx, attempt, articleID, versions)
+	if err != nil {
+		return Result{}, err
+	}
+	if !created {
+		var event Result
+		err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+			var err error
+			event, err = recorded(ctx, tx, "apply:"+attempt)
+			return err
+		})
+		if errors.Is(err, ErrNotFound) {
+			return Result{}, ErrCheckStarted
+		}
+		return event, err
+	}
+
+	fail := func(reason string) (Result, error) {
+		if ctx.Err() != nil {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			defer cancel()
+			_, err := history.RecordFailure(cleanup, attempt, "canceled")
+			return Result{}, errors.Join(ctx.Err(), err)
+		}
+		if _, err := history.RecordFailure(ctx, attempt, reason); err != nil {
+			return Result{}, err
+		}
+		return s.Apply(ctx, attempt)
+	}
+	if ctx.Err() != nil || !services.AllowsArticle(capture) {
+		return fail("retrieval_failure")
+	}
+	extracted, err := services.Extract(ctx, capture.Input)
+	if err != nil {
+		return fail(checkCallFailure(err))
+	}
+	request := verification.Request{ArticleID: articleID, ContentVersion: capture.Input.ContentVersion,
+		Title: capture.Input.Title, Summary: capture.Input.Summary, Claims: extracted.Claims}
+	if extracted.ContractVersion != verification.ExtractionVersion || extracted.ContentSnapshot != capture.InputSnapshot || request.Validate() != nil {
+		return fail("invalid_extraction_output")
+	}
+	if ctx.Err() != nil {
+		return fail("canceled")
+	}
+	evidence, err := services.Retrieve(ctx, capture, request.Claims)
+	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
+		return fail("retrieval_failure")
+	}
+	clock, cancel := context.WithTimeout(ctx, 2*time.Second)
+	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	cancel()
+	if err != nil {
+		if ctx.Err() != nil {
+			return fail("canceled")
+		}
+		return Result{}, ErrUnavailable
+	}
+	observations := make(map[string]evidenceretrieval.Snapshot, len(evidence))
+	excerpts := make(map[string]verificationhistory.ObservedExcerpt, len(evidence))
+	for _, item := range evidence {
+		excerpt := item.Excerpt
+		if err := excerpt.Snapshot.Revalidate(policy, excerpt.Text); err != nil {
+			return fail("retrieval_failure")
+		}
+		ref := excerpt.Snapshot.Reference()
+		request.Evidence = append(request.Evidence, verification.Evidence{ID: item.ID, URL: ref.Final.URL,
+			Text: excerpt.Text, RetrievedAt: ref.ObservedAt, Admitted: true, Primary: item.Primary})
+		observations[item.ID] = excerpt.Snapshot
+		excerpts[item.ID] = excerpt
+	}
+	if request.Validate() != nil {
+		return fail("retrieval_failure")
+	}
+	if ctx.Err() != nil || !services.AllowsArticle(capture) {
+		return fail("retrieval_failure")
+	}
+	assessment, err := services.Assess(ctx, request)
+	if err != nil {
+		return fail(checkCallFailure(err))
+	}
+	if ctx.Err() != nil || !services.AllowsArticle(capture) {
+		return fail("retrieval_failure")
+	}
+	if _, err := history.RecordObservedAssessment(ctx, attempt, request, assessment, observations); err != nil {
+		return Result{}, err
+	}
+	allowsExcerpt := policy.AllowsExcerpt
+	policy.AllowsExcerpt = func(target sources.EvidenceTarget, excerpt string) bool {
+		return services.AllowsArticle(capture) && allowsExcerpt(target, excerpt)
+	}
+	return s.ApplyObserved(ctx, attempt, policy, excerpts)
+}
+
+func checkCallFailure(err error) string {
+	if errors.Is(err, providerbudget.ErrRunLimit) || errors.Is(err, providerbudget.ErrDayLimit) || errors.Is(err, providerbudget.ErrDollars) {
+		return "budget_exhausted"
+	}
+	return "provider_failure"
+}

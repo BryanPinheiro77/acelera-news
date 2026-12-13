@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 )
 
 func TestPublicConstructorsNeverEnablePublication(t *testing.T) {
@@ -15,6 +16,10 @@ func TestPublicConstructorsNeverEnablePublication(t *testing.T) {
 		}
 		if _, err := s.ApplyObserved(context.Background(), "attempt", evidenceretrieval.Policy{}, nil); !errors.Is(err, ErrDisabled) {
 			t.Fatal("constructor enabled observed publication")
+		}
+		if _, err := s.RunObservedCheck(context.Background(), "attempt", 1, verificationhistory.Versions{},
+			evidenceretrieval.Policy{}, CheckServices{}); !errors.Is(err, ErrDisabled) {
+			t.Fatal("constructor enabled verification execution")
 		}
 		if _, err := s.Withdraw(context.Background(), "operation", 1, 1, "source_withdrawn"); !errors.Is(err, ErrDisabled) {
 			t.Fatal("constructor enabled withdrawals")

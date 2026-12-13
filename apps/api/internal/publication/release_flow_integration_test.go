@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -34,30 +35,26 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 
 	for _, test := range []struct {
 		name, verdict, status, reason, excerpt string
-		blockBudget                            bool
+		calls                                  int
+		blockBudget, denyArticle, expired      bool
 	}{
-		{name: "supported", verdict: "supported", status: "published", reason: "offline_policy_satisfied", excerpt: releaseTitle + " " + releaseSummary},
-		{name: "insufficient", verdict: "insufficient", status: "withheld", reason: "insufficient_evidence", excerpt: releaseTitle},
-		{name: "contradicted", verdict: "contradicted", status: "withheld", reason: "contradictory_evidence", excerpt: releaseTitle + " " + conflictingSummary},
+		{name: "supported", verdict: "supported", status: "published", reason: "offline_policy_satisfied", excerpt: releaseTitle + " " + releaseSummary, calls: 2},
+		{name: "insufficient", verdict: "insufficient", status: "withheld", reason: "insufficient_evidence", excerpt: releaseTitle, calls: 2},
+		{name: "contradicted", verdict: "contradicted", status: "withheld", reason: "contradictory_evidence", excerpt: releaseTitle + " " + conflictingSummary, calls: 2},
 		{name: "budget denied", blockBudget: true, status: "withheld", reason: "budget_exhausted"},
+		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
+		{name: "expired evidence", expired: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			s, ctx, id := publicationFixture(t, source, candidate)
 			store := articles.Store{Pool: s.pool}
 			handler := httpapi.NewHandler(s.pool.Ping, store.ListPublished, nil, store.Discover)
-			history := verificationhistory.Store{Pool: s.pool}
-			capture, err := history.Begin(ctx, attemptID, id, verificationhistory.Versions{
-				ExtractionPrompt: "synthetic-extract-v1", AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1",
-			})
-			must(t, err)
-			must(t, store.SetClassification(ctx, id, capture.Input.ContentVersion, capture.ContentHash,
+			var version int
+			var hash []byte
+			must(t, s.pool.QueryRow(ctx, "SELECT content_version, content_hash FROM articles WHERE id=$1", id).Scan(&version, &hash))
+			must(t, store.SetClassification(ctx, id, version, hash,
 				articles.Classification{Type: articles.ContentNews, Topics: []articles.Topic{articles.TopicDevelopment}}))
 			assertReleaseFeed(t, handler)
-			// Only the authored synthetic material is approved as model input.
-			if capture.SourceID != sourceID || capture.OriginalURL != candidate.URL ||
-				capture.Input.Title != candidate.Title || capture.Input.Summary != candidate.Summary {
-				t.Fatal("unexpected candidate sent to synthetic provider")
-			}
 
 			if test.blockBudget {
 				_, err := s.pool.Exec(ctx, "INSERT INTO provider_budget_runs(id,used) VALUES($1,$2)", runID, providerbudget.PerRun)
@@ -67,72 +64,79 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			var now time.Time
 			must(t, s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&now))
 			price := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
-			call := func(operation string, response func() any) ([]byte, error) {
+			providerCalls := 0
+			call := func(ctx context.Context, operation string, response func() any) ([]byte, error) {
+				providerCalls++
 				return syntheticReleaseCall(t, ctx, ledger, price, runID, attemptID+"-"+operation, operation, response)
 			}
-			extract, err := call("extract", func() any {
-				return verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: capture.InputSnapshot,
-					Claims: []verification.Claim{
-						{ID: "title", Field: "title", End: len(candidate.Title)},
-						{ID: "summary", Field: "summary", End: len(candidate.Summary)},
-					}}
-			})
-			apply := func() (Result, error) { return s.Apply(ctx, attemptID) }
-			if test.blockBudget {
-				want(t, err, providerbudget.ErrRunLimit)
-				if extract != nil {
-					t.Fatal("budget denial returned a provider response")
-				}
-				_, err := history.RecordFailure(ctx, attemptID, "budget_exhausted")
-				must(t, err)
-			} else {
-				must(t, err)
-				claims, err := verification.DecodeExtraction(bytes.NewReader(extract), capture.Input)
-				must(t, err)
-				policy := evidenceretrieval.Policy{RunID: runID, Now: now, MaxAge: time.Minute,
-					AllowsExcerpt: func(target sources.EvidenceTarget, text string) bool {
-						return target.URL == releaseURL && text == test.excerpt
-					}}
-				// The origin, text and primary applicability here are authored
-				// fixture facts. The test never retrieves a live document.
-				observed := evidenceretrieval.Observation{Origin: evidenceretrieval.DirectOrigin,
-					RequestedURL: releaseURL, FinalURL: releaseURL, ObservedAt: now}
-				evidence, err := evidenceretrieval.Capture(policy, "go", observed, test.excerpt)
-				must(t, err)
-				must(t, s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&policy.Now))
-				must(t, evidence.Revalidate(policy, test.excerpt))
-				ref := evidence.Reference()
-				request := verification.Request{ArticleID: id, ContentVersion: capture.Input.ContentVersion,
-					Title: capture.Input.Title, Summary: capture.Input.Summary, Claims: claims.Claims,
-					Evidence: []verification.Evidence{{ID: "release", URL: ref.Final.URL, Text: test.excerpt,
-						RetrievedAt: ref.ObservedAt, Admitted: true, Primary: true}}}
-				snapshot, err := verification.SnapshotID(request)
-				must(t, err)
-				assess, err := call("assess", func() any {
-					title := verification.ClaimAssessment{ClaimID: "title", Verdict: "supported", Rationale: "Fixture matches the release.",
-						Citations: []verification.Citation{{EvidenceID: "release", Quote: candidate.Title, Relation: "supports"}}}
-					summary := verification.ClaimAssessment{ClaimID: "summary", Verdict: test.verdict, Rationale: "Fixture assessment.",
-						Citations: []verification.Citation{}}
-					switch test.verdict {
-					case "supported":
-						summary.Citations = []verification.Citation{{EvidenceID: "release", Quote: candidate.Summary, Relation: "supports"}}
-					case "contradicted":
-						summary.Citations = []verification.Citation{{EvidenceID: "release", Quote: conflictingSummary, Relation: "contradicts"}}
+			policy := evidenceretrieval.Policy{RunID: runID, Now: now, MaxAge: time.Minute,
+				AllowsExcerpt: func(target sources.EvidenceTarget, text string) bool {
+					return target.URL == releaseURL && text == test.excerpt
+				}}
+			services := CheckServices{
+				AllowsArticle: func(capture verificationhistory.Capture) bool {
+					return !test.denyArticle && capture.SourceID == sourceID && capture.OriginalURL == candidate.URL &&
+						capture.Input.Title == candidate.Title && capture.Input.Summary == candidate.Summary
+				},
+				Extract: func(ctx context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+					snapshot, err := input.SnapshotID()
+					must(t, err)
+					body, err := call(ctx, "extract", func() any {
+						return verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
+							Claims: []verification.Claim{
+								{ID: "title", Field: "title", End: len(input.Title)},
+								{ID: "summary", Field: "summary", End: len(input.Summary)},
+							}}
+					})
+					if err != nil {
+						return verification.Extraction{}, err
 					}
-					return verification.Assessment{ContractVersion: verification.ContractVersion, SnapshotID: snapshot,
-						Claims: []verification.ClaimAssessment{title, summary}}
-				})
-				must(t, err)
-				assessment, err := verification.DecodeAssessment(bytes.NewReader(assess))
-				must(t, err)
-				_, err = history.RecordObservedAssessment(ctx, attemptID, request, assessment,
-					map[string]evidenceretrieval.Snapshot{"release": evidence})
-				must(t, err)
-				excerpts := map[string]verificationhistory.ObservedExcerpt{"release": {Snapshot: evidence, Text: test.excerpt}}
-				apply = func() (Result, error) { return s.ApplyObserved(ctx, attemptID, policy, excerpts) }
+					return verification.DecodeExtraction(bytes.NewReader(body), input)
+				},
+				Retrieve: func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+					// The observation and primary applicability are synthetic fixture facts.
+					capturePolicy := policy
+					if test.expired {
+						capturePolicy.Now = now.Add(-time.Hour)
+					}
+					snapshot, err := evidenceretrieval.Capture(capturePolicy, "go", evidenceretrieval.Observation{
+						Origin: evidenceretrieval.DirectOrigin, RequestedURL: releaseURL, FinalURL: releaseURL,
+						ObservedAt: capturePolicy.Now,
+					}, test.excerpt)
+					if err != nil {
+						return nil, err
+					}
+					return []CheckEvidence{{ID: "release", Primary: true,
+						Excerpt: verificationhistory.ObservedExcerpt{Snapshot: snapshot, Text: test.excerpt}}}, nil
+				},
+				Assess: func(ctx context.Context, request verification.Request) (verification.Assessment, error) {
+					assertReleaseFeed(t, handler)
+					snapshot, err := verification.SnapshotID(request)
+					must(t, err)
+					body, err := call(ctx, "assess", func() any {
+						title := verification.ClaimAssessment{ClaimID: "title", Verdict: "supported", Rationale: "Fixture matches the release.",
+							Citations: []verification.Citation{{EvidenceID: "release", Quote: releaseTitle, Relation: "supports"}}}
+						summary := verification.ClaimAssessment{ClaimID: "summary", Verdict: test.verdict, Rationale: "Fixture assessment.",
+							Citations: []verification.Citation{}}
+						switch test.verdict {
+						case "supported":
+							summary.Citations = []verification.Citation{{EvidenceID: "release", Quote: releaseSummary, Relation: "supports"}}
+						case "contradicted":
+							summary.Citations = []verification.Citation{{EvidenceID: "release", Quote: conflictingSummary, Relation: "contradicts"}}
+						}
+						return verification.Assessment{ContractVersion: verification.ContractVersion, SnapshotID: snapshot,
+							Claims: []verification.ClaimAssessment{title, summary}}
+					})
+					if err != nil {
+						return verification.Assessment{}, err
+					}
+					return verification.DecodeAssessment(bytes.NewReader(body))
+				},
 			}
-			assertReleaseFeed(t, handler)
-			result, err := apply()
+			versions := verificationhistory.Versions{
+				ExtractionPrompt: "synthetic-extract-v1", AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1",
+			}
+			result, err := s.RunObservedCheck(ctx, attemptID, id, versions, policy, services)
 			must(t, err)
 			if result.Status != test.status || result.Reason != test.reason {
 				t.Fatalf("unexpected publication decision: %+v", result)
@@ -142,22 +146,83 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			} else {
 				assertReleaseFeed(t, handler)
 			}
-			replayed, err := apply()
+			before := providerCalls
+			replayed, err := s.RunObservedCheck(ctx, attemptID, id, versions, policy, services)
 			must(t, err)
-			if replayed.EventID != result.EventID {
-				t.Fatal("retry appended a second publication event")
+			if replayed.EventID != result.EventID || providerCalls != before {
+				t.Fatal("retry repeated a provider call or publication event")
 			}
 			var charged int
 			must(t, s.pool.QueryRow(ctx, "SELECT count(*) FROM provider_attempts").Scan(&charged))
-			expected := 2
-			if test.blockBudget {
-				expected = 0
+			if charged != test.calls {
+				t.Fatalf("provider attempt count = %d, want %d", charged, test.calls)
 			}
-			if charged != expected {
-				t.Fatalf("provider attempt count = %d, want %d", charged, expected)
+			if test.denyArticle && providerCalls != 0 {
+				t.Fatal("provider called before source rights check")
 			}
 		})
 	}
+}
+
+func TestObservedCheckDoesNotRedispatchUnfinishedCapture(t *testing.T) {
+	s, ctx, id, _ := fixture(t)
+	const attempt = "unfinished-check"
+	policy := evidenceretrieval.Policy{RunID: "synthetic-release-run", MaxAge: time.Minute,
+		AllowsExcerpt: func(sources.EvidenceTarget, string) bool { return true }}
+	versions := verificationhistory.Versions{ExtractionPrompt: "synthetic-extract", AssessmentPrompt: "synthetic-assess", Model: "synthetic-model"}
+	started := make(chan struct{})
+	var calls atomic.Int32
+	services := CheckServices{
+		AllowsArticle: func(verificationhistory.Capture) bool { return true },
+		Extract: func(ctx context.Context, _ verification.ExtractionInput) (verification.Extraction, error) {
+			if calls.Add(1) == 1 {
+				close(started)
+				<-ctx.Done()
+			}
+			return verification.Extraction{}, ctx.Err()
+		},
+		Retrieve: func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+			t.Error("canceled attempt continued to retrieval")
+			return nil, ErrInvalid
+		},
+		Assess: func(context.Context, verification.Request) (verification.Assessment, error) {
+			t.Error("canceled attempt continued to assessment")
+			return verification.Assessment{}, ErrInvalid
+		},
+	}
+	runCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := s.RunObservedCheck(runCtx, attempt, id, versions, policy, services)
+		done <- err
+	}()
+	select {
+	case <-started:
+	case err := <-done:
+		t.Fatalf("check exited before extraction: %v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	_, err := s.RunObservedCheck(ctx, attempt, id, versions, policy, services)
+	want(t, err, ErrCheckStarted)
+	cancel()
+	select {
+	case err := <-done:
+		want(t, err, context.Canceled)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	// A new store instance still cannot infer permission to repeat the call.
+	second := &Store{pool: s.pool, enabled: true}
+	_, err = second.RunObservedCheck(ctx, attempt, id, versions, policy, services)
+	want(t, err, ErrCheckStarted)
+	var reason string
+	must(t, s.pool.QueryRow(ctx, "SELECT reason FROM verification_results WHERE attempt_id=$1", attempt).Scan(&reason))
+	if calls.Load() != 1 || reason != "canceled" {
+		t.Fatalf("unexpected replay or audit state: %d calls, %q", calls.Load(), reason)
+	}
+	assertNoObservedApply(t, s, ctx, id)
 }
 
 // Simulate the response only after a committed reservation and dispatch. The

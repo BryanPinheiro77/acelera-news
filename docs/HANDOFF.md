@@ -8,14 +8,14 @@ acceptance of explicit single-candidate tests without a new queue, with an
 initial scope limited to claims directly supported by official release
 documentation. Production eligibility and activation remain pending.
 
-`TestSyntheticOfficialReleaseFlow` composes the baseline in an isolated
-PostgreSQL schema. It saves a synthetic candidate, captures its exact content,
-passes test responses through the extraction and assessment decoders, binds
-an authored #50 observation and commits simulated extraction/assessment budget
-entries. The existing history and test-only publication transition feed the
-real News HTTP handler. Supported evidence makes the candidate visible.
-Incomplete or contradictory evidence and exhausted attempt budget leave it
-withheld. Reapplying the stored result returns the same event.
+`TestSyntheticOfficialReleaseFlow` calls the explicit `RunObservedCheck`
+entry point in an isolated PostgreSQL schema. It saves a synthetic candidate,
+uses the extraction and assessment decoders with simulated provider replies,
+binds an authored #50 observation and commits fixture budget entries. The
+existing history and publication transition feed the real News HTTP handler.
+Supported evidence makes the candidate visible. Incomplete or contradictory
+evidence, exhausted budget, source denial and expired evidence leave it withheld.
+A repeated attempt returns the committed event without calling a collaborator.
 
 The test supplies provenance, permission and semantic applicability as fixture
 facts. It uses the existing offline policy and records
@@ -24,9 +24,12 @@ retrieval snapshot per evidence ID. The
 [observed publication transition](PUBLICATION-TRANSITIONS.md) rechecks those
 references and their original in-memory excerpts under the article lock. The
 transaction refuses changed, missing, expired or unpermitted evidence, including
-permission revoked while waiting for the lock. A reusable orchestrator, durable
-source-rights coordination and a separate production policy remain pending.
-No provider or runtime entry point is enabled.
+permission revoked while waiting for the lock. An existing capture with no
+committed transition returns a controlled error; concurrent or restarted calls
+do not repeat extraction. A canceled run can record its failure without applying
+a new transition. Durable source-rights coordination, recovery for incomplete
+attempts and a separate production policy remain pending. The new orchestration
+entry point uses the disabled publication store gate and has only test callers.
 
 ## Evidence excerpts — issue #50
 
