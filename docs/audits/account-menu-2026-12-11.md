@@ -54,7 +54,10 @@ the cap. A focused helper regression covers the bounded failure and fresh read.
 A [synthetic browser round-trip](account-menu-2026-12-11/feed-recovery.json) also
 opened a reader, returned through the real link, exhausted exactly fifty pages,
 then recovered through the actual button with one `/api/articles` request and
-only the new record displayed. The fixture honored abort signals and did not
+only the new record displayed. A follow-up keyboard check activates the recovery
+button with Enter and confirms focus moves to the Publications heading after
+loading; the removed button no longer leaves focus on the document body.
+The fixture honored abort signals and did not
 write to the database or invoke a provider.
 
 The earlier Preferences/gear report is explicitly historical and points to this

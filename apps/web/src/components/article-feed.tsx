@@ -158,7 +158,7 @@ export function ArticleFeed() {
             <button className="feed-button" onClick={retry}>{m.retry}</button>
             {canStartLatest ? <button className="feed-button" onClick={() => {
               feedNavigation.clear();
-              scrollAnchor.current = null;
+              scrollAnchor.current = { id: "feed-title", top: 0, fallbackY: 0, focus: true };
               setCanStartLatest(false);
               retry();
             }}>{m.startLatest}</button> : null}

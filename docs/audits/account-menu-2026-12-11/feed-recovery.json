@@ -15,6 +15,7 @@
     "case": "latest-recovery",
     "value": {
       "failure": false,
+      "focus": "feed-title",
       "ids": [
         "article-3000"
       ],

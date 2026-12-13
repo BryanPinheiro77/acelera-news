@@ -1,3 +1,14 @@
+PR Reviewer review is in progress for the complete reading UX diff, requested
+through Orca mail `msg_ac233099c511` to the existing PR Reviewer bot
+(`dcf4dc9d-5fa3-43c0-a9a0-fa4df250dd30`, Home session
+`6dea1831-720c-4dbd-a461-006150f131a7`). The initial requested head was
+`4421eb3`; its keyboard reproduction found focus on the document body after
+latest-page recovery. The follow-up now focuses Publications after the fresh
+read; the real-component keyboard fixture confirms it. The corrected commit
+needs the same bot assessment before completion; prior specialist reviews are
+historical and do not replace this newly required bot review. No new push
+approval has been received.
+
 # Project Handoff
 
 The [header simplification follow-up](audits/header-simplification-2026-12-11.md)
