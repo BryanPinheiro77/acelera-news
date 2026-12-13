@@ -53,8 +53,13 @@ func budgetFailure(err error) error {
 	return &Failure{Code: code}
 }
 
-func (c *Client) reserveAttempt(ctx context.Context, operation string, input any, attemptIDs ...string) (providerbudget.Reservation, error) {
-	if len(attemptIDs) > 1 || operation == "translate" && len(attemptIDs) != 1 {
+type dispatchPlan struct {
+	id        string
+	authorize func(context.Context, providerbudget.Reservation) error
+}
+
+func (c *Client) reserveAttempt(ctx context.Context, operation string, input any, plans ...dispatchPlan) (providerbudget.Reservation, error) {
+	if len(plans) > 1 || operation == "translate" && len(plans) != 1 {
 		return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrInvalid)
 	}
 	if c.budget == nil {
@@ -84,8 +89,8 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 		return providerbudget.Reservation{}, budgetFailure(err)
 	}
 	id := rand.Text()
-	if len(attemptIDs) == 1 {
-		id = attemptIDs[0]
+	if len(plans) == 1 {
+		id = plans[0].id
 	}
 	r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
 	if err != nil {
@@ -99,10 +104,16 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 		}
 		return providerbudget.Reservation{}, &Failure{Code: "canceled"}
 	}
-	if err := c.budget.Dispatch(ctx, id, r.Owner); err != nil {
+	var dispatchErr error
+	if len(plans) == 1 && plans[0].authorize != nil {
+		dispatchErr = plans[0].authorize(ctx, r)
+	} else {
+		dispatchErr = c.budget.Dispatch(ctx, id, r.Owner)
+	}
+	if dispatchErr != nil {
 		// Commit uncertainty must retain the reservation, never trigger a refund
 		// or authorize sending again through an automatic retry.
-		return providerbudget.Reservation{}, &executionFailure{err: budgetFailure(err)}
+		return providerbudget.Reservation{}, &executionFailure{err: budgetFailure(dispatchErr)}
 	}
 	return r, nil
 }

@@ -1,6 +1,6 @@
 # 0025 — Bounded translation job consumption
 
-- Status: Accepted for PostgreSQL leases per job, oldest eligible work first, and synthetic execution scope. Remaining processing policy is proposed.
+- Status: Accepted for PostgreSQL leases per job, oldest eligible work first, a shared dispatch transaction, and synthetic execution scope. Remaining processing policy is proposed.
 - Date: 2026-12-13
 - Tracking: [#44](https://github.com/BryanPinheiro77/acelera-news/issues/44)
 
@@ -116,9 +116,9 @@ result. The existing reader reports the reconciled state as failed. A failed
 recovery leaves the caller without confirmation and can be repeated using the
 same request ID.
 
-Only fake generators exercise the leased executor. Its checks do not fence the
-separately committed provider dispatch. Recovery based on durable proof of an
-unsent request and live integration remain pending.
+Only synthetic tests exercise the leased executor. Its attempt mutations are
+separate from the dispatch boundary described below. Recovery based on durable
+proof of an unsent request and runtime activation remain pending.
 
 `RunOfflinePass` is called only from tests and examines at most 32 candidates
 per invocation. The database narrows the selection to published current keys
@@ -146,33 +146,35 @@ a read-only request. Ship the web parsers that accept `queued` before the
 Go API emits it. Admission and exact snapshot checks remain mandatory.
 No polling, queue scheduling or provider activation is introduced here.
 
-## Dispatch boundary under discussion
+## Dispatch authorization
 
-The existing budget transition authorizes one send when its transaction
-commits. It currently knows the budget owner, and the leased executor knows
-the job owner. A queued translation needs both checks at the same boundary.
+Bryan accepted one PostgreSQL transaction to authorize a leased provider send.
+The alternative, a separate dispatch outbox, adds a durable handoff and useful
+independent processing, while its sender would still need an atomic ownership
+and budget check.
 
-1. **One PostgreSQL transaction (recommended).** Reuse the budget gate and the
-   operation ID derived from the translation attempt. Acquire the budget gate
-   before taking article or source locks. Verify that the attempt is still
-   current and has no terminal result, the original is still admitted and the
-   job owner matches. Check
-   lease expiry using the database clock at the reserved-to-dispatched update.
-   The caller may proceed only after a confirmed commit. Keep HTTP outside the
-   transaction and preserve the existing budget owner and pricing checks.
-2. **Separate dispatch outbox.** Persist a sending intent for another consumer.
-   This adds tracking and recovery for the handoff. The sender must still
-   establish current ownership and commit the single-use budget transition
-   before calling the provider. The extra handoff is useful if sender and
-   executor need independent lifecycles.
+`DispatchClaimed` derives the budget operation ID from the stable translation
+request ID. It acquires the budget gate and reservation lock before article,
+source, translation and lease locks. It checks the exact attempt key and
+captured original, current publication and rights, current attempt identity,
+absence of a terminal result, and current lease owner. The reserved-to-dispatched
+write checks the locked lease's expiry against PostgreSQL time and preserves
+the existing budget owner, reservation deadline, pricing and halt checks.
 
-Use only isolated PostgreSQL and synthetic transport in the next increment.
-Test owner mismatch, a deadline that expires while waiting for a lock,
-correction or withdrawal, current source rights, competing dispatches, and
-refusal when completion wins before dispatch.
-Keep ambiguous commits conservative. A committed dispatch marks work as
-potentially sent even if the process stopped before HTTP. A reservation may
-be refunded only through the budget ledger's existing pre-dispatch rule.
+The leased DeepSeek generator uses that transition before transport. A confirmed
+commit permits one send, and HTTP runs outside the transaction. The operation
+ID provides local replay protection only. A refusal or unconfirmed commit does
+not permit transport or an immediate refund. A committed dispatch is potentially
+sent even when the process stops before HTTP; a reserved operation remains
+eligible only for the ledger's existing pre-dispatch recovery policy.
+
+Synthetic coverage includes ownership and identity mismatch, lease expiry
+during a lock wait, corrected or withdrawn content, revoked rights, completed
+attempts, a halted budget, competing dispatches, and a transaction rollback
+caused by a deferred database error. This last case exercises a refused commit;
+it does not simulate a lost confirmation after a successful commit. Tests use
+isolated PostgreSQL and fake generation or local transport. The provider stays
+disabled in runtime construction.
 
 ## Revisit when
 

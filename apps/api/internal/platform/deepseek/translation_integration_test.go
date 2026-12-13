@@ -16,6 +16,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -171,5 +172,32 @@ func TestTranslationExecutorWithPostgresBudgetAndLocalTLS(t *testing.T) {
 				t.Fatal("duplicate changed ledger", err)
 			}
 		})
+	}
+}
+
+func TestClaimedTranslationDispatchRefusalNeverReachesTransport(t *testing.T) {
+	ledger, ctx := translationLedger(t)
+	request := translationInput()
+	var calls atomic.Int32
+	client := testClient(t, func(w http.ResponseWriter, _ *http.Request) {
+		calls.Add(1)
+		_ = json.NewEncoder(w).Encode(translationEnvelope(translatedWire(t, request)))
+	})
+	client.budget = ledger
+	// No translation attempt or job with this owner exists in the test schema.
+	lease := translationstorage.JobLease{OwnerToken: "synthetic-unowned-job"}
+	generator := client.ForClaimedTranslation(translationstorage.New(ledger.Pool), lease)
+	result, err := generator.Generate(ctx, request)
+	var failure *translation.Failure
+	if !errors.As(err, &failure) || failure.Reason != "uncertain_execution" || calls.Load() != 0 || result.Body != nil {
+		t.Fatal("refused dispatch reached transport or exposed a completion", err)
+	}
+	id, err := TranslationOperationID(request.RequestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var state string
+	if err := ledger.Pool.QueryRow(ctx, `SELECT state FROM provider_attempts WHERE id=$1`, id).Scan(&state); err != nil || state != "reserved" {
+		t.Fatal("dispatch refusal did not preserve the reservation", state, err)
 	}
 }

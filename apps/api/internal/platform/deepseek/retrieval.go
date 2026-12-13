@@ -140,7 +140,7 @@ func (c *Client) checkEnabled() error {
 	return nil
 }
 
-func (c *Client) post(ctx context.Context, operation, path string, input, output any, attemptIDs ...string) (resultErr error) {
+func (c *Client) post(ctx context.Context, operation, path string, input, output any, plans ...dispatchPlan) (resultErr error) {
 	if err := c.checkEnabled(); err != nil {
 		return err
 	}
@@ -168,7 +168,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	}
 	c.used++
 	c.mu.Unlock()
-	reservation, err := c.reserveAttempt(ctx, operation, input, attemptIDs...)
+	reservation, err := c.reserveAttempt(ctx, operation, input, plans...)
 	if err != nil {
 		return err
 	}

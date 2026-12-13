@@ -43,8 +43,8 @@ func (s *Store) finishGeneration(ctx context.Context, id string, outcome transla
 }
 
 // ExecuteClaimed uses the existing offline executor with owner-checked attempt
-// mutations. This path has only synthetic callers. A live adapter would also
-// need to fence the separately committed provider dispatch.
+// mutations. This path has only synthetic callers. A budgeted provider generator
+// must bind the same lease to DispatchClaimed before using its transport.
 func (s *Store) ExecuteClaimed(ctx context.Context, lease JobLease, generator translation.Generator, id string, key readinglanguage.TranslationKey) (translation.Execution, error) {
 	if !token(lease.OwnerToken, false) {
 		return translation.Execution{}, ErrJobLeaseLost
