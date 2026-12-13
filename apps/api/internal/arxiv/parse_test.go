@@ -112,12 +112,25 @@ func TestConflictingDuplicatePaperIsRejectedRegardlessOfOrder(t *testing.T) {
 		if err != nil || len(batch.Items) != 0 || batch.Rejected != 1 {
 			t.Fatalf("ambiguous duplicate accepted: %+v %v", batch, err)
 		}
+		if len(batch.Items)+batch.Rejected+batch.Duplicates != strings.Count(entries, "<entry>") {
+			t.Fatal("ambiguous entries lost from batch totals")
+		}
 	}
 	newer := strings.ReplaceAll(fixtureEntry, "v1", "v2")
 	for _, entries := range []string{fixtureEntry + conflict + newer, newer + conflict + fixtureEntry} {
 		batch, err := Parse(fixtureFeed(entries), fixtureNow)
 		if err != nil || len(batch.Items) != 1 || batch.Items[0].Research.Version != 2 || batch.Rejected != 0 {
 			t.Fatalf("valid newer version lost: %+v %v", batch, err)
+		}
+		if len(batch.Items)+batch.Rejected+batch.Duplicates != 3 {
+			t.Fatal("superseded entries lost from batch totals")
+		}
+	}
+	newerConflict := strings.Replace(newer, "A fictional abstract for isolated tests.", "Conflicting higher-version abstract.", 1)
+	for _, entries := range []string{newer + newerConflict + fixtureEntry, fixtureEntry + newerConflict + newer} {
+		batch, err := Parse(fixtureFeed(entries), fixtureNow)
+		if err != nil || len(batch.Items) != 0 || batch.Rejected != 1 || batch.Duplicates != 2 {
+			t.Fatalf("higher conflict accounting: %+v %v", batch, err)
 		}
 	}
 }

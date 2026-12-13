@@ -211,7 +211,6 @@ func Parse(body []byte, now time.Time) (Batch, error) {
 	for _, item := range batch.Items {
 		if conflicts[item.ExternalID] {
 			batch.Rejected++
-			batch.Duplicates--
 			continue
 		}
 		accepted = append(accepted, item)

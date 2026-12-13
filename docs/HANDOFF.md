@@ -29,6 +29,14 @@ and regressions are local; send the final corrected head for re-review. Colima
 became unavailable during the first independent PostgreSQL attempt; that attempt
 did not validate the database. The author restarted the disposable test service.
 
+Corrected-head review msg_e11c51ba0706 at 8a2dc6e resolved both P2s and independently
+passed full Go/real PostgreSQL race tests, vet/build and 22 Node tests. It found a
+non-blocking counter decrement that lost one entry after rejecting an ambiguous
+paper. Remove that decrement and assert total conservation, including a lower
+version alongside a conflicting higher version. Final corrected-head confirmation
+is pending; no push/CI is authorized or claimed. Existing PR Reviewer session
+6dea1831-720c-4dbd-a461-006150f131a7 performed both reviews without specialists.
+
 Lucas-M7 volunteered a Proposed ADR for #17 (authentication) without code. Bryan
 authorized the public reply welcoming that contribution and preserving the Go/
 Next boundary, optional accounts/public feed and cookie/hash direction. Coordinate
