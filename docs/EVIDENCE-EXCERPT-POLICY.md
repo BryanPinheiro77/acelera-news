@@ -106,10 +106,10 @@ or a valid chapter shape alone does not verify the rights of a block.
 The first HTML extractor handles a single approved paragraph in version-specific
 Go release notes. It checks the version in the page title against the
 registry URL and uses a heading ID and paragraph position inside the main
-article. It normalizes whitespace and keeps inline identifiers and link text
-without making requests for linked content. It refuses unsupported markup
-inside the selected paragraph rather than dropping part of the prose. The
-[Go site's page template](https://go.googlesource.com/website/+/HEAD/_content/site.tmpl)
+article. It normalizes prose whitespace, keeps simple inline identifiers and
+link text, and makes no requests for linked content. Inline code with whitespace
+or nested markup and other unsupported paragraph markup cause refusal. The
+[Go site's page template](https://github.com/golang/website/blob/master/_content/site.tmpl)
 documents the layout this extractor expects.
 
 The approval comes from trusted code and is bound to the canonical URL and

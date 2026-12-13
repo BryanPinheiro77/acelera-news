@@ -3,6 +3,7 @@ package evidenceretrieval
 import (
 	"crypto/sha256"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -160,9 +161,16 @@ func plainProse(node *html.Node) string {
 			text.WriteString(child.Data)
 		case html.CommentNode:
 		case html.ElementNode:
+			if !visibleElement(child, child.Data) {
+				return ""
+			}
 			switch child.Data {
-			case "a", "code", "em", "strong":
-				if !visibleElement(child, child.Data) {
+			case "a", "em", "strong":
+			case "code":
+				// Read identifiers only. Whitespace in code may be significant.
+				value := child.FirstChild
+				if value == nil || value != child.LastChild || value.Type != html.TextNode ||
+					strings.ContainsFunc(value.Data, unicode.IsSpace) {
 					return ""
 				}
 			default:

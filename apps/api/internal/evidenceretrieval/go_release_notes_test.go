@@ -89,6 +89,8 @@ func TestGoReleaseParagraphRejectsUnsupportedSelections(t *testing.T) {
 		{"nested in quoted content", approveFixtureEdit("<p>The", "<blockquote><p>The"), errSection},
 		{"excluded inline content", approveFixtureEdit("<em>fixture mode</em>", "<q>fixture mode</q>"), errSection},
 		{"hidden text", approveFixtureEdit("<em>fixture mode</em>", "<em hidden>fixture mode</em>"), errSection},
+		{"significant spaces in inline code", approveFixtureEdit("<code>example</code>", `<code>"a  b"</code>`), errSection},
+		{"nonbreaking space in inline code", approveFixtureEdit("<code>example</code>", `<code>"a&nbsp;b"</code>`), errSection},
 		{"over budget without truncation", approveFixtureEdit("reports progress", strings.Repeat("é", maxExcerptRunes+1)), errExcerptLimit},
 	} {
 		t.Run(test.name, func(t *testing.T) {
