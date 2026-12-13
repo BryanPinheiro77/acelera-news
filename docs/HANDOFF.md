@@ -23,6 +23,37 @@ PR #49 merged as 4a7f3a2 and closed #10; historical arXiv
 checkpoints below predate that merge. Contributor-roadmap documentation is tracked
 separately in PR #60; this refresh does not merge it or the unresolved PR #36.
 
+## Current contributor planning — 2026-12-12
+
+Bryan authorized standardizing the 17 existing open issues and recording ten
+bounded follow-ups. Issues #50–#59 are published with current state, accepted and
+pending decisions, code/ADR references, ownership/dependencies and acceptance
+checks. Existing PR Reviewer reviewed the ten drafts in msg_ba38ede90233
+(session 6dea1831-720c-4dbd-a461-006150f131a7; no specialists). Their bodies and
+labels were read back exactly; no code, source, provider or setting was activated.
+
+Parent #6 retains language/integration context; #52 owns translated-feed
+projection and #53 is a separate abstract scope. Parent #18 retains preference/
+notification design; #54/#55 track explicit interests and personalized reading.
+#57 follows the unapplied main-protection plan from closed #7; settings still need
+concrete agreement. #58/#59 are proposals for landing publications and read-only
+admin/product metrics, not accepted implementation or tool choices.
+
+#11 merged/closed through PR #47 (d404f8c). Bryan authorized PR #49 merge;
+it merged as 4a7f3a2 with its logical commits preserved after exact-head review
+and three passing CI jobs on 5385356. Issue #10 closed automatically and its
+remote branch was deleted. arXiv runtime admission and provider gates remain
+disabled; the original-only integration is not live collection or translation.
+PR #36 remains open at bd3c69e, conflicting with main; current-context/cursor
+integration and accessible-name corrections are required before fresh review/CI.
+Lucas-M7 volunteered a Proposed ADR without code for #17; coordinate before
+overlapping authentication work.
+
+Bryan also authorized the docs push/PR for docs/8-contributor-followups. The
+branch refreshes the roadmap and handoff only relative to the new main; no
+application changes or PR #36 merge are included. Earlier sections below are historical
+checkpoints; use current GitHub issue/PR state when they differ.
+
 ## Current work — issue #10
 
 PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
