@@ -43,7 +43,13 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 	}
 	counts := Counts{Rejected: rejected}
 	for _, item := range items {
-		body, err := json.Marshal(item)
+		if sourceID == "arxiv" && item.Research == nil {
+			return Counts{}, errors.New("missing research candidate")
+		}
+		if item.Research != nil && (sourceID != "arxiv" || ValidateResearch(*item.Research) != nil || item.ExternalID != item.Research.ID || item.URL != "https://arxiv.org/abs/"+item.Research.ID) {
+			return Counts{}, errors.New("invalid research candidate")
+		}
+		body, err := candidateHashBody(item)
 		if err != nil {
 			return Counts{}, errors.New("candidate could not be encoded")
 		}
@@ -73,19 +79,56 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 			counts.Rejected++
 			continue
 		}
+		if item.Research != nil && len(matches) == 1 {
+			var previousVersion int
+			var previousGenerated time.Time
+			err := tx.QueryRow(ctx, `SELECT arxiv_version,(metadata->>'feed_generated_at')::timestamptz FROM paper_metadata WHERE article_id=$1`, matches[0].id).Scan(&previousVersion, &previousGenerated)
+			if err != nil {
+				return Counts{}, errors.New("research identity unavailable")
+			}
+			if previousVersion == item.Research.Version && previousGenerated.Equal(item.Research.FeedGeneratedAt) && !bytes.Equal(matches[0].hash, hash[:]) {
+				counts.Rejected++
+				continue
+			}
+			if previousVersion > item.Research.Version || (previousVersion == item.Research.Version && previousGenerated.After(item.Research.FeedGeneratedAt)) {
+				counts.Unchanged++
+				continue
+			}
+		}
+		var articleID int64
 		if len(matches) == 0 {
-			_, err = tx.Exec(ctx, `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,published_at,source_updated_at,collected_at,last_seen_at,content_hash)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11)`, sourceID, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, at, hash[:])
+			err = tx.QueryRow(ctx, `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,published_at,source_updated_at,collected_at,last_seen_at,content_hash)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11) RETURNING id`, sourceID, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, at, hash[:]).Scan(&articleID)
 			counts.Inserted++
 		} else if bytes.Equal(matches[0].hash, hash[:]) {
+			articleID = matches[0].id
 			_, err = tx.Exec(ctx, `UPDATE articles SET last_seen_at=$2 WHERE id=$1`, matches[0].id, at)
 			counts.Unchanged++
 		} else {
+			articleID = matches[0].id
 			_, err = tx.Exec(ctx, `UPDATE articles SET source_entry_id=$2,original_url=$3,title=$4,summary=$5,author=$6,original_language=$7,published_at=$8,source_updated_at=$9,last_seen_at=$10,content_hash=$11,content_version=content_version+1,evidence_status='not_checked',publication_status='withheld',withheld_reason='evidence_policy_pending' WHERE id=$1`, matches[0].id, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, at, hash[:])
 			counts.Updated++
 		}
 		if err != nil {
 			return Counts{}, errors.New("candidate persistence failed")
+		}
+		if item.Research != nil {
+			payload, err := json.Marshal(item.Research)
+			if err != nil {
+				return Counts{}, errors.New("research metadata unavailable")
+			}
+			_, err = tx.Exec(ctx, `INSERT INTO paper_metadata(article_id,arxiv_id,arxiv_version,content_version,content_hash,metadata)
+			SELECT id,$2,$3,content_version,content_hash,$4::jsonb FROM articles WHERE id=$1
+			ON CONFLICT(article_id) DO UPDATE SET arxiv_version=EXCLUDED.arxiv_version,content_version=EXCLUDED.content_version,content_hash=EXCLUDED.content_hash,metadata=EXCLUDED.metadata`, articleID, item.Research.ID, item.Research.Version, string(payload))
+			if err != nil {
+				return Counts{}, errors.New("research persistence failed")
+			}
+			_, err = tx.Exec(ctx, `INSERT INTO article_discovery(article_id,content_version,content_hash,content_type,topics)
+			SELECT id,content_version,content_hash,'paper',$2::text[] FROM articles WHERE id=$1
+			ON CONFLICT(article_id) DO UPDATE SET content_version=EXCLUDED.content_version,content_hash=EXCLUDED.content_hash,content_type=EXCLUDED.content_type,topics=EXCLUDED.topics`, articleID, researchTopics(*item.Research))
+			if err != nil {
+				return Counts{}, errors.New("research classification failed")
+			}
 		}
 	}
 	_, err = tx.Exec(ctx, `INSERT INTO collection_runs(source_id,started_at,status,fetched,rejected,duplicates,inserted,updated,unchanged) VALUES($1,$2,'completed',$3,$4,$5,$6,$7,$8)`, sourceID, at, len(items)+rejected+duplicates, counts.Rejected, duplicates, counts.Inserted, counts.Updated, counts.Unchanged)

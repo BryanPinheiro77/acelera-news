@@ -28,6 +28,8 @@
 
 | [0018 — Discovery routes and continuation](0018-discovery-routes-and-continuation.md) | Routes, ID order and filter-bound cursor accepted; integration in progress |
 
+| [0019 — arXiv metadata and abstracts](0019-arxiv-metadata-and-abstract.md) | Seven-category original metadata/abstract scope accepted; source disabled |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

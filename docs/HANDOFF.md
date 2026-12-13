@@ -1,5 +1,47 @@
 # Project Handoff
 
+## Current work — issue #10
+
+PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
+and its remote branch deleted. The next issue is #10, isolated on
+`feat/10-arxiv-collection`. Bryan accepted seven arXiv categories (cs.AI/cs.LG/
+cs.CL/cs.CR/cs.DB/cs.DC/cs.SE), descriptive metadata plus complete original abstract
+stored separately from the short excerpt, no PDF/full text or real translation,
+and keeping the source disabled until separately admitted. ADR 0019 and
+ARXIV-SOURCE.md record current official research and design boundaries. No new
+push, paid execution or live collection authorization is assumed.
+
+The local implementation now includes announcement parsing with synthetic Atom
+fixtures, disabled sequential HTTP collection, migration 012 paper metadata,
+atomic article/research/topic persistence and a version/hash-bound original
+reading projection. Abstract access has a separate `ReadAbstract` permission;
+the runtime registry grants none. Short-summary translations are unchanged.
+The reader/strict web contract support the original abstract; the development
+paper preview is fictional. Go vet/race tests/build, actual disposable PostgreSQL
+tests, and web lint/22 Node tests/types/build passed before final review preparation.
+No development database migration was applied. Independent review is pending;
+no push authorization has been requested for this batch.
+
+PR Reviewer is reviewing baseline 52597db (request msg_6f1f356a9488). Both author
+and reviewer reproduced the nil-authors Go/web mismatch; the reviewer additionally
+reproduced order-dependent same-version conflicts within one feed. Corrections
+and regressions are local; send the final corrected head for re-review. Colima
+became unavailable during the first independent PostgreSQL attempt; that attempt
+did not validate the database. The author restarted the disposable test service.
+
+Corrected-head review msg_e11c51ba0706 at 8a2dc6e resolved both P2s and independently
+passed full Go/real PostgreSQL race tests, vet/build and 22 Node tests. It found a
+non-blocking counter decrement that lost one entry after rejecting an ambiguous
+paper. Remove that decrement and assert total conservation, including a lower
+version alongside a conflicting higher version. Final corrected-head confirmation
+is pending; no push/CI is authorized or claimed. Existing PR Reviewer session
+6dea1831-720c-4dbd-a461-006150f131a7 performed both reviews without specialists.
+
+Lucas-M7 volunteered a Proposed ADR for #17 (authentication) without code. Bryan
+authorized the public reply welcoming that contribution and preserving the Go/
+Next boundary, optional accounts/public feed and cookie/hash direction. Coordinate
+with that proposal before starting overlapping authentication work.
+
 ## Current issue-sized delivery — 2026-12-12
 
 Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits
