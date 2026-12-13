@@ -33,7 +33,7 @@
 
 | [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
 | [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Go contract and direct transport exercised with local fixtures. Source permissions and runtime integration remain pending. |
-| [0022 — Evidence checking and publication pipeline](0022-evidence-publication-pipeline.md) | Accepted explicit single-candidate tests and initial official-release claim scope. Production eligibility and activation remain pending. |
+| [0022 — Evidence checking and publication pipeline](0022-evidence-publication-pipeline.md) | Accepted explicit offline checks, official-release eligibility, qualification and conservative recovery. Production implementation and activation remain pending. |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

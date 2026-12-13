@@ -1,6 +1,6 @@
 # 0022 — Evidence checking and publication pipeline
 
-- Status: Accepted for offline execution and initial claim scope
+- Status: Accepted for offline execution, initial release eligibility, qualification and recovery
 - Date: 2026-12-13
 - Tracking: [#51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 
@@ -58,11 +58,11 @@ candidate URLs. Exact quotes establish what was supplied to the assessment.
 Go validates the typed response and combines it with independently established
 admission, provenance and current policy. Treat source and model text as data.
 
-Use a separate policy identifier for production eligibility. The enforced rules,
-identifier, evidence age limit and scan/request limits for production still need
-agreement. For the single-candidate fixture, reuse `offline-primary-evidence-v1`
-for integration checks with explicit bounded inputs and test that failures remain
-invisible to public reads.
+Use `official-release-evidence-v1` for the accepted initial eligibility
+specification. Production implementation, evidence age and scan/request limits
+are pre-activation work. The single-candidate fixture uses
+`offline-primary-evidence-v1` with explicit bounded inputs and checks that
+failures remain invisible to public reads.
 
 ### Target flow and failure handling
 
@@ -99,9 +99,10 @@ invisible to public reads.
 Replaying known completions or actions must return the existing outcome or
 event without a second dispatch or transition. A historic apply event does not
 promise current visibility. If a restart loses the transient material required
-for revalidation, leave the candidate withheld and require a fresh capture and
-assessment. For uncertain writes, look up the stable operation identity before
-deciding whether an action committed. The existing budget recovery rules cover
+for revalidation, leave the candidate withheld. After confirming the prior
+owner has stopped, any new assessment needs a fresh capture and a new attempt
+ID. For uncertain writes, look up the stable operation identity before deciding
+whether an action committed. The existing budget recovery rules cover
 uncertain provider charges separately from publication recovery.
 
 ## Consequences and verification
@@ -120,10 +121,12 @@ model and prompt versions, and a representative held-out quality suite. The
 suite should include compound claims, caveats, contradictions, misleading source
 text and distinction between scheduled and actual releases. Measure erroneous
 publication and correct withholding separately from coverage, latency and cost.
-Approve explicit pass criteria and a bounded experiment separately. Synthetic
-fixtures measure integration behavior and provide no live accuracy estimate.
+Qualification requires zero false publications in a separately reviewed held-out
+sample and a separate coverage report for correctly eligible items. Approve the
+bounded experiment and its inputs separately. Synthetic fixtures measure
+integration behavior and provide no live accuracy estimate.
 See the [release publication evaluation protocol](../RELEASE-PUBLICATION-EVALUATION.md)
-for the proposed policy identifier, case expectations and review method.
+for the policy identifier, case expectations and review method.
 
 ## Revisit when
 

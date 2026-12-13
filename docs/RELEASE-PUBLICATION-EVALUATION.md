@@ -2,14 +2,14 @@
 
 This protocol supports [issue #51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 and [ADR 0022](decisions/0022-evidence-publication-pipeline.md). The initial claim
-scope is accepted. The production policy identifier, qualification threshold and
-recovery procedure below are proposed. The offline pipeline still records
-`offline-primary-evidence-v1`. It cannot authorize production publication.
+scope, qualification threshold and conservative recovery rule are accepted.
+The offline pipeline records `offline-primary-evidence-v1` and remains disabled
+outside tests.
 
 ## Candidate policy
 
-Reserve `official-release-evidence-v1` for the first production-eligibility policy
-after agreement and implementation. Its required inputs are the immutable
+The first production eligibility specification is `official-release-evidence-v1`.
+Its required inputs are the immutable
 candidate snapshot, the exact displayed title and summary, a complete list of
 their factual propositions, an assessment bound to those claims and evidence,
 and observed provenance for each cited document.
@@ -63,18 +63,19 @@ or content cleared for the evaluation's processing and retention scope.
    separately. Keep permitted metadata and digests according to the existing
    evidence retention policy.
 
-The proposed pass condition is zero false publications in the challenge set.
+The qualification threshold is zero false publications in the challenge set.
 An unresolved case cannot count as a pass. Report coverage separately as
 correctly eligible cases divided by all reviewer-labeled eligible cases, with
-both counts. This exposes a policy that withholds every item. A minimum
-acceptable coverage level, case mix and sample size still need agreement.
+both counts. This exposes a policy that withholds every item. Coverage is
+reported separately, with no numerical minimum selected for this evaluation.
+Agree on the case mix and sample size before the experiment.
 Synthetic success and a bounded sample do not estimate a production error rate.
 Human review is limited to the qualification sample. It does not add a routine
 editorial approval step to the publication pipeline.
 
 ## Recovery and activation
 
-The proposed recovery rule for a captured attempt with no committed event is
+The recovery rule for a captured attempt with no committed event is
 to preserve the original record and leave visibility unchanged. A candidate
 still waiting for eligibility remains withheld. Look up any uncertain
 publication commit by its original action ID first. Never replay a possibly
@@ -83,7 +84,7 @@ ledger. Once the prior processing owner is confirmed stopped, a later check
 requires a new attempt ID and a fresh capture. Ledger recovery does not
 determine article eligibility.
 
-Before a production activation, obtain separate approval for the policy,
-qualification results, concrete source permissions, provider/model and spend
-envelope, and the activation itself. Source rights and budget approval do not
-authorize a run without that explicit decision.
+Before a production activation, implement and qualify the accepted policy.
+Approve the specific configuration and qualification results, including source
+permissions, runtime limits, provider/model and spend envelope. The paid
+experiment and the live activation each need separate approval.

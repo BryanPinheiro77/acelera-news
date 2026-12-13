@@ -227,7 +227,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 }
 
 func TestObservedCheckDoesNotRedispatchUnfinishedCapture(t *testing.T) {
-	s, ctx, id, _ := fixture(t)
+	s, ctx, id, candidate := fixture(t)
 	const attempt = "unfinished-check"
 	policy := evidenceretrieval.Policy{RunID: "synthetic-release-run", MaxAge: time.Minute,
 		AllowsExcerpt: func(sources.EvidenceTarget, string) bool { return true }}
@@ -285,6 +285,42 @@ func TestObservedCheckDoesNotRedispatchUnfinishedCapture(t *testing.T) {
 		t.Fatalf("unexpected replay or audit state: %d calls, %q", calls.Load(), reason)
 	}
 	assertNoObservedApply(t, s, ctx, id)
+
+	// Model a stopped process whose capture committed but whose result did not.
+	const abandoned = "abandoned-check"
+	history := verificationhistory.Store{Pool: s.pool}
+	_, err = history.Begin(ctx, abandoned, id, versions)
+	must(t, err)
+	_, err = second.RunObservedCheck(ctx, abandoned, id, versions, policy, services)
+	want(t, err, ErrCheckStarted)
+	if calls.Load() != 1 {
+		t.Fatal("abandoned capture caused another extraction")
+	}
+
+	// Once the old owner is stopped, a new ID captures the current revision.
+	candidate.Title = "Synthetic corrected release."
+	_, err = (articles.Store{Pool: s.pool}).Save(ctx, "infoq", []articles.Candidate{candidate}, time.Now().UTC(), 0, 0)
+	must(t, err)
+	freshServices := services
+	freshServices.Extract = func(_ context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+		calls.Add(1)
+		if input.ArticleID != id || input.ContentVersion != 2 || input.Title != candidate.Title {
+			t.Fatalf("fresh attempt received the wrong capture: %+v", input)
+		}
+		return verification.Extraction{}, ErrUnavailable
+	}
+	result, err := second.RunObservedCheck(ctx, "fresh-check", id, versions, policy, freshServices)
+	must(t, err)
+	if calls.Load() != 2 || result.Status != "withheld" || result.Reason != "provider_failure" || result.ContentVersion != 2 {
+		t.Fatalf("unexpected fresh attempt: %d calls, %+v", calls.Load(), result)
+	}
+	var oldReason string
+	var abandonedCompleted bool
+	must(t, s.pool.QueryRow(ctx, `SELECT (SELECT reason FROM verification_results WHERE attempt_id=$1),
+		EXISTS (SELECT 1 FROM verification_results WHERE attempt_id=$2)`, attempt, abandoned).Scan(&oldReason, &abandonedCompleted))
+	if oldReason != "canceled" || abandonedCompleted {
+		t.Fatal("the fresh attempt changed the interrupted history")
+	}
 }
 
 // Simulate the response only after a committed reservation and dispatch. The

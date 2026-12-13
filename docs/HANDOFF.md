@@ -6,7 +6,8 @@ PR #64 closed the offline evidence retrieval foundation in #50.
 [ADR 0022](decisions/0022-evidence-publication-pipeline.md) records Bryan's
 acceptance of explicit single-candidate tests without a new queue, with an
 initial scope limited to claims directly supported by official release
-documentation. Production eligibility and activation remain pending.
+documentation. The accepted eligibility specification has a separate ID from
+the offline policy. Production implementation and activation remain pending.
 
 `TestSyntheticOfficialReleaseFlow` calls the explicit `RunObservedCheck`
 entry point in an isolated PostgreSQL schema. It saves a synthetic candidate,
@@ -27,8 +28,11 @@ transaction refuses changed, missing, expired or unpermitted evidence, including
 permission revoked while waiting for the lock. An existing capture with no
 committed transition returns a controlled error; concurrent or restarted calls
 do not repeat extraction. A canceled run can record its failure without applying
-a new transition. Durable source-rights coordination, recovery for incomplete
-attempts and a separate production policy remain pending. The new orchestration
+a new transition. The accepted recovery rule preserves interrupted history and
+requires a fresh capture under a new attempt ID. Tests cover a new ID against the
+corrected article and refusal to redispatch an orphaned capture. Durable
+source-rights coordination and production policy enforcement remain pending.
+The orchestration
 entry point uses the disabled publication store gate and has only test callers.
 
 The integration also checks that a normal feed GET creates no verification or
@@ -36,7 +40,7 @@ provider attempt, that a correction and a withdrawal during assessment retain
 visibility barriers, and that failure to write the publication event leaves
 the completed assessment in history without publication. See the
 [release publication evaluation protocol](RELEASE-PUBLICATION-EVALUATION.md)
-for the proposed production eligibility, qualification and recovery rules.
+for the accepted production eligibility, qualification and recovery rules.
 
 ## Evidence excerpts — issue #50
 
