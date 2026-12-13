@@ -97,9 +97,19 @@ Migration 013 adds the lease record. `ClaimUnstarted` claims an explicit key
 after checking the stored intent, snapshot, permissions and attempt history in
 the same transaction. It uses a one-minute database-clock deadline for this
 synthetic increment. Only an expired claim with no attempt can be replaced.
-The lease is not yet consumed by attempt preparation, completion or provider
-dispatch. Queue selection, the executor, recovery once an attempt exists and
-reader states are subsequent integration work.
+`ExecuteClaimed` connects the explicit lease to the offline executor. Attempt
+preparation and completion check the owner and expiry under the same article
+lock used for takeover. An unowned call cannot change a claimed key. A
+same-request replay under the valid lease does not run generation again. A
+different request cannot retry an existing failed attempt under that lease.
+If expiry prevents completion, the attempt remains recorded and the claim
+path refuses takeover. Reader handling of that incomplete attempt remains
+unchanged until recovery and reader-state policy is implemented.
+
+Only fake generators exercise this entry point. The checks at preparation
+and completion do not fence the separately committed provider dispatch.
+Queue selection, post-attempt recovery, reader states and any live integration
+remain pending.
 
 ## Revisit when
 

@@ -102,6 +102,10 @@ func readAttempt(ctx context.Context, tx pgx.Tx, requestID string) (Attempt, err
 // Begin creates only domain history. Same-ID replays never create new work;
 // another pending attempt or uncertain failure blocks automatic retries.
 func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage.TranslationKey) (BeginResult, error) {
+	return s.begin(ctx, requestID, key, "")
+}
+
+func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage.TranslationKey, owner string) (BeginResult, error) {
 	if !token(requestID, false) || !validKey(key) {
 		return BeginResult{}, ErrInvalid
 	}
@@ -123,6 +127,9 @@ func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage
 		}
 		if !s.admitted(a) {
 			return ErrNotAdmitted
+		}
+		if err := checkJobLease(ctx, tx, key, owner); err != nil {
+			return err
 		}
 		if existing.ID != 0 {
 			result.Attempt = existing
@@ -158,6 +165,9 @@ func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage
 			if reason == "uncertain_execution" {
 				return ErrUncertain
 			}
+			if owner != "" {
+				return ErrConflict
+			}
 		}
 		attempt := Attempt{RequestID: requestID, Key: key}
 		if err := tx.QueryRow(ctx, `INSERT INTO translation_attempts(translation_id,request_id) VALUES($1,$2) RETURNING id`, translationID, requestID).Scan(&attempt.ID); err != nil {
@@ -179,6 +189,10 @@ func (s *Store) Begin(ctx context.Context, requestID string, key readinglanguage
 // return the recorded outcome even if a later source change would transform it.
 // Different submitted text/provenance is a conflict, including stale responses.
 func (s *Store) Complete(ctx context.Context, requestID string, input Completion) (CompletionResult, error) {
+	return s.complete(ctx, requestID, input, "")
+}
+
+func (s *Store) complete(ctx context.Context, requestID string, input Completion, owner string) (CompletionResult, error) {
 	if !token(requestID, false) {
 		return CompletionResult{}, ErrInvalid
 	}
@@ -194,6 +208,9 @@ func (s *Store) Complete(ctx context.Context, requestID string, input Completion
 		}
 		a, err := lockArticle(ctx, tx, attempt.Key.ArticleID)
 		if err != nil {
+			return err
+		}
+		if err := checkJobLease(ctx, tx, attempt.Key, owner); err != nil {
 			return err
 		}
 		var savedHash []byte

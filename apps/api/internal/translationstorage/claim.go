@@ -15,7 +15,10 @@ type JobLease struct {
 	ExpiresAt  time.Time
 }
 
-var ErrJobLeased = errors.New("translation job already has an active lease")
+var (
+	ErrJobLeased    = errors.New("translation job already has an active lease")
+	ErrJobLeaseLost = errors.New("translation job requires its current unexpired lease")
+)
 
 // ClaimUnstarted reserves one explicit job key after rechecking admission and
 // attempt history. It creates no attempt and grants no permission to dispatch.
@@ -74,4 +77,24 @@ func (s *Store) ClaimUnstarted(ctx context.Context, key readinglanguage.Translat
 		return JobLease{}, err
 	}
 	return lease, nil
+}
+
+// The caller holds the article lock. Supported lease writers use that lock
+// too, so takeover cannot interleave with this check and the attempt write.
+func checkJobLease(ctx context.Context, tx pgx.Tx, key readinglanguage.TranslationKey, owner string) error {
+	var valid bool
+	err := tx.QueryRow(ctx, `SELECT l.owner_token=$7 AND l.expires_at>clock_timestamp()
+		FROM translation_job_leases l JOIN translations t ON t.id=l.translation_id
+		WHERE t.article_id=$1 AND t.content_version=$2 AND t.content_hash=$3 AND t.original_language=$4
+		AND t.content_scope=$5 AND t.target_language=$6`,
+		key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target, owner).Scan(&valid)
+	if errors.Is(err, pgx.ErrNoRows) {
+		valid = owner == ""
+	} else if err != nil {
+		return ErrUnavailable
+	}
+	if !valid {
+		return ErrJobLeaseLost
+	}
+	return nil
 }

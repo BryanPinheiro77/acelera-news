@@ -5,10 +5,12 @@
 [ADR 0025](decisions/0025-translation-job-consumption.md) records Bryan's
 choice of a PostgreSQL lease per job for a first increment tested with synthetic
 data. Migration 013 and `ClaimUnstarted` reserve one explicit admitted and
-unattempted key, with a new owner on pre-attempt expiry. Lease-aware execution,
-post-attempt recovery, queue ordering and reader states remain design or
-integration work. Runtime cadence and publication-to-enqueue linkage remain
-separate decisions. No generator is invoked by claiming.
+unattempted key, with a new owner on pre-attempt expiry. The explicit offline
+executor checks ownership and expiry at attempt preparation and completion.
+Synthetic tests cover takeover, owner mismatch, same-request replay, expired
+completion and failed attempts. Provider dispatch fencing, post-attempt
+recovery, queue ordering and reader states remain pending. Runtime cadence
+and publication-to-enqueue linkage remain separate decisions.
 
 ## Translated feed projection — issue #52
 

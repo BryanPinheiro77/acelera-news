@@ -79,7 +79,7 @@ func TestClaimUnstartedDoesNotRecoverAnExistingAttempt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.Begin(f.ctx, "fixture-already-prepared", key); err != nil {
+	if _, err := store.begin(f.ctx, "fixture-already-prepared", key, first.OwnerToken); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := f.pool.Exec(f.ctx, `UPDATE translation_job_leases SET expires_at=clock_timestamp()-interval '1 second'`); err != nil {
