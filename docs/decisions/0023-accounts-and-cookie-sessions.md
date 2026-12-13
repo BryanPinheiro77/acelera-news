@@ -108,9 +108,9 @@ Where each check happens:
 1. **Server Actions (Next.js).** Per the installed Next.js 16.5.1 documentation, the
    framework accepts only `POST` and compares the host of the `Origin` header with
    `x-forwarded-host` (or `host` when it is absent), aborting mismatches.
-   `experimental.serverActions.allowedOrigins` adds trusted hosts. The same
-   documentation states that requests **without** an `Origin` header bypass this
-   comparison, and that framework protections do not replace checks inside each action.
+   `experimental.serverActions.allowedOrigins` adds trusted hosts. In the
+   installed action handler, a missing `Origin` skips this comparison. The
+   application check still runs when the framework lets the action proceed.
 2. **Route handlers (Next.js).** In the documentation reviewed, the Origin comparison
    is described for Server Actions only; no equivalent is stated for route handlers.
    No state-changing route handler exists today (the current ones are read-only GET
@@ -129,11 +129,15 @@ any request is sent to Go.
   reject. This is deliberately stricter than the framework default.
 - `Origin: null`, malformed values, and any other scheme, host or port (including
   lookalike hosts and unlisted subdomains): reject.
-- A rejection returns HTTP 403 with a generic body, changes no state, creates or
-  modifies no session, and logs without cookies, tokens or credentials.
+- A Route Handler returns HTTP 403 with a generic body when its application
+  check rejects a request. A Server Action rejected by that check reports a
+  generic action error. Next.js can also reject the request before the action
+  runs, with a framework-defined status. Every rejection leaves state and
+  sessions unchanged, makes no request to Go, and logs without credentials.
 - Login and logout are covered as well (login CSRF). State changes use
   POST/PUT/PATCH/DELETE only; GET never changes state.
-- The framework check still runs. Both checks must pass.
+- For Server Actions, the framework check and the application check must both
+  pass. A Route Handler uses the application check.
 
 Proxy headers:
 
@@ -239,8 +243,12 @@ Origin and CSRF (Next.js):
 - `Origin: null`, a malformed `Origin`, a different scheme or a different port: rejected.
 - Lookalike hosts (for example `example.com.evil.test`, `evil-example.com`) and
   unlisted subdomains: rejected.
-- Valid `Origin` with `X-Forwarded-Host` or `Forwarded` naming another host: judged
-  against the canonical origin only; forwarded headers ignored unless explicitly enabled.
+- Test the helper and Route Handler with a valid `Origin` and forwarded headers
+  naming another host. The helper compares only against the canonical origin.
+- Separately test a Server Action with a valid `Origin` and a conflicting
+  `X-Forwarded-Host` under the default framework configuration. Verify the
+  framework rejects it before the helper, with no cookie, state change or
+  request to Go. Leave the HTTP status to the framework.
 - Cross-site form `POST` (`application/x-www-form-urlencoded`, `multipart/form-data`,
   `text/plain`) to a state-changing route handler: rejected.
 - `GET` to any state-changing path: no side effect.
