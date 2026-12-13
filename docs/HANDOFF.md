@@ -11,6 +11,17 @@ and keeping the source disabled until separately admitted. ADR 0019 and
 ARXIV-SOURCE.md record current official research and design boundaries. No new
 push, paid execution or live collection authorization is assumed.
 
+The local implementation now includes announcement parsing with synthetic Atom
+fixtures, disabled sequential HTTP collection, migration 012 paper metadata,
+atomic article/research/topic persistence and a version/hash-bound original
+reading projection. Abstract access has a separate `ReadAbstract` permission;
+the runtime registry grants none. Short-summary translations are unchanged.
+The reader/strict web contract support the original abstract; the development
+paper preview is fictional. Go vet/race tests/build, actual disposable PostgreSQL
+tests, and web lint/22 Node tests/types/build passed before final review preparation.
+No development database migration was applied. Independent review is pending;
+no push authorization has been requested for this batch.
+
 ## Current issue-sized delivery — 2026-12-12
 
 Bryan approved merging PR #48. It merged as 2d3f18b with its logical commits

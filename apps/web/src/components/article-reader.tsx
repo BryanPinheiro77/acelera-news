@@ -108,13 +108,22 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       </div>
       {doc.content ? <>
         <p className="reading-label">{doc.status === "translated" ? preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation : m.originalReading} · {languageName(doc.display_language)}</p>
-        <div className="reading-prose" lang={doc.display_language}>{doc.content.summary ? doc.content.summary.split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+        {doc.research ? <h2>{m.researchAbstract}</h2> : null}
+        <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+        {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
+          <h2>arXiv:{doc.research.id}v{doc.research.version}</h2>
+          <p>{doc.research.authors.length ? doc.research.authors.join(", ") : doc.research.creator || m.unknown}</p>
+          <p>{doc.research.categories.join(" · ")}</p>
+          {doc.research.announced_at ? <p>{m.researchAnnounced}: <time dateTime={doc.research.announced_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.research.announced_at))}</time></p> : null}
+          <p>{m.researchReviewUnknown}</p>
+          {doc.research.license_url ? <a href={doc.research.license_url} target="_blank" rel="noopener noreferrer">{m.researchLicense}<span className="sr-only"> ({m.sourceNewTab})</span></a> : null}
+        </section> : null}
       </> : <div className="reading-state" role="status">
         <p>{!doc.original_available ? m.originalUnavailable : doc.status === "pending" ? m.readingPending : doc.status === "failed" ? m.readingFailed : m.readingUnavailable}</p>
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
-      <aside className="reading-context"><h2>{m.summaryScope}</h2><p>{m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</aside>
+      <aside className="reading-context"><h2>{doc.research ? m.researchAbstract : m.summaryScope}</h2><p>{doc.research ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</aside>
     </article>
   </>;
 }
