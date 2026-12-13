@@ -1,5 +1,19 @@
 # Project Handoff
 
+## README refresh — issue #8
+
+Bryan requested a more organized, branded and current project README, using the
+FinanceBot backend/frontend, XSwap and Sonar Vision READMEs as references. The
+refresh reuses the canonical theme-aware wordmarks, adds linked stack/CI badges,
+separates implemented capabilities from disabled runtime paths, updates discovery
+and the merged arXiv foundation, and moves detailed history behind documentation
+links. Local setup no longer requires collecting real metadata to start reading.
+No application behavior, source admission, paid execution or deployment changes.
+This batch is local on `docs/8-readme-refresh`; independent review is pending and
+no push is authorized. PR #49 merged as 4a7f3a2 and closed #10; historical arXiv
+checkpoints below predate that merge. Contributor-roadmap documentation is tracked
+separately in PR #60; this refresh does not merge it or the unresolved PR #36.
+
 ## Current work — issue #10
 
 PR #47 merged as d404f8c after CI/review and Bryan's merge approval; #11 is closed
