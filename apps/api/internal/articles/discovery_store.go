@@ -51,6 +51,12 @@ func (s Store) SetClassification(ctx context.Context, id int64, version int, has
 // Discover filters before keyset pagination. One snapshot query returns bounded
 // arrays with no topic joins that could duplicate rows or create N+1 queries.
 func (s Store) Discover(ctx context.Context, limit int, before int64, filter Filter) ([]Article, error) {
+	return discover(ctx, s.Pool, limit, before, filter)
+}
+
+func discover(ctx context.Context, db interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, limit int, before int64, filter Filter) ([]Article, error) {
 	topics := make([]string, len(filter.topics))
 	for i, topic := range filter.topics {
 		topics[i] = string(topic)
@@ -59,7 +65,7 @@ func (s Store) Discover(ctx context.Context, limit int, before int64, filter Fil
 	for i, kind := range filter.types {
 		types[i] = string(kind)
 	}
-	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
+	rows, err := db.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
 	COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[])
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash

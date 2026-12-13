@@ -36,7 +36,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const saved = feedNavigation.read(locale, selection);
       try {
         // Saved geometry never bypasses fresh Go publication/admission checks.
-        const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor);
+        const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor, locale);
         if (!controller.signal.aborted) {
           const last = result.items.at(-1);
           loadedBoundary.current = saved?.minimumId != null ? { id: saved.minimumId, cursor: saved.cursor } : last ? { id: last.id, cursor: last.cursor_after } : null;
@@ -66,7 +66,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       pending.current = active;
       try {
         const boundary = loadedBoundary.current;
-        const result = await fetchArticleWindow(boundary?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor);
+        const result = await fetchArticleWindow(boundary?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor, locale);
         if (!active.signal.aborted) {
           setRefreshFailed(false);
           setUpdate(sameArticles(page!, result) ? null : result);
@@ -90,7 +90,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       document.removeEventListener("visibilitychange", visibilityChanged);
       controller?.abort();
     };
-  }, [page, selection]);
+  }, [page, selection, locale]);
 
   useLayoutEffect(() => {
     const anchor = scrollAnchor.current;
@@ -136,7 +136,8 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
         cache: "no-store", signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
       });
       if (!response.ok) throw new Error("Articles unavailable");
-      const result = parseArticlePage(await response.json(), Boolean(selection));
+      const result = parseArticlePage(await response.json(), Boolean(selection), locale);
+      if (result.reading_language !== page.reading_language) throw new Error("Feed locale changed");
       const boundary = page.items.at(-1)?.id;
       if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
       if (!controller.signal.aborted) {
@@ -186,7 +187,6 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
           <p>{selection ? m.discoveryEmptyDetail : m.emptyDetail}</p>
         </div>
       ) : null}
-      {page && page.items.length > 0 ? <p className="feed-notice">{m.translationNotice}</p> : null}
       {page && page.items.length > 0 ? (
         <ul className="article-list">
           {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} onOpen={() => {
@@ -224,17 +224,24 @@ export function ArticleRow({ article, topics, contentType = article.content_type
     language = Intl.getCanonicalLocales(article.original_language)[0];
     languageName = new Intl.DisplayNames([locale], { type: "language" }).of(language);
   } catch { language = undefined; }
+  const reading = article.reading;
+  const shown = display ?? (reading?.status === "translated" ? { ...reading.content, language: reading.display_language } : undefined);
+  const translation = reading?.status === "translated"
+    ? reading.translation_kind === "human" ? m.humanTranslation : m.machineTranslation
+    : reading?.status === "pending" ? m.feedTranslationPending
+      : reading?.status === "failed" ? m.feedTranslationFailed
+        : reading?.status === "unavailable" ? m.feedTranslationUnavailable : null;
   return (
     <li className="article-row" id={`article-${article.id}`}>
       <article>
         <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
-        <h2 lang={display?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
+        <h2 lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
-        }}>{display?.title ?? article.title}</Link></h2>
-        {(display?.summary ?? article.summary) ? <p className="article-summary" lang={display?.language ?? language}>{display?.summary ?? article.summary}</p> : null}
+        }}>{shown?.title ?? article.title}</Link></h2>
+        {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{shown?.summary ?? article.summary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
-        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

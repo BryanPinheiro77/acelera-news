@@ -9,11 +9,12 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
 
 type articleDiscovery func(context.Context, int, int64, articles.Filter) ([]articles.Article, error)
 
-func discoveryHandler(list articleDiscovery) http.HandlerFunc {
+func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		query, err := parseDiscoveryQuery(r)
 		if err != "" {
@@ -48,10 +49,11 @@ func discoveryHandler(list articleDiscovery) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = json.NewEncoder(w).Encode(struct {
-			Items  []articles.Article `json:"items"`
-			Legacy *string            `json:"next_before"`
-			Next   *string            `json:"next_cursor"`
-		}{Items: items, Next: next})
+			Items  []articles.Article     `json:"items"`
+			Legacy *string                `json:"next_before"`
+			Next   *string                `json:"next_cursor"`
+			Locale readinglanguage.Locale `json:"reading_language,omitempty"`
+		}{Items: items, Next: next, Locale: locale})
 	}
 }
 
@@ -71,7 +73,7 @@ func parseDiscoveryQuery(r *http.Request) (discoveryQuery, string) {
 		return result, "invalid_query"
 	}
 	for key, entries := range values {
-		if key != "topic" && key != "area" && key != "cursor" && key != "limit" {
+		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" {
 			return result, "invalid_query"
 		}
 		if key != "topic" && (len(entries) != 1 || entries[0] == "") {

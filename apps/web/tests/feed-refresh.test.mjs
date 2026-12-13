@@ -58,6 +58,26 @@ test("legacy refresh keeps an empty loaded range separate from unread older rows
   assert.deepEqual(result,{items:[],next_before:"5"});
 });
 
+test("refresh detects a ready translation at the same ID and rejects an obsolete locale", async (t) => {
+  const pending = { status: "pending", display_language: "en" };
+  const ready = {
+    status: "translated", display_language: "pt-BR", translation_kind: "human",
+    content: { title: "Título sintético", summary: "Resumo sintético" },
+  };
+  const page = (reading, reading_language = "pt-BR") => ({
+    items: [{ ...article(5), reading }], next_before: null, reading_language,
+  });
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(page(pending)));
+  const signal = new AbortController().signal;
+  const first = await fetchArticleWindow(null, signal, undefined, undefined, "pt-BR");
+  fetch.mock.mockImplementation(async () => Response.json(page(ready)));
+  const updated = await fetchArticleWindow(null, signal, undefined, undefined, "pt-BR");
+  assert.equal(first.items[0].id, updated.items[0].id);
+  assert.equal(sameArticles(first, updated), false);
+  fetch.mock.mockImplementation(async () => Response.json(page(pending, "es")));
+  await assert.rejects(fetchArticleWindow(null, signal, undefined, undefined, "pt-BR"), /Invalid feed locale/);
+});
+
 test("returning to a loaded window rereads withdrawn rows and fails closed on partial recovery", async (t) => {
   const mock = t.mock.method(globalThis, "fetch", async (url) => {
     if (String(url).includes("before=")) return Response.json({ items: [article(2)], next_before: null });

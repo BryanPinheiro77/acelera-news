@@ -19,7 +19,8 @@ const fixture = `(() => {
     original_url: 'https://preview.invalid/return', original_language: 'en',
     published_at: null, source_updated_at: null,
     content_type: selection.get('area') === 'papers' ? 'paper' : 'news',
-    topics: selection.getAll('topic'), cursor_after: 'fixture_' + id });
+    topics: selection.getAll('topic'), cursor_after: 'fixture_' + id,
+    reading: { status: 'unavailable', display_language: 'en' } });
   window.fetch = async (input, init) => {
     const url = String(input), state = window.__returnFixture;
     if (!url.startsWith('/api/articles')) return original(input, init);
@@ -46,7 +47,7 @@ const fixture = `(() => {
     } else if (state.mode === 'latest') { selected = [3000]; next = null; }
     else if (state.mode === 'empty') { selected = [50, 40]; next = null; }
     else { selected = cursor ? (state.mode === 'withdrawn' ? [70, 50] : [70, 60]) : [90, 80]; next = cursor ? null : 'fixture_80'; }
-    return Response.json({items: selected.map(id => item(id, query)), next_before: null, next_cursor: next});
+    return Response.json({items: selected.map(id => item(id, query)), next_before: null, next_cursor: next, reading_language: 'pt-BR'});
   };
   return true;
 })()`;

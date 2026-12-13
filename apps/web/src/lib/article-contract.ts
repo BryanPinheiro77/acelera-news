@@ -1,5 +1,11 @@
 import { isTopic, type TopicID } from "./discovery.ts";
+import { isLocale, type Locale } from "./i18n/locales.ts";
+
 export type ContentType = "unknown" | "news" | "paper" | "security-advisory";
+type FeedReading =
+  | { status: "translated"; display_language: Locale; translation_kind: "machine" | "human"; content: { title: string; summary: string } }
+  | { status: "original" | "pending" | "failed" | "unavailable"; display_language: string };
+
 export type Article = {
   id: number;
   title: string;
@@ -12,9 +18,10 @@ export type Article = {
   content_type?: ContentType;
   topics?: TopicID[];
   cursor_after?: string;
+  reading?: FeedReading;
 };
 
-export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null };
+export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
 
 function cursor(value: unknown): value is string { return typeof value === "string" && /^[A-Za-z0-9_-]{1,256}$/.test(value); }
 
@@ -30,10 +37,32 @@ function date(value: unknown): string | null {
   return result;
 }
 
+function parseFeedReading(value: unknown, locale: Locale): FeedReading {
+  if (!value || typeof value !== "object") throw new Error("Invalid feed reading");
+  const { status, display_language, translation_kind, content } = value as Record<string, unknown>;
+  if (status === "translated") {
+    if (display_language !== locale || (translation_kind !== "machine" && translation_kind !== "human") ||
+        !content || typeof content !== "object") throw new Error("Invalid feed translation");
+    const body = content as Record<string, unknown>;
+    const title = text(body.title);
+    const summary = text(body.summary);
+    if (!title.trim() || Array.from(title).length > 500 || Array.from(summary).length > 1000) throw new Error("Invalid feed translation");
+    return { status, display_language: locale, translation_kind, content: { title, summary } };
+  }
+  if ((status !== "original" && status !== "pending" && status !== "failed" && status !== "unavailable") ||
+      translation_kind !== undefined || content !== undefined ||
+      typeof display_language !== "string" || !/^[a-z0-9-]{1,63}$/i.test(display_language)) throw new Error("Invalid feed reading");
+  return { status, display_language };
+}
+
 // This checks the transport shape, never source admission or factual accuracy.
-export function parseArticlePage(value: unknown, discovery = false): ArticlePage {
+export function parseArticlePage(value: unknown, discovery = false, expectedLocale?: Locale): ArticlePage {
   if (!value || typeof value !== "object") throw new Error("Invalid article page");
   const page = value as Record<string, unknown>;
+  const locale = page.reading_language;
+  if ((locale !== undefined && !isLocale(locale)) || (expectedLocale && locale !== expectedLocale)) {
+    throw new Error("Invalid feed locale");
+  }
   if (!Array.isArray(page.items) || page.items.length > 50) throw new Error("Invalid article page");
   if ((discovery || page.next_cursor !== undefined) && page.next_cursor !== null && !cursor(page.next_cursor)) throw new Error("Invalid discovery cursor");
   if (page.next_before !== null && (typeof page.next_before !== "string" || !/^[1-9]\d{0,18}$/.test(page.next_before))) {
@@ -68,6 +97,7 @@ export function parseArticlePage(value: unknown, discovery = false): ArticlePage
     }
     return {
       ...extra,
+      ...(locale ? { reading: parseFeedReading(item.reading, locale) } : {}),
       id: item.id,
       title: text(item.title),
       summary: text(item.summary),
@@ -79,5 +109,7 @@ export function parseArticlePage(value: unknown, discovery = false): ArticlePage
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");
-  return { items, next_before: page.next_before as string | null, ...(page.next_cursor !== undefined ? { next_cursor: page.next_cursor as string | null } : {}) };
+  return { items, next_before: page.next_before as string | null,
+    ...(page.next_cursor !== undefined ? { next_cursor: page.next_cursor as string | null } : {}),
+    ...(locale ? { reading_language: locale } : {}) };
 }

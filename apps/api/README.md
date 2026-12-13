@@ -32,6 +32,16 @@ implicitly news/paper; classification does not change evidence or visibility.
 The new migration has been exercised only on isolated synthetic schemas at this
 stage, not applied to the dedicated development database.
 
+## Feed translation projection — issue #52
+
+Add `language=pt-BR|en|es` to either feed query to receive `reading_language`
+and an item-level `reading` projection. Existing fields and cursors keep their
+meaning. A ready translation includes its title, summary and kind. Otherwise,
+the projection identifies the status and original language for the admitted
+original. Go applies current source rights and exact translation identity in
+a read-only snapshot. GET never starts translation work. See
+[ADR 0024](../../docs/decisions/0024-translated-feed-projection.md) for details.
+
 Go modular monolith. Requires Go 1.26+ and the dedicated PostgreSQL database.
 Business behavior lives in sources, collection and articles; command packages
 compose those modules. No scheduler, AI calls, translation or login is enabled.

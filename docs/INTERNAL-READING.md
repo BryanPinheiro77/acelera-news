@@ -166,7 +166,8 @@ Go repository, with the existing public response shape. Fresh source admission,
 publication status and exact snapshot matching apply at both composition boundaries.
 InfoQ translation permission is still false; a stored ready result cannot grant
 that permission. Default/single-article language rules and original links persist.
-The feed's original-only projection and the development authored demo are unchanged.
+The feed now requests its own [stored translation projection](decisions/0024-translated-feed-projection.md).
+The development demo uses authored fixtures.
 
 Six new PostgreSQL-backed HTTP integration tests (with state/invalidation subcases)
 cover stored machine/human-ready, pending/failed/canceled/missing translations,

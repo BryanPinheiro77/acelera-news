@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { languageCookie } from "../src/lib/i18n/locales";
 
 const fictionalTitle = /^Synthetic publication \d+ —/;
 
@@ -7,11 +8,49 @@ test("paginates the public feed without exposing the withheld candidate", async 
   await page.goto("/feed");
   const titles = page.getByRole("main").getByRole("link", { name: fictionalTitle });
   await expect(titles).toHaveCount(20);
+  await expect(page.getByText("Tradução indisponível", { exact: true })).toHaveCount(20);
   await page.getByRole("button", { name: "Carregar mais publicações" }).click();
   await expect(titles).toHaveCount(28);
   const links = await titles.evaluateAll((items) => items.map((item) => item.getAttribute("href")));
   expect(new Set(links).size).toBe(28);
   await expect(page.getByRole("link", { name: /^Synthetic publication 43 —/ })).toHaveCount(0);
+});
+
+test("shows a stored translation with its language and keeps the original source link", async ({ context, page, baseURL }) => {
+  await context.addCookies([{ name: languageCookie, value: "es", url: baseURL! }]);
+  await page.route("**/api/articles?area=news", async (route) => {
+    const response = await route.fetch();
+    expect(response.ok()).toBe(true);
+    const document = await response.json();
+    expect(document.reading_language).toBe("es");
+    const [first, ...others] = document.items;
+    await route.fulfill({ response, json: {
+      ...document,
+      items: [{ ...first, reading: {
+        status: "translated", display_language: "es", translation_kind: "machine",
+        content: { title: "Título sintético para la prueba", summary: "Traducción ficticia para la prueba." },
+      } }, ...others],
+    } });
+  });
+  await page.goto("/feed");
+  const card = page.locator(".article-row").first();
+  await expect(card.getByRole("heading", { name: "Título sintético para la prueba" })).toHaveAttribute("lang", "es");
+  await expect(card.getByText("Traducción ficticia para la prueba.")).toHaveAttribute("lang", "es");
+  await expect(card.getByText("Traducción por IA")).toBeVisible();
+  await expect(card.getByRole("link", { name: /fuente/i })).toHaveAttribute(
+    "href", "https://www.infoq.com/news/synthetic-ui-fixture-42/",
+  );
+  await expect(page.getByText("Traducción no disponible", { exact: true })).toHaveCount(19);
+  await page.unroute("**/api/articles?area=news");
+  const cardLink = await card.getByRole("heading").getByRole("link").getAttribute("href");
+  // This production build is served over loopback HTTP in CI. Exercise the
+  // saved preference without relying on WebKit accepting a Secure Set-Cookie.
+  await context.addCookies([{ name: languageCookie, value: "en", url: baseURL! }]);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "News", exact: true })).toBeVisible();
+  await expect(card.getByRole("heading", { name: /^Synthetic publication 42 —/ })).toHaveAttribute("lang", "en");
+  expect(await card.getByRole("heading").getByRole("link").getAttribute("href")).toBe(cardLink);
+  await expect(page.getByText("Translation unavailable", { exact: true })).toHaveCount(0);
 });
 
 test("opens a filtered paper and reads its admitted original summary", async ({ page }) => {

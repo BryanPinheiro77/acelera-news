@@ -11,14 +11,14 @@ import { discoveryHref, isTopic, topicCatalog, type DiscoverySelection, type Are
 import styles from "./discovery-nav.module.css";
 
 export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | null; area: Area }) {
-  const { messages: m } = useI18n();
+  const { locale, messages: m } = useI18n();
   const router = useRouter();
   const [pending,startTransition] = useTransition();
   const selectedArea = value?.area ?? area;
   const topicsKey = value?.topics.join(",") ?? "";
   const selection = useMemo(() => ({ area: selectedArea, topics: topicsKey ? topicsKey.split(",").filter(isTopic) : [] }),[selectedArea,topicsKey]);
   const [navigation,setNavigation] = useOptimistic(selection);
-  const key = `${selectedArea}:${topicsKey}`;
+  const key = `${locale}:${selectedArea}:${topicsKey}`;
   const topic = selection.topics.length === 1 ? topicCatalog.find((topic) => topic.id === selection.topics[0]) : null;
   const areaName = selectedArea === "papers" ? m.papers : m.news;
   return <>
