@@ -1,5 +1,17 @@
 # Project Handoff
 
+## Evidence excerpts — issue #50
+
+Local extractors accept an approved paragraph from version-specific Go release
+notes or a dated patch paragraph from the Go release history. Trusted approval
+binds the canonical URL, entire HTML digest, location and rights record.
+Loopback TLS fixtures cover bounded fetching, HTML extraction and excerpt
+preparation. They check preservation of the caveat, version, provenance and
+attribution, as well as planned versus released status for patch entries.
+There is no runtime caller, collection from publishers, provider submission,
+or persistence. See [excerpt policy](EVIDENCE-EXCERPT-POLICY.md) for supported
+markup and pending publisher formats.
+
 ## README refresh — issue #8
 
 Bryan requested a more organized, branded and current project README, using the
