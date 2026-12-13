@@ -73,7 +73,7 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 	protocols := new(http.Protocols)
 	protocols.SetHTTP1(true)
 	transport := &http.Transport{
-		DialContext: f.dialTarget(req.URL.Hostname()), TLSClientConfig: f.tlsConfig,
+		DialContext: f.dialTarget(ctx, req.URL.Hostname()), TLSClientConfig: f.tlsConfig,
 		Protocols: protocols, DisableKeepAlives: true, DisableCompression: true,
 		MaxResponseHeaderBytes: 32 << 10,
 	}
@@ -134,11 +134,17 @@ func fetchError(ctx context.Context, err error) error {
 	if errors.Is(err, errDestination) {
 		return errDestination
 	}
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return context.DeadlineExceeded
+	}
 	return errFetch
 }
 
-func (f directFetcher) dialTarget(expectedHost string) func(context.Context, string, string) (net.Conn, error) {
-	return func(ctx context.Context, network, address string) (net.Conn, error) {
+func (f directFetcher) dialTarget(ctx context.Context, expectedHost string) func(context.Context, string, string) (net.Conn, error) {
+	// The standard Transport may detach dial cancellation for connection reuse.
+	// This single-request transport uses the original bounded context instead.
+	return func(_ context.Context, network, address string) (net.Conn, error) {
 		host, port, err := net.SplitHostPort(address)
 		if err != nil || network != "tcp" || host != expectedHost || port != "443" {
 			return nil, errDestination
@@ -154,7 +160,16 @@ func (f directFetcher) dialTarget(expectedHost string) func(context.Context, str
 		}
 		// Dial the validated literal. The HTTP target still supplies the Host
 		// header and the hostname verified by TLS.
-		return f.dial(ctx, "tcp", net.JoinHostPort(addresses[0].Unmap().String(), port))
+		conn, err := f.dial(ctx, "tcp", net.JoinHostPort(addresses[0].Unmap().String(), port))
+		if err != nil {
+			return nil, err
+		}
+		deadline, _ := ctx.Deadline()
+		if err := conn.SetDeadline(deadline); err != nil {
+			conn.Close()
+			return nil, err
+		}
+		return conn, nil
 	}
 }
 

@@ -183,13 +183,24 @@ func TestDirectFetcherHonorsCancellationAndDeadline(t *testing.T) {
 		t.Fatalf("canceled retrieval returned %+v, %v", doc, err)
 	}
 
-	f.timeout = 25 * time.Millisecond
+	f.timeout = 100 * time.Millisecond
+	resolverDone := make(chan struct{})
 	f.lookup = func(ctx context.Context, _, _ string) ([]netip.Addr, error) {
+		defer close(resolverDone)
+		if _, ok := ctx.Deadline(); !ok {
+			t.Error("resolver did not inherit the request deadline")
+			return nil, errDestination
+		}
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}
 	if doc, err := f.fetch(t.Context(), "go", documentURL); doc != (directDocument{}) || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expired retrieval returned %+v, %v", doc, err)
+	}
+	select {
+	case <-resolverDone:
+	case <-time.After(time.Second):
+		t.Fatal("resolver did not exit after the request deadline")
 	}
 }
 
