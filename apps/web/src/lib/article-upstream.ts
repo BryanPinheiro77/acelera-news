@@ -4,8 +4,10 @@ import type { Locale } from "./i18n/locales.ts";
 
 const headers = { "Cache-Control": "no-store" };
 const MAX_RESPONSE_BYTES = 1024 * 1024;
+// Allow for a second title and summary on each of the 50 bounded feed items.
+const MAX_LOCALIZED_FEED_BYTES = MAX_RESPONSE_BYTES + 512 * 1024;
 
-async function boundedJSON(response: Response): Promise<unknown> {
+async function boundedJSON(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<unknown> {
   if (!response.headers.get("content-type")?.includes("application/json") || !response.body) {
     throw new Error("Invalid upstream response");
   }
@@ -17,7 +19,7 @@ async function boundedJSON(response: Response): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_RESPONSE_BYTES) throw new Error("Upstream response too large");
+      if (size > maxBytes) throw new Error("Upstream response too large");
       chunks.push(value);
     }
     const bytes = new Uint8Array(size);
@@ -58,7 +60,8 @@ export async function forwardArticles(request: Request, origin: string, locale?:
       throw new Error("Articles unavailable");
     }
     const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
-    const page = parseArticlePage(await boundedJSON(response), discovery, locale);
+    const maxBytes = locale ? MAX_LOCALIZED_FEED_BYTES : MAX_RESPONSE_BYTES;
+    const page = parseArticlePage(await boundedJSON(response, maxBytes), discovery, locale);
     return Response.json(page, { headers });
   } catch {
     return Response.json({ error: "articles_unavailable" }, { status: 503, headers });

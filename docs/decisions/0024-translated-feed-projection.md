@@ -97,9 +97,10 @@ refresh even when no article ID changes. Keep the current reader-applied update.
 
 ## Consequences and verification
 
-The new projection adds payload and query work only on opted-in requests. Check
-the existing proxy response bound with representative pages and measure
-database statement count. Verify request-language races, concurrent correction
+The new projection adds payload and query work only on opted-in requests.
+The proxy allows an additional 512 KiB for up to 50 translated title and summary
+pairs, including JSON escapes. Legacy feed and reader responses keep the 1 MiB
+limit. Measure database statement count. Verify request-language races, concurrent correction
 and withdrawal, source permission revocation, stored state transitions,
 Portuguese/English/Spanish, valid source links and loading/failure distinctions.
 Check that replacing the locale preserves selection and sort semantics.

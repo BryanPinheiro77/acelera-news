@@ -61,6 +61,35 @@ test("article proxy uses the server locale and requires a matching upstream proj
   }
 });
 
+test("localized feed proxy fits fifty bounded translations and still rejects oversized responses", async (t) => {
+  const title = "<".repeat(500);
+  const summary = "&".repeat(1000);
+  const reading = { status: "translated", display_language: "pt-BR", translation_kind: "human", content: { title, summary } };
+  const original_url = `https://publisher.invalid/${"a".repeat(4000)}`;
+  const page = {
+    items: Array.from({ length: 50 }, (_, index) => ({ ...article, id: 50 - index, original_url, title, summary, reading })),
+    next_before: null,
+    reading_language: "pt-BR",
+  };
+  // Match Go's JSON escapes for these characters as well as its character counts.
+  let body = JSON.stringify(page).replaceAll("<", "\\u003c").replaceAll("&", "\\u0026");
+  assert.ok(Buffer.byteLength(body) > 1024 * 1024);
+  const server = createServer((_request, response) => {
+    response.setHeader("Content-Type", "application/json");
+    response.end(body);
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const request = new Request("http://web.invalid/api/articles?limit=50");
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const success = await forwardArticles(request, origin, "pt-BR");
+  assert.equal(success.status, 200);
+  assert.deepEqual(await success.json(), page);
+  body = JSON.stringify({ ...page, padding: "x".repeat(3 * 1024 * 1024 / 2) });
+  assert.equal((await forwardArticles(request, origin, "pt-BR")).status, 503);
+});
+
 test("forwards only article query fields, never cookies or upstream failures", async (t) => {
   let mode = "success";
   const server = createServer((request, response) => {
