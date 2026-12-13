@@ -12,6 +12,7 @@ node_modules/
 dist/
 build/
 coverage/
+apps/web/test-results/
 *.tsbuildinfo
 next-env.d.ts
 /bin/
