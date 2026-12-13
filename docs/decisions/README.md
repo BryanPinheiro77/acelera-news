@@ -33,6 +33,8 @@
 
 | [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
 
+| [0021 — Account authentication and cookie sessions](0021-accounts-and-cookie-sessions.md) | Proposed; login method, recovery and session lifetimes pending Bryan |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

@@ -1,7 +1,7 @@
-# 0017 — Account authentication and cookie sessions
+# 0021 — Account authentication and cookie sessions
 
 - Status: Proposed
-- Date: 2026-12-11
+- Date: 2026-12-13
 
 ## Context and constraints
 
@@ -33,7 +33,7 @@ user data). Hosting (#20), a message-delivery channel and any paid service are
 undecided and unauthorized. This record covers identity and sessions only.
 Saved interests and notification preferences belong to #18, and topic surfaces to #11.
 
-Assumptions to confirm: the expected number of accounts is small at
+Assumptions to confirm with Bryan: the expected number of accounts is small at
 first, and the first account feature is saved topic interests (#18).
 
 ## Options
@@ -63,7 +63,7 @@ B. **Signed stateless tokens.** No lookup per request, but revocation, rotation 
 
 ## Decision
 
-Recommendation, pending acceptance. Nothing below is implemented.
+Recommendation, pending Bryan's acceptance. Nothing below is implemented.
 
 - **Session model: A (opaque, server-side).** It fits the existing PostgreSQL
   foundation and makes revocation and "sign out everywhere" straightforward. It also
@@ -84,7 +84,7 @@ Recommendation, pending acceptance. Nothing below is implemented.
 - Issue a new token at login and on password change. Never accept a client-chosen
   session identifier. This addresses session fixation.
 - Expiry: an idle timeout and an absolute timeout. The values are product decisions
-  to agree. Update `last_seen_at` at a bounded rate rather than on every
+  to agree with Bryan. Update `last_seen_at` at a bounded rate rather than on every
   request, to limit write load.
 - Revocation: logout deletes or revokes the server record. Password change revokes
   the other sessions. A "sign out everywhere" action revokes all of a user's sessions.
@@ -146,7 +146,7 @@ decision from ADR 0003. No paid messaging service is authorized.
   interests and notification preferences (#18). Published articles are unaffected.
 - Never log passwords, tokens or reset secrets. Treat email addresses as personal
   data in logs.
-- Brazilian data-protection rules (LGPD) apply to account data. Should review
+- Brazilian data-protection rules (LGPD) apply to account data. Bryan should review
   retention and deletion obligations. This record is not legal advice.
 
 ### Data model sketch (illustrative, not a migration)
@@ -188,8 +188,12 @@ production settings.
   for every reader.
 - Language preference: the cookie remains the default. Whether an account setting
   overrides it, and how conflicts resolve, needs a decision when #18 is designed.
-- Account access sits at the far right of the header after the theme controls.
-  No signed-in preview is added before the backend exists.
+- Per [ADR 0020](0020-reading-navigation-preferences.md), sign-in and register are
+  visibly unavailable inside the account section of the person-icon menu until
+  authentication exists. Functional account access should replace those disabled
+  actions in the same menu. No signed-in preview is added before the backend exists.
+- Saved topic interests (#54) are coordinated with this decision. Interests never
+  implicitly enable notifications.
 
 ## Consequences
 
@@ -201,12 +205,12 @@ method both depend on decisions about email delivery and hosting that are still 
 
 ## Revisit when
 
-Changes the login direction or selects an email-delivery channel; hosting (#20) determines
+Bryan changes the login direction or selects an email-delivery channel; hosting (#20) determines
 whether rate limiting and the private Go API boundary can be enforced outside the
 application; #18 needs account-synchronized preferences; or measured session lookup
 cost justifies reconsidering the session model.
 
-## Open questions
+## Open questions for Bryan
 
 1. Should the account identifier be an email address (needed for recovery and
    later notifications) or a separate username with optional email?
