@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 )
@@ -42,25 +43,42 @@ func (s *Store) finishGeneration(ctx context.Context, id string, outcome transla
 	return translation.Saved{Status: result.Outcome, Reason: result.Reason, Replay: result.Replay}, nil
 }
 
-// ExecuteClaimed uses the existing offline executor with owner-checked attempt
-// mutations. This path has only synthetic callers. A budgeted provider generator
-// must bind the same lease to DispatchClaimed before using its transport.
-func (s *Store) ExecuteClaimed(ctx context.Context, lease JobLease, generator translation.Generator, id string, key readinglanguage.TranslationKey) (translation.Execution, error) {
+// ClaimedGenerator receives dispatch authorization bound to the current lease
+// and the exact request captured by the executor. Synthetic generators that
+// never use a provider can return a fixture without reserving a budget.
+type ClaimedGenerator interface {
+	GenerateClaimed(context.Context, translation.Request, func(context.Context, providerbudget.Reservation) error) (translation.Generated, error)
+}
+
+// ExecuteClaimed uses the same lease for attempt mutations and provider
+// authorization. This path has only synthetic callers.
+func (s *Store) ExecuteClaimed(ctx context.Context, lease JobLease, generator ClaimedGenerator, id string, key readinglanguage.TranslationKey) (translation.Execution, error) {
 	if !token(lease.OwnerToken, false) {
 		return translation.Execution{}, ErrJobLeaseLost
 	}
-	return translation.Execute(ctx, leasedGeneration{store: s, owner: lease.OwnerToken}, generator, id, key)
+	if generator == nil {
+		return translation.Execution{}, translation.ErrExecutor
+	}
+	execution := leasedGeneration{store: s, lease: lease, generator: generator}
+	return translation.Execute(ctx, execution, execution, id, key)
 }
 
 type leasedGeneration struct {
-	store *Store
-	owner string
+	store     *Store
+	lease     JobLease
+	generator ClaimedGenerator
 }
 
 func (r leasedGeneration) PrepareGeneration(ctx context.Context, id string, key readinglanguage.TranslationKey) (translation.Work, error) {
-	return r.store.prepareGeneration(ctx, id, key, r.owner)
+	return r.store.prepareGeneration(ctx, id, key, r.lease.OwnerToken)
 }
 
 func (r leasedGeneration) FinishGeneration(ctx context.Context, id string, outcome translation.Outcome) (translation.Saved, error) {
-	return r.store.finishGeneration(ctx, id, outcome, r.owner)
+	return r.store.finishGeneration(ctx, id, outcome, r.lease.OwnerToken)
+}
+
+func (r leasedGeneration) Generate(ctx context.Context, request translation.Request) (translation.Generated, error) {
+	return r.generator.GenerateClaimed(ctx, request, func(ctx context.Context, reservation providerbudget.Reservation) error {
+		return r.store.dispatchClaimed(ctx, r.lease, request, reservation)
+	})
 }

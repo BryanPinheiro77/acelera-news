@@ -153,7 +153,7 @@ The alternative, a separate dispatch outbox, adds a durable handoff and useful
 independent processing, while its sender would still need an atomic ownership
 and budget check.
 
-`DispatchClaimed` derives the budget operation ID from the stable translation
+The leased executor derives the budget operation ID from the stable translation
 request ID. It acquires the budget gate and reservation lock before article,
 source, translation and lease locks. It checks the exact attempt key and
 captured original, current publication and rights, current attempt identity,
@@ -161,7 +161,9 @@ absence of a terminal result, and current lease owner. The reserved-to-dispatche
 write checks the locked lease's expiry against PostgreSQL time and preserves
 the existing budget owner, reservation deadline, pricing and halt checks.
 
-The leased DeepSeek generator uses that transition before transport. A confirmed
+The explicit job executor binds authorization to its lease for both a single
+job and the bounded queue pass. DeepSeek requires that authorization in its
+claimed generation path before transport. A confirmed
 commit permits one send, and HTTP runs outside the transaction. The operation
 ID provides local replay protection only. A refusal or unconfirmed commit does
 not permit transport or an immediate refund. A committed dispatch is potentially

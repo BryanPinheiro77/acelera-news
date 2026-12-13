@@ -10,9 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// DispatchClaimed authorizes a single send for the exact current attempt and
+// dispatchClaimed authorizes a single send for the exact current attempt and
 // source text. It returns success only after the shared budget commit.
-func (s *Store) DispatchClaimed(ctx context.Context, lease JobLease, request translation.Request, reservation providerbudget.Reservation) error {
+func (s *Store) dispatchClaimed(ctx context.Context, lease JobLease, request translation.Request, reservation providerbudget.Reservation) error {
 	id, err := translation.OperationID(request.RequestID)
 	if err != nil || id != reservation.ID || reservation.Operation != "translate" || !validKey(request.Key) {
 		return ErrInvalid

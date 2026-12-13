@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -29,7 +28,7 @@ type OfflinePassResult struct {
 // RunOfflinePass has only synthetic test callers. Each selected row counts
 // against the limit, including denied rows. An execution error stops the pass;
 // the caller can resume from Next without retrying that execution.
-func (s *Store) RunOfflinePass(ctx context.Context, generator translation.Generator, after QueuePosition, limit int) (OfflinePassResult, error) {
+func (s *Store) RunOfflinePass(ctx context.Context, generator ClaimedGenerator, after QueuePosition, limit int) (OfflinePassResult, error) {
 	result := OfflinePassResult{Next: after}
 	if limit < 1 || limit > maxOfflineCandidates || generator == nil {
 		return result, ErrInvalid

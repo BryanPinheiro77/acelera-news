@@ -95,7 +95,7 @@ func TestClaimedDispatchRefusesStaleOrClosedWork(t *testing.T) {
 				}
 			}
 			before := tableCounts(t, f)
-			requireError(t, store.DispatchClaimed(f.ctx, lease, request, reservation), scenario.want)
+			requireError(t, store.dispatchClaimed(f.ctx, lease, request, reservation), scenario.want)
 			checkReservationState(t, f, reservation.ID, "reserved")
 			if after := tableCounts(t, f); after != before {
 				t.Fatalf("refused dispatch changed translation history: %v -> %v", before, after)
@@ -104,22 +104,17 @@ func TestClaimedDispatchRefusesStaleOrClosedWork(t *testing.T) {
 	}
 }
 
-func TestClaimedDispatchAllowsOnlyOneSend(t *testing.T) {
+func TestOfflinePassAuthorizesOnlyOneSendForItsClaim(t *testing.T) {
 	f, store, key, _ := repositoryFixture(t)
 	if _, err := store.Enqueue(f.ctx, key.Snapshot); err != nil {
 		t.Fatal(err)
 	}
-	lease, err := store.ClaimUnstarted(f.ctx, key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const id = "synthetic-single-use"
-	generator := &localGenerator{hook: func(request translation.Request) {
+	generator := &localGenerator{dispatchHook: func(request translation.Request, authorize func(context.Context, providerbudget.Reservation) error) {
 		reservation := reserveTranslation(t, f, request.RequestID)
 		results := make(chan error, 2)
 		for range 2 {
 			go func() {
-				results <- store.DispatchClaimed(f.ctx, lease, request, reservation)
+				results <- authorize(f.ctx, reservation)
 			}()
 		}
 		var sends int
@@ -135,13 +130,13 @@ func TestClaimedDispatchAllowsOnlyOneSend(t *testing.T) {
 			t.Fatalf("authorized %d synthetic sends", sends)
 		}
 	}}
-	result, err := store.ExecuteClaimed(f.ctx, lease, generator, id, key)
-	if err != nil || result.Saved.Status != "ready" {
-		t.Fatal(result, err)
+	result, err := store.RunOfflinePass(f.ctx, generator, QueuePosition{}, 1)
+	if err != nil || result.Claimed != 1 || generator.calls != 1 {
+		t.Fatal(result, err, generator.calls)
 	}
-	replay, err := store.ExecuteClaimed(f.ctx, lease, generator, id, key)
-	if err != nil || replay.Skipped != "request_replayed" || generator.calls != 1 {
-		t.Fatal(replay, err, generator.calls)
+	record, err := store.Lookup(f.ctx, key)
+	if err != nil || record == nil || record.Text == nil {
+		t.Fatal("authorized result was not published to the read model", err)
 	}
 }
 
@@ -174,7 +169,7 @@ func TestClaimedDispatchChecksExpiryAfterLockWait(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { done <- store.DispatchClaimed(ctx, lease, request, reservation) }()
+	go func() { done <- store.dispatchClaimed(ctx, lease, request, reservation) }()
 
 	poll := time.NewTicker(10 * time.Millisecond)
 	defer poll.Stop()

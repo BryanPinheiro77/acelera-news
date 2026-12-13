@@ -16,7 +16,6 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -184,12 +183,21 @@ func TestClaimedTranslationDispatchRefusalNeverReachesTransport(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(translationEnvelope(translatedWire(t, request)))
 	})
 	client.budget = ledger
-	// No translation attempt or job with this owner exists in the test schema.
-	lease := translationstorage.JobLease{OwnerToken: "synthetic-unowned-job"}
-	generator := client.ForClaimedTranslation(translationstorage.New(ledger.Pool), lease)
-	result, err := generator.Generate(ctx, request)
+	if _, err := client.GenerateClaimed(ctx, request, nil); err == nil {
+		t.Fatal("missing executor authorization was accepted")
+	}
+	// This simulates a refusal from the executor after a real reservation.
+	authorizations := 0
+	result, err := client.GenerateClaimed(ctx, request, func(_ context.Context, r providerbudget.Reservation) error {
+		authorizations++
+		checkID, err := TranslationOperationID(request.RequestID)
+		if err != nil || r.ID != checkID || r.Operation != "translate" {
+			t.Fatal("adapter authorized a different operation", r, err)
+		}
+		return providerbudget.ErrState
+	})
 	var failure *translation.Failure
-	if !errors.As(err, &failure) || failure.Reason != "uncertain_execution" || calls.Load() != 0 || result.Body != nil {
+	if !errors.As(err, &failure) || failure.Reason != "uncertain_execution" || authorizations != 1 || calls.Load() != 0 || result.Body != nil {
 		t.Fatal("refused dispatch reached transport or exposed a completion", err)
 	}
 	id, err := TranslationOperationID(request.RequestID)

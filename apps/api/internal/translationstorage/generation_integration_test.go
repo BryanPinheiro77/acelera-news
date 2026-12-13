@@ -8,16 +8,25 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 )
 
 type localGenerator struct {
-	calls   int
-	hook    func(translation.Request)
-	failure error
-	invalid bool
+	dispatchHook func(translation.Request, func(context.Context, providerbudget.Reservation) error)
+	calls        int
+	hook         func(translation.Request)
+	failure      error
+	invalid      bool
+}
+
+func (g *localGenerator) GenerateClaimed(ctx context.Context, request translation.Request, authorize func(context.Context, providerbudget.Reservation) error) (translation.Generated, error) {
+	if g.dispatchHook != nil {
+		g.dispatchHook(request, authorize)
+	}
+	return g.Generate(ctx, request)
 }
 
 func (g *localGenerator) Generate(_ context.Context, r translation.Request) (translation.Generated, error) {

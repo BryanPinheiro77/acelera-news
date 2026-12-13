@@ -9,7 +9,6 @@ import (
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 )
 
 //go:embed prompts/translation.txt
@@ -30,22 +29,13 @@ func TranslationOperationID(requestID string) (string, error) {
 	return translation.OperationID(requestID)
 }
 
-// ForClaimedTranslation binds a generator to one job lease. The client remains
-// disabled unless the caller is an authorized local test.
-func (c *Client) ForClaimedTranslation(store *translationstorage.Store, lease translationstorage.JobLease) translation.Generator {
-	return claimedTranslation{client: c, store: store, lease: lease}
-}
-
-type claimedTranslation struct {
-	client *Client
-	store  *translationstorage.Store
-	lease  translationstorage.JobLease
-}
-
-func (g claimedTranslation) Generate(ctx context.Context, request translation.Request) (translation.Generated, error) {
-	return g.client.generateTranslation(ctx, request, func(ctx context.Context, reservation providerbudget.Reservation) error {
-		return g.store.DispatchClaimed(ctx, g.lease, request, reservation)
-	})
+// GenerateClaimed uses the executor's lease-bound authorization before
+// transport. It never falls back to ordinary budget-only dispatch.
+func (c *Client) GenerateClaimed(ctx context.Context, request translation.Request, authorize func(context.Context, providerbudget.Reservation) error) (translation.Generated, error) {
+	if authorize == nil {
+		return translation.Generated{}, &translation.Failure{Reason: "budget_denied"}
+	}
+	return c.generateTranslation(ctx, request, authorize)
 }
 
 // Generate satisfies translation.Generator but remains disabled in every public
