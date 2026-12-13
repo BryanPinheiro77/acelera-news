@@ -97,9 +97,10 @@ The caller supplies trusted Go collaborators. Managed calls must use the
 existing budget ledger. The caller's evidence source determines applicability
 and primary status. Go checks the candidate's scope and rights before extraction
 and assessment, verifies the extraction snapshot, and revalidates evidence
-before sending it to assessment. The final transition rechecks candidate and
-evidence rights under the article lock. Runtime constructors keep this method
-disabled.
+before sending it to assessment. After the permission checks it samples the
+database clock again and bounds the assessment context by the earliest expiry.
+The final transition rechecks candidate and evidence rights under the article
+lock. Runtime constructors keep this method disabled.
 
 Only the invocation that committed the first history capture for an attempt ID
 may call the collaborators. A repeated invocation returns an already committed

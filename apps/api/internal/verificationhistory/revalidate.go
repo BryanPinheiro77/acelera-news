@@ -48,10 +48,7 @@ func RevalidateObservedEvidence(manifest []byte, policy evidenceretrieval.Policy
 		if err := excerpt.Snapshot.Revalidate(policy, excerpt.Text); err != nil {
 			return time.Time{}, err
 		}
-		expires := ref.ExpiresAt
-		if current := ref.ObservedAt.Add(policy.MaxAge); current.Before(expires) {
-			expires = current
-		}
+		expires := ref.Deadline(policy.MaxAge)
 		if deadline.IsZero() || expires.Before(deadline) {
 			deadline = expires
 		}

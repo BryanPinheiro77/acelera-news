@@ -25,7 +25,8 @@ type CheckEvidence struct {
 
 // CheckServices are trusted Go collaborators. AllowsArticle checks current
 // candidate rights through local rules without I/O. Managed calls must use the
-// budget ledger. Retrieve assigns primary applicability independently of the model.
+// budget ledger and respect the supplied context through dispatch. Retrieve
+// assigns primary applicability independently of the model.
 type CheckServices struct {
 	AllowsArticle func(verificationhistory.Capture) bool
 	Extract       func(context.Context, verification.ExtractionInput) (verification.Extraction, error)
@@ -87,8 +88,8 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if extracted.ContractVersion != verification.ExtractionVersion || extracted.ContentSnapshot != capture.InputSnapshot || request.Validate() != nil {
 		return fail("invalid_extraction_output")
 	}
-	if ctx.Err() != nil {
-		return fail("canceled")
+	if ctx.Err() != nil || !services.AllowsArticle(capture) {
+		return fail("retrieval_failure")
 	}
 	evidence, err := services.Retrieve(ctx, capture, request.Claims)
 	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
@@ -105,12 +106,16 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 	observations := make(map[string]evidenceretrieval.Snapshot, len(evidence))
 	excerpts := make(map[string]verificationhistory.ObservedExcerpt, len(evidence))
+	var deadline time.Time
 	for _, item := range evidence {
 		excerpt := item.Excerpt
 		if err := excerpt.Snapshot.Revalidate(policy, excerpt.Text); err != nil {
 			return fail("retrieval_failure")
 		}
 		ref := excerpt.Snapshot.Reference()
+		if expires := ref.Deadline(policy.MaxAge); deadline.IsZero() || expires.Before(deadline) {
+			deadline = expires
+		}
 		request.Evidence = append(request.Evidence, verification.Evidence{ID: item.ID, URL: ref.Final.URL,
 			Text: excerpt.Text, RetrievedAt: ref.ObservedAt, Admitted: true, Primary: item.Primary})
 		observations[item.ID] = excerpt.Snapshot
@@ -122,7 +127,29 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
 	}
-	assessment, err := services.Assess(ctx, request)
+	// Sample after the rights callbacks, then limit the model context to the
+	// remaining evidence lifetime. The monotonic start bounds the query delay.
+	start := time.Now()
+	clock, cancel = context.WithTimeout(ctx, 2*time.Second)
+	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	cancel()
+	if err != nil {
+		if ctx.Err() != nil {
+			return fail("canceled")
+		}
+		return Result{}, ErrUnavailable
+	}
+	assessmentCtx, finishAssessment := context.WithDeadline(ctx, start.Add(deadline.Sub(policy.Now)))
+	defer finishAssessment()
+	if assessmentCtx.Err() != nil {
+		return fail("retrieval_failure")
+	}
+	assessment, err := services.Assess(assessmentCtx, request)
+	assessmentErr := assessmentCtx.Err()
+	finishAssessment()
+	if assessmentErr != nil {
+		return fail("retrieval_failure")
+	}
 	if err != nil {
 		return fail(checkCallFailure(err))
 	}

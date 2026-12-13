@@ -37,6 +37,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		name, verdict, status, reason, excerpt string
 		calls                                  int
 		blockBudget, denyArticle, expired      bool
+		expiresDuringRights                    bool
 	}{
 		{name: "supported", verdict: "supported", status: "published", reason: "offline_policy_satisfied", excerpt: releaseTitle + " " + releaseSummary, calls: 2},
 		{name: "insufficient", verdict: "insufficient", status: "withheld", reason: "insufficient_evidence", excerpt: releaseTitle, calls: 2},
@@ -44,6 +45,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		{name: "budget denied", blockBudget: true, status: "withheld", reason: "budget_exhausted"},
 		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
 		{name: "expired evidence", expired: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
+		{name: "expires during rights check", expiresDuringRights: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			s, ctx, id := publicationFixture(t, source, candidate)
@@ -69,10 +71,18 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 				providerCalls++
 				return syntheticReleaseCall(t, ctx, ledger, price, runID, attemptID+"-"+operation, operation, response)
 			}
+			rightsChecked := false
 			policy := evidenceretrieval.Policy{RunID: runID, Now: now, MaxAge: time.Minute,
 				AllowsExcerpt: func(target sources.EvidenceTarget, text string) bool {
+					if test.expiresDuringRights {
+						rightsChecked = true
+						time.Sleep(time.Second)
+					}
 					return target.URL == releaseURL && text == test.excerpt
 				}}
+			if test.expiresDuringRights {
+				policy.MaxAge = time.Second
+			}
 			services := CheckServices{
 				AllowsArticle: func(capture verificationhistory.Capture) bool {
 					return !test.denyArticle && capture.SourceID == sourceID && capture.OriginalURL == candidate.URL &&
@@ -93,11 +103,15 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					}
 					return verification.DecodeExtraction(bytes.NewReader(body), input)
 				},
-				Retrieve: func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+				Retrieve: func(ctx context.Context, _ verificationhistory.Capture, _ []verification.Claim) ([]CheckEvidence, error) {
 					// The observation and primary applicability are synthetic fixture facts.
 					capturePolicy := policy
 					if test.expired {
 						capturePolicy.Now = now.Add(-time.Hour)
+					}
+					if test.expiresDuringRights {
+						must(t, s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&capturePolicy.Now))
+						capturePolicy.AllowsExcerpt = func(sources.EvidenceTarget, string) bool { return true }
 					}
 					snapshot, err := evidenceretrieval.Capture(capturePolicy, "go", evidenceretrieval.Observation{
 						Origin: evidenceretrieval.DirectOrigin, RequestedURL: releaseURL, FinalURL: releaseURL,
@@ -111,6 +125,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 				},
 				Assess: func(ctx context.Context, request verification.Request) (verification.Assessment, error) {
 					assertReleaseFeed(t, handler)
+					if deadline, ok := ctx.Deadline(); !ok || time.Until(deadline) > policy.MaxAge {
+						t.Fatal("assessment context exceeds the evidence lifetime")
+					}
 					snapshot, err := verification.SnapshotID(request)
 					must(t, err)
 					body, err := call(ctx, "assess", func() any {
@@ -159,6 +176,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			}
 			if test.denyArticle && providerCalls != 0 {
 				t.Fatal("provider called before source rights check")
+			}
+			if test.expiresDuringRights && !rightsChecked {
+				t.Fatal("evidence expired before exercising the rights check")
 			}
 		})
 	}
