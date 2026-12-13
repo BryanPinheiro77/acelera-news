@@ -47,6 +47,8 @@ type Evidence struct {
 	Primary     bool      `json:"primary"`
 }
 
+const MaxEvidenceTextRunes = 12000
+
 type Request struct {
 	ArticleID      int64      `json:"article_id"`
 	ContentVersion int        `json:"content_version"`
@@ -120,7 +122,7 @@ func (r Request) Validate() error {
 	}
 	ids = map[string]bool{}
 	for _, evidence := range r.Evidence {
-		if !identifier(evidence.ID) || ids[evidence.ID] || !publicHTTPS(evidence.URL) || !textWithin(evidence.Text, 12000, true) || evidence.RetrievedAt.IsZero() || evidence.RetrievedAt.Year() < 1 || evidence.RetrievedAt.Year() > 9999 {
+		if !identifier(evidence.ID) || ids[evidence.ID] || !publicHTTPS(evidence.URL) || !textWithin(evidence.Text, MaxEvidenceTextRunes, true) || evidence.RetrievedAt.IsZero() || evidence.RetrievedAt.Year() < 1 || evidence.RetrievedAt.Year() > 9999 {
 			return errors.New("invalid or duplicate evidence document")
 		}
 		ids[evidence.ID] = true

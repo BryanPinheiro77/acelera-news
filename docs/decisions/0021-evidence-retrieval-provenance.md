@@ -1,6 +1,6 @@
 # 0021 — Evidence retrieval provenance
 
-- Status: Proposed
+- Status: Accepted for the offline contract and direct retrieval direction
 - Date: 2026-12-12
 - Tracking: [#50](https://github.com/BryanPinheiro77/acelera-news/issues/50)
 
@@ -33,10 +33,10 @@ and to recheck eligibility before publication.
    freshness guarantees. The present DeepSeek Fetch contract is insufficient
    for this role.
 
-## Proposed decision
+## Decision
 
 Start with a pure Go provenance and admission contract using synthetic
-observations. If approved, implement direct retrieval as a separate step.
+observations. Direct retrieval is a separate implementation step.
 Reject all redirects in the first direct transport. Consider per-hop redirects
 only when an admitted source needs them and there is an agreed validation policy.
 The first implementation stays offline against local test fixtures.
@@ -55,7 +55,7 @@ observation is within a bounded lifetime. An authoritative origin does not make
 a document primary for every claim. Determine primary-source suitability
 separately from retrieval eligibility. Content remains untrusted data.
 
-Start by proposing reuse within one verification run only, bounded by a
+The offline contract allows reuse within one verification run only, bounded by a
 wall-clock expiry checked at assessment and again before publication.
 Reacquire on expiry, correction or policy revocation. Agree on the exact
 expiry, request and byte limits before enabling any network execution.
@@ -63,6 +63,24 @@ An unknown origin, stale observation, refusal, cancellation or exhausted limit
 leaves the required evidence unavailable and the candidate withheld. A failure
 record may keep a controlled reason and known provenance fields when retention
 has been agreed.
+
+## Offline implementation
+
+`internal/evidenceretrieval` accepts observations from a trusted backend caller
+and applies the current source registry to both URLs. The canonical targets must
+match and the observed redirect count must be zero. The policy supplies the
+clock, run identity, maximum age and permission decision for the exact excerpt.
+The immutable snapshot records canonical locations, the registry and policy
+versions, observation and optional source dates, expiry and SHA-256 digest.
+It retains no excerpt body. Revalidation checks the run, original expiry,
+current age limit, registry, excerpt identity and permission again.
+
+The excerpt uses the same Unicode character limit as the existing verification
+request. Unknown source dates stay absent. Controlled errors describe invalid
+input, unavailable provenance, rejected admission, expiry or permission denial.
+The contract does not create a verification request or publication decision.
+Only synthetic tests call it. The direct client, operational limits, persistent
+provenance, per-source rights decisions and integration with #51 remain open.
 
 ## Consequences
 

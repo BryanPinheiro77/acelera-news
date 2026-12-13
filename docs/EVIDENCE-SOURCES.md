@@ -45,9 +45,12 @@ change and tests; a search result cannot expand the rules.
 - Permitted retrieval/storage, attribution and translation rights still require
   source-specific checks before live execution. This registry grants no blanket
   content license and does not publish any source text.
-- DNS/egress checks and final target provenance remain unresolved for live provider
-  retrieval. DeepSeek Fetch does not expose a final URL in its documented response.
-  This URL registry is not a complete SSRF or redirect-verification system.
+- DeepSeek Fetch does not expose a final URL in its documented response.
+  [ADR 0021](decisions/0021-evidence-retrieval-provenance.md) establishes direct Go
+  retrieval as the direction for evidence. The offline contract checks source
+  admission, origin, freshness, excerpt identity and an explicit rights decision
+  against synthetic observations. Connection and redirect controls belong to the
+  future direct transport.
 
 Go vet, race-enabled tests and build cover the registry and adapter. Tests reject
 lookalike domains, unrelated repositories, path/port/query bypasses and project

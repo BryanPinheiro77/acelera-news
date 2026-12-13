@@ -32,7 +32,7 @@
 | [0019 — arXiv metadata and abstracts](0019-arxiv-metadata-and-abstract.md) | Seven-category original metadata/abstract scope accepted; source disabled |
 
 | [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
-| [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Proposed. Offline contract first, with direct Go retrieval recommended as a later step. |
+| [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Offline Go contract implemented. Direct transport and source permissions remain pending. |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
