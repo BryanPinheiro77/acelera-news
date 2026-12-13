@@ -42,12 +42,18 @@ change and tests; a search result cannot expand the rules.
 - Mutable documentation and the master changelog require content snapshots when
   retrieved. A matching location proves neither that a page exists nor that it
   supports the article. The current tests exercise URL policy, not semantic truth.
-- Permitted retrieval/storage, attribution and translation rights still require
-  source-specific checks before live execution. This registry grants no blanket
-  content license and does not publish any source text.
-- DNS/egress checks and final target provenance remain unresolved for live provider
-  retrieval. DeepSeek Fetch does not expose a final URL in its documented response.
-  This URL registry is not a complete SSRF or redirect-verification system.
+- The [excerpt and retention policy](EVIDENCE-EXCERPT-POLICY.md) defines which
+  sections may be used, the notice requirements and which references may be
+  kept. The Go selection contract enforces the policy on synthetic normalized
+  documents. Production extraction, provider review and history integration
+  are still required before live execution.
+- DeepSeek Fetch does not expose a final URL in its documented response.
+  [ADR 0021](decisions/0021-evidence-retrieval-provenance.md) establishes direct Go
+  retrieval as the direction for evidence. The offline contract checks source
+  admission, origin, freshness, excerpt identity and an explicit rights decision
+  against synthetic observations. The private direct transport checks the
+  connection destination and rejects redirects in local TLS fixture tests.
+  Active source permissions, extraction and runtime integration remain pending.
 
 Go vet, race-enabled tests and build cover the registry and adapter. Tests reject
 lookalike domains, unrelated repositories, path/port/query bypasses and project

@@ -47,6 +47,11 @@ type Evidence struct {
 	Primary     bool      `json:"primary"`
 }
 
+const (
+	MaxEvidenceTextRunes = 12000
+	MaxEvidenceDocuments = 8
+)
+
 type Request struct {
 	ArticleID      int64      `json:"article_id"`
 	ContentVersion int        `json:"content_version"`
@@ -93,7 +98,7 @@ func SnapshotID(request Request) (string, error) {
 }
 
 func (r Request) Validate() error {
-	if r.ArticleID < 1 || r.ContentVersion < 1 || !textWithin(r.Title, 500, true) || !textWithin(r.Summary, 1000, false) || len(r.Claims) < 1 || len(r.Claims) > 12 || len(r.Evidence) > 8 {
+	if r.ArticleID < 1 || r.ContentVersion < 1 || !textWithin(r.Title, 500, true) || !textWithin(r.Summary, 1000, false) || len(r.Claims) < 1 || len(r.Claims) > 12 || len(r.Evidence) > MaxEvidenceDocuments {
 		return errors.New("invalid verification request bounds")
 	}
 	covered := map[string][]bool{"title": make([]bool, len(r.Title)), "summary": make([]bool, len(r.Summary))}
@@ -120,7 +125,7 @@ func (r Request) Validate() error {
 	}
 	ids = map[string]bool{}
 	for _, evidence := range r.Evidence {
-		if !identifier(evidence.ID) || ids[evidence.ID] || !publicHTTPS(evidence.URL) || !textWithin(evidence.Text, 12000, true) || evidence.RetrievedAt.IsZero() || evidence.RetrievedAt.Year() < 1 || evidence.RetrievedAt.Year() > 9999 {
+		if !identifier(evidence.ID) || ids[evidence.ID] || !publicHTTPS(evidence.URL) || !textWithin(evidence.Text, MaxEvidenceTextRunes, true) || evidence.RetrievedAt.IsZero() || evidence.RetrievedAt.Year() < 1 || evidence.RetrievedAt.Year() > 9999 {
 			return errors.New("invalid or duplicate evidence document")
 		}
 		ids[evidence.ID] = true
