@@ -2,6 +2,10 @@
 
 ## Translation job consumption — issue #44
 
+[PR #70](https://github.com/BryanPinheiro77/acelera-news/pull/70) merged the
+bounded oldest-first pass and lease-aware reading projection. Provider dispatch
+and recovery for proven unsent work remain open.
+
 [ADR 0025](decisions/0025-translation-job-consumption.md) records Bryan's
 choice of a PostgreSQL lease per job for a first increment tested with synthetic
 data. Migration 013 and `ClaimUnstarted` reserve one explicit admitted and

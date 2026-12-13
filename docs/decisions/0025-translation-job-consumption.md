@@ -146,6 +146,32 @@ a read-only request. Ship the web parsers that accept `queued` before the
 Go API emits it. Admission and exact snapshot checks remain mandatory.
 No polling, queue scheduling or provider activation is introduced here.
 
+## Dispatch boundary under discussion
+
+The existing budget transition authorizes one send when its transaction
+commits. It currently knows the budget owner, and the leased executor knows
+the job owner. A queued translation needs both checks at the same boundary.
+
+1. **One PostgreSQL transaction (recommended).** Reuse the budget gate and the
+   operation ID derived from the translation attempt. Acquire the budget gate
+   before taking article or source locks. Verify that the attempt is still
+   current, the original is still admitted and the job owner matches. Check
+   lease expiry using the database clock at the reserved-to-dispatched update.
+   The caller may proceed only after a confirmed commit. Keep HTTP outside the
+   transaction and preserve the existing budget owner and pricing checks.
+2. **Separate dispatch outbox.** Persist a sending intent for another consumer.
+   This adds tracking and recovery for the handoff. The sender must still
+   establish current ownership and commit the single-use budget transition
+   before calling the provider. The extra handoff is useful if sender and
+   executor need independent lifecycles.
+
+Use only isolated PostgreSQL and synthetic transport in the next increment.
+Test owner mismatch, a deadline that expires while waiting for a lock,
+correction or withdrawal, current source rights, and competing dispatches.
+Keep ambiguous commits conservative. A committed dispatch marks work as
+potentially sent even if the process stopped before HTTP. A reservation may
+be refunded only through the budget ledger's existing pre-dispatch rule.
+
 ## Revisit when
 
 Measured queue delay, failed-job volume, contention or available provider
