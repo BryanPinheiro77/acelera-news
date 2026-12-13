@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/jackc/pgx/v5"
 )
@@ -21,6 +23,22 @@ type completion struct {
 // RecordAssessment evaluates the supplied response in Go and stores references
 // only. Even a current eligible result never changes an article's visibility.
 func (s Store) RecordAssessment(ctx context.Context, id string, r verification.Request, a verification.Assessment) (Result, error) {
+	return s.recordAssessment(ctx, id, r, a, nil)
+}
+
+// RecordObservedAssessment binds one trusted retrieval snapshot to each
+// evidence ID. It records provenance as observed, without rechecking expiry or
+// permission for a future publication decision.
+func (s Store) RecordObservedAssessment(ctx context.Context, id string, r verification.Request, a verification.Assessment,
+	observations map[string]evidenceretrieval.Snapshot) (Result, error) {
+	if len(observations) == 0 {
+		return Result{}, ErrInvalid
+	}
+	return s.recordAssessment(ctx, id, r, a, observations)
+}
+
+func (s Store) recordAssessment(ctx context.Context, id string, r verification.Request, a verification.Assessment,
+	observations map[string]evidenceretrieval.Snapshot) (Result, error) {
 	if !token(id, false) {
 		return Result{}, ErrInvalid
 	}
@@ -38,11 +56,19 @@ func (s Store) RecordAssessment(ctx context.Context, id string, r verification.R
 		return Result{}, ErrInvalid
 	}
 	decision := verification.Evaluate(r, a)
-	references, err := manifest(r, a, decision)
+	references, err := manifest(r, a, decision, observations)
 	if err != nil {
 		return Result{}, err
 	}
-	fingerprint, err := json.Marshal(struct{ Version, Snapshot, AssessmentHash string }{"history-completion-v1", snapshot, hashText(string(body))})
+	payload := struct {
+		Version, Snapshot, AssessmentHash string
+		ReferencesHash                    string `json:",omitempty"`
+	}{Version: "history-completion-v1", Snapshot: snapshot, AssessmentHash: hashText(string(body))}
+	if observations != nil {
+		payload.Version = "history-completion-v2"
+		payload.ReferencesHash = hashText(string(references))
+	}
+	fingerprint, err := json.Marshal(payload)
 	if err != nil {
 		return Result{}, ErrInvalid
 	}

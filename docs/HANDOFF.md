@@ -17,11 +17,13 @@ real News HTTP handler. Supported evidence makes the candidate visible.
 Incomplete or contradictory evidence and exhausted attempt budget leave it
 withheld. Reapplying the stored result returns the same event.
 
-The test supplies provenance, permission and semantic applicability as
-fixture facts. It uses the existing offline policy and revalidates before
-applying. A reusable orchestrator, provenance retained with the result,
-revalidation at the publication lock and the separate production policy
-remain pending. No provider or runtime entry point is enabled.
+The test supplies provenance, permission and semantic applicability as fixture
+facts. It uses the existing offline policy and revalidates before applying.
+The follow-up adds [versioned observed history](VERIFICATION-HISTORY.md) with
+one matching #50 retrieval snapshot per evidence ID. The existing transition
+refuses observed history until publication can revalidate it under the article
+lock. A reusable orchestrator and the separate production policy remain pending.
+No provider or runtime entry point is enabled.
 
 ## Evidence excerpts — issue #50
 

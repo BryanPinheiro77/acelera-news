@@ -4,9 +4,11 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"time"
 	"unicode/utf8"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 )
 
 func hashText(s string) string {
@@ -49,12 +51,27 @@ func assessmentBody(a verification.Assessment) ([]byte, error) {
 }
 
 type evidenceReference struct {
-	ID               string    `json:"id"`
-	URL              string    `json:"url"`
-	TextHash         string    `json:"text_sha256"`
-	RetrievedAt      time.Time `json:"retrieved_at"`
-	SuppliedAdmitted bool      `json:"supplied_admitted"`
-	SuppliedPrimary  bool      `json:"supplied_primary"`
+	ID               string             `json:"id"`
+	URL              string             `json:"url"`
+	TextHash         string             `json:"text_sha256"`
+	RetrievedAt      time.Time          `json:"retrieved_at"`
+	SuppliedAdmitted bool               `json:"supplied_admitted"`
+	SuppliedPrimary  bool               `json:"supplied_primary"`
+	Provenance       *observedReference `json:"provenance,omitempty"`
+}
+
+// The final URL, observed time and excerpt digest are already bound by the
+// containing evidence reference. Optional source dates remain absent.
+type observedReference struct {
+	RunID           string    `json:"run_id"`
+	PolicyVersion   string    `json:"policy_version"`
+	RegistryVersion string    `json:"registry_version"`
+	Project         string    `json:"project"`
+	DocumentType    string    `json:"document_type"`
+	RequestedURL    string    `json:"requested_url"`
+	ExpiresAt       time.Time `json:"expires_at"`
+	PublishedAt     time.Time `json:"published_at,omitzero"`
+	ModifiedAt      time.Time `json:"modified_at,omitzero"`
 }
 
 type citationReference struct {
@@ -72,7 +89,7 @@ type assessmentReference struct {
 
 // manifest preserves reference identity, not fetched text or model prose. Flags
 // describe the supplied offline request; they are not new source-admission proof.
-func manifest(r verification.Request, a verification.Assessment, decision verification.Decision) ([]byte, error) {
+func manifest(r verification.Request, a verification.Assessment, decision verification.Decision, observations map[string]evidenceretrieval.Snapshot) ([]byte, error) {
 	data := struct {
 		Version            string                `json:"version"`
 		Claims             []verification.Claim  `json:"claims"`
@@ -80,12 +97,35 @@ func manifest(r verification.Request, a verification.Assessment, decision verifi
 		AssessmentSnapshot string                `json:"assessment_snapshot"`
 		Assessments        []assessmentReference `json:"assessments"`
 	}{Version: "history-references-v1", Claims: r.Claims, Evidence: []evidenceReference{}, Assessments: []assessmentReference{}}
+	if observations != nil {
+		if len(observations) == 0 || len(observations) != len(r.Evidence) {
+			return nil, ErrInvalid
+		}
+		data.Version = "history-references-v2"
+	}
+	var runID string
 	for _, e := range r.Evidence {
 		// URLs are stored as reference metadata, but cannot carry unbounded text.
 		if len(e.URL) > 4096 {
 			return nil, ErrInvalid
 		}
-		data.Evidence = append(data.Evidence, evidenceReference{e.ID, e.URL, hashText(e.Text), e.RetrievedAt, e.Admitted, e.Primary})
+		entry := evidenceReference{ID: e.ID, URL: e.URL, TextHash: hashText(e.Text),
+			RetrievedAt: e.RetrievedAt, SuppliedAdmitted: e.Admitted, SuppliedPrimary: e.Primary}
+		if observations != nil {
+			ref := observations[e.ID].Reference()
+			if ref.PolicyVersion != evidenceretrieval.PolicyVersion || !token(ref.RunID, false) || ref.Final.URL != e.URL ||
+				!ref.ObservedAt.Equal(e.RetrievedAt) || ref.ExcerptSHA256 != sha256.Sum256([]byte(e.Text)) ||
+				(runID != "" && runID != ref.RunID) {
+				return nil, ErrInvalid
+			}
+			runID = ref.RunID
+			entry.Provenance = &observedReference{
+				RunID: ref.RunID, PolicyVersion: ref.PolicyVersion, RegistryVersion: ref.Final.RegistryVersion,
+				Project: ref.Final.Project, DocumentType: ref.Final.DocumentType, RequestedURL: ref.Requested.URL,
+				ExpiresAt: ref.ExpiresAt, PublishedAt: ref.PublishedAt, ModifiedAt: ref.ModifiedAt,
+			}
+		}
+		data.Evidence = append(data.Evidence, entry)
 	}
 	// Invalid assessment content is fingerprinted for idempotency, not archived.
 	// Only structurally valid, fully referenced assessments enter the manifest.
