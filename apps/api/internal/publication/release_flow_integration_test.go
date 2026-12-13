@@ -38,6 +38,8 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		calls                                  int
 		blockBudget, denyArticle, expired      bool
 		expiresDuringRights                    bool
+		changeAfterAssessment                  string
+		applyErr                               error
 	}{
 		{name: "supported", verdict: "supported", status: "published", reason: "offline_policy_satisfied", excerpt: releaseTitle + " " + releaseSummary, calls: 2},
 		{name: "insufficient", verdict: "insufficient", status: "withheld", reason: "insufficient_evidence", excerpt: releaseTitle, calls: 2},
@@ -46,6 +48,12 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
 		{name: "expired evidence", expired: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
 		{name: "expires during rights check", expiresDuringRights: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
+		{name: "corrected during check", verdict: "supported", status: "withheld", reason: "stale_content",
+			excerpt: releaseTitle + " " + releaseSummary, calls: 2, changeAfterAssessment: "correct"},
+		{name: "withdrawn during check", verdict: "supported", status: "withdrawn", reason: "superseded_check",
+			excerpt: releaseTitle + " " + releaseSummary, calls: 2, changeAfterAssessment: "withdraw"},
+		{name: "publication write rejected", verdict: "supported", status: "withheld",
+			excerpt: releaseTitle + " " + releaseSummary, calls: 2, applyErr: ErrUnavailable},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			s, ctx, id := publicationFixture(t, source, candidate)
@@ -57,9 +65,22 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			must(t, store.SetClassification(ctx, id, version, hash,
 				articles.Classification{Type: articles.ContentNews, Topics: []articles.Topic{articles.TopicDevelopment}}))
 			assertReleaseFeed(t, handler)
+			var work int
+			must(t, s.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM verification_attempts) +
+				(SELECT count(*) FROM provider_attempts)`).Scan(&work))
+			if work != 0 {
+				t.Fatal("public GET initiated a verification attempt")
+			}
 
 			if test.blockBudget {
 				_, err := s.pool.Exec(ctx, "INSERT INTO provider_budget_runs(id,used) VALUES($1,$2)", runID, providerbudget.PerRun)
+				must(t, err)
+			}
+			if test.applyErr != nil {
+				_, err := s.pool.Exec(ctx, `CREATE FUNCTION reject_release_fixture_event() RETURNS trigger AS $$
+					BEGIN RAISE EXCEPTION 'synthetic publication event failure'; END; $$ LANGUAGE plpgsql;
+					CREATE TRIGGER reject_release_fixture_event BEFORE INSERT ON publication_events
+					FOR EACH ROW EXECUTE FUNCTION reject_release_fixture_event();`)
 				must(t, err)
 			}
 			ledger := providerbudget.Store{Pool: s.pool}
@@ -147,6 +168,16 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					if err != nil {
 						return verification.Assessment{}, err
 					}
+					switch test.changeAfterAssessment {
+					case "correct":
+						corrected := candidate
+						corrected.Summary = "The switch was moved to a later synthetic release."
+						_, err := store.Save(ctx, source.ID, []articles.Candidate{corrected}, time.Now(), 0, 0)
+						must(t, err)
+					case "withdraw":
+						_, err := s.Withdraw(ctx, "source-withdrew-fixture", id, version, "source_withdrawn")
+						must(t, err)
+					}
 					return verification.DecodeAssessment(bytes.NewReader(body))
 				},
 			}
@@ -154,8 +185,15 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 				ExtractionPrompt: "synthetic-extract-v1", AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1",
 			}
 			result, err := s.RunObservedCheck(ctx, attemptID, id, versions, policy, services)
-			must(t, err)
-			if result.Status != test.status || result.Reason != test.reason {
+			want(t, err, test.applyErr)
+			if test.applyErr != nil {
+				assertNoObservedApply(t, s, ctx, id)
+				var completion string
+				must(t, s.pool.QueryRow(ctx, "SELECT policy_outcome FROM verification_results WHERE attempt_id=$1", attemptID).Scan(&completion))
+				if completion != "eligible" {
+					t.Fatalf("failed publication lost the recorded assessment: %s", completion)
+				}
+			} else if result.Status != test.status || result.Reason != test.reason {
 				t.Fatalf("unexpected publication decision: %+v", result)
 			}
 			if test.status == "published" {
@@ -165,7 +203,11 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			}
 			before := providerCalls
 			replayed, err := s.RunObservedCheck(ctx, attemptID, id, versions, policy, services)
-			must(t, err)
+			if test.applyErr != nil {
+				want(t, err, ErrCheckStarted)
+			} else {
+				must(t, err)
+			}
 			if replayed.EventID != result.EventID || providerCalls != before {
 				t.Fatal("retry repeated a provider call or publication event")
 			}

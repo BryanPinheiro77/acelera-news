@@ -122,6 +122,8 @@ text and distinction between scheduled and actual releases. Measure erroneous
 publication and correct withholding separately from coverage, latency and cost.
 Approve explicit pass criteria and a bounded experiment separately. Synthetic
 fixtures measure integration behavior and provide no live accuracy estimate.
+See the [release publication evaluation protocol](../RELEASE-PUBLICATION-EVALUATION.md)
+for the proposed policy identifier, case expectations and review method.
 
 ## Revisit when
 

@@ -31,6 +31,13 @@ a new transition. Durable source-rights coordination, recovery for incomplete
 attempts and a separate production policy remain pending. The new orchestration
 entry point uses the disabled publication store gate and has only test callers.
 
+The integration also checks that a normal feed GET creates no verification or
+provider attempt, that a correction and a withdrawal during assessment retain
+visibility barriers, and that failure to write the publication event leaves
+the completed assessment in history without publication. See the
+[release publication evaluation protocol](RELEASE-PUBLICATION-EVALUATION.md)
+for the proposed production eligibility, qualification and recovery rules.
+
 ## Evidence excerpts — issue #50
 
 Local extractors accept an approved paragraph from version-specific Go release
