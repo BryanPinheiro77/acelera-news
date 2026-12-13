@@ -1,5 +1,5 @@
-// Package evidenceretrieval validates observations supplied by trusted Go
-// callers. It performs no I/O and does not assign a factual verdict.
+// Package evidenceretrieval separates directly retrieved documents from
+// evidence eligibility. It does not assign a factual verdict.
 package evidenceretrieval
 
 import (

@@ -79,8 +79,25 @@ The excerpt uses the same Unicode character limit as the existing verification
 request. Unknown source dates stay absent. Controlled errors describe invalid
 input, unavailable provenance, rejected admission, expiry or permission denial.
 The contract does not create a verification request or publication decision.
-Only synthetic tests call it. The direct client, operational limits, persistent
-provenance, per-source rights decisions and integration with #51 remain open.
+Only synthetic tests call it. Operational limits, persistent provenance,
+per-source rights decisions and integration with #51 remain open.
+
+The first direct transport is internal and exercised against local TLS fixtures.
+It requires both registry admission and an explicit fetch permission before DNS,
+rejects redirects and mixed public/non-public results, and connects to a
+validated address with the original hostname verified by TLS. It uses a single
+address from the vetted DNS answer, no environment proxy, no retries and no
+connection reuse. It accepts bounded UTF-8 HTML, plain text and Markdown.
+It retains the response only for in-memory processing. Excerpt selection and
+permission to use that excerpt remain separate from permission to fetch.
+
+The code enforces ceilings of 15 seconds per request, 32 KiB of response
+headers and 2 MiB of response data. Each caller must choose explicit request
+limits within those ceilings. The transport has no runtime caller. Agree on
+production limits, source permissions and network egress controls before wiring it.
+The address policy conservatively excludes private and special-purpose ranges.
+See the [IANA IPv4 registry](https://www.iana.org/assignments/iana-ipv4-special-registry/)
+and [IANA IPv6 registry](https://www.iana.org/assignments/iana-ipv6-special-registry/).
 
 ## Consequences
 
@@ -89,12 +106,10 @@ and factual assessment. The first increment does not grant retention rights,
 persist raw documents or select a live provider. Check usage permissions
 per source before enabling excerpts or storage.
 
-A future direct transport must enforce HTTPS, current registry admission,
-public network destinations and bounded requests. It must protect the actual
-connection against unexpected address changes, with no implicit redirects.
-Test refusal, stale and incomplete observations, changed origins, oversize
-responses and cancellation with synthetic inputs. Confirm that document text
-cannot initiate requests and that failures cannot promote publication.
+Tests exercise refused destinations, private DNS answers, the validated connection
+address, redirect refusal, bounded response sizes and cancellation. The transport
+returns a document without interpreting or executing its text. Production
+extraction and publication must preserve that boundary.
 
 ## Revisit when
 

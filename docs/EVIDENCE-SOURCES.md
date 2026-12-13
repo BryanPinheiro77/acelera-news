@@ -49,8 +49,9 @@ change and tests; a search result cannot expand the rules.
   [ADR 0021](decisions/0021-evidence-retrieval-provenance.md) establishes direct Go
   retrieval as the direction for evidence. The offline contract checks source
   admission, origin, freshness, excerpt identity and an explicit rights decision
-  against synthetic observations. Connection and redirect controls belong to the
-  future direct transport.
+  against synthetic observations. The private direct transport checks the
+  connection destination and rejects redirects in local TLS fixture tests.
+  Active source permissions, extraction and runtime integration remain pending.
 
 Go vet, race-enabled tests and build cover the registry and adapter. Tests reject
 lookalike domains, unrelated repositories, path/port/query bypasses and project

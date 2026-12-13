@@ -1,0 +1,200 @@
+package evidenceretrieval
+
+import (
+	"context"
+	"crypto/tls"
+	"errors"
+	"io"
+	"mime"
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+)
+
+var (
+	errDestination = errors.New("evidence connection destination refused")
+	errFetch       = errors.New("evidence request failed")
+	errResponse    = errors.New("unsupported evidence response")
+	errBodyLimit   = errors.New("evidence response exceeds byte limit")
+)
+
+// directFetcher remains private until a caller, a source rights policy and
+// production limits are approved. Test instances replace DNS and socket I/O.
+type directFetcher struct {
+	timeout    time.Duration
+	maxBytes   int64
+	allowFetch func(sources.EvidenceTarget) bool
+	lookup     func(context.Context, string, string) ([]netip.Addr, error)
+	dial       func(context.Context, string, string) (net.Conn, error)
+	tlsConfig  *tls.Config
+}
+
+type directDocument struct {
+	observation Observation
+	mediaType   string
+	body        string
+}
+
+func newDirectFetcher(timeout time.Duration, maxBytes int64, allowFetch func(sources.EvidenceTarget) bool) directFetcher {
+	dialer := &net.Dialer{}
+	return directFetcher{
+		timeout: timeout, maxBytes: maxBytes, allowFetch: allowFetch,
+		lookup: net.DefaultResolver.LookupNetIP, dial: dialer.DialContext,
+	}
+}
+
+func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (directDocument, error) {
+	if f.timeout <= 0 || f.timeout > 15*time.Second || f.maxBytes <= 0 || f.maxBytes > 2<<20 ||
+		f.lookup == nil || f.dial == nil {
+		return directDocument{}, ErrPolicy
+	}
+	target, err := sources.EvidenceFor(project, rawURL)
+	if err != nil {
+		return directDocument{}, ErrLocation
+	}
+	if f.allowFetch == nil || !f.allowFetch(target) {
+		return directDocument{}, ErrPermission
+	}
+	ctx, cancel := context.WithTimeout(ctx, f.timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.URL, nil)
+	if err != nil {
+		return directDocument{}, ErrLocation
+	}
+	req.Header.Set("Accept", "text/html, text/plain, text/markdown")
+	req.Header.Set("Accept-Encoding", "identity")
+	req.Header.Set("User-Agent", "AceleraNews/0.1 (+https://github.com/BryanPinheiro77/acelera-news)")
+
+	protocols := new(http.Protocols)
+	protocols.SetHTTP1(true)
+	transport := &http.Transport{
+		DialContext: f.dialTarget(req.URL.Hostname()), TLSClientConfig: f.tlsConfig,
+		Protocols: protocols, DisableKeepAlives: true, DisableCompression: true,
+		MaxResponseHeaderBytes: 32 << 10,
+	}
+	defer transport.CloseIdleConnections()
+	client := http.Client{
+		Transport:     transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	res, err := client.Do(req)
+	if err != nil {
+		return directDocument{}, fetchError(ctx, err)
+	}
+	defer res.Body.Close()
+	if res.StatusCode >= 300 && res.StatusCode < 400 {
+		return directDocument{}, ErrRedirect
+	}
+	if res.StatusCode != http.StatusOK || res.Request == nil || res.Request.URL.String() != target.URL {
+		return directDocument{}, errResponse
+	}
+	mediaType, params, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	charset := strings.ToLower(params["charset"])
+	encoding := strings.ToLower(res.Header.Get("Content-Encoding"))
+	if err != nil || (mediaType != "text/html" && mediaType != "text/plain" && mediaType != "text/markdown") ||
+		(charset != "" && charset != "utf-8") || (encoding != "" && encoding != "identity") {
+		return directDocument{}, errResponse
+	}
+	if res.ContentLength > f.maxBytes {
+		return directDocument{}, errBodyLimit
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, f.maxBytes+1))
+	if err != nil {
+		return directDocument{}, fetchError(ctx, err)
+	}
+	if len(body) > int(f.maxBytes) {
+		return directDocument{}, errBodyLimit
+	}
+	if !utf8.Valid(body) || strings.TrimSpace(string(body)) == "" {
+		return directDocument{}, errResponse
+	}
+	if err := ctx.Err(); err != nil {
+		return directDocument{}, err
+	}
+	modified, _ := http.ParseTime(res.Header.Get("Last-Modified"))
+	return directDocument{
+		observation: Observation{
+			Origin: DirectOrigin, RequestedURL: target.URL, FinalURL: res.Request.URL.String(),
+			ObservedAt: time.Now().UTC(), ModifiedAt: modified.UTC(),
+		},
+		mediaType: mediaType,
+		body:      string(body),
+	}, nil
+}
+
+func fetchError(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if errors.Is(err, errDestination) {
+		return errDestination
+	}
+	return errFetch
+}
+
+func (f directFetcher) dialTarget(expectedHost string) func(context.Context, string, string) (net.Conn, error) {
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		host, port, err := net.SplitHostPort(address)
+		if err != nil || network != "tcp" || host != expectedHost || port != "443" {
+			return nil, errDestination
+		}
+		addresses, err := f.lookup(ctx, "ip", host+".")
+		if err != nil || len(addresses) == 0 || len(addresses) > 32 {
+			return nil, errDestination
+		}
+		for _, ip := range addresses {
+			if !publicDestination(ip) {
+				return nil, errDestination
+			}
+		}
+		// Dial the validated literal. The HTTP target still supplies the Host
+		// header and the hostname verified by TLS.
+		return f.dial(ctx, "tcp", net.JoinHostPort(addresses[0].Unmap().String(), port))
+	}
+}
+
+// Reject special-purpose ranges conservatively. The deployment also needs
+// outbound network controls appropriate to its routing and DNS configuration.
+var excludedDestinations = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("168.63.129.16/32"), // Azure platform virtual IP.
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("192.31.196.0/24"),
+	netip.MustParsePrefix("192.52.193.0/24"),
+	netip.MustParsePrefix("192.88.99.0/24"),
+	netip.MustParsePrefix("192.175.48.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("2001::/23"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("2002::/16"),
+	netip.MustParsePrefix("2620:4f:8000::/48"),
+	netip.MustParsePrefix("3fff::/20"),
+}
+
+var globalIPv6 = netip.MustParsePrefix("2000::/3")
+
+func publicDestination(ip netip.Addr) bool {
+	if ip.Zone() != "" {
+		return false
+	}
+	ip = ip.Unmap()
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() || (ip.Is6() && !globalIPv6.Contains(ip)) {
+		return false
+	}
+	for _, prefix := range excludedDestinations {
+		if prefix.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
