@@ -34,6 +34,7 @@
 | [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
 | [0021 — Evidence retrieval provenance](0021-evidence-retrieval-provenance.md) | Accepted direction. Go contract and direct transport exercised with local fixtures. Source permissions and runtime integration remain pending. |
 | [0022 — Evidence checking and publication pipeline](0022-evidence-publication-pipeline.md) | Accepted explicit offline checks, official-release eligibility, qualification and conservative recovery. Production implementation and activation remain pending. |
+| [0024 — Translated titles and summaries in the feed](0024-translated-feed-projection.md) | Proposed locale and response contract for reading already stored translations |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

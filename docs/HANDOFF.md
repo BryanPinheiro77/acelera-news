@@ -1,5 +1,14 @@
 # Project Handoff
 
+## Translated feed projection — issue #52
+
+[ADR 0024](decisions/0024-translated-feed-projection.md) proposes an opt-in read
+projection with unchanged original fields, exact stored translation identity and
+bounded page-level lookup. The plan preserves filter-bound cursors and avoids
+translation work on GET. Card language, temporary article choices and original
+fallback behavior await agreement. ADR number 0023 is reserved by the current
+authentication proposal in PR #63.
+
 ## Evidence checking and publication pipeline — issue #51
 
 PR #64 closed the offline evidence retrieval foundation in #50.
