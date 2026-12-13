@@ -47,7 +47,10 @@ type Evidence struct {
 	Primary     bool      `json:"primary"`
 }
 
-const MaxEvidenceTextRunes = 12000
+const (
+	MaxEvidenceTextRunes = 12000
+	MaxEvidenceDocuments = 8
+)
 
 type Request struct {
 	ArticleID      int64      `json:"article_id"`
@@ -95,7 +98,7 @@ func SnapshotID(request Request) (string, error) {
 }
 
 func (r Request) Validate() error {
-	if r.ArticleID < 1 || r.ContentVersion < 1 || !textWithin(r.Title, 500, true) || !textWithin(r.Summary, 1000, false) || len(r.Claims) < 1 || len(r.Claims) > 12 || len(r.Evidence) > 8 {
+	if r.ArticleID < 1 || r.ContentVersion < 1 || !textWithin(r.Title, 500, true) || !textWithin(r.Summary, 1000, false) || len(r.Claims) < 1 || len(r.Claims) > 12 || len(r.Evidence) > MaxEvidenceDocuments {
 		return errors.New("invalid verification request bounds")
 	}
 	covered := map[string][]bool{"title": make([]bool, len(r.Title)), "summary": make([]bool, len(r.Summary))}

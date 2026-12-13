@@ -44,7 +44,9 @@ change and tests; a search result cannot expand the rules.
   supports the article. The current tests exercise URL policy, not semantic truth.
 - The [excerpt and retention policy](EVIDENCE-EXCERPT-POLICY.md) defines which
   sections may be used, the notice requirements and which references may be
-  kept. Enforcement and provider review are required before live execution.
+  kept. The Go selection contract enforces the policy on synthetic normalized
+  documents. Production extraction, provider review and history integration
+  are still required before live execution.
 - DeepSeek Fetch does not expose a final URL in its documented response.
   [ADR 0021](decisions/0021-evidence-retrieval-provenance.md) establishes direct Go
   retrieval as the direction for evidence. The offline contract checks source

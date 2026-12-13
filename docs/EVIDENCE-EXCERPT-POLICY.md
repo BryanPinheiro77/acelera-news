@@ -84,3 +84,26 @@ See [arXiv API terms](https://info.arxiv.org/help/api/tou.html) and the
 | A Kubernetes changelog link has no verified commit revision | Keep it link-only. |
 | Embedded third-party text has unclear rights or asks the verifier to initiate a request | Exclude it from the excerpt. Treat retained text as data only. |
 | Valid text exceeds the per-run cap or its permission is withdrawn | Deny transfer. Keep a controlled reason without the body. |
+
+## Offline Go implementation
+
+`internal/evidenceretrieval` prepares a complete selection from synthetic
+normalized documents. The trusted extractor input includes section kind, byte
+range, version, scope and an explicit rights record. Go checks the registry,
+permitted section kinds, attribution and PostgreSQL notice and chapter
+requirements, then validates the exact text range without truncating it. The
+policy counts all occurrences of the same canonical document in the selection
+and preserves the verification contract's maximum of eight evidence inputs.
+A refused input returns a controlled error and no partial selection.
+
+Go copies the selected text into a transient record with its notice. The
+separate metadata projection contains the provenance and digest without the
+excerpt or the notice body. The provenance snapshot can recheck freshness,
+permission and text before use. The selector trusts structured extraction for
+ownership, context completeness and the basis for the license record. A URL
+or a valid chapter shape alone does not verify the rights of a block.
+
+There is no production extractor, provider payload or database writer for
+this selection yet. The changelog remains link-only, and the PostgreSQL archive
+requires a trusted match to the canonical chapter. The fixtures use synthetic
+prose, attributions and notices throughout.
