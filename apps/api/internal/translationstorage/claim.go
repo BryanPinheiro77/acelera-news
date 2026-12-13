@@ -37,44 +37,50 @@ func (s *Store) ClaimUnstarted(ctx context.Context, key readinglanguage.Translat
 		if err != nil {
 			return err
 		}
-		if article.key != key.Snapshot {
-			return ErrStale
-		}
-		if !s.admitted(article) {
-			return ErrNotAdmitted
-		}
-		var id int64
-		var attempted bool
-		err = tx.QueryRow(ctx, `SELECT t.id,EXISTS(SELECT 1 FROM translation_attempts a WHERE a.translation_id=t.id)
-			FROM translations t JOIN translation_jobs j ON j.translation_id=t.id
-			WHERE t.article_id=$1 AND t.content_version=$2 AND t.content_hash=$3 AND t.original_language=$4
-			AND t.content_scope=$5 AND t.target_language=$6`,
-			key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target).Scan(&id, &attempted)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrNotFound
-		}
-		if err != nil {
-			return ErrUnavailable
-		}
-		if attempted {
-			return ErrConflict
-		}
-		lease.OwnerToken = rand.Text()
-		err = tx.QueryRow(ctx, `INSERT INTO translation_job_leases(translation_id,owner_token,expires_at)
-			VALUES($1,$2,clock_timestamp()+interval '1 minute')
-			ON CONFLICT (translation_id) DO UPDATE SET owner_token=EXCLUDED.owner_token,expires_at=EXCLUDED.expires_at
-			WHERE translation_job_leases.expires_at<=clock_timestamp()
-			RETURNING expires_at`, id, lease.OwnerToken).Scan(&lease.ExpiresAt)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrJobLeased
-		}
-		if err != nil {
-			return ErrUnavailable
-		}
-		return nil
+		lease, err = s.claimLocked(ctx, tx, key, article)
+		return err
 	})
 	if err != nil {
 		return JobLease{}, err
+	}
+	return lease, nil
+}
+
+// claimLocked verifies a candidate and reserves it while its article is locked.
+func (s *Store) claimLocked(ctx context.Context, tx pgx.Tx, key readinglanguage.TranslationKey, article currentArticle) (JobLease, error) {
+	if article.key != key.Snapshot {
+		return JobLease{}, ErrStale
+	}
+	if !s.admitted(article) {
+		return JobLease{}, ErrNotAdmitted
+	}
+	var id int64
+	var attempted bool
+	err := tx.QueryRow(ctx, `SELECT t.id,EXISTS(SELECT 1 FROM translation_attempts a WHERE a.translation_id=t.id)
+		FROM translations t JOIN translation_jobs j ON j.translation_id=t.id
+		WHERE t.article_id=$1 AND t.content_version=$2 AND t.content_hash=$3 AND t.original_language=$4
+		AND t.content_scope=$5 AND t.target_language=$6`,
+		key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target).Scan(&id, &attempted)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return JobLease{}, ErrNotFound
+	}
+	if err != nil {
+		return JobLease{}, ErrUnavailable
+	}
+	if attempted {
+		return JobLease{}, ErrConflict
+	}
+	lease := JobLease{OwnerToken: rand.Text()}
+	err = tx.QueryRow(ctx, `INSERT INTO translation_job_leases(translation_id,owner_token,expires_at)
+		VALUES($1,$2,clock_timestamp()+interval '1 minute')
+		ON CONFLICT (translation_id) DO UPDATE SET owner_token=EXCLUDED.owner_token,expires_at=EXCLUDED.expires_at
+		WHERE translation_job_leases.expires_at<=clock_timestamp()
+		RETURNING expires_at`, id, lease.OwnerToken).Scan(&lease.ExpiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return JobLease{}, ErrJobLeased
+	}
+	if err != nil {
+		return JobLease{}, ErrUnavailable
 	}
 	return lease, nil
 }

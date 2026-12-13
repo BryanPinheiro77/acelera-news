@@ -10,8 +10,10 @@ executor checks ownership and expiry at attempt preparation and completion.
 Synthetic tests cover takeover, owner mismatch, same-request replay, expired
 completion and failed attempts. Explicit recovery of an expired incomplete
 attempt appends one uncertain failure and preserves the lease, attempt and
-provider ledger. Provider dispatch fencing, recovery for proven unsent work,
-queue ordering and reader states remain pending. Runtime cadence and
+provider ledger. Bryan accepted the oldest eligible work first. An explicit
+synthetic pass uses the existing claim logic, skips locked or denied work and
+resumes from an enqueue-time/ID position. Provider dispatch fencing, recovery
+for proven unsent work and reader states remain pending. Runtime cadence and
 publication-to-enqueue linkage remain separate decisions.
 
 ## Translated feed projection — issue #52
