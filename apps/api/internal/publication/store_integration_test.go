@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
-	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 )
@@ -16,32 +14,10 @@ import (
 func TestObservedHistoryRequiresPublicationRevalidation(t *testing.T) {
 	s, ctx, id, _ := fixture(t)
 	const attempt = "observed-history"
-	r, assessment := capture(t, s, ctx, id, attempt)
-	e := &r.Evidence[0]
-	e.URL = "https://go.dev/doc/go1.99"
-	var err error
-	assessment.SnapshotID, err = verification.SnapshotID(r)
-	must(t, err)
-	policy := evidenceretrieval.Policy{RunID: "synthetic-release-run", Now: e.RetrievedAt, MaxAge: time.Minute,
-		AllowsExcerpt: func(target sources.EvidenceTarget, excerpt string) bool {
-			return target.URL == e.URL && excerpt == e.Text
-		}}
-	snapshot, err := evidenceretrieval.Capture(policy, "go", evidenceretrieval.Observation{
-		Origin: evidenceretrieval.DirectOrigin, RequestedURL: e.URL, FinalURL: e.URL, ObservedAt: e.RetrievedAt,
-	}, e.Text)
-	must(t, err)
-	history := verificationhistory.Store{Pool: s.pool}
-	result, err := history.RecordObservedAssessment(ctx, attempt, r, assessment, map[string]evidenceretrieval.Snapshot{e.ID: snapshot})
-	must(t, err)
-	if result.PolicyOutcome != "eligible" {
-		t.Fatalf("fixture must be eligible under the offline policy: %+v", result)
-	}
-	_, err = s.Apply(ctx, attempt)
+	recordObservedResult(t, s, ctx, id, attempt, time.Hour)
+	_, err := s.Apply(ctx, attempt)
 	want(t, err, ErrConflict)
-	status, evidence, _ := state(t, s, ctx, id)
-	if status != "withheld" || evidence != "not_checked" {
-		t.Fatal("observed result changed visibility without revalidation")
-	}
+	assertNoObservedApply(t, s, ctx, id)
 }
 
 func TestAtomicOfflinePublicationAndIdempotency(t *testing.T) {

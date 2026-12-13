@@ -77,6 +77,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 						{ID: "summary", Field: "summary", End: len(candidate.Summary)},
 					}}
 			})
+			apply := func() (Result, error) { return s.Apply(ctx, attemptID) }
 			if test.blockBudget {
 				want(t, err, providerbudget.ErrRunLimit)
 				if extract != nil {
@@ -124,15 +125,14 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 				must(t, err)
 				assessment, err := verification.DecodeAssessment(bytes.NewReader(assess))
 				must(t, err)
-				_, err = history.RecordAssessment(ctx, attemptID, request, assessment)
+				_, err = history.RecordObservedAssessment(ctx, attemptID, request, assessment,
+					map[string]evidenceretrieval.Snapshot{"release": evidence})
 				must(t, err)
-				// This is a pre-Apply check in the test harness. The accepted
-				// pipeline still needs revalidation under the publication lock.
-				must(t, s.pool.QueryRow(ctx, "SELECT clock_timestamp()").Scan(&policy.Now))
-				must(t, evidence.Revalidate(policy, test.excerpt))
+				excerpts := map[string]verificationhistory.ObservedExcerpt{"release": {Snapshot: evidence, Text: test.excerpt}}
+				apply = func() (Result, error) { return s.ApplyObserved(ctx, attemptID, policy, excerpts) }
 			}
 			assertReleaseFeed(t, handler)
-			result, err := s.Apply(ctx, attemptID)
+			result, err := apply()
 			must(t, err)
 			if result.Status != test.status || result.Reason != test.reason {
 				t.Fatalf("unexpected publication decision: %+v", result)
@@ -142,7 +142,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			} else {
 				assertReleaseFeed(t, handler)
 			}
-			replayed, err := s.Apply(ctx, attemptID)
+			replayed, err := apply()
 			must(t, err)
 			if replayed.EventID != result.EventID {
 				t.Fatal("retry appended a second publication event")

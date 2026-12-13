@@ -4,12 +4,17 @@ import (
 	"context"
 	"errors"
 	"testing"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
 )
 
 func TestPublicConstructorsNeverEnablePublication(t *testing.T) {
 	for _, s := range []*Store{nil, {}, New(nil)} {
 		if _, err := s.Apply(context.Background(), "attempt"); !errors.Is(err, ErrDisabled) {
 			t.Fatal("constructor enabled publication")
+		}
+		if _, err := s.ApplyObserved(context.Background(), "attempt", evidenceretrieval.Policy{}, nil); !errors.Is(err, ErrDisabled) {
+			t.Fatal("constructor enabled observed publication")
 		}
 		if _, err := s.Withdraw(context.Background(), "operation", 1, 1, "source_withdrawn"); !errors.Is(err, ErrDisabled) {
 			t.Fatal("constructor enabled withdrawals")

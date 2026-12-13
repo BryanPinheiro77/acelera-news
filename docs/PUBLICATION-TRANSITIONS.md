@@ -2,8 +2,9 @@
 
 ## Execution boundary
 
-`internal/publication.New(pool)` always returns a disabled store. Apply and Withdraw
-return ErrDisabled before touching the database. No environment switch, exported
+`internal/publication.New(pool)` always returns a disabled store. Apply,
+ApplyObserved and Withdraw return ErrDisabled before touching the database.
+No environment switch, exported
 activation method, API endpoint or runtime command enables transitions. Same-package
 tests enable only a random isolated schema with authored synthetic history.
 
@@ -49,6 +50,23 @@ A monotonic capture_order prevents an older completed job from overwriting a new
 applied result of the same version. The order is assigned while Begin holds the
 article lock. Migration 006 conservatively barriers all pre-migration captures
 instead of assuming historical row order proves chronology. A fresh check is required.
+
+### Observed evidence
+
+`Apply` takes legacy history only. `ApplyObserved` takes the versioned
+observed manifest and the original in-memory excerpt and retrieval snapshot
+for every evidence ID. Go compares them with the immutable stored references.
+It uses the PostgreSQL wall clock after acquiring the article lock and checks
+current registry admission, expiry and an explicit local permission callback.
+The update also checks the earliest deadline from the observations and the
+current policy. Missing, changed, expired or refused evidence returns a
+controlled error and leaves the article and its event history unchanged.
+
+The permission callback must use current local rules without I/O. The
+transaction orders article changes and publication decisions. A durable
+source-rights policy and its revocation coordination remain separate work.
+Only isolated synthetic tests can enable this path. A committed event replay
+returns the historical event without performing a new publication decision.
 
 ## Withdrawal and recovery from corrections
 

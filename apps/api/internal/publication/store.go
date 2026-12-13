@@ -19,6 +19,7 @@ var (
 	ErrUnavailable = errors.New("publication storage unavailable")
 	ErrNotFound    = errors.New("publication input not found")
 	ErrConflict    = errors.New("publication action conflicts with recorded input")
+	ErrEvidence    = errors.New("publication evidence could not be revalidated")
 )
 
 type Store struct {
@@ -207,9 +208,7 @@ func loadCheck(ctx context.Context, tx pgx.Tx, id string) (checked, error) {
 	if err != nil {
 		return checked{}, ErrUnavailable
 	}
-	// Observed history needs revalidation under the publication lock before
-	// it can be used by a transition. Apply still supports the legacy fixture.
-	if c.policy != verification.PolicyVersion || c.manifestVersion != "history-references-v1" {
+	if c.policy != verification.PolicyVersion {
 		return checked{}, ErrConflict
 	}
 	return c, nil

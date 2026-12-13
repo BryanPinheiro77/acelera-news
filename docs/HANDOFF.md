@@ -18,11 +18,14 @@ Incomplete or contradictory evidence and exhausted attempt budget leave it
 withheld. Reapplying the stored result returns the same event.
 
 The test supplies provenance, permission and semantic applicability as fixture
-facts. It uses the existing offline policy and revalidates before applying.
-The follow-up adds [versioned observed history](VERIFICATION-HISTORY.md) with
-one matching #50 retrieval snapshot per evidence ID. The existing transition
-refuses observed history until publication can revalidate it under the article
-lock. A reusable orchestrator and the separate production policy remain pending.
+facts. It uses the existing offline policy and records
+[versioned observed history](VERIFICATION-HISTORY.md) with one matching #50
+retrieval snapshot per evidence ID. The
+[observed publication transition](PUBLICATION-TRANSITIONS.md) rechecks those
+references and their original in-memory excerpts under the article lock. The
+transaction refuses changed, missing, expired or unpermitted evidence, including
+permission revoked while waiting for the lock. A reusable orchestrator, durable
+source-rights coordination and a separate production policy remain pending.
 No provider or runtime entry point is enabled.
 
 ## Evidence excerpts — issue #50

@@ -11,6 +11,11 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 )
 
+const (
+	LegacyReferencesVersion   = "history-references-v1"
+	ObservedReferencesVersion = "history-references-v2"
+)
+
 func hashText(s string) string {
 	h := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(h[:])
@@ -74,6 +79,14 @@ type observedReference struct {
 	ModifiedAt      time.Time `json:"modified_at,omitzero"`
 }
 
+func observationReference(ref evidenceretrieval.Reference) observedReference {
+	return observedReference{
+		RunID: ref.RunID, PolicyVersion: ref.PolicyVersion, RegistryVersion: ref.Final.RegistryVersion,
+		Project: ref.Final.Project, DocumentType: ref.Final.DocumentType, RequestedURL: ref.Requested.URL,
+		ExpiresAt: ref.ExpiresAt, PublishedAt: ref.PublishedAt, ModifiedAt: ref.ModifiedAt,
+	}
+}
+
 type citationReference struct {
 	EvidenceID string `json:"evidence_id"`
 	QuoteHash  string `json:"quote_sha256"`
@@ -96,12 +109,12 @@ func manifest(r verification.Request, a verification.Assessment, decision verifi
 		Evidence           []evidenceReference   `json:"evidence"`
 		AssessmentSnapshot string                `json:"assessment_snapshot"`
 		Assessments        []assessmentReference `json:"assessments"`
-	}{Version: "history-references-v1", Claims: r.Claims, Evidence: []evidenceReference{}, Assessments: []assessmentReference{}}
+	}{Version: LegacyReferencesVersion, Claims: r.Claims, Evidence: []evidenceReference{}, Assessments: []assessmentReference{}}
 	if observations != nil {
 		if len(observations) == 0 || len(observations) != len(r.Evidence) {
 			return nil, ErrInvalid
 		}
-		data.Version = "history-references-v2"
+		data.Version = ObservedReferencesVersion
 	}
 	var runID string
 	for _, e := range r.Evidence {
@@ -119,11 +132,8 @@ func manifest(r verification.Request, a verification.Assessment, decision verifi
 				return nil, ErrInvalid
 			}
 			runID = ref.RunID
-			entry.Provenance = &observedReference{
-				RunID: ref.RunID, PolicyVersion: ref.PolicyVersion, RegistryVersion: ref.Final.RegistryVersion,
-				Project: ref.Final.Project, DocumentType: ref.Final.DocumentType, RequestedURL: ref.Requested.URL,
-				ExpiresAt: ref.ExpiresAt, PublishedAt: ref.PublishedAt, ModifiedAt: ref.ModifiedAt,
-			}
+			provenance := observationReference(ref)
+			entry.Provenance = &provenance
 		}
 		data.Evidence = append(data.Evidence, entry)
 	}

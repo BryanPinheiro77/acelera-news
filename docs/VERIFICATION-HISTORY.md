@@ -82,10 +82,10 @@ Changing the bound provenance conflicts, even if the assessment is identical.
 The original recording method and its replay identity remain available to
 legacy callers. There is no migration or change to existing rows.
 
-This records the observation and does not determine current rights or semantic
-support. A snapshot may expire after the assessment. The existing offline
-publication transition refuses this manifest version until a transition can
-revalidate the result and evidence under the publication lock.
+Recording does not determine current rights or semantic support. A snapshot
+may expire after the assessment. `ApplyObserved` checks the stored references
+against the original in-memory observations and excerpts under the article lock.
+See [publication transitions](PUBLICATION-TRANSITIONS.md).
 
 ## Verification and remaining scope
 
