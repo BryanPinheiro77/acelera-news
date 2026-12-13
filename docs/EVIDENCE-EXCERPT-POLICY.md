@@ -103,7 +103,24 @@ permission and text before use. The selector trusts structured extraction for
 ownership, context completeness and the basis for the license record. A URL
 or a valid chapter shape alone does not verify the rights of a block.
 
-There is no production extractor, provider payload or database writer for
-this selection yet. The changelog remains link-only, and the PostgreSQL archive
-requires a trusted match to the canonical chapter. The fixtures use synthetic
-prose, attributions and notices throughout.
+The first HTML extractor handles a single approved paragraph in version-specific
+Go release notes. It checks the version in the page title against the
+registry URL and uses a heading ID and paragraph position inside the main
+article. It normalizes whitespace and keeps inline identifiers and link text
+without making requests for linked content. It refuses unsupported markup
+inside the selected paragraph rather than dropping part of the prose. The
+[Go site's page template](https://go.googlesource.com/website/+/HEAD/_content/site.tmpl)
+documents the layout this extractor expects.
+
+The approval comes from trusted code and is bound to the canonical URL and
+SHA-256 of the entire HTML body. Changes outside the paragraph, including
+surrounding caveats or page chrome, invalidate the approval. The approval
+attests to project authorship, attribution and enough context for the proposed
+use. The extractor does not decide those questions or infer them from HTML.
+The normal excerpt selector still checks use permission, freshness and limits.
+
+The loopback fixture tests retrieval through excerpt preparation with synthetic
+prose and attribution. There is no runtime caller, provider payload or database
+writer. Go release history and other publishers have no HTML extractor in this
+increment. The Kubernetes changelog remains link-only, and the PostgreSQL archive
+still requires a trusted match to the canonical chapter.

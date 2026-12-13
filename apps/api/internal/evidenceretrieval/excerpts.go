@@ -51,7 +51,7 @@ const (
 // extractedSection is produced by a trusted extraction and rights review step.
 // Complete means the contiguous text includes any required caveat or context.
 // The selector checks the structured record and never infers these facts from
-// document prose. The production extractor has not yet been implemented.
+// document prose.
 type extractedSection struct {
 	kind         sectionKind
 	id           string
