@@ -67,7 +67,14 @@ a translated body. `pending`, `failed` and `unavailable` also omit the translate
 body. The card identifies the actual original language and the localized
 translation state. A missing, mismatched or disallowed result counts as
 `unavailable`; only a stored pending state appears as `pending`.
-A storage failure remains a request failure.
+
+Returning the original text requires current original-reading admission. If
+that admission is denied for a selected row, fail the opted-in response with
+the existing generic availability error before serializing the page. This
+keeps unadmitted originals out of the response and avoids dropping rows after
+pagination. A denial of translation alone can still show an admitted original
+with the unavailable state. Storage failures also fail the request. Legacy
+requests retain their existing contract.
 
 Go keeps source and scope admission authoritative and uses exact article ID,
 version, content hash, original language, `title_summary` scope and target locale
