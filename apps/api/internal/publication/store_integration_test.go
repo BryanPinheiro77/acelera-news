@@ -11,6 +11,15 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 )
 
+func TestObservedHistoryRequiresPublicationRevalidation(t *testing.T) {
+	s, ctx, id, _ := fixture(t)
+	const attempt = "observed-history"
+	recordObservedResult(t, s, ctx, id, attempt, time.Hour)
+	_, err := s.Apply(ctx, attempt)
+	want(t, err, ErrConflict)
+	assertNoObservedApply(t, s, ctx, id)
+}
+
 func TestAtomicOfflinePublicationAndIdempotency(t *testing.T) {
 	s, ctx, id, _ := fixture(t)
 	r, a := capture(t, s, ctx, id, "positive")

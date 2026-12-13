@@ -65,6 +65,14 @@ type Reference struct {
 	ExcerptSHA256 [sha256.Size]byte
 }
 
+// Deadline applies a current age limit without extending the original expiry.
+func (r Reference) Deadline(maxAge time.Duration) time.Time {
+	if current := r.ObservedAt.Add(maxAge); current.Before(r.ExpiresAt) {
+		return current
+	}
+	return r.ExpiresAt
+}
+
 // Snapshot retains metadata and the digest of the permitted excerpt.
 // The zero value cannot be revalidated as evidence.
 type Snapshot struct{ reference Reference }
@@ -136,7 +144,7 @@ func (s Snapshot) Revalidate(policy Policy, excerpt string) error {
 	if policy.Now.Before(ref.ObservedAt) {
 		return ErrTime
 	}
-	if !policy.Now.Before(ref.ExpiresAt) || policy.Now.Sub(ref.ObservedAt) >= policy.MaxAge {
+	if !policy.Now.Before(ref.Deadline(policy.MaxAge)) {
 		return ErrExpired
 	}
 	// Capture requires both canonical targets to be equal. One registry

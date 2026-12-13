@@ -4,7 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -12,8 +15,29 @@ import (
 // Offline eligibility is accepted here only by the private test activation gate.
 // Every real constructor stays disabled until a production policy is approved.
 func (s *Store) Apply(ctx context.Context, attempt string) (Result, error) {
+	return s.apply(ctx, attempt, nil)
+}
+
+// ApplyObserved revalidates the exact observed evidence under the article
+// lock before a new transition. Its clock comes from the database. The
+// permission check must use current local policy and must not perform I/O.
+func (s *Store) ApplyObserved(ctx context.Context, attempt string, policy evidenceretrieval.Policy,
+	excerpts map[string]verificationhistory.ObservedExcerpt) (Result, error) {
+	return s.apply(ctx, attempt, &observedApply{policy: policy, excerpts: excerpts})
+}
+
+type observedApply struct {
+	policy   evidenceretrieval.Policy
+	excerpts map[string]verificationhistory.ObservedExcerpt
+}
+
+func (s *Store) apply(ctx context.Context, attempt string, observed *observedApply) (Result, error) {
 	if err := s.gate(); err != nil {
 		return Result{}, err
+	}
+	version := verificationhistory.LegacyReferencesVersion
+	if observed != nil {
+		version = verificationhistory.ObservedReferencesVersion
 	}
 	if !identifier(attempt) {
 		return Result{}, ErrInvalid
@@ -24,6 +48,9 @@ func (s *Store) Apply(ctx context.Context, attempt string) (Result, error) {
 		c, err := loadCheck(ctx, tx, attempt)
 		if err != nil {
 			return err
+		}
+		if c.manifestVersion != version {
+			return ErrConflict
 		}
 		a, err := lockArticle(ctx, tx, c.articleID)
 		if err != nil {
@@ -51,6 +78,20 @@ func (s *Store) Apply(ctx context.Context, attempt string) (Result, error) {
 			result, err = ignored(ctx, tx, key, attempt, "ignored_superseded", "superseded_check", a)
 			return err
 		}
+		var evidenceDeadline *time.Time
+		if observed != nil {
+			var manifest []byte
+			policy := observed.policy
+			if err := tx.QueryRow(ctx, `SELECT references_manifest, clock_timestamp()
+				FROM verification_results WHERE attempt_id=$1`, attempt).Scan(&manifest, &policy.Now); err != nil {
+				return ErrUnavailable
+			}
+			expires, err := verificationhistory.RevalidateObservedEvidence(manifest, policy, observed.excerpts)
+			if err != nil {
+				return errors.Join(ErrEvidence, err)
+			}
+			evidenceDeadline = &expires
+		}
 		status, evidence, reason := "withheld", "inconclusive", c.reason
 		switch {
 		case c.outcome == "eligible" && c.reason == "offline_policy_satisfied":
@@ -61,10 +102,15 @@ func (s *Store) Apply(ctx context.Context, attempt string) (Result, error) {
 		if status != "published" && (a.status == "published" || a.status == "withdrawn") {
 			status = "withdrawn"
 		}
-		_, err = tx.Exec(ctx, `UPDATE articles SET publication_status=$2,evidence_status=$3,withheld_reason=$4,
-            last_verification_attempt_id=$5,publication_action_key=$6 WHERE id=$1`, a.id, status, evidence, reason, attempt, key)
+		updated, err := tx.Exec(ctx, `UPDATE articles SET publication_status=$2,evidence_status=$3,withheld_reason=$4,
+            last_verification_attempt_id=$5,publication_action_key=$6
+			WHERE id=$1 AND ($7::timestamptz IS NULL OR clock_timestamp() < $7)`,
+			a.id, status, evidence, reason, attempt, key, evidenceDeadline)
 		if err != nil {
 			return ErrUnavailable
+		}
+		if updated.RowsAffected() != 1 {
+			return errors.Join(ErrEvidence, evidenceretrieval.ErrExpired)
 		}
 		result, err = recorded(ctx, tx, key)
 		return err

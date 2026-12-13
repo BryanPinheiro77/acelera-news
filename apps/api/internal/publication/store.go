@@ -19,6 +19,7 @@ var (
 	ErrUnavailable = errors.New("publication storage unavailable")
 	ErrNotFound    = errors.New("publication input not found")
 	ErrConflict    = errors.New("publication action conflicts with recorded input")
+	ErrEvidence    = errors.New("publication evidence could not be revalidated")
 )
 
 type Store struct {
@@ -192,14 +193,15 @@ type checked struct {
 	order                          int64
 	outcome, reason, applicability string
 	policy                         string
+	manifestVersion                string
 }
 
 func loadCheck(ctx context.Context, tx pgx.Tx, id string) (checked, error) {
 	var c checked
 	err := tx.QueryRow(ctx, `SELECT a.article_id,a.content_version,a.content_hash,a.title,a.summary,a.capture_order,
-        r.policy_outcome,r.reason,r.applicability,a.policy_version
+        r.policy_outcome,r.reason,r.applicability,a.policy_version,COALESCE(r.references_manifest->>'version','')
         FROM verification_attempts a JOIN verification_results r ON r.attempt_id=a.id WHERE a.id=$1`, id).
-		Scan(&c.articleID, &c.version, &c.hash, &c.title, &c.summary, &c.order, &c.outcome, &c.reason, &c.applicability, &c.policy)
+		Scan(&c.articleID, &c.version, &c.hash, &c.title, &c.summary, &c.order, &c.outcome, &c.reason, &c.applicability, &c.policy, &c.manifestVersion)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return checked{}, ErrNotFound
 	}

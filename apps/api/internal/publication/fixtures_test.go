@@ -33,6 +33,15 @@ func want(t *testing.T, err, expected error) {
 
 func fixture(t *testing.T) (*Store, context.Context, int64, articles.Candidate) {
 	t.Helper()
+	source, err := sources.Find("infoq")
+	must(t, err)
+	candidate := articles.Candidate{ExternalID: "synthetic-publication", URL: "https://www.infoq.com/news/synthetic-publication/", Title: "Synthetic release announced.", Summary: "Synthetic beta announcement.", Language: "en"}
+	s, ctx, id := publicationFixture(t, source, candidate)
+	return s, ctx, id, candidate
+}
+
+func publicationFixture(t *testing.T, source sources.Source, candidate articles.Candidate) (*Store, context.Context, int64) {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("set TEST_DATABASE_URL for isolated PostgreSQL publication tests")
@@ -78,11 +87,8 @@ func fixture(t *testing.T) (*Store, context.Context, int64, articles.Candidate) 
 	for range 2 {
 		must(t, database.Migrate(ctx, pool))
 	}
-	source, err := sources.Find("infoq")
-	must(t, err)
 	store := articles.Store{Pool: pool}
 	must(t, store.AdmitSource(ctx, source))
-	candidate := articles.Candidate{ExternalID: "synthetic-publication", URL: "https://www.infoq.com/news/synthetic-publication/", Title: "Synthetic release announced.", Summary: "Synthetic beta announcement.", Language: "en"}
 	_, err = store.Save(ctx, source.ID, []articles.Candidate{candidate}, time.Now().UTC(), 0, 0)
 	must(t, err)
 	var id int64
@@ -91,7 +97,7 @@ func fixture(t *testing.T) (*Store, context.Context, int64, articles.Candidate) 
 	// Private activation is restricted to same-package tests with a random
 	// isolated schema and authored synthetic evidence. No live model is involved.
 	s.enabled = true
-	return s, ctx, id, candidate
+	return s, ctx, id
 }
 
 func capture(t *testing.T, s *Store, ctx context.Context, id int64, attempt string) (verification.Request, verification.Assessment) {

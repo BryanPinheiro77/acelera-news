@@ -72,6 +72,21 @@ retrieval/admission history and production semantic checks remain separate work.
 Prompt/model identifiers are declared by the internal caller; live returned-model
 provenance must be wired from a real adapter in a later approved increment.
 
+`RecordObservedAssessment` adds a versioned reference format for #51. It
+requires one trusted #50 snapshot for each evidence ID in the assessment request,
+from the same run. It checks the final URL, observation time and exact excerpt
+digest against the supplied evidence. The immutable manifest adds the requested
+URL, source project and document kind, registry and retrieval policy versions,
+expiry and any observed source dates. The same completion is idempotent.
+Changing the bound provenance conflicts, even if the assessment is identical.
+The original recording method and its replay identity remain available to
+legacy callers. There is no migration or change to existing rows.
+
+Recording does not determine current rights or semantic support. A snapshot
+may expire after the assessment. `ApplyObserved` checks the stored references
+against the original in-memory observations and excerpts under the article lock.
+See [publication transitions](PUBLICATION-TRANSITIONS.md).
+
 ## Verification and remaining scope
 
 Run `make check-api-db` with TEST_DATABASE_URL configured for this project's local

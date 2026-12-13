@@ -60,10 +60,18 @@ func captured(ctx context.Context, tx pgx.Tx, id string) (Capture, error) {
 // work. Repeating the same ID returns its original capture, even after an update;
 // another article/model/prompt configuration under that ID is a conflict.
 func (s Store) Begin(ctx context.Context, id string, articleID int64, versions Versions) (Capture, error) {
+	capture, _, err := s.Start(ctx, id, articleID, versions)
+	return capture, err
+}
+
+// Start also reports whether this invocation committed a new capture. An
+// existing capture never grants another dispatch, even without a result.
+func (s Store) Start(ctx context.Context, id string, articleID int64, versions Versions) (Capture, bool, error) {
 	if !token(id, false) || articleID < 1 || !versions.valid() {
-		return Capture{}, ErrInvalid
+		return Capture{}, false, ErrInvalid
 	}
 	var capture Capture
+	var created bool
 	err := s.transaction(ctx, id, func(ctx context.Context, tx pgx.Tx) error {
 		existing, err := captured(ctx, tx, id)
 		if err == nil {
@@ -98,10 +106,11 @@ func (s Store) Begin(ctx context.Context, id string, articleID int64, versions V
 		if err != nil {
 			return ErrUnavailable
 		}
+		created = true
 		return nil
 	})
 	if err != nil {
-		return Capture{}, err
+		return Capture{}, false, err
 	}
-	return capture, nil
+	return capture, created, nil
 }

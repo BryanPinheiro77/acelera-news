@@ -2,8 +2,9 @@
 
 ## Execution boundary
 
-`internal/publication.New(pool)` always returns a disabled store. Apply and Withdraw
-return ErrDisabled before touching the database. No environment switch, exported
+`internal/publication.New(pool)` always returns a disabled store. Apply,
+ApplyObserved and Withdraw return ErrDisabled before touching the database.
+No environment switch, exported
 activation method, API endpoint or runtime command enables transitions. Same-package
 tests enable only a random isolated schema with authored synthetic history.
 
@@ -50,6 +51,23 @@ applied result of the same version. The order is assigned while Begin holds the
 article lock. Migration 006 conservatively barriers all pre-migration captures
 instead of assuming historical row order proves chronology. A fresh check is required.
 
+### Observed evidence
+
+`Apply` takes legacy history only. `ApplyObserved` takes the versioned
+observed manifest and the original in-memory excerpt and retrieval snapshot
+for every evidence ID. Go compares them with the immutable stored references.
+It uses the PostgreSQL wall clock after acquiring the article lock and checks
+current registry admission, expiry and an explicit local permission callback.
+The update also checks the earliest deadline from the observations and the
+current policy. Missing, changed, expired or refused evidence returns a
+controlled error and leaves the article and its event history unchanged.
+
+The permission callback must use current local rules without I/O. The
+transaction orders article changes and publication decisions. A durable
+source-rights policy and its revocation coordination remain separate work.
+Only isolated synthetic tests can enable this path. A committed event replay
+returns the historical event without performing a new publication decision.
+
 ## Withdrawal and recovery from corrections
 
 Withdraw accepts a backend-owned operation ID, article/version and one controlled
@@ -70,6 +88,26 @@ All transition SQL uses a propagated five-second context and separate bounded
 rollback cleanup. No model/network work runs inside a transaction.
 
 ## Verification
+
+### Explicit offline check
+
+`RunObservedCheck` composes capture, claim extraction, admitted observed
+evidence, assessment history and the publication transition for one candidate.
+The caller supplies trusted Go collaborators. Managed calls must use the
+existing budget ledger. The caller's evidence source determines applicability
+and primary status. Go checks the candidate's scope and rights before extraction
+and assessment, verifies the extraction snapshot, and revalidates evidence
+before sending it to assessment. After the permission checks it samples the
+database clock again and bounds the assessment context by the earliest expiry.
+The final transition rechecks candidate and evidence rights under the article
+lock. Runtime constructors keep this method disabled.
+
+Only the invocation that committed the first history capture for an attempt ID
+may call the collaborators. A repeated invocation returns an already committed
+action event, or `ErrCheckStarted` if none exists. It performs no redispatch or
+automatic resume. Cancellation can record a controlled failure with a bounded
+cleanup context. Procedures for recovering incomplete attempts and
+coordinating a durable rights authority still require separate design.
 
 With TEST_DATABASE_URL set, make check-api-db exercises isolated schemas for
 publication, history, articles and budgets. Cases cover positive/negative/failure

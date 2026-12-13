@@ -1,5 +1,47 @@
 # Project Handoff
 
+## Evidence checking and publication pipeline — issue #51
+
+PR #64 closed the offline evidence retrieval foundation in #50.
+[ADR 0022](decisions/0022-evidence-publication-pipeline.md) records Bryan's
+acceptance of explicit single-candidate tests without a new queue, with an
+initial scope limited to claims directly supported by official release
+documentation. The accepted eligibility specification has a separate ID from
+the offline policy. Production implementation and activation remain pending.
+
+`TestSyntheticOfficialReleaseFlow` calls the explicit `RunObservedCheck`
+entry point in an isolated PostgreSQL schema. It saves a synthetic candidate,
+uses the extraction and assessment decoders with simulated provider replies,
+binds an authored #50 observation and commits fixture budget entries. The
+existing history and publication transition feed the real News HTTP handler.
+Supported evidence makes the candidate visible. Incomplete or contradictory
+evidence, exhausted budget, source denial and expired evidence leave it withheld.
+A repeated attempt returns the committed event without calling a collaborator.
+
+The test supplies provenance, permission and semantic applicability as fixture
+facts. It uses the existing offline policy and records
+[versioned observed history](VERIFICATION-HISTORY.md) with one matching #50
+retrieval snapshot per evidence ID. The
+[observed publication transition](PUBLICATION-TRANSITIONS.md) rechecks those
+references and their original in-memory excerpts under the article lock. The
+transaction refuses changed, missing, expired or unpermitted evidence, including
+permission revoked while waiting for the lock. An existing capture with no
+committed transition returns a controlled error; concurrent or restarted calls
+do not repeat extraction. A canceled run can record its failure without applying
+a new transition. The accepted recovery rule preserves interrupted history and
+requires a fresh capture under a new attempt ID. Tests cover a new ID against the
+corrected article and refusal to redispatch an orphaned capture. Durable
+source-rights coordination and production policy enforcement remain pending.
+The orchestration
+entry point uses the disabled publication store gate and has only test callers.
+
+The integration also checks that a normal feed GET creates no verification or
+provider attempt, that a correction and a withdrawal during assessment retain
+visibility barriers, and that failure to write the publication event leaves
+the completed assessment in history without publication. See the
+[release publication evaluation protocol](RELEASE-PUBLICATION-EVALUATION.md)
+for the accepted production eligibility, qualification and recovery rules.
+
 ## Evidence excerpts — issue #50
 
 Local extractors accept an approved paragraph from version-specific Go release
