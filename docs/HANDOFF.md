@@ -3,13 +3,13 @@
 ## Translation job consumption — issue #44
 
 [PR #70](https://github.com/BryanPinheiro77/acelera-news/pull/70) merged the
-bounded oldest-first pass and lease-aware reading projection. The dispatch
-authorization increment adds a single PostgreSQL transaction that rechecks the
+bounded oldest-first pass and lease-aware reading projection.
+[PR #71](https://github.com/BryanPinheiro77/acelera-news/pull/71) added the
+single PostgreSQL dispatch transaction that rechecks the
 current incomplete attempt, original, rights, job ownership and lease deadline
 at the provider budget transition. The leased DeepSeek generator requires a
 confirmed commit before transport. Tests use synthetic PostgreSQL and local
-transport. Runtime provider execution and translation recovery for proven
-unsent work remain open.
+transport. Runtime provider execution remains open.
 
 [ADR 0025](decisions/0025-translation-job-consumption.md) records Bryan's
 choice of a PostgreSQL lease per job for a first increment tested with synthetic
@@ -18,8 +18,10 @@ unattempted key, with a new owner on pre-attempt expiry. The explicit offline
 executor checks ownership and expiry at attempt preparation and completion.
 Synthetic tests cover takeover, owner mismatch, same-request replay, expired
 completion and failed attempts. Explicit recovery of an expired incomplete
-attempt appends one uncertain failure and preserves the lease, attempt and
-provider ledger. Bryan accepted the oldest eligible work first. An explicit
+attempt now records cancellation only when the exact provider operation is
+terminally canceled. It waits for still-reserved work or records uncertainty
+when durable proof is missing. The provider ledger alone releases a charge
+for unsent work, and no recovery path automatically retries generation. Bryan accepted the oldest eligible work first. An explicit
 synthetic pass uses the existing claim logic, skips locked or denied work and
 resumes from an enqueue-time/ID position. Migration 014 projects queued work,
 active attempts and expired attempts consistently in the reader and feed.
