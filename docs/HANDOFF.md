@@ -9,7 +9,7 @@ separates implemented capabilities from disabled runtime paths, updates discover
 and the merged arXiv foundation, and moves detailed history behind documentation
 links. Local setup no longer requires collecting real metadata to start reading.
 No application behavior, source admission, paid execution or deployment changes.
-This batch is local on `docs/8-readme-refresh`; no push is authorized.
+PR #61 publishes the README refresh. Its original three CI jobs passed.
 PR Reviewer examined ffd22da under msg_b43e59b2dfea (existing session
 6dea1831-720c-4dbd-a461-006150f131a7, no specialists), with no blockers and one
 wording clarification: application-release continuity must not imply a decided
@@ -19,9 +19,54 @@ references, heading slugs, command dry-runs and GitHub Markdown API rendering.
 Local light/desktop and dark/mobile wrappers were inspected; these use approximate
 styling and do not certify actual github.com/Mermaid rendering. No application
 build or test suite was run for this documentation-only change.
-PR #49 merged as 4a7f3a2 and closed #10; historical arXiv
-checkpoints below predate that merge. Contributor-roadmap documentation is tracked
-separately in PR #60; this refresh does not merge it or the unresolved PR #36.
+PRs #36, #60 and #62 have merged. The README reflects reading-position
+restoration, the Go 1.26.12 minimum and browser E2E in CI. The UX and contributor
+checkpoints below preserve their original context.
+
+## Current UX integration — PR #36
+
+The existing PR Reviewer reviewed the complete old-base diff and focus correction
+through `a5c1e4a`, via requests `msg_ac233099c511` and `msg_b4427cda5eee` in Home
+session `6dea1831-720c-4dbd-a461-006150f131a7`. No specialists were used by the bot.
+The [assessment](audits/pr-reviewer-2026-12-12.md) identified main integration
+requirements; it did not approve a merge. Main `8f234b9` (including the documentation-only PR #60) is now integrated locally,
+preserving discovery cursors/selection, the empty loaded-window fix and research
+abstract admission/metadata alongside the admitted original title. Navigation
+memory is scoped to locale and canonical area/topics, retains the Go boundary
+cursor and returns to the clicked article’s origin; direct access falls back to
+/feed. ADR 0020 avoids the accepted translation-planning ADR 0016. The focus
+correction retains Publications as the explicit latest-page recovery destination.
+
+Lint/typecheck, 24 Node tests, frontend build and Go vet/race/build passed on the
+integrated code. No new database integration run was performed. Browser checks
+cover menu widths/locales/themes and original research versus short-summary
+translation. All six synthetic return/browser-Back cases also passed for News,
+Papers and topics, withdrawal, retries/caps and origin isolation; see the
+[integration report](audits/account-menu-integration-2026-12-12.md). The combined head still requires the same bot’s re-review and
+separate push approval. Earlier specialist reviews are historical.
+
+
+The [header simplification follow-up](audits/header-simplification-2026-12-11.md)
+implements the recommended grouping after Bryan asked to continue. The person-icon
+Account and preferences menu now groups account availability, platform language and
+labeled theme choices. Entrar/Criar conta appear inside it as disabled Em breve
+actions; authentication is still unimplemented. The preview now reuses main’s accepted News/Papers and OR-topic discovery
+controls, with fictional assignments and empty/reset behavior. ADR 0020 records the
+navigation decision. This increment is local and needs separate push approval;
+PR #36 contains the previously published correction batch.
+
+The [UX/UI correction follow-up](audits/ux-ui-fixes-2026-12-10.md) implements the
+initial audit's ten findings on `fix/23-reading-ux`, in a separate Orca worktree.
+It preserves admitted original titles, revalidates the loaded feed range on return,
+fixes light contrast, compacts navigation and language metadata, adds localized 404
+recovery and improves skeletons/touch targets. Local checks and scoped browser
+fixtures passed; real-record, assistive-technology and production-performance
+verification remain pending under issue #23. That initial correction batch is
+published in PR #36; no deployment occurred.
+
+Latest reader direction: the person icon at the far right opens account access
+and preferences. Sign-in/register are visible but unavailable inside the menu
+until authentication exists, under the updated ADR 0020.
 
 ## Current contributor planning — 2026-12-12
 
@@ -191,7 +236,7 @@ are separate from the 15 Node tests and hosted CI; hybrid input is synthetic.
 Corrected-diff review and push approval are still pending.
 
 
-Latest reader direction: theme controls precede signed-out account actions, which
+Historical navigation checkpoint (superseded by ADR 0020): theme controls preceded signed-out account actions, which
 sit at the far right. The JSX order is updated locally. After real authentication,
 replace sign-in/register with account access; no signed-in preview/session is
 implemented. Bryan requires topic interests, a personalized "Para você" feed and

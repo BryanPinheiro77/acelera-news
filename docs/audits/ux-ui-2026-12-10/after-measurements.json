@@ -1,0 +1,618 @@
+{
+  "environment": "Next development server on isolated issue-23 worktree. Browser-memory synthetic API responses, no publication/provider activation.",
+  "observations": [
+    {
+      "case": "/feed/preview:1440",
+      "value": {
+        "bodyChars": 2673,
+        "firstArticle": {
+          "h": 505.265625,
+          "w": 376,
+          "x": 136,
+          "y": 281.6328125
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 93.5859375,
+          "w": 328,
+          "x": 160,
+          "y": 364.8203125
+        },
+        "grid": "376px 376px 376px",
+        "h1": "Publicações",
+        "header": {
+          "h": 76,
+          "w": 1168,
+          "x": 136,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 1440
+      }
+    },
+    {
+      "case": "/feed/preview:1024",
+      "value": {
+        "bodyChars": 2673,
+        "firstArticle": {
+          "h": 419.6796875,
+          "w": 446,
+          "x": 56,
+          "y": 334.8203125
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 93.5859375,
+          "w": 398,
+          "x": 80,
+          "y": 391.6171875
+        },
+        "grid": "446px 446px",
+        "h1": "Publicações",
+        "header": {
+          "h": 129.1875,
+          "w": 912,
+          "x": 56,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 1024
+      }
+    },
+    {
+      "case": "/feed/preview:390",
+      "value": {
+        "bodyChars": 2673,
+        "firstArticle": {
+          "h": 465.71875,
+          "w": 350,
+          "x": 20,
+          "y": 442.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 350,
+          "x": 20,
+          "y": 525.3984375
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 210.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "case": "corta:/feed/preview",
+      "value": []
+    },
+    {
+      "case": "ritmo:/feed/preview",
+      "value": [
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"IA\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Texto no idioma original: portug\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"SegurançaDesenvolvimento\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Texto no idioma original: portug\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"Desenvolvimento\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Tradução demonstrativa: portuguê\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Paper: exemplo fictícioFonte fic\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"IACiência\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Paper: exemplo fictícioFonte fic\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Paper: exemplo fictícioFonte fic\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Texto no idioma original: portug\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"Open sourceDesenvolvimento\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Tradução demonstrativa: portuguê\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "ul.article-topics \"WebDesenvolvimento\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "16px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "a.article-source-link \"Abrir fonte original (abre a fon\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "8px before it, 12px between the other 2 pairs of article \"Fonte fictícia: demonstraçãoPubl\": a 4px drift reads as a mistake, not a decision",
+          "el": "div.article-reading \"Texto no idioma original: portug\"",
+          "regra": "irmaos-desalinhados"
+        }
+      ]
+    },
+    {
+      "case": "/feed/preview:320",
+      "value": {
+        "bodyChars": 2673,
+        "firstArticle": {
+          "h": 493.71875,
+          "w": 280,
+          "x": 20,
+          "y": 534.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 280,
+          "x": 20,
+          "y": 617.3984375
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 302.1875,
+          "w": 280,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 320
+      }
+    },
+    {
+      "case": "/feed/preview/98:390",
+      "value": {
+        "bodyChars": 717,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Novo mecanismo de banco de dados explora uma abordagem mais simples para aplicações local-first",
+        "header": {
+          "h": 110.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 146,
+        "overflow": 0,
+        "prose": {
+          "h": 153.984375,
+          "w": 350,
+          "x": 20,
+          "y": 854.9375
+        },
+        "readerTitle": {
+          "h": 220.78125,
+          "w": 350,
+          "x": 20,
+          "y": 306.1875
+        },
+        "smallTargets": [],
+        "url": "/feed/preview/98",
+        "width": 390
+      }
+    },
+    {
+      "case": "corta:/feed/preview/98",
+      "value": []
+    },
+    {
+      "case": "ritmo:/feed/preview/98",
+      "value": [
+        {
+          "detalhe": "16px before it, 24px between the other 2 pairs of article.reading-article \"Novo mecanismo de banco de dados\": a 8px drift reads as a mistake, not a decision",
+          "el": "div.reading-tools \"Idioma desta publicação: portugu\"",
+          "regra": "irmaos-desalinhados"
+        },
+        {
+          "detalhe": "20px before it, 24px between the other 2 pairs of article.reading-article \"Novo mecanismo de banco de dados\": a 4px drift reads as a mistake, not a decision",
+          "el": "h2.reading-scope \"Resumo da fonte\"",
+          "regra": "irmaos-desalinhados"
+        }
+      ]
+    },
+    {
+      "case": "/feed:390",
+      "value": {
+        "bodyChars": 349,
+        "firstArticle": null,
+        "firstState": {
+          "h": 320.9921875,
+          "w": 350,
+          "x": 20,
+          "y": 282.2109375
+        },
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Publicações",
+        "header": {
+          "h": 110.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 123,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed",
+        "width": 390
+      }
+    },
+    {
+      "case": "locale:en",
+      "value": {
+        "bodyChars": 2440,
+        "firstArticle": {
+          "h": 409.640625,
+          "w": 350,
+          "x": 20,
+          "y": 490.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 56.15625,
+          "w": 350,
+          "x": 20,
+          "y": 573.3984375
+        },
+        "grid": "none",
+        "h1": "Publications",
+        "header": {
+          "h": 258.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "case": "404:en",
+      "value": {
+        "h1": "Page not found",
+        "lang": "en",
+        "link": "/feed",
+        "overflow": 0
+      }
+    },
+    {
+      "case": "locale:es",
+      "value": {
+        "bodyChars": 2755,
+        "firstArticle": {
+          "h": 439.328125,
+          "w": 350,
+          "x": 20,
+          "y": 490.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 350,
+          "x": 20,
+          "y": 547.0078125
+        },
+        "grid": "none",
+        "h1": "Publicaciones",
+        "header": {
+          "h": 258.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "case": "404:es",
+      "value": {
+        "h1": "Página no encontrada",
+        "lang": "es",
+        "link": "/feed",
+        "overflow": 0
+      }
+    },
+    {
+      "case": "locale:pt-BR",
+      "value": {
+        "bodyChars": 2673,
+        "firstArticle": {
+          "h": 465.71875,
+          "w": 350,
+          "x": 20,
+          "y": 442.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 350,
+          "x": 20,
+          "y": 525.3984375
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 210.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 305,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [],
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "case": "404:pt-BR",
+      "value": {
+        "h1": "Página não encontrada",
+        "lang": "pt-BR",
+        "link": "/feed",
+        "overflow": 0
+      }
+    },
+    {
+      "case": "reading:unavailable",
+      "value": {
+        "focus": "SUMMARY",
+        "lang": "en",
+        "overflow": 0,
+        "state": "Translation into this language is not available yet.\n\nRead original here",
+        "title": "SYNTHETIC original title"
+      }
+    },
+    {
+      "case": "reading:pending",
+      "value": {
+        "focus": "SUMMARY",
+        "lang": "en",
+        "overflow": 0,
+        "state": "A translation into this language is being processed.\n\nRead original hereCheck again",
+        "title": "SYNTHETIC original title"
+      }
+    },
+    {
+      "case": "reading:failed",
+      "value": {
+        "focus": "SUMMARY",
+        "lang": "en",
+        "overflow": 0,
+        "state": "This translation could not be prepared.\n\nRead original hereCheck again",
+        "title": "SYNTHETIC original title"
+      }
+    },
+    {
+      "case": "return-link",
+      "value": {
+        "count": 7,
+        "focus": "/articles/194",
+        "scroll": 347
+      }
+    },
+    {
+      "case": "browser-back",
+      "value": {
+        "count": 7,
+        "scroll": 347
+      }
+    },
+    {
+      "case": "return-failure",
+      "value": {
+        "count": 0,
+        "text": "Could not load publications.\n\nThe feed is unavailable right now. Try again shortly.\n\nTry again"
+      }
+    },
+    {
+      "case": "return-retry",
+      "value": {
+        "count": 7,
+        "scroll": 347
+      }
+    },
+    {
+      "case": "return-withdrawn",
+      "value": {
+        "count": 6,
+        "focus": "feed-title",
+        "withdrawnVisible": false
+      }
+    },
+    {
+      "case": "escape",
+      "value": {
+        "focus": "SUMMARY",
+        "open": false
+      }
+    },
+    {
+      "case": "reduced-motion-simulation",
+      "value": {
+        "animations": 0,
+        "theme": "dark"
+      }
+    },
+    {
+      "case": "contrast",
+      "value": [
+        {
+          "bg": "background",
+          "fg": "ink",
+          "ratio": 13.564776460895274,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "ink",
+          "ratio": 12.420354363286831,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "muted",
+          "ratio": 5.731772053334591,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "muted",
+          "ratio": 5.248198541069156,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "accent",
+          "ratio": 5.9873339545704924,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "accent",
+          "ratio": 5.482199402362797,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "ink",
+          "ratio": 17.391120097736806,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "ink",
+          "ratio": 16.08791478684238,
+          "theme": "dark"
+        },
+        {
+          "bg": "background",
+          "fg": "muted",
+          "ratio": 8.660072011190726,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "muted",
+          "ratio": 8.011128655369692,
+          "theme": "dark"
+        },
+        {
+          "bg": "background",
+          "fg": "accent",
+          "ratio": 11.130974087769932,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "accent",
+          "ratio": 10.296873439560517,
+          "theme": "dark"
+        }
+      ]
+    }
+  ]
+}

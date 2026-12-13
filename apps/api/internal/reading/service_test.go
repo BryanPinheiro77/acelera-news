@@ -28,7 +28,7 @@ func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 		return nil, nil
 	}
 	doc, err := s.Read(context.Background(), 1, "pt-BR", "")
-	if err != nil || doc.Status != readinglanguage.Unavailable || doc.Content != nil || !doc.OriginalAvailable || doc.Reason != readinglanguage.TranslationNotAdmitted {
+	if err != nil || doc.Status != readinglanguage.Unavailable || doc.Content != nil || !doc.OriginalAvailable || doc.Reason != readinglanguage.TranslationNotAdmitted || doc.OriginalTitle != "Synthetic original" {
 		t.Fatalf("%+v %v", doc, err)
 	}
 	for _, choice := range []string{"original", "en"} {
@@ -41,7 +41,7 @@ func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 		return readinglanguage.Permissions{}
 	}
 	doc, err = s.Read(context.Background(), 1, "en", "original")
-	if err != nil || doc.Content != nil || doc.OriginalAvailable || doc.OriginalURL == "" {
+	if err != nil || doc.Content != nil || doc.OriginalAvailable || doc.OriginalTitle != "" || doc.OriginalURL == "" {
 		t.Fatal("revoked content exposed or source link lost")
 	}
 	for _, scope := range []readinglanguage.Scope{readinglanguage.FullText, readinglanguage.TitleSummary} {
@@ -102,7 +102,7 @@ func TestReadTranslationStatesAndExactBodies(t *testing.T) {
 			case "failed":
 				expected = readinglanguage.Failed
 			}
-			if doc.Status != expected || !doc.OriginalAvailable {
+			if doc.Status != expected || !doc.OriginalAvailable || doc.OriginalTitle != "Synthetic original" {
 				t.Fatalf("%+v", doc)
 			}
 			if doc.Research != nil {

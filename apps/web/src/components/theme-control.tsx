@@ -31,7 +31,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-export function ThemeControl() {
+export function ThemeControl({ showLabels = false }: { showLabels?: boolean }) {
   const { messages: m } = useI18n();
   const theme = useSyncExternalStore<Theme>(subscribe, getTheme, () => "system");
   const reveal = useThemeReveal();
@@ -77,6 +77,7 @@ export function ThemeControl() {
           onClick={(event) => selectTheme(option.value, event.currentTarget)}
         >
           <option.Icon aria-hidden="true" />
+          {showLabels ? <span>{option.label}</span> : null}
         </button>
       ))}
     </div>

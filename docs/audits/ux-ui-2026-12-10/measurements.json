@@ -1,0 +1,1063 @@
+{
+  "date": "2026-12-10",
+  "environment": "Existing Next development server, Orca embedded browser. Synthetic fixtures never published or persisted. Not production performance evidence.",
+  "observations": [
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/",
+      "measurement": {
+        "bodyChars": 1151,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "O mundo tech\nnão espera.\nAcompanhe.",
+        "header": {
+          "h": 104,
+          "w": 1168,
+          "x": 136,
+          "y": 0
+        },
+        "hydrated": true,
+        "nodes": 173,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 16.5,
+              "w": 123.7890625,
+              "x": 136,
+              "y": 584.90625
+            },
+            "text": "Conhecer o projeto"
+          },
+          {
+            "rect": {
+              "h": 20,
+              "w": 133.8828125,
+              "x": 752,
+              "y": 1676.2734375
+            },
+            "text": "Explorar o feed"
+          },
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 136,
+              "y": 2072.6640625
+            },
+            "text": "acelera news"
+          }
+        ],
+        "theme": "light",
+        "url": "/",
+        "width": 1440
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/",
+      "measurement": {
+        "bodyChars": 1151,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "O mundo tech\nnão espera.\nAcompanhe.",
+        "header": {
+          "h": 193,
+          "w": 350,
+          "x": 20,
+          "y": 0
+        },
+        "hydrated": true,
+        "nodes": 173,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 16.5,
+              "w": 123.7890625,
+              "x": 20,
+              "y": 508.7578125
+            },
+            "text": "Conhecer o projeto"
+          },
+          {
+            "rect": {
+              "h": 20,
+              "w": 133.8828125,
+              "x": 48,
+              "y": 2290.6171875
+            },
+            "text": "Explorar o feed"
+          },
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 2696.0859375
+            },
+            "text": "acelera news"
+          }
+        ],
+        "theme": "dark",
+        "url": "/",
+        "width": 390
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed/preview",
+      "measurement": {
+        "bodyChars": 3385,
+        "firstArticle": {
+          "h": 579.2734375,
+          "w": 376,
+          "x": 136,
+          "y": 453.6328125
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 93.5859375,
+          "w": 328,
+          "x": 160,
+          "y": 542.4296875
+        },
+        "grid": "376px 376px 376px",
+        "h1": "Publicações",
+        "header": {
+          "h": 76,
+          "w": 1168,
+          "x": 136,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 136,
+              "y": 1768.3828125
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 1220.21875,
+              "y": 1783.3828125
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 1440
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed/preview",
+      "measurement": {
+        "bodyChars": 3385,
+        "firstArticle": {
+          "h": 555.7265625,
+          "w": 350,
+          "x": 20,
+          "y": 750.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 350,
+          "x": 20,
+          "y": 847.0078125
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 226.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 4195.96875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 4247.96875
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "dark",
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed/preview",
+      "measurement": {
+        "bodyChars": 3385,
+        "firstArticle": {
+          "h": 520.078125,
+          "w": 446,
+          "x": 56,
+          "y": 453.6328125
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 93.5859375,
+          "w": 398,
+          "x": 80,
+          "y": 542.4296875
+        },
+        "grid": "446px 446px",
+        "h1": "Publicações",
+        "header": {
+          "h": 76,
+          "w": 912,
+          "x": 56,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 56,
+              "y": 2190.8671875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 884.21875,
+              "y": 2205.8671875
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 1024
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed/preview",
+      "measurement": {
+        "bodyChars": 3385,
+        "firstArticle": {
+          "h": 441.25,
+          "w": 704,
+          "x": 32,
+          "y": 490.8203125
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 56.15625,
+          "w": 704,
+          "x": 32,
+          "y": 557.21875
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 137.1875,
+          "w": 704,
+          "x": 32,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 23.5,
+              "w": 692.5,
+              "x": 32,
+              "y": 1882.96875
+            },
+            "text": "Pesquisa investiga como avaliar respostas de IA além dos benchmar"
+          },
+          {
+            "rect": {
+              "h": 23.5,
+              "w": 655.8046875,
+              "x": 32,
+              "y": 2296.140625
+            },
+            "text": "A comunidade de código aberto experimenta ferramentas menores"
+          },
+          {
+            "rect": {
+              "h": 23.5,
+              "w": 686.296875,
+              "x": 32,
+              "y": 2709.3125
+            },
+            "text": "Desenvolvedores testam novas formas de tornar a web mais acessíve"
+          },
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 32,
+              "y": 3167.0859375
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 652.21875,
+              "y": 3182.0859375
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 768
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed/preview",
+      "measurement": {
+        "bodyChars": 3385,
+        "firstArticle": {
+          "h": 583.7265625,
+          "w": 280,
+          "x": 20,
+          "y": 834.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 280,
+          "x": 20,
+          "y": 931.0078125
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 226.1875,
+          "w": 280,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 4476.046875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 4528.046875
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 320
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed",
+      "measurement": {
+        "bodyChars": 312,
+        "firstArticle": null,
+        "firstState": {
+          "h": 270.046875,
+          "w": 540,
+          "x": 136,
+          "y": 221.6328125
+        },
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Publicações",
+        "header": {
+          "h": 76,
+          "w": 1168,
+          "x": 136,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 122,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 136,
+              "y": 800
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 1220.21875,
+              "y": 815
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed",
+        "width": 1440
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/feed",
+      "measurement": {
+        "bodyChars": 312,
+        "firstArticle": null,
+        "firstState": {
+          "h": 297.796875,
+          "w": 350,
+          "x": 20,
+          "y": 422.2109375
+        },
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Publicações",
+        "header": {
+          "h": 218.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 122,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 942.1875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 994.1875
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "dark",
+        "url": "/feed",
+        "width": 390
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/articles/1",
+      "measurement": {
+        "bodyChars": 251,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Não foi possível carregar as publicações.",
+        "header": {
+          "h": 218.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 118,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 665.578125
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 717.578125
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/articles/1",
+        "width": 390
+      }
+    },
+    {
+      "scope": "static-or-authored-preview-or-actual-failure",
+      "requested_route": "/brand",
+      "measurement": {
+        "bodyChars": 379,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Um raio. Uma direção.",
+        "header": {
+          "h": 95,
+          "w": 350,
+          "x": 20,
+          "y": 0
+        },
+        "hydrated": true,
+        "nodes": 90,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 16.5,
+              "w": 99.8671875,
+              "x": 20,
+              "y": 38.75
+            },
+            "text": "Voltar à landing"
+          }
+        ],
+        "theme": "light",
+        "url": "/brand",
+        "width": 390
+      }
+    },
+    {
+      "scope": "authored-preview-or-token-calculation",
+      "case": "/feed/preview/98:1440:light",
+      "measurement": {
+        "bodyChars": 833,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Novo mecanismo de banco de dados explora uma abordagem mais simples para aplicações local-first",
+        "header": {
+          "h": 76,
+          "w": 1168,
+          "x": 136,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 143,
+        "overflow": 0,
+        "prose": {
+          "h": 105,
+          "w": 720,
+          "x": 360,
+          "y": 739.078125
+        },
+        "readerTitle": {
+          "h": 220.78125,
+          "w": 720,
+          "x": 360,
+          "y": 296
+        },
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 136,
+              "y": 1080.65625
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 1220.21875,
+              "y": 1095.65625
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview/98",
+        "width": 1440
+      }
+    },
+    {
+      "scope": "authored-preview-or-token-calculation",
+      "case": "/feed/preview/98:390:dark",
+      "measurement": {
+        "bodyChars": 833,
+        "firstArticle": null,
+        "firstState": null,
+        "firstTitle": null,
+        "grid": null,
+        "h1": "Novo mecanismo de banco de dados explora uma abordagem mais simples para aplicações local-first",
+        "header": {
+          "h": 218.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 143,
+        "overflow": 0,
+        "prose": {
+          "h": 153.984375,
+          "w": 350,
+          "x": 20,
+          "y": 1000.859375
+        },
+        "readerTitle": {
+          "h": 220.78125,
+          "w": 350,
+          "x": 20,
+          "y": 442.1875
+        },
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 1408.421875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 1460.421875
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "dark",
+        "url": "/feed/preview/98",
+        "width": 390
+      }
+    },
+    {
+      "scope": "authored-preview-or-token-calculation",
+      "case": "contrast",
+      "measurement": [
+        {
+          "bg": "background",
+          "fg": "ink",
+          "ratio": 13.564776460895274,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "ink",
+          "ratio": 12.420354363286831,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "muted",
+          "ratio": 5.731772053334591,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "muted",
+          "ratio": 5.248198541069156,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "accent",
+          "ratio": 4.709275079929858,
+          "theme": "light"
+        },
+        {
+          "bg": "surface",
+          "fg": "accent",
+          "ratio": 4.311966765950256,
+          "theme": "light"
+        },
+        {
+          "bg": "background",
+          "fg": "ink",
+          "ratio": 17.391120097736806,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "ink",
+          "ratio": 16.08791478684238,
+          "theme": "dark"
+        },
+        {
+          "bg": "background",
+          "fg": "muted",
+          "ratio": 8.660072011190726,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "muted",
+          "ratio": 8.011128655369692,
+          "theme": "dark"
+        },
+        {
+          "bg": "background",
+          "fg": "accent",
+          "ratio": 11.130974087769932,
+          "theme": "dark"
+        },
+        {
+          "bg": "surface",
+          "fg": "accent",
+          "ratio": 10.296873439560517,
+          "theme": "dark"
+        }
+      ]
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "locale-metrics:en",
+      "measurement": {
+        "bodyChars": 3095,
+        "firstArticle": {
+          "h": 499.6484375,
+          "w": 350,
+          "x": 20,
+          "y": 722.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 56.15625,
+          "w": 350,
+          "x": 20,
+          "y": 819.0078125
+        },
+        "grid": "none",
+        "h1": "Publications",
+        "header": {
+          "h": 226.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 3943.578125
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 94.234375,
+              "x": 20,
+              "y": 3995.578125
+            },
+            "text": "About the project"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "locale-metrics:es",
+      "measurement": {
+        "bodyChars": 3502,
+        "firstArticle": {
+          "h": 555.7265625,
+          "w": 350,
+          "x": 20,
+          "y": 750.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 84.234375,
+          "w": 350,
+          "x": 20,
+          "y": 847.0078125
+        },
+        "grid": "none",
+        "h1": "Publicaciones",
+        "header": {
+          "h": 226.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 294,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 4195.96875
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 96.1953125,
+              "x": 20,
+              "y": 4247.96875
+            },
+            "text": "Sobre el proyecto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed/preview",
+        "width": 390
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "filter-result",
+      "measurement": {
+        "count": 1,
+        "scroll": 290.5,
+        "title": "Papers"
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "disclosure-state",
+      "measurement": {
+        "focus": "<summary>Idioma desta publicação</summary>",
+        "open": false
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "unavailable",
+      "measurement": {
+        "overflow": 0,
+        "text": "Voltar ao feed\nLeitura\nSYNTHETIC UX AUDIT\nPublicado em: 10 de dezembro de 2026\nIdioma original: inglês\nIdioma desta publicação: português (Brasil)\nAbrir fonte original\n(abre a fonte em nova aba)\n\nA tradução para este idioma ainda não está disponível.\n\nLer original aqui\nResumo da fonte\n\nEsta leitura apresenta o título e o resumo disponíveis. O texto completo permanece na fonte original.\n\nAtualizações na fonte precisam passar novamente pelos critérios de publicação. Esta página não é uma garantia de veracidade de cada afirmação."
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "pending:focus",
+      "measurement": {
+        "focus": "SUMMARY",
+        "overflow": 0,
+        "text": "Voltar ao feed\nLeitura\nSYNTHETIC UX AUDIT\nPublicado em: 10 de dezembro de 2026\nIdioma original: inglês\nIdioma desta publicação: inglês\nAbrir fonte original\n(abre a fonte em nova aba)\n\nHá uma tradução em processamento para este idioma.\n\nLer original aquiVerificar novamente\nResumo da fonte\n\nEsta leitura apresenta o título e o resumo disponíveis. O texto completo permanece na fonte original.\n\nAtualizações na fonte precisam passar novamente pelos critérios de publicação. Esta página não é uma garantia de veracidade de cada afirmação."
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "failed:focus",
+      "measurement": {
+        "focus": "SUMMARY",
+        "overflow": 0,
+        "text": "Voltar ao feed\nLeitura\nSYNTHETIC UX AUDIT\nPublicado em: 10 de dezembro de 2026\nIdioma original: inglês\nIdioma desta publicação: espanhol\nAbrir fonte original\n(abre a fonte em nova aba)\n\nNão foi possível preparar esta tradução.\n\nLer original aquiVerificar novamente\nResumo da fonte\n\nEsta leitura apresenta o título e o resumo disponíveis. O texto completo permanece na fonte original.\n\nAtualizações na fonte precisam passar novamente pelos critérios de publicação. Esta página não é uma garantia de veracidade de cada afirmação."
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "feed-loading",
+      "measurement": {
+        "skeletons": 3,
+        "text": "Publicações\n\nTecnologia do Brasil e do mundo, com acesso à fonte original.\n\nCarregando publicações."
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "feed-empty",
+      "measurement": "Publicações\n\nTecnologia do Brasil e do mundo, com acesso à fonte original.\n\nAs primeiras leituras estão a caminho.\n\nAinda não há notícias publicadas. Quando estiverem disponíveis, você encontrará aqui os títulos, as fontes e os links originais."
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "synthetic-long-title-390",
+      "measurement": {
+        "bodyChars": 2089,
+        "firstArticle": {
+          "h": 392.5078125,
+          "w": 350,
+          "x": 20,
+          "y": 546.2109375
+        },
+        "firstState": null,
+        "firstTitle": {
+          "h": 112.3125,
+          "w": 350,
+          "x": 20,
+          "y": 643.0078125
+        },
+        "grid": "none",
+        "h1": "Publicações",
+        "header": {
+          "h": 218.1875,
+          "w": 350,
+          "x": 20,
+          "y": 16
+        },
+        "hydrated": true,
+        "nodes": 206,
+        "overflow": 0,
+        "prose": null,
+        "readerTitle": null,
+        "smallTargets": [
+          {
+            "rect": {
+              "h": 21,
+              "w": 104.53125,
+              "x": 20,
+              "y": 3090.2578125
+            },
+            "text": "acelera news"
+          },
+          {
+            "rect": {
+              "h": 14,
+              "w": 83.78125,
+              "x": 20,
+              "y": 3142.2578125
+            },
+            "text": "Sobre o projeto"
+          }
+        ],
+        "theme": "light",
+        "url": "/feed",
+        "width": 390
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "before-reading",
+      "measurement": {
+        "ids": [
+          "article-200",
+          "article-199",
+          "article-198",
+          "article-197",
+          "article-196",
+          "article-195",
+          "article-194"
+        ],
+        "items": 7
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "internal-reading",
+      "measurement": {
+        "title": "SYNTHETIC UX AUDIT — 194",
+        "url": "/articles/194"
+      }
+    },
+    {
+      "scope": "UI-interaction-or-browser-memory-fixture",
+      "case": "after-return",
+      "measurement": {
+        "ids": [
+          "article-200",
+          "article-199",
+          "article-198",
+          "article-197",
+          "article-196",
+          "article-195"
+        ],
+        "items": 6,
+        "scroll": 0,
+        "url": "/feed"
+      }
+    }
+  ]
+}

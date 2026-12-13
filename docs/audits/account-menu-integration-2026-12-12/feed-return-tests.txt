@@ -1,0 +1,14 @@
+✔ visible return and Back preserve /feed and its filtered window (10946.213375ms)
+✔ visible return and Back preserve /papers and its filtered window (10758.791834ms)
+✔ visible return and Back preserve /topics/ai and its filtered window (12112.426166ms)
+✔ visible return and Back preserve /topics/ai?area=papers and its filtered window (12721.354542ms)
+✔ failed topic return retries the same selection; capped recovery focuses its heading (12873.662875ms)
+✔ News does not consume a saved Papers window and direct entry falls back to News (12325.460917ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 72502.598833

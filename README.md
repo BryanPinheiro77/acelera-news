@@ -39,7 +39,7 @@ Acelera News brings news and papers into one reading experience for the AceleraD
 
 | Area | Implemented | Runtime boundary |
 | --- | --- | --- |
-| Reading | Landing, News at `/feed`, Papers at `/papers`, topic pages at `/topics/{id}` and internal reading at `/articles/{id}`. Skeletons, separate empty/error states, responsive cards and a mobile editorial list. | Public queries return only evidence-passed, published content. The real feed remains empty while live publication is disabled. |
+| Reading | Landing, News at `/feed`, Papers at `/papers`, topic pages at `/topics/{id}` and internal reading at `/articles/{id}`. Responsive cards, a mobile editorial list and reading-position restoration on return. | Public queries return only evidence-passed, published content. Returning to the feed checks the loaded range again, so withdrawn articles stay absent. |
 | Discovery | Go/PostgreSQL topic and type filters, multiple topics per article, descending-ID pagination and cursors bound to the selected filters. | Classification is version/hash-bound; real classification execution is not active. |
 | Reader preferences | System/light/dark themes; Portuguese, English and Spanish interface dictionaries; language cookie and per-article tab-memory overrides. | Interface localization works. Translated feed titles/summaries are still pending. |
 | In-page updates | Visible-tab polling every 60 seconds, with a notice to apply new results while preserving the loaded reading window. | Safe application-release updates and reading-state preservation remain separate design work. |
@@ -77,7 +77,7 @@ The browser never receives database or provider credentials. Original source lin
 
 ## Run locally
 
-Use Go 1.26, Node.js 24 LTS, npm, Make and Docker with Compose. If Docker runs through Colima on macOS, start Colima first. Use a dedicated database for this project.
+Use Go 1.26.12 or later, Node.js 24 LTS, npm, Make and Docker with Compose. If Docker runs through Colima on macOS, start Colima first. Use a dedicated database for this project.
 
 ### 1. Prepare the environment
 
@@ -146,7 +146,7 @@ make check-api-db
 
 Replace the placeholders with disposable test-database settings. The tests create and remove random isolated schemas. Without `TEST_DATABASE_URL`, database tests skip; that is not database validation. Opt-in browser regressions live in [the web tests directory](apps/web/tests); each harness documents its local server/fixture requirements and stays separate from the default Node test command.
 
-The [CI workflow](.github/workflows/ci.yml) runs Go, isolated PostgreSQL and frontend jobs on pull requests and pushes to `main`. CI is not deployment, a factual-accuracy evaluation or a production security/performance certification. Repository protection settings are tracked separately in [the CI and protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
+The [CI workflow](.github/workflows/ci.yml) runs Go, PostgreSQL, frontend and browser jobs on pull requests and pushes to `main`. It includes static analysis, dependency audits and coverage reports. Playwright runs the reading flows in Chromium, Firefox and WebKit against a production Next.js build and a Go API backed by disposable PostgreSQL. The mobile reader test includes automated accessibility checks with axe. See the [CI guide](docs/CI-AND-BRANCH-PROTECTION.md) for local browser setup and proposed branch protection.
 
 ## Documentation
 

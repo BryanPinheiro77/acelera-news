@@ -16,6 +16,7 @@
 
 | [0012 — Dedicated internal summary reading](0012-internal-summary-reading.md) | Accepted route and summary-first scope; implemented locally without translation activation |
 
+
 | [0013 — Versioned translation storage](0013-versioned-translation-storage.md) | Accepted PostgreSQL projection plus attempt history; schema/repository merged in PR #35; read-only reader hookup merged in PR #37; generation disabled |
 
 | [0014 — Translation generation timing](0014-translation-generation-timing.md) | Background after permitted publication accepted; offline contract/executor/tests local, runtime generation disabled |
@@ -29,6 +30,8 @@
 | [0018 — Discovery routes and continuation](0018-discovery-routes-and-continuation.md) | Routes, ID order and filter-bound cursor accepted; integration in progress |
 
 | [0019 — arXiv metadata and abstracts](0019-arxiv-metadata-and-abstract.md) | Seven-category original metadata/abstract scope accepted; source disabled |
+
+| [0020 — Reading navigation and preferences](0020-reading-navigation-preferences.md) | Accepted; person-icon account/preferences menu, inactive account entries and discovery-compatible continuity |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
