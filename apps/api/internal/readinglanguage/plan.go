@@ -28,6 +28,8 @@ type Snapshot struct {
 // trusted backend source admission. This package does not establish those rights.
 type Permissions struct {
 	ReadOriginal bool
+	// ReadAbstract separately admits the original research abstract, never its translation.
+	ReadAbstract bool
 	Translate    bool
 }
 

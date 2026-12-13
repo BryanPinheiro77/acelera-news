@@ -21,6 +21,8 @@ Journal references and DOI never establish peer review; status remains unknown.
 The original abstract is bounded but not silently truncated in research storage;
 oversized records are rejected. Feed cards retain a short plain-text excerpt.
 Abstract changes beyond that excerpt must still invalidate the article snapshot.
+Original abstract projection requires a separate `ReadAbstract` permission; the
+existing summary permission never implies it. No runtime source grants this flag.
 Existing title/summary translations remain a separate scope; no abstract may be
 substituted into a previously checked short-summary translation key.
 
