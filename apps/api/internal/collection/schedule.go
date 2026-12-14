@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -135,7 +136,7 @@ func (s *Schedule) transaction(ctx context.Context, action func(context.Context,
 	defer cancel()
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{})
 	if err != nil {
-		return ErrScheduleUnavailable
+		return database.WithContextCause(ctx, ErrScheduleUnavailable)
 	}
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.Background(), 2*time.Second)
@@ -143,10 +144,13 @@ func (s *Schedule) transaction(ctx context.Context, action func(context.Context,
 		_ = tx.Rollback(cleanup)
 	}()
 	if err := action(ctx, tx); err != nil {
+		if errors.Is(err, ErrScheduleUnavailable) {
+			return database.WithContextCause(ctx, err)
+		}
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ErrScheduleUnavailable
+		return database.WithContextCause(ctx, ErrScheduleUnavailable)
 	}
 	return nil
 }
@@ -155,7 +159,7 @@ func (s *Schedule) claim(ctx context.Context, source sources.Source) (reservatio
 	admitCtx, stop := context.WithTimeout(ctx, scheduleDBTimeout)
 	defer stop()
 	if err := (articles.Store{Pool: s.pool}).AdmitSource(admitCtx, source); err != nil {
-		return reservation{}, ErrScheduleUnavailable
+		return reservation{}, database.WithContextCause(admitCtx, ErrScheduleUnavailable)
 	}
 	var claim reservation
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {

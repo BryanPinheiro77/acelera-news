@@ -1,9 +1,11 @@
 package collection
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -67,6 +69,9 @@ func TestScheduledBackoffRespectsServerAndSourceLimits(t *testing.T) {
 		case 4:
 			w.Header().Set("Retry-After", "7200")
 			w.WriteHeader(http.StatusTooManyRequests)
+		case 5:
+			w.Header().Set("Retry-After", "5400")
+			w.WriteHeader(http.StatusForbidden)
 		default:
 			_, _ = w.Write([]byte(rssFixture))
 		}
@@ -77,7 +82,7 @@ func TestScheduledBackoffRespectsServerAndSourceLimits(t *testing.T) {
 		source.MinCollectionInterval = 20 * time.Minute
 		return source, err
 	}
-	for i, minutes := range []int{20, 30, 60, 120, 20} {
+	for i, minutes := range []int{20, 30, 60, 120, 90, 20} {
 		if i != 0 {
 			makeCollectionDue(t, schedule, ctx)
 		}
@@ -92,8 +97,8 @@ func TestScheduledBackoffRespectsServerAndSourceLimits(t *testing.T) {
 		}
 		want := time.Duration(minutes) * time.Minute
 		if delay := health.NextDue.Sub(now); delay < want-time.Second || delay > want ||
-			(i < 4 && (health.LastFailure != "http_refused" || health.ConsecutiveFailures != min(i+1, 3) || result.Failed != 1)) ||
-			(i == 4 && (health.LastFailure != "" || health.ConsecutiveFailures != 0 || result.Completed != 1)) {
+			(i < 5 && (health.LastFailure != "http_refused" || health.ConsecutiveFailures != min(i+1, 3) || result.Failed != 1)) ||
+			(i == 5 && (health.LastFailure != "" || health.ConsecutiveFailures != 0 || result.Completed != 1)) {
 			t.Fatalf("pass %d: %+v, %+v", i, result, health)
 		}
 	}
@@ -395,5 +400,70 @@ func TestFailedScheduledCommitDoesNotAdvanceValidatorsOrHealth(t *testing.T) {
 		FROM collection_schedule WHERE source_id='infoq'`).Scan(&articles, &runs, &etag); err != nil ||
 		articles != 0 || runs != 0 || etag != "" || scheduledHealth(t, schedule, ctx).LastSuccess != nil {
 		t.Fatal(articles, runs, etag, err)
+	}
+}
+
+func TestScheduledStorageTimeoutAndCancellationPreserveOutcome(t *testing.T) {
+	schedule, ctx := scheduleFixture(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(rssFixture))
+	})
+	source, _ := schedule.find("infoq")
+	claim, err := schedule.claim(ctx, source)
+	if err != nil || claim.owner == "" {
+		t.Fatal(claim, err)
+	}
+	lock, err := schedule.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer lock.Rollback(ctx)
+	if _, err := lock.Exec(ctx, "SELECT source_id FROM collection_schedule WHERE source_id='infoq' FOR UPDATE"); err != nil {
+		t.Fatal(err)
+	}
+
+	canceled, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- schedule.complete(canceled, claim, feedResponse{notModified: true}) }()
+	poll := time.NewTicker(10 * time.Millisecond)
+	defer poll.Stop()
+	for {
+		var blocked bool
+		if err := schedule.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_stat_activity
+			WHERE $1::integer=ANY(pg_blocking_pids(pid)))`, lock.Conn().PgConn().PID()).Scan(&blocked); err != nil {
+			t.Fatal(err)
+		}
+		if blocked {
+			break
+		}
+		select {
+		case err := <-done:
+			t.Fatal("completion returned before the lock wait", err)
+		case <-poll.C:
+		case <-ctx.Done():
+			t.Fatal(ctx.Err())
+		}
+	}
+	cancel()
+	err = <-done
+	if !errors.Is(err, context.Canceled) || !errors.Is(err, ErrScheduleUnavailable) {
+		t.Fatal("canceled storage operation lost its classification", err)
+	}
+
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	// The outer context remains active. The completion's own five-second DB
+	// deadline must appear as timeout while the schedule row is still locked.
+	_, err = schedule.collectClaimed(ctx, claim)
+	if ctx.Err() != nil || !errors.Is(err, context.DeadlineExceeded) || !errors.Is(err, ErrScheduleUnavailable) ||
+		!strings.Contains(logs.String(), `"stage":"collection","outcome":"timeout"`) {
+		t.Fatalf("storage deadline was not reported as timeout: %v, %s", err, logs.String())
+	}
+	var runs, articles int
+	if err := schedule.pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM collection_runs),(SELECT count(*) FROM articles)`).
+		Scan(&runs, &articles); err != nil || runs != 0 || articles != 0 {
+		t.Fatal(runs, articles, err)
 	}
 }

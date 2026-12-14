@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -38,6 +39,7 @@ func (s *Schedule) complete(ctx context.Context, claim reservation, response fee
 			return ErrScheduleLeaseLost
 		}
 		if response.failure != "" {
+			claim.source.MinCollectionInterval = max(claim.source.MinCollectionInterval, current.MinCollectionInterval)
 			return recordScheduledFailure(ctx, tx, claim, now, response.failure, response.transient, response.retryAfter, failures, false)
 		}
 		var counts articles.Counts
@@ -75,7 +77,7 @@ func recordScheduledFailure(ctx context.Context, tx pgx.Tx, claim reservation, n
 		delay = max(delay, collectionInterval<<uint(failures-1))
 	}
 	due := now.Add(delay)
-	if suggested := retryDate(retryAfter, now); transient && suggested.After(due) {
+	if suggested := retryDate(retryAfter, now); suggested.After(due) {
 		due = suggested
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO collection_runs(source_id,started_at,status,failure_code)
@@ -117,7 +119,7 @@ func (s *Schedule) Health(ctx context.Context, sourceID string) (SourceHealth, b
 		return SourceHealth{}, false, nil
 	}
 	if err != nil {
-		return SourceHealth{}, false, ErrScheduleUnavailable
+		return SourceHealth{}, false, database.WithContextCause(ctx, ErrScheduleUnavailable)
 	}
 	return health, true, nil
 }
