@@ -31,8 +31,9 @@ public pages. No personal or reader data reaches the provider.
 
 Bryan accepted:
 
-- **Data terms:** acceptable for public text only. Request the training opt-out
-  by email. Never submit reader, account or other personal data.
+- **Data terms:** acceptable for public text only, without requesting the
+  training opt-out: everything submitted is already public. Never submit
+  reader, account or other personal data.
 - **Spending limits:** USD 5 for the experiment, then USD 2 per UTC day and
   USD 30 per UTC month (raised from 20), with USD 0.25 per run unchanged.
   Prices are reconfirmed as `deepseek-flash-2026-12-14-peak-v1`.
