@@ -1,6 +1,6 @@
 # 0022 — Evidence checking and publication pipeline
 
-- Status: Accepted for offline execution, initial release eligibility, qualification and recovery. Provider submission rights in step 1 superseded by [ADR 0035](0035-provider-submission-follows-display-rights.md).
+- Status: Accepted for offline execution, initial release eligibility, qualification and recovery. Provider submission rights in step 1 superseded by [ADR 0035](0035-provider-submission-follows-display-rights.md). Initial eligibility scope and runtime retrieval superseded by [ADR 0036](0036-broad-tech-verification-policy.md).
 - Date: 2026-12-13
 - Tracking: [#51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 
