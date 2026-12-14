@@ -20,6 +20,17 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Broad verification policy — 2026-12-14
+
+[ADR 0036](decisions/0036-broad-tech-verification-policy.md) records Bryan's
+decisions: cover all technology topics from the start (general, AI, security,
+research) with claim kinds, DeepSeek search plus Go fetch/quote/domain
+validation against a trusted registry, newest-first candidates from the last
+7 days, 8 per hourly round, and at most 2 retries for transient failures.
+Implementation order: policy version and migration, claim kinds, trusted
+registry, search-based retrieval validation, candidate selector and worker
+stage. Nothing is activated.
+
 ## Provider submission rights — 2026-12-14
 
 No real candidate could be checked: Go, PostgreSQL and Kubernetes are only

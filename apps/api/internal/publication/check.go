@@ -19,16 +19,20 @@ import (
 // publication event. An automatic retry must not dispatch it again.
 var ErrCheckStarted = errors.New("verification check already started without a publication event")
 
+// CheckEvidence carries the registry assessment of one document (ADR 0036).
+// Tier, Domain and Subject come from the trusted registry, never from a model.
 type CheckEvidence struct {
 	ID      string
-	Primary bool
+	Tier    string
+	Domain  string
+	Subject string
 	Excerpt verificationhistory.ObservedExcerpt
 }
 
 // CheckServices are trusted Go collaborators. AllowsArticle checks current
 // candidate rights through local rules without I/O. Managed calls must use the
 // budget ledger and respect the supplied context through dispatch. Retrieve
-// assigns primary applicability independently of the model.
+// assigns registry tiers independently of the model.
 type CheckServices struct {
 	AllowsArticle func(verificationhistory.Capture) bool
 	Extract       func(context.Context, verification.ExtractionInput) (verification.Extraction, error)
@@ -136,7 +140,8 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 			deadline = expires
 		}
 		request.Evidence = append(request.Evidence, verification.Evidence{ID: item.ID, URL: ref.Final.URL,
-			Text: excerpt.Text, RetrievedAt: ref.ObservedAt, Admitted: true, Primary: item.Primary})
+			Text: excerpt.Text, RetrievedAt: ref.ObservedAt, Admitted: item.Tier != "", Primary: item.Tier == verification.TierPrimary,
+			Tier: item.Tier, Domain: item.Domain, Subject: item.Subject})
 		observations[item.ID] = excerpt.Snapshot
 		excerpts[item.ID] = excerpt
 	}

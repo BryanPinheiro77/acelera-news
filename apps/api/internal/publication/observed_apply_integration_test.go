@@ -134,7 +134,7 @@ func recordObservedResult(t *testing.T, s *Store, ctx context.Context, id int64,
 	t.Helper()
 	request, assessment := capture(t, s, ctx, id, attempt)
 	item := &request.Evidence[0]
-	item.URL = "https://go.dev/doc/go1.99"
+	item.URL, item.Domain = "https://go.dev/doc/go1.99", "go.dev"
 	must(t, s.pool.QueryRow(ctx, "SELECT clock_timestamp() - interval '1 minute'").Scan(&item.RetrievedAt))
 	var err error
 	assessment.SnapshotID, err = verification.SnapshotID(request)

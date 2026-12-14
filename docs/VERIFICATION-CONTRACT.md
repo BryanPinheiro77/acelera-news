@@ -67,11 +67,12 @@ not fetch them. DNS resolution, private-address denial, redirects, egress contro
 source ownership, permitted reuse and evidence freshness must be enforced by the
 future retriever. Never use this URL helper as SSRF protection.
 
-## Offline policy baseline
+## Broad technology policy
 
 `Evaluate` returns a `Decision` containing policy version, snapshot ID, outcome and
-a machine-readable reason. Contract/reference errors fail closed. The baseline
-`offline-primary-evidence-v1` behaves as follows:
+a machine-readable reason. Contract/reference errors fail closed. The policy
+`broad-tech-evidence-v1` ([ADR 0036](decisions/0036-broad-tech-verification-policy.md))
+behaves as follows:
 
 | Condition | Outcome / reason |
 |---|---|
@@ -80,13 +81,27 @@ a machine-readable reason. Contract/reference errors fail closed. The baseline
 | Omitted, duplicate or unknown claim | withheld / incomplete_claims or invalid_claim_reference |
 | Unknown evidence or invented quote | withheld / invalid_evidence_reference |
 | Contradicted verdict or any contradictory citation | withheld / contradictory_evidence |
-| Insufficient verdict, no citations, or no admitted primary support for any claim | withheld / insufficient_evidence |
-| Every claim supported with admitted primary evidence, no contradictions | eligible / offline_policy_satisfied |
+| Insufficient verdict, or support that does not meet the claim kind's rule | withheld / insufficient_evidence |
+| Every claim supported under its kind's rule, no contradictions | eligible / offline_policy_satisfied (historical reason name) |
 
-The primary-support rule is a conservative **offline test baseline**, not a
-deployed publication policy. Counting documents is not a substitute for independent
-corroboration. Repeating secondary evidence never satisfies this baseline. There
-is no claim that one primary source suffices for every kind of real-world story.
+Evidence carries `tier`, `domain` and `subject` from the backend trusted
+registry; a model never sets them. Admitted means a tier is set and primary
+means the `primary` tier, which also names its subject. Rules by claim kind:
+
+| Kind | Satisfied by supporting evidence from |
+|---|---|
+| `subject_fact`, `attributed` | A primary document whose subject matches the claim subject (case and spacing ignored) |
+| `security` | The subject's primary document, or a `security_authority` document when the claim text contains a security term |
+| `research` | A `research` document, only when the claim text contains a research term |
+| `general_fact` | The subject's primary document, or `trusted_outlet` documents on at least two distinct domains with different text |
+
+The model chooses the kind, so Go never lets it pick a weaker rule: research and
+security authorities count only when the claim text itself uses a research or
+security term (English, Portuguese or Spanish lists in `policy.go`). A claim
+subject must appear in the displayed title or summary. `domain` must equal the
+registrable domain (eTLD+1) of the evidence URL, so subdomains of one site count
+once. Repeated citations of one document count once, identical outlet text counts
+once, and unadmitted documents never count.
 
 Quote existence establishes traceability, not entailment. For example, a vendor
 statement can support "the vendor announced benchmark X" without independently

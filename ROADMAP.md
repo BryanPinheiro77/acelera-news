@@ -52,9 +52,11 @@ activation and deployment, not more features.
 Beta content: InfoQ plus bounded DeepSeek discovery, with verification on and a
 small budget. [ADR 0035](docs/decisions/0035-provider-submission-follows-display-rights.md)
 lets displayable fields be sent to the provider, so no per-publisher permission
-is needed. The initial policy still publishes only claims about a project's own
-release; [#85]({U}/issues/85) adds official release announcements as news sources
-off the critical path. Open decisions:
+is needed. [ADR 0036](docs/decisions/0036-broad-tech-verification-policy.md)
+widens verification to all technology topics (general, AI, security, research)
+with model-led search and Go validation against a trusted domain registry;
+[#85](https://github.com/BryanPinheiro77/acelera-news/issues/85) adds official
+release announcements as news sources off the critical path. Open decisions:
 hosting option (#20) and the experiment budget (ADR 0008 limits exist; activation
 still needs concrete approval). Publishing without verification is out of scope.
 The beta can ship with originals and a "translation unavailable" label while

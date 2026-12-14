@@ -13,7 +13,7 @@ import (
 
 const (
 	LegacyReferencesVersion   = "history-references-v1"
-	ObservedReferencesVersion = "history-references-v2"
+	ObservedReferencesVersion = "history-references-v3" // v3 adds supplied tier, domain and subject
 )
 
 func hashText(s string) string {
@@ -62,6 +62,9 @@ type evidenceReference struct {
 	RetrievedAt      time.Time          `json:"retrieved_at"`
 	SuppliedAdmitted bool               `json:"supplied_admitted"`
 	SuppliedPrimary  bool               `json:"supplied_primary"`
+	SuppliedTier     string             `json:"supplied_tier"`
+	SuppliedDomain   string             `json:"supplied_domain"`
+	SuppliedSubject  string             `json:"supplied_subject"`
 	Provenance       *observedReference `json:"provenance,omitempty"`
 }
 
@@ -123,7 +126,8 @@ func manifest(r verification.Request, a verification.Assessment, decision verifi
 			return nil, ErrInvalid
 		}
 		entry := evidenceReference{ID: e.ID, URL: e.URL, TextHash: hashText(e.Text),
-			RetrievedAt: e.RetrievedAt, SuppliedAdmitted: e.Admitted, SuppliedPrimary: e.Primary}
+			RetrievedAt: e.RetrievedAt, SuppliedAdmitted: e.Admitted, SuppliedPrimary: e.Primary,
+			SuppliedTier: e.Tier, SuppliedDomain: e.Domain, SuppliedSubject: e.Subject}
 		if observations != nil {
 			ref := observations[e.ID].Reference()
 			if ref.PolicyVersion != evidenceretrieval.PolicyVersion || !token(ref.RunID, false) || ref.Final.URL != e.URL ||

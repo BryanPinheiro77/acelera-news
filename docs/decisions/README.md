@@ -52,6 +52,7 @@
 
 | [0034 — Separate research abstract translations](0034-research-abstract-translations.md) | Accepted distinct scope and explicit rights; offline storage, execution and reading, no provider activation |
 | [0035 — Provider submission follows display rights](0035-provider-submission-follows-display-rights.md) | Displayable fields may be sent to the provider for checking; supersedes per-source submission permission from ADR 0022 |
+| [0036 — Broad technology verification policy](0036-broad-tech-verification-policy.md) | All tech topics with claim kinds, model-led search and Go validation against a trusted domain registry; supersedes the release-only scope; not implemented |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

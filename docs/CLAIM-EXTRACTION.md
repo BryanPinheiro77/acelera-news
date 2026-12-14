@@ -8,15 +8,20 @@ database write or network request is introduced.
 ## Input and output
 
 `ExtractionInput` includes article ID, content version and exactly the displayed
-title/summary. Its snapshot hashes these fields with extraction-v1. This snapshot
+title/summary. Its snapshot hashes these fields with extraction-v2. This snapshot
 is separate from the later assessment snapshot, which also includes the resulting
 claim manifest and retrieved evidence.
 
 The embedded `extraction.schema.json` describes the response:
 
-- contract_version: extraction-v1.
+- contract_version: extraction-v2.
 - content_snapshot: the input snapshot supplied by Go, echoed unchanged.
-- claims: 1–12 items with unique id, field (title or summary), start and end.
+- claims: 1–12 items with unique id, field (title or summary), start, end,
+  kind and subject. Kind is one of `subject_fact`, `security`, `research`,
+  `general_fact` or `attributed` ([ADR 0036](decisions/0036-broad-tech-verification-policy.md)).
+  Subject names the company, project or party the claim is about or attributed
+  to; it is required for `subject_fact` and `attributed` and may be empty
+  otherwise. extraction-v1 manifests had no kind or subject.
 
 Offsets are zero-based UTF-8 **byte** indexes, with an exclusive end. They are not
 JavaScript UTF-16 indexes or Unicode character counts. DecodeExtraction requires

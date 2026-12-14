@@ -1,5 +1,9 @@
 # Official-release publication evaluation
 
+> The release-only eligibility scope below is superseded by
+> [ADR 0036](decisions/0036-broad-tech-verification-policy.md). The quality
+> evaluation protocol and recovery rules still apply to every claim kind.
+
 This protocol supports [issue #51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 and [ADR 0022](decisions/0022-evidence-publication-pipeline.md). The initial claim
 scope, qualification threshold and conservative recovery rule are accepted.

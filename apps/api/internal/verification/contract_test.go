@@ -13,9 +13,10 @@ func fixture(t *testing.T) (Request, Assessment) {
 	title := "Synthetic vendor announced version 2."
 	summary := "The synthetic release adds a documented export command."
 	r := Request{ArticleID: 1, ContentVersion: 1, Title: title, Summary: summary,
-		Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(title)}, {ID: "summary-1", Field: "summary", Start: 0, End: len(summary)}},
+		Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(title), Kind: KindSubjectFact, Subject: "Synthetic vendor"}, {ID: "summary-1", Field: "summary", Start: 0, End: len(summary), Kind: KindSubjectFact, Subject: "Synthetic vendor"}},
 		Evidence: []Evidence{{ID: "release", URL: "https://vendor.invalid/releases/2", Text: title + " " + summary,
-			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true}}}
+			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true,
+			Tier: TierPrimary, Domain: "vendor.invalid", Subject: "Synthetic vendor"}}}
 	snapshot, err := SnapshotID(r)
 	if err != nil {
 		t.Fatal(err)
@@ -68,6 +69,8 @@ func TestRequestBoundsAndUTF8Spans(t *testing.T) {
 	r, _ := fixture(t)
 	r.Title = "Notícia sintética."
 	r.Claims[0].End = len(r.Title)
+	r.Claims[0].Kind, r.Claims[0].Subject = KindGeneralFact, ""
+	r.Claims[1].Kind, r.Claims[1].Subject = KindGeneralFact, ""
 	if err := r.Validate(); err != nil {
 		t.Fatalf("valid Unicode span rejected: %v", err)
 	}
