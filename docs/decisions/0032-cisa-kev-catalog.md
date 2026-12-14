@@ -1,4 +1,4 @@
-# 0031 — Bounded CISA KEV catalog collection
+# 0032 — Bounded CISA KEV catalog collection
 
 - Status: Accepted for offline collection and persistence; runtime admission disabled
 - Date: 2026-12-13

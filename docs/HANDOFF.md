@@ -97,7 +97,7 @@ Bryan approved CISA KEV as the first advisory source, full-catalog bounds of
 8 MiB / 10,000 records / 20 seconds, original metadata without translation or
 linked-page retrieval and conservative removal handling. He separately selected
 the article-model exception allowing only KEV to share its genuine catalog URL.
-[ADR 0031](decisions/0031-cisa-kev-catalog.md) records both choices.
+[ADR 0032](decisions/0032-cisa-kev-catalog.md) records both choices.
 
 The local Go parser/disabled HTTP collector and migration 016 prepare conditional
 requests, stable CVE identity, complete atomic catalog persistence, version-bound
