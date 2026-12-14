@@ -8,8 +8,13 @@ integration and read-only reading with attribution/original alternative.
 The title/summary contract and feed remain separate. Oversized input fails without
 truncation. Six synthetic scientific pairs exercise contract transport; no model
 accuracy or live qualification is claimed. DeepSeek refuses this new scope and
-all real source/provider gates remain disabled. Local verification and independent
-review are in progress; no push or PR for this batch is authorized yet.
+all real source/provider gates remain disabled. Local verification passed: Go
+formatting/vet/full race tests/build with isolated PostgreSQL 18, frontend
+lint/types/30 unit tests/build, and eight Chromium/WebKit E2E runs. Firefox
+could not launch its profile on this macOS host, including a TMPDIR workaround;
+no Firefox runtime validation is claimed. Full independent review is requested
+from Orca PR Reviewer (msg_58b80c91b8e1, final code head 83e229f); no push or PR
+for this batch is authorized yet.
 
 # Project Handoff
 

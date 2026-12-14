@@ -45,6 +45,10 @@
 - Translation candidate evaluation uses automated checks plus a one-off bilingual
   24-case review: no meaning/language errors and at least 23/24 naturalness scores
   of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.
+- Research abstracts use a separate complete-abstract translation scope with
+  explicit rights, known original language, exact version/hash identity and
+  labeled reading. Reuse existing job/history/budget boundaries; reject oversized
+  content without truncation. Offline fixtures do not qualify a real provider.
 - Preserve originals and original links. Show news in the selected platform
   language by default, with a per-article language override and labeled translations.
 - Start with architecture/backend learning using Go, PostgreSQL, and Next.js with
