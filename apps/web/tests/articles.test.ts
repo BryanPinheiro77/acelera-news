@@ -27,7 +27,7 @@ test("projects stored translations and keeps original fields for each fallback s
     status: "translated", display_language: "pt-BR", translation_kind: "machine",
     content: { title: "Título sintético", summary: "Resumo sintético" },
   };
-  const page = (reading) => ({ items: [{ ...article, reading }], next_before: null, reading_language: "pt-BR" });
+  const page = (reading: unknown) => ({ items: [{ ...article, reading }], next_before: null, reading_language: "pt-BR" });
   assert.deepEqual(parseArticlePage(page(projection), false, "pt-BR"), page(projection));
   for (const status of ["original", "queued", "pending", "failed", "unavailable"]) {
     const fallback = { status, display_language: "en" };
@@ -40,7 +40,7 @@ test("projects stored translations and keeps original fields for each fallback s
 });
 
 test("article proxy uses the server locale and requires a matching upstream projection", async (t) => {
-  let echo = "pt-BR";
+  let echo: string | undefined = "pt-BR";
   const server = createServer((request, response) => {
     assert.equal(request.url, "/v1/articles?limit=20&language=pt-BR");
     assert.equal(request.headers.cookie, undefined);
@@ -52,7 +52,9 @@ test("article proxy uses the server locale and requires a matching upstream proj
   t.after(() => { server.closeAllConnections(); server.close(); });
   const request = new Request("http://web.invalid/api/articles?limit=20&language=es&choice=original",
     { headers: { cookie: "synthetic=private" } });
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = `http://127.0.0.1:${address.port}`;
   const success = await forwardArticles(request, origin, "pt-BR");
   assert.equal(success.status, 200);
   assert.equal((await success.json()).reading_language, "pt-BR");
@@ -82,7 +84,9 @@ test("localized feed proxy fits fifty bounded translations and still rejects ove
   await once(server, "listening");
   t.after(() => { server.closeAllConnections(); server.close(); });
   const request = new Request("http://web.invalid/api/articles?limit=50");
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = `http://127.0.0.1:${address.port}`;
   const success = await forwardArticles(request, origin, "pt-BR");
   assert.equal(success.status, 200);
   assert.deepEqual(await success.json(), page);
@@ -105,7 +109,9 @@ test("forwards only article query fields, never cookies or upstream failures", a
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => { server.closeAllConnections(); server.close(); });
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = `http://127.0.0.1:${address.port}`;
   const request = () => new Request("http://web.invalid/api/articles?limit=20&before=3&target=private", { headers: { cookie: "synthetic=private" } });
   const success = await forwardArticles(request(), origin);
   assert.equal(success.status, 200);

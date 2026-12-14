@@ -67,9 +67,9 @@ This shows the current local runtime paths. Dormant AI adapters and offline arXi
 ```text
 apps/api/       Go commands, domain modules, HTTP API and numbered migrations
 apps/web/       Next.js App Router, React/TypeScript UI and server-side API proxy
+apps/web/scripts/ Canonical TypeScript brand and favicon generators
 docs/           Contracts, source research, operation guides and delivery context
 docs/decisions/ Architecture decision records: accepted choices and proposals
-scripts/        Canonical brand and favicon generation
 compose.yaml    Dedicated local PostgreSQL 18 service
 ```
 
@@ -137,6 +137,11 @@ make check
 
 This runs Go vet, race-enabled tests and build, followed by frontend lint, Node behavior tests, TypeScript checks and a Next.js production build. Stop `next dev` first: development and production builds both write to `.next`.
 
+Frontend unit tests and opt-in Orca browser scripts use TypeScript and are included
+in `npm run typecheck` and `npm run lint`. `npm test` uses Node's built-in test
+runner. ESLint's configuration remains `eslint.config.mjs` to use its standard
+loader without an extra dependency or experimental loading flag.
+
 Database behavior needs a separate disposable PostgreSQL database:
 
 ```sh
@@ -166,9 +171,11 @@ The [CI workflow](.github/workflows/ci.yml) runs Go, PostgreSQL, frontend and br
 The electric-N symbol and Tektur wordmark live in `apps/web/public/brand`. Archivo/Inter provide the interface and reading typography. Regenerate the wordmarks and padded SVG/multi-size ICO favicons together after installing dependencies:
 
 ```sh
-python3 scripts/generate-brand-assets.py
-node scripts/generate-favicon.mjs
+cd apps/web
+npm run generate:brand
 ```
+
+The TypeScript generators use Node.js directly; Python is not required.
 
 Fonts retain their bundled licenses. The mint editorial cover belongs to the landing; the 3D publication artwork is used for Open Graph. Set `SITE_URL` in the web build environment when a real deployment origin is approved; its current fallback is localhost. See [sharing composition and provenance](docs/OPEN-GRAPH.md).
 

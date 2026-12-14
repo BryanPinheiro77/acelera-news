@@ -22,7 +22,7 @@ test("preview text follows the platform unless an article choice overrides it", 
   const originalData = JSON.stringify(previewArticles);
   for (const article of previewArticles) {
     for (const platform of locales) {
-      for (const choice of ["platform", "original", ...locales]) {
+      for (const choice of ["platform", "original", ...locales] as const) {
         const expected = choice === "platform" ? platform : choice === "original" ? article.original_language : choice;
         const result = selectPreviewText(article, platform, choice);
         assert.equal(result.language, expected);

@@ -8,10 +8,48 @@ and Grafana deferred. The [operator guide](PIPELINE-OBSERVABILITY.md) covers
 invocation, reporting windows and interpretation of durations, usage and
 estimated costs. No worker or provider execution was activated.
 
-## Publication-to-translation linkage — issue #45
+## TypeScript tooling standardization — issue #74
 
-[PR #73](https://github.com/BryanPinheiro77/acelera-news/pull/73) merged as
-`24db976` with all four CI jobs passing and closed the offline issue.
+Bryan approved converting auxiliary scripts and frontend tests to TypeScript.
+The local `refactor/typescript-tooling` branch starts at main `0266a7d` in a
+separate Orca worktree, preserving the original checkout's pending UI audits.
+All seven Node unit suites, four opt-in Orca browser suites and their shared
+browser helper now use `.ts`. The brand SVG and favicon generators live under
+`apps/web/scripts` and run with `cd apps/web && npm run generate:brand`, without
+Python or a new dependency. The existing web lint/type checks cover these files;
+erasable TypeScript syntax is enforced for direct Node execution. The web package
+declares ES modules explicitly. ESLint's `.mjs` configuration remains intentional
+to avoid an experimental loader flag or additional dependency.
+
+Type checking exposed a stale localization assertion against a removed key;
+it now checks the actual unavailable-translation message. Generated brand SVGs,
+font license and favicon match the committed files byte for byte. Runtime Go,
+database migrations, CSS and the Makefile are unchanged.
+
+Local lint, all 28 Node unit tests, coverage execution, strict type checks and
+the production build passed with Node 26.13.0. The same 28 tests and both asset
+generators also passed with Node 24.24.0, matching CI's Node major. Orca checks
+passed for preview navigation (2), research reading across light/dark and desktop/
+mobile states (2), and feed return/recovery (6). The isolated Go/PostgreSQL
+discovery browser suite and the full Playwright browser matrix were not rerun;
+Go/database behavior is unchanged. Playwright collected all nine cases on Node 24;
+collection is not browser execution.
+
+Independent PR Reviewer request `msg_f88101299755`, session
+`orca_session_id:6dea1831-720c-4dbd-a461-006150f131a7`, reviewed the complete
+`0266a7d..fff3688` diff and independently passed Node 24/26 tests, lint/types,
+Node 24 build, asset byte parity and Playwright collection in a disposable export.
+It found no functional blocker and one P3 stale root `scripts/` row in README,
+corrected to `apps/web/scripts/` in the documentation follow-up. No specialists
+were used. The assessment is retained in
+[the review record](audits/typescript-tooling-review-2026-12-13.md), including
+scope, evidence and limits. Bryan approved pushing the two reviewed commits,
+now published in [PR #75](https://github.com/BryanPinheiro77/acelera-news/pull/75).
+A local merge from main `24db976` preserves both independently added handoff
+sections. That integration commit awaits separate push approval; hosted PR CI
+is blocked by the conflict until the integration is pushed.
+
+## Publication-to-translation linkage — issue #45
 
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
 Bryan's decision to commit each new publication and its eligible translation
