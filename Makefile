@@ -1,4 +1,4 @@
-.PHONY: install db-up db-down db-migrate collect collect-dry-run check-api-db dev-api dev-web check
+.PHONY: install db-up db-down db-migrate collect collect-dry-run check-api-db dev-api dev-worker dev-web check
 
 install:
 	cd apps/api && go mod download
@@ -21,10 +21,13 @@ collect-dry-run:
 
 check-api-db:
 	@test -n "$$TEST_DATABASE_URL" || (echo "Set TEST_DATABASE_URL to an isolated test database"; exit 1)
-	cd apps/api && go test -race ./internal/articles ./internal/providerbudget ./internal/verificationhistory ./internal/publication ./internal/translationstorage ./internal/platform/deepseek -count=1
+	cd apps/api && go test -race ./internal/articles ./internal/collection ./internal/worker ./internal/providerbudget ./internal/verificationhistory ./internal/publication ./internal/translationstorage ./internal/platform/deepseek -count=1
 
 dev-api:
 	cd apps/api && go run ./cmd/api
+
+dev-worker:
+	cd apps/api && go run ./cmd/worker
 
 dev-web:
 	cd apps/web && npm run dev

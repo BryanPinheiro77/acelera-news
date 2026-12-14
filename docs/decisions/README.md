@@ -45,6 +45,7 @@
 | [0029 — Bounded collection scheduling and source health](0029-bounded-collection-scheduling.md) | Explicit offline Go pass, PostgreSQL ownership, source health and backoff accepted |
 
 | [0030 — Public reading API resource limits](0030-public-reading-resource-limits.md) | Process-local read cap accepted and implemented; hosting-level limits remain separate |
+| [0031 — Gated runtime worker](0031-gated-runtime-worker.md) | Separate cmd/worker, off-by-default gates and per-stage advisory locks accepted; collection is the first composed stage |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from

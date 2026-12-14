@@ -1,0 +1,80 @@
+package worker
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func env(values map[string]string) func(string) (string, bool) {
+	return func(name string) (string, bool) {
+		value, ok := values[name]
+		return value, ok
+	}
+}
+
+func TestLoadConfigStartsWithEveryStageDisabled(t *testing.T) {
+	cfg, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example"}))
+	if err != nil || cfg.Address != "127.0.0.1:8081" || cfg.Collection.Enabled || cfg.Collection.Sources != nil {
+		t.Fatal(cfg, err)
+	}
+	for _, off := range []string{"false", " false "} {
+		cfg, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example",
+			"WORKER_COLLECTION_ENABLED": off, "WORKER_TRANSLATION_ENABLED": off}))
+		if err != nil || cfg.Collection.Enabled {
+			t.Fatal(off, cfg, err)
+		}
+	}
+}
+
+func TestLoadConfigRequiresDatabaseURLWithoutEchoingIt(t *testing.T) {
+	if _, err := LoadConfig(env(nil)); err == nil {
+		t.Fatal("missing database configuration must fail")
+	}
+	_, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://user:secret@db/x", "WORKER_COLLECTION_ENABLED": "yes"}))
+	if err == nil || strings.Contains(err.Error(), "secret") {
+		t.Fatal(err)
+	}
+}
+
+func TestLoadConfigEnablesCollectionOnlyWithAdmittedSources(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_COLLECTION_ENABLED": "true"}
+	cfg, err := LoadConfig(env(withValues(base, "WORKER_COLLECTION_SOURCES", " infoq ")))
+	if err != nil || !cfg.Collection.Enabled || !slices.Equal(cfg.Collection.Sources, []string{"infoq"}) {
+		t.Fatal(cfg, err)
+	}
+	for _, sources := range []string{"", "unknown", "infoq,unknown", "infoq,infoq", "infoq,", strings.Repeat("infoq,", 32) + "infoq"} {
+		if _, err := LoadConfig(env(withValues(base, "WORKER_COLLECTION_SOURCES", sources))); err == nil {
+			t.Fatalf("accepted collection sources %q", sources)
+		}
+	}
+	disabled := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_COLLECTION_SOURCES": "infoq"}
+	if _, err := LoadConfig(env(disabled)); err == nil {
+		t.Fatal("sources without the collection gate must fail")
+	}
+}
+
+func TestLoadConfigRejectsAmbiguousOrUnavailableGates(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example"}
+	for _, name := range []string{"WORKER_COLLECTION_ENABLED", "WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED", "WORKER_DISCOVERY_ENABLED"} {
+		for _, raw := range []string{"1", "TRUE", "on", "yes"} {
+			if _, err := LoadConfig(env(withValues(base, name, raw))); err == nil {
+				t.Fatalf("accepted %s=%q", name, raw)
+			}
+		}
+	}
+	for _, name := range []string{"WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED", "WORKER_DISCOVERY_ENABLED"} {
+		if _, err := LoadConfig(env(withValues(base, name, "true"))); err == nil {
+			t.Fatalf("%s=true must fail closed", name)
+		}
+	}
+}
+
+func withValues(base map[string]string, name, value string) map[string]string {
+	values := make(map[string]string, len(base)+1)
+	for k, v := range base {
+		values[k] = v
+	}
+	values[name] = value
+	return values
+}

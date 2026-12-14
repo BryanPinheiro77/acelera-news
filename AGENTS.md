@@ -22,8 +22,10 @@ endorsement, and a collaborative learning exercise for Bryan.
   visible-tab polling, internal source-summary reading/language states, offline
   verification contracts, and persistent attempt/dollar
   budgets with uncertainty recovery. These do not constitute live factual validation.
-- Pending: production evidence checks/publication automation, scheduling,
-  translation execution, accounts, notifications and hosting.
+- Runtime: `cmd/worker` (ADR 0031) runs gated stages, all off by default;
+  scheduled collection is the only composed stage.
+- Pending: production evidence checks/publication automation, translation
+  execution, accounts, notifications and hosting.
 
 ## Continuing work and documentation
 
