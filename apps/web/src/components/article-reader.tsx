@@ -116,7 +116,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
       {doc.content ? <>
-        <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? m.researchAbstract : m.summaryScope}</h2>
+        <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
         {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
         <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>

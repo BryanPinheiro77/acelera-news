@@ -113,12 +113,14 @@ test("reads a complete abstract with separate attribution and preserves the orig
   await expect(page.getByRole("button", { name: "Verificar novamente" })).toBeVisible();
   await page.getByRole("button", { name: "Verificar novamente" }).click();
   await expect(page.locator(".reading-prose")).toHaveText(translatedAbstract);
+  await expect(page.locator(".reading-scope")).toHaveText("Abstract traduzido");
   await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
   await expect(page.locator(".reading-label")).toContainText("Tradução por IA");
   await page.locator(".article-language summary").click();
   await page.locator(".article-language-options button").nth(1).click();
   await expect(page.locator(".reading-prose")).toHaveText(originalAbstract);
+  await expect(page.locator(".reading-scope")).toHaveText("Abstract original");
   await expect(page.locator(".reading-label")).toHaveCount(0);
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
