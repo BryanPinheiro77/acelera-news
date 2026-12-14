@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/jackc/pgx/v5"
 )
@@ -113,7 +115,29 @@ func (s *Store) apply(ctx context.Context, attempt string, observed *observedApp
 			return errors.Join(ErrEvidence, evidenceretrieval.ErrExpired)
 		}
 		result, err = recorded(ctx, tx, key)
-		return err
+		if err != nil || result.Status != "published" {
+			return err
+		}
+		snapshot := readinglanguage.Snapshot{
+			ArticleID: a.id, ContentVersion: int64(a.version), ContentHash: [32]byte(a.hash),
+			OriginalLanguage: a.originalLanguage, Scope: readinglanguage.TitleSummary,
+		}
+		_, err = translationstorage.EnqueueInTransaction(ctx, tx, snapshot, s.translationPermissions)
+		if err != nil && !errors.Is(err, translationstorage.ErrNotAdmitted) && !errors.Is(err, translationstorage.ErrNotEligible) {
+			return errors.Join(ErrUnavailable, err)
+		}
+		// Enqueue can wait for source or translation row locks after the
+		// UPDATE. Recheck with the database clock after those waits.
+		if evidenceDeadline != nil {
+			var fresh bool
+			if err := tx.QueryRow(ctx, `SELECT clock_timestamp() < $1::timestamptz`, *evidenceDeadline).Scan(&fresh); err != nil {
+				return ErrUnavailable
+			}
+			if !fresh {
+				return errors.Join(ErrEvidence, evidenceretrieval.ErrExpired)
+			}
+		}
+		return nil
 	})
 	if err != nil {
 		return Result{}, err

@@ -68,6 +68,17 @@ source-rights policy and its revocation coordination remain separate work.
 Only isolated synthetic tests can enable this path. A committed event replay
 returns the historical event without performing a new publication decision.
 
+### Translation intents
+
+A new published outcome records eligible title/summary translation intents in
+the same transaction as the article change and audit event, as specified in
+[ADR 0026](decisions/0026-atomic-publication-translation-intents.md). Translation
+denial or ineligible input leaves a valid original publication with zero intents.
+A write failure rolls back the transition. Observed evidence expiry is checked
+again after enqueue waits and writes, before commit. No provider, schedule or
+historical backfill runs inside the publication transition. The separate bounded
+reconciliation pass is invoked explicitly in isolated tests.
+
 ## Withdrawal and recovery from corrections
 
 Withdraw accepts a backend-owned operation ID, article/version and one controlled
