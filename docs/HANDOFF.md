@@ -1,6 +1,25 @@
 # Project Handoff
 
+## Publication-to-translation linkage — issue #45
+
+[ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
+Bryan's decision to commit each new publication and its eligible translation
+intents in one PostgreSQL transaction. Reuse Go admission, locale planning and
+intent identity in a transaction owned by publication. The offline transition
+rolls back publication, the audit event and partially written intents on failure.
+Observed evidence expiry is checked after enqueue. Tests cover lock wait,
+duplicate publication, rights and eligibility, correction, withdrawal and GET.
+An explicit historical pass scans up to 32 candidates in article-ID order with a
+fixed upper ID per sweep. It rechecks each snapshot, publication and rights
+through the same enqueue path and returns a cursor that can be retried after a
+database failure. There is no runtime caller, scheduled pass or provider activation.
+
 ## Translation job consumption — issue #44
+
+The offline scope closed after [PR #72](https://github.com/BryanPinheiro77/acelera-news/pull/72).
+The [acceptance record](https://github.com/BryanPinheiro77/acelera-news/issues/44#issuecomment-7683136877)
+maps the merged increments and records the synthetic test boundaries.
+
 
 [PR #70](https://github.com/BryanPinheiro77/acelera-news/pull/70) merged the
 bounded oldest-first pass and lease-aware reading projection.

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,8 +24,9 @@ var (
 )
 
 type Store struct {
-	pool    *pgxpool.Pool
-	enabled bool
+	pool                   *pgxpool.Pool
+	enabled                bool
+	translationPermissions func(string, string, readinglanguage.Scope) readinglanguage.Permissions
 }
 
 // New never enables publication. There is no environment switch or exported
@@ -90,6 +92,7 @@ type article struct {
 	version          int
 	hash             []byte
 	title, summary   string
+	originalLanguage string
 	status, evidence string
 	lastAttempt      *string
 	barrier          int64
@@ -97,12 +100,12 @@ type article struct {
 
 func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (article, error) {
 	a := article{id: id}
-	err := tx.QueryRow(ctx, `SELECT content_version,content_hash,title,summary,publication_status,evidence_status,last_verification_attempt_id,publication_barrier_order
-        FROM articles WHERE id=$1 FOR UPDATE`, id).Scan(&a.version, &a.hash, &a.title, &a.summary, &a.status, &a.evidence, &a.lastAttempt, &a.barrier)
+	err := tx.QueryRow(ctx, `SELECT content_version,content_hash,title,summary,original_language,publication_status,evidence_status,last_verification_attempt_id,publication_barrier_order
+        FROM articles WHERE id=$1 FOR UPDATE`, id).Scan(&a.version, &a.hash, &a.title, &a.summary, &a.originalLanguage, &a.status, &a.evidence, &a.lastAttempt, &a.barrier)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return article{}, ErrNotFound
 	}
-	if err != nil {
+	if err != nil || len(a.hash) != 32 {
 		return article{}, ErrUnavailable
 	}
 	return a, nil

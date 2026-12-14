@@ -78,7 +78,11 @@ func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (currentArticle, erro
 }
 
 func (s *Store) admitted(a currentArticle) bool {
-	p := s.admit(a.source, a.scope, a.key.Scope)
+	return a.admitted(s.admit)
+}
+
+func (a currentArticle) admitted(admit func(string, string, readinglanguage.Scope) readinglanguage.Permissions) bool {
+	p := admit(a.source, a.scope, a.key.Scope)
 	return a.status == "published" && a.evidence == "passed" && p.ReadOriginal && p.Translate
 }
 
