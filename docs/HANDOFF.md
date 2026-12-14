@@ -14,9 +14,14 @@ Source admission, evidence eligibility and article publication remain separate.
 No runtime DeepSeek adapter, scheduler, Fetch/model calls, candidate persistence,
 source rights or paid experiment is introduced. A future live adapter must preserve
 raw URL/rank provenance, use the existing shared persistent budgets and keep absent
-metadata unknown. See [workflow and limits](BOUNDED-DISCOVERY.md). Full Go checks
-and independent Orca PR Reviewer assessment are being prepared; push requires
-Bryan's explicit approval. Issue #15 is not yet closed.
+metadata unknown. See [workflow and limits](BOUNDED-DISCOVERY.md). Go formatting,
+vet, full race-enabled tests and build passed. PostgreSQL behavior was not run;
+those tests skip without TEST_DATABASE_URL. No database/frontend change occurred.
+Independent review request msg_da44e36c8a8a covered 99e550a and found an
+undefined-language coverage bug. Three regressions reproduced it before the
+explicit raw-base fix; a known-language/script control remains positive. The bot
+used no specialists. Its corrected-diff assessment is tracked through Orca mail.
+Push requires Bryan's explicit approval. Issue #15 is not yet closed.
 
 ## Publication-to-translation linkage — issue #45
 

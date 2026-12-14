@@ -48,7 +48,7 @@ Annotations are local evaluation data, not a runtime publication dependency.
 | Relevance | Labeled relevant unique URLs / all unique valid URLs. Also report labeled URLs / all unique valid URLs so incomplete labeling is visible. Unlabeled entries are unknown, not known irrelevant. |
 | URL novelty | Unique URLs absent from the supplied RSS snapshot / all unique valid URLs. `nil` baseline means unknown; an explicit empty baseline means a known empty catalog. Invalid baseline URLs reject evaluation. Novel URL does not mean a novel event. |
 | Date coverage | Unique URLs with at least one nonzero, nonfuture and consistent asserted publication date / all unique valid URLs. An old date counts as present but is never rewritten to the batch time. Conflicting dates count as unknown. No freshness cutoff is approved. |
-| Language coverage | Unique URLs with at least one parseable, non-`und`, consistent asserted language / all unique valid URLs. Conflicting labels count as unknown. Presence is not verified language identification. |
+| Language coverage | Unique URLs with at least one parseable, consistent asserted language whose explicit base is not `und` / all unique valid URLs. `und-Latn` and `und-US` remain unknown; script/region never infer a language. Conflicting labels count as unknown. Presence is not verified language identification. |
 
 `Evaluate` returns counts, not a passing score or a publication flag. For zero
 unique URLs, ratios are undefined, not 100%. A report with fewer than six completed
@@ -87,6 +87,15 @@ Authored synthetic cases cover:
   late response: stop immediately, no retry, no next query, partial report retained.
 - Old, absent, future and conflicting metadata, missing relevance labels, unknown
   versus empty RSS baselines and metric counts without fabricated perfect scores.
+
+Independent PR Reviewer request `msg_da44e36c8a8a` covered the full seven-file
+diff from `24db976` to `99e550a`. It found the undefined-language variant counting
+bug; local regressions reproduced failures for `und-Latn`, `und-US` and
+`und-Latn-US` before switching to the tag's explicit raw base. A positive
+`sr-Latn` case protects known-language coverage. The bot used no specialists and
+ran focused race tests, vet/build and probes in an isolated export. It did not run
+the full race suite, PostgreSQL, browser, hosted CI or a live provider. Corrected
+diff assessment is tracked by the follow-up Orca request.
 
 Run from `apps/api`: `go test -race ./internal/discovery`.
 Full backend checks are `go vet ./...`, `go test -race ./...`, `go build ./...`

@@ -159,7 +159,8 @@ func Evaluate(report Report, relevance map[string]bool, rssURLs []string, at tim
 		}
 		if language != "" && !languageConflict {
 			tag, err := languagetag.Parse(language)
-			if err == nil && tag != languagetag.Und {
+			base, _, _ := tag.Raw()
+			if err == nil && base.String() != "und" {
 				m.WithLanguage++
 			}
 		}

@@ -211,6 +211,10 @@ func TestMetadataCoverage(t *testing.T) {
 		{"consistent", []Observation{{Result: Result{PublishedAt: &old, Language: "en"}}, {Result: Result{PublishedAt: &old, Language: "en"}}}, 1, 1},
 		{"conflicting dates", []Observation{{Result: Result{PublishedAt: &old}}, {Result: Result{PublishedAt: &older}}}, 0, 0},
 		{"invalid language", []Observation{{Result: Result{Language: "not a language"}}}, 0, 0},
+		{"unknown language with script", []Observation{{Result: Result{Language: "und-Latn"}}}, 0, 0},
+		{"unknown language with region", []Observation{{Result: Result{Language: "und-US"}}}, 0, 0},
+		{"unknown language with script and region", []Observation{{Result: Result{Language: "und-Latn-US"}}}, 0, 0},
+		{"known language with script", []Observation{{Result: Result{Language: "sr-Latn"}}}, 0, 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			report := Report{Candidates: []Candidate{{URL: "https://example.com/a", Observations: tc.observations}}}
