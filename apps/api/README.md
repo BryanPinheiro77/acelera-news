@@ -74,7 +74,26 @@ make collect-dry-run
 
 The first and only admitted publisher is InfoQ, using https://feed.infoq.com/.
 Collection is invoked explicitly for this increment; this is not manual editorial
-review. Scheduling the same collection behavior remains a separate step.
+review. The runtime worker below can run the scheduled pass instead.
+
+## Runtime worker
+
+`cmd/worker` runs gated passes on their cadences, each under a PostgreSQL
+advisory lock so a second replica idles. Every stage is off by default; with no
+gates set it only serves `/healthz` and `/readyz` on `WORKER_ADDR`
+(default `127.0.0.1:8081`).
+
+```sh
+make dev-worker                    # all stages off
+WORKER_COLLECTION_ENABLED=true WORKER_COLLECTION_SOURCES=infoq make dev-worker
+```
+
+Collection is the only composed stage: it checks admitted sources every minute
+and each source keeps its 15-minute due time. Collected candidates stay withheld.
+Setting `WORKER_VERIFICATION_ENABLED`, `WORKER_TRANSLATION_ENABLED` or
+`WORKER_DISCOVERY_ENABLED` to `true` fails at startup until those stages are
+composed. Add `-once` to run one pass of each enabled stage and exit. See
+[ADR 0031](../../docs/decisions/0031-gated-runtime-worker.md).
 
 ## Public read capacity
 
@@ -123,7 +142,8 @@ No full-article republication, translation or image rights are assumed.
 The separate offline collection pass in `internal/collection` coordinates due
 sources through PostgreSQL reservations and records controlled source health.
 It shares candidate persistence with the manual collector. Isolated tests
-drive the pass explicitly with local HTTPS fixtures. See
+drive the pass explicitly with local HTTPS fixtures; `cmd/worker` runs it when
+collection is enabled. See
 [ADR 0029](../../docs/decisions/0029-bounded-collection-scheduling.md) for lease,
 backoff and conditional request behavior.
 

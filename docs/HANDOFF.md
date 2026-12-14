@@ -1,5 +1,16 @@
 # Project Handoff
 
+## Runtime worker — issue #81
+
+[ADR 0031](decisions/0031-gated-runtime-worker.md) records Bryan's choice of a
+separate `cmd/worker`, a single replica with per-stage advisory locks, and a
+first delivery of the skeleton plus scheduled collection. All gates are off by
+default; unavailable stages fail closed at startup. A local smoke run against a
+disposable PostgreSQL collected 15 real InfoQ candidates, all withheld, with no
+provider path. `make check-api-db` now also runs the collection and worker
+integration tests. Next: checking candidate selection, an expired translation
+sweep and a durable reconciliation cursor, then #82.
+
 ## Beta 1 planning — 2026-12-14
 
 Bryan approved the [Beta 1 milestone](https://github.com/BryanPinheiro77/acelera-news/milestone/1)
