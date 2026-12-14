@@ -10,17 +10,19 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 )
 
-const RegistryVersion = "trusted-evidence-v1"
+const RegistryVersion = "trusted-evidence-v2"
 
-// Entry matches a host, its subdomains and an optional path prefix. The most
-// specific entry wins, so github.com/golang can be Go's primary source while
-// the rest of github.com is not admitted.
+// Entry admits one exact host ("www." is ignored) and, when Paths is set, only
+// those path prefixes. Subdomains never inherit an entry: forums, trackers and
+// package indexes on a subject's domain are not its official voice. Exclude
+// removes paths such as paid press-release sections from an outlet.
 type Entry struct {
-	Host       string
-	PathPrefix string
-	Tier       string
-	Subject    string   // Required for primary entries: who the source speaks for.
-	Aliases    []string // Other names for Subject that claims may use.
+	Host    string
+	Paths   []string
+	Exclude []string
+	Tier    string
+	Subject string   // Required for primary entries: who the source speaks for.
+	Aliases []string // Other unambiguous names for Subject that claims may use.
 }
 
 // Classification is the registry decision for one URL.
@@ -37,19 +39,22 @@ func Lookup(raw string) (Classification, bool) {
 	if err != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
 		return Classification{}, false
 	}
-	host := strings.ToLower(strings.TrimSuffix(u.Hostname(), "."))
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
 	domain := verification.RegistrableDomain(raw)
-	if host == "" || domain == "" {
+	if host == "" || strings.HasSuffix(host, ".") || domain == "" {
 		return Classification{}, false
 	}
+	path := u.EscapedPath()
 	var best *Entry
+	bestLength := -1
 	for i := range entries {
 		e := &entries[i]
-		if !hostMatches(host, e.Host) || !strings.HasPrefix(u.EscapedPath(), e.PathPrefix) {
+		if e.Host != host || hasPrefix(path, e.Exclude) {
 			continue
 		}
-		if best == nil || specificity(e) > specificity(best) {
-			best = e
+		length := matchLength(path, e.Paths)
+		if length > bestLength {
+			best, bestLength = e, length
 		}
 	}
 	if best == nil {
@@ -69,10 +74,21 @@ func (c Classification) SubjectFor(claimSubject string) string {
 	return c.Subject
 }
 
-func hostMatches(host, entry string) bool {
-	return host == entry || strings.HasSuffix(host, "."+entry)
+// matchLength returns the longest matching prefix, 0 for an entry without
+// paths, or -1 when the entry's paths do not admit this path.
+func matchLength(path string, prefixes []string) int {
+	if len(prefixes) == 0 {
+		return 0
+	}
+	best := -1
+	for _, prefix := range prefixes {
+		if strings.HasPrefix(path, prefix) && len(prefix) > best {
+			best = len(prefix)
+		}
+	}
+	return best
 }
 
-func specificity(e *Entry) int {
-	return len(e.Host)*1000 + len(e.PathPrefix)
+func hasPrefix(path string, prefixes []string) bool {
+	return matchLength(path, prefixes) > 0
 }

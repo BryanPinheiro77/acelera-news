@@ -22,8 +22,8 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 ## Trusted evidence registry — 2026-12-14
 
-`internal/trustedevidence` (`trusted-evidence-v1`) classifies evidence URLs into
-the ADR 0036 tiers by most specific host/path entry, with registrable-domain
+`internal/trustedevidence` (`trusted-evidence-v2`) classifies evidence URLs into
+the ADR 0036 tiers by exact host and subject-controlled path entries, with registrable-domain
 counting and subject aliases. The initial list (security authorities, research
 venues, outlets including Brazilian ones, and primary channels of major
 projects and companies) is a proposal for Bryan's review; see

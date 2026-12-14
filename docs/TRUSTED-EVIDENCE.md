@@ -3,7 +3,7 @@
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) lets DeepSeek
 search the web for evidence, but only documents classified by this registry
 can count as support. The registry lives in `apps/api/internal/trustedevidence`
-(version `trusted-evidence-v1`). A model never assigns a tier.
+(version `trusted-evidence-v2`). A model never assigns a tier.
 
 ## Tiers
 
@@ -16,15 +16,24 @@ can count as support. The registry lives in `apps/api/internal/trustedevidence`
 
 ## Matching
 
-- An entry matches its host and any subdomain, plus an optional path prefix
-  that must end at a full segment (`/golang/`). The most specific entry wins,
-  so `github.com/golang/` is Go's primary source while the rest of github.com
-  is not admitted.
-- Only HTTPS URLs without credentials or explicit ports are classified.
+- An entry admits one **exact host**; only a leading `www.` is ignored.
+  Subdomains never inherit an entry, so forums, trackers and package indexes
+  on a subject's domain (`answers.microsoft.com`, `community.openai.com`,
+  `pkg.go.dev`) are not its official voice.
+- `Paths` limits an entry to path prefixes; `Exclude` removes sections such as
+  sponsored posts or paid wire press releases. The longest matching path wins,
+  so `devblogs.microsoft.com/typescript/` speaks for TypeScript and the rest of
+  that host for Microsoft.
+- **Primary entries are limited to paths only the subject publishes**: blogs,
+  newsrooms, release notes and documentation. Shared hosts (GitHub) are
+  admitted only on owner-controlled paths such as a repository's releases,
+  never issues, pull requests or discussions. One primary document can be
+  enough to publish a claim, so a page anyone can write must never qualify.
+- Only HTTPS URLs without credentials, ports or trailing-dot hosts are classified.
 - `Domain` is the registrable domain (eTLD+1) and is what independence counting
   uses: `spectrum.ieee.org` and `ieeexplore.ieee.org` share `ieee.org`.
-- Primary entries carry aliases (`Golang` for Go) so a claim's wording can match
-  the subject; non-primary entries never speak for a subject.
+- Primary entries carry unambiguous aliases (`Golang` for Go); non-primary
+  entries never speak for a subject.
 
 ## Changing the list
 

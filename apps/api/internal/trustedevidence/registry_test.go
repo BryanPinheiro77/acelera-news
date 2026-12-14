@@ -11,16 +11,19 @@ import (
 func TestEntriesAreConsistent(t *testing.T) {
 	seen := map[string]bool{}
 	for _, e := range entries {
-		key := e.Host + e.PathPrefix
+		key := e.Host + strings.Join(e.Paths, ",") + "!" + strings.Join(e.Exclude, ",")
 		if seen[key] {
 			t.Fatalf("duplicate entry %s", key)
 		}
 		seen[key] = true
-		if e.Host != strings.ToLower(e.Host) || strings.Contains(e.Host, "/") || verification.RegistrableDomain("https://"+e.Host+"/") == "" {
+		if e.Host != strings.ToLower(e.Host) || strings.HasPrefix(e.Host, "www.") || strings.Contains(e.Host, "/") ||
+			verification.RegistrableDomain("https://"+e.Host+"/") == "" {
 			t.Fatalf("invalid host %q", e.Host)
 		}
-		if e.PathPrefix != "" && (!strings.HasPrefix(e.PathPrefix, "/") || !strings.HasSuffix(e.PathPrefix, "/")) {
-			t.Fatalf("path prefix must be a full segment: %q", e.PathPrefix)
+		for _, p := range append(append([]string{}, e.Paths...), e.Exclude...) {
+			if !strings.HasPrefix(p, "/") || len(p) < 2 {
+				t.Fatalf("invalid path %q on %s", p, e.Host)
+			}
 		}
 		switch e.Tier {
 		case primary:
@@ -37,20 +40,32 @@ func TestEntriesAreConsistent(t *testing.T) {
 	}
 }
 
+// Hosts where outsiders publish must only be admitted on owner-controlled paths.
+func TestSharedHostsAreScoped(t *testing.T) {
+	for _, e := range entries {
+		if e.Host == "github.com" && len(e.Paths) == 0 {
+			t.Fatal("github.com must never be admitted without paths")
+		}
+	}
+}
+
 func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 	cases := []struct {
 		url, tier, domain, subject string
 	}{
 		{"https://go.dev/doc/go1.27", primary, "go.dev", "Go"},
-		{"https://github.com/golang/go/releases/tag/go1.27", primary, "github.com", "Go"},
-		{"https://github.com/advisories/GHSA-xxxx", authority, "github.com", ""},
-		{"https://www.postgresql.org/about/news/", primary, "postgresql.org", "PostgreSQL"},
+		{"https://www.go.dev/blog/go1.27", primary, "go.dev", "Go"},
+		{"https://github.com/kubernetes/kubernetes/releases/tag/v1.38.0", primary, "github.com", "Kubernetes"},
+		{"https://github.com/advisories/GHSA-xxxx-yyyy-zzzz", authority, "github.com", ""},
+		{"https://www.postgresql.org/docs/release/18.1/", primary, "postgresql.org", "PostgreSQL"},
 		{"https://NVD.nist.gov/vuln/detail/CVE-2026-0001", authority, "nist.gov", ""},
 		{"https://arxiv.org/abs/2612.00001", research, "arxiv.org", ""},
 		{"https://spectrum.ieee.org/some-story", outlet, "ieee.org", ""},
 		{"https://ieeexplore.ieee.org/document/1", research, "ieee.org", ""},
-		{"https://news.tecnoblog.net/x", outlet, "tecnoblog.net", ""},
-		{"https://huggingface.co/blog/release", primary, "huggingface.co", "Hugging Face"},
+		{"https://tecnoblog.net/noticias/x/", outlet, "tecnoblog.net", ""},
+		{"https://devblogs.microsoft.com/typescript/announcing-typescript-6/", primary, "microsoft.com", "TypeScript"},
+		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", "Microsoft"},
+		{"https://apnews.com/article/tech-x", outlet, "apnews.com", ""},
 	}
 	for _, tc := range cases {
 		got, ok := Lookup(tc.url)
@@ -60,18 +75,29 @@ func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 	}
 }
 
-func TestLookupRejectsUnlistedOrUnsafeURLs(t *testing.T) {
+func TestLookupRejectsUserContentUnlistedAndUnsafeURLs(t *testing.T) {
 	for _, raw := range []string{
-		"https://github.com/someone/fork-of-go",   // shared host without an entry
-		"https://huggingface.co/someone/model",    // only the blog speaks for the company
-		"https://go.dev.attacker.invalid/doc",     // suffix tricks
-		"https://evilgo.dev/doc",                  // not a subdomain
-		"http://go.dev/doc/go1.27",                // not HTTPS
-		"https://user@go.dev/doc",                 // credentials
-		"https://go.dev:8443/doc",                 // explicit port
-		"https://unlisted-blog.invalid/go-1-27",   // never admitted
-		"https://github.com/golangfake/go",        // prefix must match a full segment
-		"https://github.com/kubernetesx/releases", // prefix must match a full segment
+		"https://pkg.go.dev/example.com/fake",                        // anyone can publish a module
+		"https://github.com/golang/go/issues/1",                      // anyone can write issues
+		"https://github.com/kubernetes/kubernetes/pull/1",            // anyone can open pull requests
+		"https://github.com/kubernetes/kubernetes/discussions/1",     // community discussions
+		"https://github.com/someone/fork-of-go",                      // shared host without an entry
+		"https://huggingface.co/blog/someone/post",                   // community blog posts
+		"https://answers.microsoft.com/en-us/x",                      // forum on a subject's domain
+		"https://discussions.apple.com/thread/1",                     // forum on a subject's domain
+		"https://community.openai.com/t/x",                           // forum on a subject's domain
+		"https://www.postgresql.org/about/news/third-party-release/", // third-party news
+		"https://www.postgresql.org/message-id/x",                    // mailing list archive
+		"https://apnews.com/press-release/x",                         // paid wire release
+		"https://www.bloomberg.com/press-releases/x",                 // paid wire release
+		"https://news.tecnoblog.net/x",                               // subdomains do not inherit
+		"https://go.dev.attacker.invalid/doc/x",                      // suffix tricks
+		"https://evilgo.dev/doc/x",                                   // not the host
+		"http://go.dev/doc/go1.27",                                   // not HTTPS
+		"https://user@go.dev/doc/x",                                  // credentials
+		"https://go.dev:8443/doc/x",                                  // explicit port
+		"https://go.dev./doc/x",                                      // trailing dot
+		"https://unlisted-blog.invalid/go-1-27",                      // never admitted
 	} {
 		if got, ok := Lookup(raw); ok {
 			t.Fatalf("%s admitted as %+v", raw, got)
@@ -98,14 +124,14 @@ func TestSubjectForResolvesAliases(t *testing.T) {
 // Every classification must produce evidence the verification contract accepts.
 func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
 	for _, e := range entries {
-		prefix := e.PathPrefix
-		if prefix == "" {
-			prefix = "/"
+		prefix := "/"
+		if len(e.Paths) > 0 {
+			prefix = e.Paths[0]
 		}
 		raw := "https://" + e.Host + prefix + "document"
 		c, ok := Lookup(raw)
 		if !ok {
-			t.Fatalf("entry %s%s does not match itself", e.Host, e.PathPrefix)
+			t.Fatalf("entry %s%s does not match itself", e.Host, prefix)
 		}
 		title := "Synthetic claim."
 		subject := ""
