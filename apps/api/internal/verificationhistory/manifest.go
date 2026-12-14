@@ -13,7 +13,7 @@ import (
 
 const (
 	LegacyReferencesVersion   = "history-references-v1"
-	ObservedReferencesVersion = "history-references-v2"
+	ObservedReferencesVersion = "history-references-v3" // v3 adds supplied tier, domain and subject
 )
 
 func hashText(s string) string {

@@ -68,27 +68,45 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 		name     string
 		kind     string
 		subject  string
+		title    string
 		evidence func(Evidence) []Evidence
 		eligible bool
 	}{
-		{"subject fact from its primary source", KindSubjectFact, "synthetic  labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"subject fact from outlets only", KindSubjectFact, "Synthetic Labs", twoOutlets, false},
-		{"attributed statement from the party", KindAttributed, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"attributed statement from outlets", KindAttributed, "Synthetic Labs", twoOutlets, false},
-		{"security advisory", KindSecurity, "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
-		{"security from one outlet", KindSecurity, "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
-		{"security from the vendor", KindSecurity, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"research from the paper", KindResearch, "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, true},
-		{"research from a vendor", KindResearch, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, false},
-		{"general fact from two outlets", KindGeneralFact, "", twoOutlets, true},
-		{"general fact from one outlet", KindGeneralFact, "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
-		{"general fact from two pages of one outlet", KindGeneralFact, "", func(e Evidence) []Evidence {
+		{"subject fact from its primary source", KindSubjectFact, "synthetic  VENDOR", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"subject fact from outlets only", KindSubjectFact, "Synthetic vendor", "", twoOutlets, false},
+		{"attributed statement from the party", KindAttributed, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"attributed statement from outlets", KindAttributed, "Synthetic vendor", "", twoOutlets, false},
+		{"security advisory", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
+		{"security from one outlet", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"security from the vendor", KindSecurity, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"research from the paper", KindResearch, "", "A synthetic study reports a faster export.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, true},
+		{"research relabels an ordinary claim", KindResearch, "", "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, false},
+		{"security relabels an ordinary claim", KindSecurity, "", "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, false},
+		{"general fact from security and research tiers", KindGeneralFact, "", "", func(e Evidence) []Evidence {
+			second := tier(e, TierResearch, "papers.invalid")
+			second.ID, second.Text = "second", e.Text+" Independent wording."
+			return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid"), second}
+		}, false},
+		{"general fact from two subdomains", KindGeneralFact, "", "", func(e Evidence) []Evidence {
+			second := outlet(e, "outlet.invalid")
+			second.ID, second.Text, second.URL = "second", e.Text+" Independent wording.", "https://news.outlet.invalid/document"
+			return []Evidence{outlet(e, "outlet.invalid"), second}
+		}, false},
+		{"general fact from one syndicated text", KindGeneralFact, "", "", func(e Evidence) []Evidence {
+			second := outlet(e, "second-outlet.invalid")
+			second.ID = "second"
+			return []Evidence{outlet(e, "outlet.invalid"), second}
+		}, false},
+		{"research from a vendor", KindResearch, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, false},
+		{"general fact from two outlets", KindGeneralFact, "", "", twoOutlets, true},
+		{"general fact from one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"general fact from two pages of one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence {
 			second := outlet(e, "outlet.invalid")
 			second.ID, second.URL = "copy", "https://outlet.invalid/copy"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
 		}, false},
-		{"general fact from the subject", KindGeneralFact, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"general fact from an unadmitted page and one outlet", KindGeneralFact, "", func(e Evidence) []Evidence {
+		{"general fact from the subject", KindGeneralFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"general fact from an unadmitted page and one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence {
 			second := unadmitted(e)
 			second.ID, second.URL = "copy", "https://unlisted.invalid/copy"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
@@ -97,6 +115,11 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			r, a := fixture(t)
+			if tc.title != "" {
+				r.Title, r.Summary = tc.title, ""
+				r.Claims[0].End = len(r.Title)
+				r.Claims, a.Claims = r.Claims[:1], a.Claims[:1]
+			}
 			for i := range r.Claims {
 				r.Claims[i].Kind, r.Claims[i].Subject = tc.kind, tc.subject
 			}
@@ -157,6 +180,6 @@ func unadmitted(e Evidence) Evidence {
 
 func twoOutlets(e Evidence) []Evidence {
 	second := outlet(e, "second-outlet.invalid")
-	second.ID = "second"
+	second.ID, second.Text = "second", e.Text+" Independent wording."
 	return []Evidence{outlet(e, "outlet.invalid"), second}
 }

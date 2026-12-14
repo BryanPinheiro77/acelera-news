@@ -15,6 +15,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 const ContractVersion = "v1"
@@ -134,7 +136,7 @@ func (r Request) Validate() error {
 		if !ok || !identifier(claim.ID) || ids[claim.ID] || claim.Start < 0 || claim.End <= claim.Start || claim.End > len(text) {
 			return errors.New("invalid or duplicate claim span")
 		}
-		if !validClaimKind(claim.Kind, claim.Subject) {
+		if !validClaimKind(claim.Kind, claim.Subject) || (claim.Subject != "" && !mentions(r.Title+" "+r.Summary, claim.Subject)) {
 			return errors.New("invalid claim kind or subject")
 		}
 		if !utf8.ValidString(text[:claim.Start]) || !utf8.ValidString(text[:claim.End]) || strings.TrimSpace(text[claim.Start:claim.End]) == "" {
@@ -233,13 +235,34 @@ func validEvidenceTier(e Evidence) bool {
 	if !e.Admitted || e.Primary != (e.Tier == TierPrimary) || !oneOf(e.Tier, TierPrimary, TierSecurityAuthority, TierResearch, TierTrustedOutlet) {
 		return false
 	}
-	if e.Domain == "" || len(e.Domain) > 253 || e.Domain != strings.ToLower(e.Domain) {
+	if e.Domain == "" || e.Domain != RegistrableDomain(e.URL) {
 		return false
 	}
 	if e.Primary {
 		return e.Subject != "" && textWithin(e.Subject, maxSubjectRunes, true)
 	}
 	return e.Subject == ""
+}
+
+// RegistrableDomain returns the lowercase eTLD+1 of a URL host, so subdomains
+// of one site count as one domain. It returns "" when none can be derived.
+func RegistrableDomain(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	domain, err := publicsuffix.EffectiveTLDPlusOne(strings.ToLower(u.Hostname()))
+	if err != nil {
+		return ""
+	}
+	return domain
+}
+
+// mentions requires a model-named subject to appear in the displayed text,
+// ignoring case and spacing, so a claim cannot borrow an unrelated subject.
+func mentions(text, subject string) bool {
+	normalize := func(v string) string { return strings.ToLower(strings.Join(strings.Fields(v), " ")) }
+	return normalize(subject) != "" && strings.Contains(normalize(text), normalize(subject))
 }
 
 // SameSubject compares model-named and registry subjects without case or

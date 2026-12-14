@@ -91,12 +91,17 @@ means the `primary` tier, which also names its subject. Rules by claim kind:
 | Kind | Satisfied by supporting evidence from |
 |---|---|
 | `subject_fact`, `attributed` | A primary document whose subject matches the claim subject (case and spacing ignored) |
-| `security` | A `security_authority` document, or the subject's primary document |
-| `research` | A `research` document |
-| `general_fact` | The subject's primary document, or non-primary admitted documents on at least two distinct domains |
+| `security` | The subject's primary document, or a `security_authority` document when the claim text contains a security term |
+| `research` | A `research` document, only when the claim text contains a research term |
+| `general_fact` | The subject's primary document, or `trusted_outlet` documents on at least two distinct domains with different text |
 
-Repeated citations of one document count once, and several pages on one domain
-count as one. Unadmitted documents never count.
+The model chooses the kind, so Go never lets it pick a weaker rule: research and
+security authorities count only when the claim text itself uses a research or
+security term (English, Portuguese or Spanish lists in `policy.go`). A claim
+subject must appear in the displayed title or summary. `domain` must equal the
+registrable domain (eTLD+1) of the evidence URL, so subdomains of one site count
+once. Repeated citations of one document count once, identical outlet text counts
+once, and unadmitted documents never count.
 
 Quote existence establishes traceability, not entailment. For example, a vendor
 statement can support "the vendor announced benchmark X" without independently

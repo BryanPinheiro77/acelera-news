@@ -115,7 +115,7 @@ func TestBroadCoverageDoesNotProveSemanticCompleteness(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		broad := Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "broad", Field: "title", End: len(example.Input.Title), Kind: KindSubjectFact, Subject: "Synthetic Labs"}}}
+		broad := Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "broad", Field: "title", End: len(example.Input.Title), Kind: KindSubjectFact, Subject: example.Claims[0].Subject}}}
 		encoded, err := json.Marshal(broad)
 		if err != nil {
 			t.Fatal(err)

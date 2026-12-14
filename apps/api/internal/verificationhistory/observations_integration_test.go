@@ -20,7 +20,7 @@ func TestObservedHistoryBindsEvidenceAndReplay(t *testing.T) {
 	must(t, err)
 	r, a := assessed(c)
 	e := &r.Evidence[0]
-	e.URL = "https://go.dev/doc/go1.99"
+	e.URL, e.Domain = "https://go.dev/doc/go1.99", "go.dev"
 	a.SnapshotID, err = verification.SnapshotID(r)
 	must(t, err)
 
@@ -119,7 +119,7 @@ func TestObservedHistoryBindsEvidenceAndReplay(t *testing.T) {
 		} `json:"evidence"`
 	}
 	must(t, json.Unmarshal([]byte(raw), &recorded))
-	if recorded.Version != "history-references-v2" || len(recorded.Evidence) != 1 {
+	if recorded.Version != "history-references-v3" || len(recorded.Evidence) != 1 {
 		t.Fatal("unexpected observed manifest identity")
 	}
 	entry := recorded.Evidence[0]

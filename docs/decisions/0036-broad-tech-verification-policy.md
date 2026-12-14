@@ -74,6 +74,11 @@ For a `subject_fact`, the model names the subject and Go checks that the
 evidence domain is registered as that subject's primary domain. Copies of the
 same text on several sites count once.
 
+The model chooses each claim's kind, so Go constrains it deterministically: the
+subject must appear in the displayed text, and research or security authorities
+count only when the claim text uses a research or security term. Relabelling an
+ordinary claim as `research` or `security` cannot reach a weaker rule.
+
 ### Trusted evidence registry
 
 A versioned Go registry maps registrable domains to tiers: `primary` (bound to
