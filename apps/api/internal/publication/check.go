@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
@@ -38,7 +40,16 @@ type CheckServices struct {
 // committed capture is required before any collaborator runs. Existing attempts
 // only expose a committed transition event and never repeat model work.
 func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID int64, versions verificationhistory.Versions,
-	policy evidenceretrieval.Policy, services CheckServices) (Result, error) {
+	policy evidenceretrieval.Policy, services CheckServices) (result Result, resultErr error) {
+	started := time.Now()
+	label := ""
+	defer func() {
+		if resultErr == nil && label != "" {
+			pipelinelog.Record(ctx, "verification", label, started)
+			return
+		}
+		pipelinelog.Record(ctx, "verification", publicationOutcome(result, resultErr), started)
+	}()
 	if err := s.gate(); err != nil {
 		return Result{}, err
 	}
@@ -52,6 +63,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return Result{}, err
 	}
 	if !created {
+		label = "reused"
 		var event Result
 		err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 			var err error
@@ -65,6 +77,10 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 
 	fail := func(reason string) (Result, error) {
+		label = "failed"
+		if reason == "budget_exhausted" {
+			label = "budget_denied"
+		}
 		if ctx.Err() != nil {
 			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
 			defer cancel()
@@ -97,12 +113,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 	clock, cancel := context.WithTimeout(ctx, 2*time.Second)
 	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	if err != nil {
+		err = database.WithContextCause(clock, ErrUnavailable)
+	}
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
 			return fail("canceled")
 		}
-		return Result{}, ErrUnavailable
+		return Result{}, err
 	}
 	observations := make(map[string]evidenceretrieval.Snapshot, len(evidence))
 	excerpts := make(map[string]verificationhistory.ObservedExcerpt, len(evidence))
@@ -132,12 +151,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	start := time.Now()
 	clock, cancel = context.WithTimeout(ctx, 2*time.Second)
 	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	if err != nil {
+		err = database.WithContextCause(clock, ErrUnavailable)
+	}
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
 			return fail("canceled")
 		}
-		return Result{}, ErrUnavailable
+		return Result{}, err
 	}
 	assessmentCtx, finishAssessment := context.WithDeadline(ctx, start.Add(deadline.Sub(policy.Now)))
 	defer finishAssessment()
@@ -156,8 +178,14 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
 	}
-	if _, err := history.RecordObservedAssessment(ctx, attempt, request, assessment, observations); err != nil {
+	checked, err := history.RecordObservedAssessment(ctx, attempt, request, assessment, observations)
+	if err != nil {
 		return Result{}, err
+	}
+	if checked.PolicyOutcome == "eligible" {
+		label = "completed"
+	} else {
+		label = checked.PolicyOutcome
 	}
 	allowsExcerpt := policy.AllowsExcerpt
 	policy.AllowsExcerpt = func(target sources.EvidenceTarget, excerpt string) bool {

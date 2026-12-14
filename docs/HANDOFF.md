@@ -1,5 +1,13 @@
 # Project Handoff
 
+## Pipeline observability — issue #19
+
+[ADR 0028](decisions/0028-pipeline-observability.md) records Bryan's acceptance
+of structured Go events and a local read-only pipeline report, with Prometheus
+and Grafana deferred. The [operator guide](PIPELINE-OBSERVABILITY.md) covers
+invocation, reporting windows and interpretation of durations, usage and
+estimated costs. No worker or provider execution was activated.
+
 ## TypeScript tooling standardization — issue #74
 
 Bryan approved converting auxiliary scripts and frontend tests to TypeScript.

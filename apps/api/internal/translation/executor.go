@@ -7,6 +7,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
@@ -60,7 +61,28 @@ var ErrPersistence = errors.New("translation generation outcome could not be rec
 // tests inject local fakes. It does not select targets, schedule, fetch sources,
 // authorize remote spending or retry automatically. A future live Generator must
 // enforce provider dispatch/budget gates before any network call.
-func Execute(ctx context.Context, repo Repository, generator Generator, id string, key readinglanguage.TranslationKey) (Execution, error) {
+func Execute(ctx context.Context, repo Repository, generator Generator, id string, key readinglanguage.TranslationKey) (execution Execution, resultErr error) {
+	started := time.Now()
+	defer func() {
+		outcome := pipelinelog.ErrorOutcome(resultErr)
+		if outcome == "canceled" || outcome == "timeout" {
+			pipelinelog.Record(ctx, "translation", outcome, started)
+			return
+		}
+		switch {
+		case execution.Skipped != "":
+			outcome = "reused"
+		case execution.Saved.Reason == "uncertain_execution":
+			outcome = "uncertain"
+		case execution.Saved.Reason == "budget_denied":
+			outcome = "budget_denied"
+		case execution.Saved.Status == "unavailable" || execution.Saved.Status == "stale":
+			outcome = "refused"
+		case execution.Saved.Status != "":
+			outcome = execution.Saved.Status
+		}
+		pipelinelog.Record(ctx, "translation", outcome, started)
+	}()
 	if repo == nil || generator == nil {
 		return Execution{}, ErrExecutor
 	}
@@ -83,7 +105,14 @@ func Execute(ctx context.Context, repo Repository, generator Generator, id strin
 		defer stop()
 		saved, err := repo.FinishGeneration(cleanup, id, outcome)
 		if err != nil {
-			return Execution{}, ErrPersistence
+			switch {
+			case errors.Is(err, context.Canceled):
+				return Execution{}, errors.Join(ErrPersistence, context.Canceled)
+			case errors.Is(err, context.DeadlineExceeded):
+				return Execution{}, errors.Join(ErrPersistence, context.DeadlineExceeded)
+			default:
+				return Execution{}, ErrPersistence
+			}
 		}
 		return Execution{Saved: saved}, executionError
 	}

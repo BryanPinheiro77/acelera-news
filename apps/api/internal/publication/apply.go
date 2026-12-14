@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
@@ -33,7 +34,16 @@ type observedApply struct {
 	excerpts map[string]verificationhistory.ObservedExcerpt
 }
 
-func (s *Store) apply(ctx context.Context, attempt string, observed *observedApply) (Result, error) {
+func (s *Store) apply(ctx context.Context, attempt string, observed *observedApply) (result Result, resultErr error) {
+	started := time.Now()
+	var replay bool
+	defer func() {
+		outcome := publicationOutcome(result, resultErr)
+		if replay && resultErr == nil {
+			outcome = "reused"
+		}
+		pipelinelog.Record(ctx, "publication", outcome, started)
+	}()
 	if err := s.gate(); err != nil {
 		return Result{}, err
 	}
@@ -45,7 +55,6 @@ func (s *Store) apply(ctx context.Context, attempt string, observed *observedApp
 		return Result{}, ErrInvalid
 	}
 	key := "apply:" + attempt
-	var result Result
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		c, err := loadCheck(ctx, tx, attempt)
 		if err != nil {
@@ -60,6 +69,7 @@ func (s *Store) apply(ctx context.Context, attempt string, observed *observedApp
 		}
 		existing, err := recorded(ctx, tx, key)
 		if err == nil {
+			replay = true
 			result = existing
 			return nil
 		}
@@ -143,4 +153,17 @@ func (s *Store) apply(ctx context.Context, attempt string, observed *observedApp
 		return Result{}, err
 	}
 	return result, nil
+}
+
+func publicationOutcome(result Result, err error) string {
+	switch {
+	case errors.Is(err, ErrDisabled), errors.Is(err, ErrEvidence):
+		return "refused"
+	case err != nil:
+		return pipelinelog.ErrorOutcome(err)
+	case result.Kind == "ignored_stale" || result.Kind == "ignored_superseded":
+		return "ignored"
+	default:
+		return result.Status
+	}
 }

@@ -40,6 +40,8 @@
 | [0025 — Bounded translation job consumption](0025-translation-job-consumption.md) | Offline lease, queue selection, dispatch fencing and recovery accepted and implemented; runtime remains disabled |
 | [0026 — Atomic publication and translation intents](0026-atomic-publication-translation-intents.md) | Offline atomic transaction and bounded historical reconciliation implemented |
 
+| [0028 — Pipeline observability and provider cost reporting](0028-pipeline-observability.md) | Structured Go events and local read-only report accepted; continuous metrics deferred |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

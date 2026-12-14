@@ -308,3 +308,11 @@ tests cover papers unrelated to AI, Security advisories, missing metadata and
 invalid selections. The contract now drives the discovery endpoint, PostgreSQL
 query and filter-bound cursors described above. No collector/classification
 execution is enabled. See [discovery filters](../../docs/DISCOVERY-FILTERS.md).
+
+## Local pipeline observability
+
+Run `go run ./cmd/pipeline-report` from `apps/api` with the dedicated
+`DATABASE_URL` exported after applying migrations. The command reads aggregates
+in one read-only transaction and prints JSON to stdout. See the
+[pipeline observability guide](../../docs/PIPELINE-OBSERVABILITY.md) for window,
+provider allowance and structured event details.
