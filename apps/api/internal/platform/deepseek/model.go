@@ -22,6 +22,12 @@ const extractionPromptVersion = "extract-baseline-v2"
 const assessmentPromptVersion = "assess-baseline-v2"
 const candidateModel = "deepseek-flash"
 
+// PromptVersions identifies the extraction prompt, assessment prompt and model
+// that a verification capture must record before any call.
+func PromptVersions() (extraction, assessment, model string) {
+	return extractionPromptVersion, assessmentPromptVersion, candidateModel
+}
+
 // Call records provider-reported metadata, not calculated cost. Missing usage is
 // explicit; a failed/malformed completion can still have consumed provider tokens.
 type Call struct {

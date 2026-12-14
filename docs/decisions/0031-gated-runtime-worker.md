@@ -57,9 +57,11 @@ locks, delivered first as the process skeleton plus scheduled collection.
   `true`. Everything is off by default:
   - `WORKER_COLLECTION_ENABLED=true` also requires `WORKER_COLLECTION_SOURCES`,
     a comma-separated list of admitted source IDs (at most 32, no repeats).
-  - `WORKER_VERIFICATION_ENABLED`, `WORKER_TRANSLATION_ENABLED` and
-    `WORKER_DISCOVERY_ENABLED` set to `true` fail at startup until their
-    composition lands, rather than being silently ignored.
+  - `WORKER_VERIFICATION_ENABLED=true` also requires `DEEPSEEK_API_KEY` and
+    adds hourly checking rounds (ADR 0036, lock key `7192046202`).
+  - `WORKER_TRANSLATION_ENABLED` and `WORKER_DISCOVERY_ENABLED` set to `true`
+    fail at startup until their composition lands, rather than being silently
+    ignored.
 - Paid execution keeps two keys: an environment gate turns a stage on, but a
   provider call still needs the reviewed code activation tracked in #82. A
   misconfigured deploy cannot spend.

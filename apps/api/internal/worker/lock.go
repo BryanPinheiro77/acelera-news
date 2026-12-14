@@ -10,7 +10,10 @@ import (
 )
 
 // Advisory lock keys for worker stages. database.Migrate uses 7192046101.
-const CollectionLockKey int64 = 7192046201
+const (
+	CollectionLockKey   int64 = 7192046201
+	VerificationLockKey int64 = 7192046202
+)
 
 var ErrLockUnavailable = errors.New("worker stage lock unavailable")
 

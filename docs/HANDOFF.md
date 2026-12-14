@@ -20,6 +20,17 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Worker checking stage — 2026-12-14
+
+`internal/checking` selects up to 8 withheld candidates per round (collected in
+the last 7 days, newest first, at most 3 attempts per content version; terminal
+outcomes wait for a content change) and runs each through
+`publication.RunObservedCheck` with DeepSeek extraction/assessment and
+`publication.WebEvidence`. `WORKER_VERIFICATION_ENABLED=true` plus
+`DEEPSEEK_API_KEY` adds the hourly stage. A local smoke run selected 8 of 15
+withheld InfoQ candidates and stopped at the closed publication gate with zero
+captures and zero budget rows. Activation remains #82.
+
 ## Web evidence retrieval — 2026-12-14
 
 `evidenceretrieval.WebRetriever` implements the ADR 0036 search step: provider
