@@ -67,9 +67,9 @@ This shows the current local runtime paths. Dormant AI adapters and offline arXi
 ```text
 apps/api/       Go commands, domain modules, HTTP API and numbered migrations
 apps/web/       Next.js App Router, React/TypeScript UI and server-side API proxy
+apps/web/scripts/ Canonical TypeScript brand and favicon generators
 docs/           Contracts, source research, operation guides and delivery context
 docs/decisions/ Architecture decision records: accepted choices and proposals
-scripts/        Canonical brand and favicon generation
 compose.yaml    Dedicated local PostgreSQL 18 service
 ```
 
