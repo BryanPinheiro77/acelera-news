@@ -1,6 +1,16 @@
 # Project Handoff
 
+## Pipeline observability — issue #19
+
+[ADR 0027](decisions/0027-pipeline-observability.md) proposes structured Go
+operation events and a local read-only report from existing pipeline histories
+and provider accounting. Exporter, retention and alert decisions remain open.
+No diagnostics implementation or runtime activation has been added.
+
 ## Publication-to-translation linkage — issue #45
+
+[PR #73](https://github.com/BryanPinheiro77/acelera-news/pull/73) merged as
+`24db976` with all four CI jobs passing and closed the offline issue.
 
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
 Bryan's decision to commit each new publication and its eligible translation
