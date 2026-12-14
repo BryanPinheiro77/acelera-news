@@ -43,7 +43,7 @@ test("original research abstracts are bounded, separately labeled and never subs
   for (const patch of [{ abstract: "x".repeat(32001) }, { abstract: "" }, { review_status: "peer_reviewed" }, { version: 0 }, { license_url: "javascript:alert(1)" }, { authors: [1] }, { categories: [] }, { announced_at: "invalid" }]) {
     assert.throws(() => parseReading({ ...abstractOriginal, research: { ...research, ...patch } }));
   }
-  assert.throws(() => parseReading({ ...abstractOriginal, research, status: "translated", translation_kind: "machine" }));
+  assert.throws(() => parseReading({ ...abstractOriginal, scope: "title_summary", research, status: "translated", translation_kind: "machine" }));
   assert.throws(() => parseReading({ ...abstractOriginal, research, status: "unavailable", content: null, display_language: "" }));
   const saved = globalThis.fetch;
   try {

@@ -147,3 +147,29 @@ func TestSyntheticAbstractQualityCases(t *testing.T) {
 		})
 	}
 }
+
+func BenchmarkAbstractContract(b *testing.B) {
+	r := abstractRequest()
+	r.Original.Abstract = strings.Repeat("Synthetic scientific abstract. ", 800)
+	id, err := r.InputID()
+	if err != nil {
+		b.Fatal(err)
+	}
+	body, _ := json.Marshal(map[string]string{"contract_version": AbstractVersion, "input_id": id, "target_language": string(r.Key.Target), "abstract": r.Original.Abstract})
+	b.Run("complete_input", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if _, err := r.InputID(); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+	b.Run("strict_response", func(b *testing.B) {
+		b.ReportAllocs()
+		for b.Loop() {
+			if _, err := Decode(strings.NewReader(string(body)), r); err != nil {
+				b.Fatal(err)
+			}
+		}
+	})
+}
