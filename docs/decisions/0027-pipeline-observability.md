@@ -1,6 +1,6 @@
 # 0027 — Pipeline observability and provider cost reporting
 
-- Status: Proposed
+- Status: Accepted for structured operation events and a local read-only report. Prometheus and Grafana are deferred.
 - Date: 2026-12-13
 - Tracking: [#19](https://github.com/BryanPinheiro77/acelera-news/issues/19)
 
@@ -32,9 +32,9 @@ without exposing article content, account information or credentials.
    failed operations that rolled back or stopped before writing history and
    cannot recover latency where the schemas record only completion.
 
-## Recommended first increment
+## Decision
 
-Option 1, subject to Bryan's approval. Use Go's existing structured logger.
+Bryan accepted option 1 and deferred Prometheus and Grafana until continuous operation. Use Go's existing structured logger.
 State the duration from the operation boundary in milliseconds and record one
 event for each observed invocation. Treat operation-event counts separately
 from durable outcomes. Retrying an operation may produce another event even
@@ -42,9 +42,7 @@ when PostgreSQL returns the same committed result; interruption before emitting
 an event can leave gaps. Keep logs outside transaction and network-critical
 sections, and keep the production activation gates as they are.
 
-Use an explicitly invoked local report for durable values. Require a bounded
-UTC time window and fixed aggregate result shape. Report recent pipeline counts
-separately from the ledger's actual run/day/month/experiment allowance views.
+Use the explicit Go command described in [pipeline observability](../PIPELINE-OBSERVABILITY.md) for durable values. It uses a bounded UTC time window and a fixed aggregate result shape. Report recent pipeline counts separately from the ledger's day/month/experiment allowance views and the optional selected run.
 Queries must read named, approved columns and return aggregate values only.
 Avoid calling the ledger's recovery or mutation paths from diagnostics. A
 report timeout produces a controlled unavailable result without altering work

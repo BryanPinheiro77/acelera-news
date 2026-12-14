@@ -2,10 +2,11 @@
 
 ## Pipeline observability — issue #19
 
-[ADR 0027](decisions/0027-pipeline-observability.md) proposes structured Go
-operation events and a local read-only report from existing pipeline histories
-and provider accounting. Exporter, retention and alert decisions remain open.
-No diagnostics implementation or runtime activation has been added.
+[ADR 0027](decisions/0027-pipeline-observability.md) records Bryan's acceptance
+of structured Go events and a local read-only pipeline report, with Prometheus
+and Grafana deferred. The [operator guide](PIPELINE-OBSERVABILITY.md) covers
+invocation, reporting windows and interpretation of durations, usage and
+estimated costs. No worker or provider execution was activated.
 
 ## Publication-to-translation linkage — issue #45
 

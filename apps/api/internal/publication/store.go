@@ -8,6 +8,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/jackc/pgx/v5"
@@ -138,7 +139,16 @@ func ignored(ctx context.Context, tx pgx.Tx, key, attempt, kind, reason string, 
 
 // Withdraw is intended for future automated source/correction signals, not an
 // editorial approval endpoint. Version binding protects a newer corrected article.
-func (s *Store) Withdraw(ctx context.Context, operation string, articleID int64, version int, reason string) (Result, error) {
+func (s *Store) Withdraw(ctx context.Context, operation string, articleID int64, version int, reason string) (result Result, resultErr error) {
+	started := time.Now()
+	var replay bool
+	defer func() {
+		outcome := publicationOutcome(result, resultErr)
+		if replay && resultErr == nil {
+			outcome = "reused"
+		}
+		pipelinelog.Record(ctx, "publication", outcome, started)
+	}()
 	if err := s.gate(); err != nil {
 		return Result{}, err
 	}
@@ -151,7 +161,6 @@ func (s *Store) Withdraw(ctx context.Context, operation string, articleID int64,
 		return Result{}, ErrInvalid
 	}
 	key := "withdraw:" + operation
-	var result Result
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		a, err := lockArticle(ctx, tx, articleID)
 		if err != nil {
@@ -162,6 +171,7 @@ func (s *Store) Withdraw(ctx context.Context, operation string, articleID int64,
 			if existing.ArticleID != articleID || existing.ContentVersion != version || existing.Reason != reason {
 				return ErrConflict
 			}
+			replay = true
 			result = existing
 			return nil
 		}

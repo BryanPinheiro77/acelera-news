@@ -9,6 +9,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -95,7 +96,20 @@ func (s Store) transaction(ctx context.Context, f func(context.Context, pgx.Tx) 
 
 // Reserve charges the database's UTC day and the entire run atomically. Duplicate
 // IDs fail closed; they never grant another dispatch, including after cancellation.
-func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes ...Quote) (Reservation, error) {
+func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes ...Quote) (_ Reservation, resultErr error) {
+	started := time.Now()
+	defer func() {
+		outcome := pipelinelog.ErrorOutcome(resultErr)
+		switch {
+		case errors.Is(resultErr, ErrDollars), errors.Is(resultErr, ErrDayLimit), errors.Is(resultErr, ErrRunLimit):
+			outcome = "budget_denied"
+		case errors.Is(resultErr, ErrHalted):
+			outcome = "halted"
+		case errors.Is(resultErr, ErrBusy), errors.Is(resultErr, ErrDuplicate), errors.Is(resultErr, ErrPricing):
+			outcome = "refused"
+		}
+		pipelinelog.Record(ctx, "provider_reserve", outcome, started)
+	}()
 	r := Reservation{ID: id, RunID: runID, Operation: operation, Owner: rand.Text()}
 	if !identifier(runID) || !identifier(id) {
 		return Reservation{}, ErrInvalid
@@ -281,7 +295,20 @@ func (s Store) Cancel(ctx context.Context, id, owner string) error {
 // Finish records known outcomes or uncertainty without refunding an attempted
 // call. Unknown attempts retain their conservative charge after five-minute
 // recovery. Missing usage is NULL, never an invented zero or an invoice claim.
-func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usage) error {
+func (s Store) Finish(ctx context.Context, id, owner, outcome string, usage *Usage) (resultErr error) {
+	started := time.Now()
+	defer func() {
+		label := pipelinelog.ErrorOutcome(resultErr)
+		switch {
+		case errors.Is(resultErr, ErrHalted):
+			label = "halted"
+		case resultErr == nil && outcome == "unknown":
+			label = "uncertain"
+		case resultErr == nil && outcome == "failed":
+			label = "failed"
+		}
+		pipelinelog.Record(ctx, "provider_finish", label, started)
+	}()
 	if !identifier(id) || !identifier(owner) || usage != nil && !usage.valid() {
 		return ErrInvalid
 	}
