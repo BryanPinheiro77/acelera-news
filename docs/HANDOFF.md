@@ -5,8 +5,11 @@
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
 Bryan's decision to commit each new publication and its eligible translation
 intents in one PostgreSQL transaction. Reuse Go admission, locale planning and
-intent identity in a transaction owned by publication. The design is accepted;
-the code linkage and reconciliation of earlier publications are pending.
+intent identity in a transaction owned by publication. The offline transition
+rolls back publication, the audit event and partially written intents on failure.
+Observed evidence expiry is checked after enqueue. Tests cover lock wait,
+duplicate publication, rights and eligibility, correction, withdrawal and GET.
+Historical reconciliation and runtime activation remain pending.
 
 ## Translation job consumption — issue #44
 

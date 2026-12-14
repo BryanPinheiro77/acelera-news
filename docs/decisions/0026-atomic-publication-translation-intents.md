@@ -1,6 +1,6 @@
 # 0026 — Atomic publication and translation intents
 
-- Status: Accepted for the atomic write on new publish decisions. Implementation and historical reconciliation are pending.
+- Status: Accepted and implemented in the offline publication path. Historical reconciliation is pending.
 - Date: 2026-12-13
 - Tracking: [#45](https://github.com/BryanPinheiro77/acelera-news/issues/45)
 
@@ -38,8 +38,8 @@ does not begin or commit a separate one.
 
 After writing a new eligible publication and its audit event, read the
 resulting snapshot in that transaction and write the required intents before
-commit. Translation denial is an expected policy outcome: keep the valid
-publication and create zero jobs. Other intent write errors roll back the
+commit. A publication without translation rights or eligible source text and
+language creates zero jobs. An intent storage error rolls back the
 article transition, audit event and any partial intent writes. Positive
 publication eligibility never grants translation rights. The provider and
 budget ledger remain outside the transaction, and reading stays read-only.
@@ -82,12 +82,12 @@ Verify the implementation in isolated PostgreSQL with synthetic records:
 publication and intents committed together, ineligible or denied sources,
 rollback when a later locale write fails, concurrent or repeated publication
 actions, corrected versions, withdrawal and revocation, and GET with no
-writes or scheduling. Hold a translation row lock until observed evidence expires
-and verify that the publication, event and intents all roll back. Test a refused
-commit separately from a genuinely lost
-commit acknowledgment and report which case was reproduced. Cover historical
-publications when the reconciliation policy is agreed. Keep publication and
-provider execution disabled in runtime construction.
+writes or scheduling. The synthetic tests hold a translation row lock until
+observed evidence expires and verify rollback of publication, its event and new
+intents. They also exercise a deferred commit failure and retry the same action
+after rollback. They do not simulate a lost acknowledgment of a successful
+commit. Historical cases require the separate reconciliation increment.
+Publication and provider execution remain disabled in runtime construction.
 
 ## Revisit when
 

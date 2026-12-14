@@ -38,7 +38,7 @@
 | [0023 — Account authentication and cookie sessions](0023-accounts-and-cookie-sessions.md) | Proposed; login method, recovery, session lifetimes and CSRF boundary pending Bryan |
 | [0024 — Translated titles and summaries in the feed](0024-translated-feed-projection.md) | Accepted locale and response contract for reading already stored translations |
 | [0025 — Bounded translation job consumption](0025-translation-job-consumption.md) | Offline lease, queue selection, dispatch fencing and recovery accepted and implemented; runtime remains disabled |
-| [0026 — Atomic publication and translation intents](0026-atomic-publication-translation-intents.md) | Atomic transaction accepted; implementation and historical reconciliation pending |
+| [0026 — Atomic publication and translation intents](0026-atomic-publication-translation-intents.md) | Atomic transaction implemented offline; historical reconciliation pending |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
