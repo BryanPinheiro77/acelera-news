@@ -228,6 +228,7 @@ func TestCanceledContextAndMissingStorageFailClosed(t *testing.T) {
 	cancel()
 	_, err := s.Reserve(canceled, "run", "canceled", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
+	want(t, err, context.Canceled)
 	// Cancellation while waiting for another transaction must not mutate counters.
 	tx, err := s.Pool.Begin(ctx)
 	must(t, err)
@@ -238,6 +239,7 @@ func TestCanceledContextAndMissingStorageFailClosed(t *testing.T) {
 	defer stop()
 	_, err = s.Reserve(blocked, "run", "blocked", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrUnavailable)
+	want(t, err, context.DeadlineExceeded)
 	must(t, tx.Rollback(ctx))
 	runs, days, attempts := counts(t, s, ctx)
 	if runs != 0 || days != 0 || attempts != 0 {

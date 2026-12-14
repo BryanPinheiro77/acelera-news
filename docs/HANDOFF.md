@@ -1,31 +1,12 @@
 # Project Handoff
 
-## Bounded external discovery — issue #15
+## Pipeline observability — issue #19
 
-Bryan approved six fixed general Portuguese/English queries, at most five results
-each and diagnostic relevance, RSS URL novelty and date/language coverage without
-a minimum passing score. [ADR 0027](decisions/0027-bounded-external-discovery.md)
-records the exact queries and boundaries. `internal/discovery` executes an explicit
-in-memory batch through a supplied search collaborator; only synthetic tests call
-it. It retains original returned URLs and query/rank provenance, deduplicates
-fragment-normalized URLs and stops on errors/cancellation without retries.
-Source admission, evidence eligibility and article publication remain separate.
-
-No runtime DeepSeek adapter, scheduler, Fetch/model calls, candidate persistence,
-source rights or paid experiment is introduced. A future live adapter must preserve
-raw URL/rank provenance, use the existing shared persistent budgets and keep absent
-metadata unknown. See [workflow and limits](BOUNDED-DISCOVERY.md). Go formatting,
-vet, full race-enabled tests and build passed. PostgreSQL behavior was not run;
-those tests skip without TEST_DATABASE_URL. No database/frontend change occurred.
-Independent review request msg_da44e36c8a8a covered 99e550a and found an
-undefined-language coverage bug. Three regressions reproduced it before the
-explicit raw-base fix; a known-language/script control remains positive. The bot
-used no specialists. Corrected-head request msg_68b49510033c and assessment
-msg_6d1df2aede0f confirmed no remaining findings at 7aacf33. Bryan approved
-pushing both commits; [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76)
-is open. Main advanced to 578b9be, causing a handoff-only conflict. The local merge
-preserves both sections and awaits independent review and separate push approval.
-Hosted PR checks are blocked until that resolution is pushed. Issue #15 is open.
+[ADR 0028](decisions/0028-pipeline-observability.md) records Bryan's acceptance
+of structured Go events and a local read-only pipeline report, with Prometheus
+and Grafana deferred. The [operator guide](PIPELINE-OBSERVABILITY.md) covers
+invocation, reporting windows and interpretation of durations, usage and
+estimated costs. No worker or provider execution was activated.
 
 ## TypeScript tooling standardization — issue #74
 
@@ -67,6 +48,35 @@ now published in [PR #75](https://github.com/BryanPinheiro77/acelera-news/pull/7
 A local merge from main `24db976` preserves both independently added handoff
 sections. That integration commit awaits separate push approval; hosted PR CI
 is blocked by the conflict until the integration is pushed.
+
+## Bounded external discovery — issue #15
+
+Bryan approved six fixed general Portuguese/English queries, at most five results
+each and diagnostic relevance, RSS URL novelty and date/language coverage without
+a minimum passing score. [ADR 0027](decisions/0027-bounded-external-discovery.md)
+records the exact queries and boundaries. `internal/discovery` executes an explicit
+in-memory batch through a supplied search collaborator; only synthetic tests call
+it. It retains original returned URLs and query/rank provenance, deduplicates
+fragment-normalized URLs and stops on errors/cancellation without retries.
+Source admission, evidence eligibility and article publication remain separate.
+
+No runtime DeepSeek adapter, scheduler, Fetch/model calls, candidate persistence,
+source rights or paid experiment is introduced. A future live adapter must preserve
+raw URL/rank provenance, use the existing shared persistent budgets and keep absent
+metadata unknown. See [workflow and limits](BOUNDED-DISCOVERY.md). Go formatting,
+vet, full race-enabled tests and build passed. PostgreSQL behavior was not run
+locally; those tests skip without TEST_DATABASE_URL. No database/frontend change
+was introduced by #15. Independent review request msg_da44e36c8a8a covered
+99e550a and found an undefined-language coverage bug. Three regressions reproduced
+it before the explicit raw-base fix; a known-language/script control stays positive.
+Corrected-head request msg_68b49510033c and assessment msg_6d1df2aede0f confirmed
+no remaining findings at 7aacf33, without specialists. Bryan approved its push and
+the reviewed e0fb155 integration push; [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76)
+is open. Go, PostgreSQL and frontend CI passed on e0fb155; browser CI was still
+running when main advanced to 0718d84. A second local merge preserves #19/#74
+and both ADR index entries. This section sits below the other recent records to
+avoid competing prepend changes. That merge needs review and separate push
+approval; CI on e0fb155 does not certify the new head. Issue #15 is open.
 
 ## Publication-to-translation linkage — issue #45
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -32,7 +33,7 @@ func (s *Store) transaction(ctx context.Context, requestID string, f func(contex
 	defer cancel()
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.Background(), 2*time.Second)
@@ -41,14 +42,17 @@ func (s *Store) transaction(ctx context.Context, requestID string, f func(contex
 	}()
 	if requestID != "" {
 		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('translation-request:'||$1,0))`, requestID); err != nil {
-			return ErrUnavailable
+			return database.WithContextCause(ctx, ErrUnavailable)
 		}
 	}
 	if err := f(ctx, tx); err != nil {
+		if errors.Is(err, ErrUnavailable) {
+			return database.WithContextCause(ctx, err)
+		}
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	return nil
 }

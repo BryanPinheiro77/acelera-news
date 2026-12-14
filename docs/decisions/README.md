@@ -41,6 +41,7 @@
 | [0026 — Atomic publication and translation intents](0026-atomic-publication-translation-intents.md) | Offline atomic transaction and bounded historical reconciliation implemented |
 
 | [0027 — Bounded external discovery](0027-bounded-external-discovery.md) | Six fixed general queries, diagnostic metrics and offline batch accepted; no runtime or paid activation |
+| [0028 — Pipeline observability and provider cost reporting](0028-pipeline-observability.md) | Structured Go events and local read-only report accepted; continuous metrics deferred |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
