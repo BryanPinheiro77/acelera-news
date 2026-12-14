@@ -37,6 +37,7 @@ test("original research abstracts are bounded, separately labeled and never subs
   };
   const parsed = parseReading({ ...original, research: { ...research, private_field: "discard" } });
   assert.deepEqual(parsed.research, research);
+  assert.ok(parsed.content);
   assert.equal(parsed.content.summary, original.content.summary);
   for (const patch of [{ abstract: "x".repeat(32001) }, { abstract: "" }, { review_status: "peer_reviewed" }, { version: 0 }, { license_url: "javascript:alert(1)" }, { authors: [1] }, { categories: [] }, { announced_at: "invalid" }]) {
     assert.throws(() => parseReading({ ...original, research: { ...research, ...patch } }));
@@ -57,9 +58,9 @@ test("reading proxy forwards only ID, explicit choice and the server locale", as
   try {
     globalThis.fetch = async (url, options) => {
       assert.equal(String(url), "http://127.0.0.1:8080/v1/articles/1/reading?language=es&choice=original");
-      assert.equal(options.headers.Cookie, undefined);
-      assert.equal(options.headers.Authorization, undefined);
-      assert.equal(options.redirect, "error");
+      assert.equal(new Headers(options?.headers).get("Cookie"), null);
+      assert.equal(new Headers(options?.headers).get("Authorization"), null);
+      assert.equal(options?.redirect, "error");
       return Response.json({ ...original, private_field: "hidden" });
     };
     const response = await forwardReading(new Request("http://localhost/api/articles/1/reading?choice=original&language=en&scope=full_text", { headers: { Cookie: "private", Authorization: "private" } }), "http://127.0.0.1:8080", "1", "es");

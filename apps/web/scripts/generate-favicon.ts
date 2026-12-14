@@ -1,11 +1,9 @@
-// Run after generate-brand-assets.py. Sharp is a web development dependency.
-import { createRequire } from "node:module";
+// Run after generate-brand-assets.ts. Sharp is a web development dependency.
+import sharp from "sharp";
 import { writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 
-const require = createRequire(new URL("../apps/web/package.json", import.meta.url));
-const sharp = require("sharp");
-const source = fileURLToPath(new URL("../apps/web/src/app/icon.svg", import.meta.url));
+const source = fileURLToPath(new URL("../src/app/icon.svg", import.meta.url));
 const sizes = [16, 32, 48];
 const images = await Promise.all(sizes.map((size) => sharp(source).resize(size, size).png().toBuffer()));
 const header = Buffer.alloc(6 + sizes.length * 16);
@@ -24,4 +22,4 @@ images.forEach((image, index) => {
   offset += image.length;
 });
 
-await writeFile(new URL("../apps/web/src/app/favicon.ico", import.meta.url), Buffer.concat([header, ...images]));
+await writeFile(new URL("../src/app/favicon.ico", import.meta.url), Buffer.concat([header, ...images]));

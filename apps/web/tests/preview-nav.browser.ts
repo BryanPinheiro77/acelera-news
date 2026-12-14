@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browserSession, loopbackOrigin } from "./browser-session.mjs";
+import { browserSession, loopbackOrigin } from "./browser-session.ts";
 
 // Opt-in local browser checks. Requires Orca and the development preview on 3001.
 const origin = loopbackOrigin(process.env.ACELERA_PREVIEW_ORIGIN ?? "http://127.0.0.1:3001");

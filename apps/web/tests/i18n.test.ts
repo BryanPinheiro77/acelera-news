@@ -27,7 +27,8 @@ test("all locales distinguish unavailable translation and failed reading from em
     const messages = messagesFor(locale);
     assert.notEqual(messages.loadFailure, messages.emptyTitle);
     assert.notEqual(messages.refreshFailure, messages.updates);
-    assert.notEqual(messages.translationNotice, messages.loading);
+    assert.ok(messages.readingUnavailable.trim());
+    assert.notEqual(messages.readingUnavailable, messages.loading);
     assert.notEqual(messages.previewCountOne, messages.previewCount);
   }
 });

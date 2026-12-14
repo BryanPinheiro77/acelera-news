@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { articleURL, discoveryHref, routeSelection } from "../src/lib/discovery.ts";
+import { type DiscoverySelection, articleURL, discoveryHref, routeSelection } from "../src/lib/discovery.ts";
 import { parseArticlePage } from "../src/lib/article-contract.ts";
 import { forwardArticles } from "../src/lib/article-upstream.ts";
 import { fetchArticleWindow } from "../src/lib/feed-refresh.ts";
 
-const selection = { area: "papers", topics: ["ai", "security"] };
-const item = (id) => ({ id, title: "Synthetic discovery transport fixture", summary: "Not real content", original_url: `https://publisher.invalid/${id}`, original_language: "en", source_name: "Synthetic publisher", published_at: null, source_updated_at: null, content_type: "paper", topics: ["ai"], cursor_after: `token_${id}` });
+const selection: DiscoverySelection = { area: "papers", topics: ["ai", "security"] };
+const item = (id: number) => ({ id, title: "Synthetic discovery transport fixture", summary: "Not real content", original_url: `https://publisher.invalid/${id}`, original_language: "en", source_name: "Synthetic publisher", published_at: null, source_updated_at: null, content_type: "paper", topics: ["ai"], cursor_after: `token_${id}` });
 
 test("routes preserve area/topics using canonical IDs and reject invalid URL selections", () => {
   assert.equal(discoveryHref("papers",[]), "/papers");
@@ -32,11 +32,10 @@ test("discovery transport requires classification and Go-issued continuation fie
 });
 
 test("proxy preserves repeated topic/scalar inputs for Go validation without forwarding cookies", async(t)=>{
-  const calls=[];
-  t.mock.method(globalThis,"fetch",async(url,options)=>{
+  const calls: string[]=[];
+  t.mock.method(globalThis,"fetch",async(url: Parameters<typeof fetch>[0],options?: RequestInit)=>{
     calls.push(String(url));
-    assert.equal(options.headers.Cookie,undefined);
-    assert.equal(options.headers.cookie,undefined);
+    assert.equal(new Headers(options?.headers).get("Cookie"),null);
     return Response.json({items:[item(3)],next_before:null,next_cursor:null});
   });
   const response=await forwardArticles(new Request("http://web.invalid/api/articles?area=papers&area=news&topic=ai&topic=security&cursor=token_4&private=ignored",{headers:{cookie:"private=value"}}),"http://127.0.0.1:8080");
@@ -45,8 +44,8 @@ test("proxy preserves repeated topic/scalar inputs for Go validation without for
 });
 
 test("filtered refresh retains selected query and a server token at the trimmed boundary",async(t)=>{
-  const calls=[];
-  t.mock.method(globalThis,"fetch",async(url)=>{
+  const calls: string[]=[];
+  t.mock.method(globalThis,"fetch",async(url: Parameters<typeof fetch>[0])=>{
     calls.push(String(url));
     return Response.json(calls.length===1 ? {items:[item(8),item(7)],next_before:null,next_cursor:"token_7"} : {items:[item(6),item(3)],next_before:null,next_cursor:null});
   });

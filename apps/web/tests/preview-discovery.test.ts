@@ -6,7 +6,7 @@ import { previewArticles } from "../src/preview/articles.ts";
 test("preview areas separate news and papers, including papers outside AI", () => {
   assert.equal(previewArticles.filter((article) => matchesPreview(article, "news", [])).length, 5);
   assert.equal(previewArticles.filter((article) => matchesPreview(article, "papers", [])).length, 1);
-  const paper = { ...previewArticles[0], previewContentType: "paper", previewTopics: ["Segurança"] };
+  const paper: typeof previewArticles[number] = { ...previewArticles[0], previewContentType: "paper", previewTopics: ["Segurança"] };
   assert.equal(matchesPreview(paper, "papers", ["security"]), true);
   assert.equal(matchesPreview(paper, "news", ["security"]), false);
   assert.equal(matchesPreview(paper, "papers", ["ai"]), false);
