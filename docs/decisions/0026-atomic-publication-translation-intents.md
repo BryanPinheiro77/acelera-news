@@ -45,8 +45,10 @@ publication eligibility never grants translation rights. The provider and
 budget ledger remain outside the transaction, and reading stays read-only.
 
 Use the existing article lock, then lock/read the source before translation
-rows. Preserve the existing eligibility checks at publication time, including
-the database clock for observed evidence. Verify the lock order against
+rows. Keep the existing eligibility checks at publication time. For observed
+evidence, check its deadline again with the PostgreSQL wall clock after the
+last enqueue lock or write and before committing. Expiry rolls back publication,
+its audit event and any new intents. Verify the lock order against
 collection, enqueue, correction, withdrawal and consumer paths. The identity
 is article, version, content hash, original language, title/summary scope
 and target locale. Reuse the pt-BR/en/es planner, its original-language
@@ -80,7 +82,9 @@ Verify the implementation in isolated PostgreSQL with synthetic records:
 publication and intents committed together, ineligible or denied sources,
 rollback when a later locale write fails, concurrent or repeated publication
 actions, corrected versions, withdrawal and revocation, and GET with no
-writes or scheduling. Test a refused commit separately from a genuinely lost
+writes or scheduling. Hold a translation row lock until observed evidence expires
+and verify that the publication, event and intents all roll back. Test a refused
+commit separately from a genuinely lost
 commit acknowledgment and report which case was reproduced. Cover historical
 publications when the reconciliation policy is agreed. Keep publication and
 provider execution disabled in runtime construction.
