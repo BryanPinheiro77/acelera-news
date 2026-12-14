@@ -1,6 +1,6 @@
 # 0034 — Separate research abstract translations
 
-- Status: Accepted contract; offline implementation, pending independent review
+- Status: Accepted contract; offline implementation reviewed, publication/CI pending
 - Date: 2026-12-14
 - Tracking: [#53](https://github.com/BryanPinheiro77/acelera-news/issues/53)
 

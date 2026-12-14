@@ -286,7 +286,7 @@ Abstract jobs are enqueued only through an explicit trusted backend/offline call
 The existing publication trigger and historical reconciliation continue to select
 `title_summary`; this increment does not activate automatic abstract generation.
 
-A local Apple M5 microbenchmark with a 24,000-character synthetic ASCII abstract
+A local Apple M5 microbenchmark with a 24,800-character synthetic ASCII abstract
 measured input fingerprinting at 67.7 microseconds, 28.9 kB and 19 allocations per
 operation; strict response decoding at 384 microseconds, 210 kB and 101 allocations.
 These are local contract costs, not database throughput, model latency or
