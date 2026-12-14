@@ -1,0 +1,152 @@
+package trustedevidence
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
+)
+
+func TestEntriesAreConsistent(t *testing.T) {
+	seen := map[string]bool{}
+	for _, e := range entries {
+		key := e.Host + strings.Join(e.Paths, ",") + "!" + strings.Join(e.Exclude, ",")
+		if seen[key] {
+			t.Fatalf("duplicate entry %s", key)
+		}
+		seen[key] = true
+		if e.Host != strings.ToLower(e.Host) || strings.HasPrefix(e.Host, "www.") || strings.Contains(e.Host, "/") ||
+			verification.RegistrableDomain("https://"+e.Host+"/") == "" {
+			t.Fatalf("invalid host %q", e.Host)
+		}
+		for _, p := range append(append([]string{}, e.Paths...), e.Exclude...) {
+			if !strings.HasPrefix(p, "/") || len(p) < 2 {
+				t.Fatalf("invalid path %q on %s", p, e.Host)
+			}
+		}
+		switch e.Tier {
+		case primary:
+			if e.Subject == "" || e.Subject != strings.TrimSpace(e.Subject) {
+				t.Fatalf("primary entry %s needs a subject", key)
+			}
+		case authority, research, outlet:
+			if e.Subject != "" || len(e.Aliases) != 0 {
+				t.Fatalf("non-primary entry %s cannot speak for a subject", key)
+			}
+		default:
+			t.Fatalf("unknown tier for %s", key)
+		}
+	}
+}
+
+// Hosts where outsiders publish must only be admitted on owner-controlled paths.
+func TestSharedHostsAreScoped(t *testing.T) {
+	for _, e := range entries {
+		if e.Host == "github.com" && len(e.Paths) == 0 {
+			t.Fatal("github.com must never be admitted without paths")
+		}
+	}
+}
+
+func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
+	cases := []struct {
+		url, tier, domain, subject string
+	}{
+		{"https://go.dev/doc/go1.27", primary, "go.dev", "Go"},
+		{"https://www.go.dev/blog/go1.27", primary, "go.dev", "Go"},
+		{"https://github.com/kubernetes/kubernetes/releases/tag/v1.38.0", primary, "github.com", "Kubernetes"},
+		{"https://github.com/advisories/GHSA-xxxx-yyyy-zzzz", authority, "github.com", ""},
+		{"https://www.postgresql.org/docs/release/18.1/", primary, "postgresql.org", "PostgreSQL"},
+		{"https://NVD.nist.gov/vuln/detail/CVE-2026-0001", authority, "nist.gov", ""},
+		{"https://arxiv.org/abs/2612.00001", research, "arxiv.org", ""},
+		{"https://spectrum.ieee.org/some-story", outlet, "ieee.org", ""},
+		{"https://ieeexplore.ieee.org/document/1", research, "ieee.org", ""},
+		{"https://tecnoblog.net/noticias/x/", outlet, "tecnoblog.net", ""},
+		{"https://devblogs.microsoft.com/typescript/announcing-typescript-6/", primary, "microsoft.com", "TypeScript"},
+		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", "Microsoft"},
+		{"https://apnews.com/article/tech-x", outlet, "apnews.com", ""},
+	}
+	for _, tc := range cases {
+		got, ok := Lookup(tc.url)
+		if !ok || got.Tier != tc.tier || got.Domain != tc.domain || got.Subject != tc.subject {
+			t.Fatalf("%s: got %+v ok=%v", tc.url, got, ok)
+		}
+	}
+}
+
+func TestLookupRejectsUserContentUnlistedAndUnsafeURLs(t *testing.T) {
+	for _, raw := range []string{
+		"https://pkg.go.dev/example.com/fake",                        // anyone can publish a module
+		"https://github.com/golang/go/issues/1",                      // anyone can write issues
+		"https://github.com/kubernetes/kubernetes/pull/1",            // anyone can open pull requests
+		"https://github.com/kubernetes/kubernetes/discussions/1",     // community discussions
+		"https://github.com/someone/fork-of-go",                      // shared host without an entry
+		"https://huggingface.co/blog/someone/post",                   // community blog posts
+		"https://answers.microsoft.com/en-us/x",                      // forum on a subject's domain
+		"https://discussions.apple.com/thread/1",                     // forum on a subject's domain
+		"https://community.openai.com/t/x",                           // forum on a subject's domain
+		"https://www.postgresql.org/about/news/third-party-release/", // third-party news
+		"https://www.postgresql.org/message-id/x",                    // mailing list archive
+		"https://apnews.com/press-release/x",                         // paid wire release
+		"https://www.bloomberg.com/press-releases/x",                 // paid wire release
+		"https://news.tecnoblog.net/x",                               // subdomains do not inherit
+		"https://go.dev.attacker.invalid/doc/x",                      // suffix tricks
+		"https://evilgo.dev/doc/x",                                   // not the host
+		"http://go.dev/doc/go1.27",                                   // not HTTPS
+		"https://user@go.dev/doc/x",                                  // credentials
+		"https://go.dev:8443/doc/x",                                  // explicit port
+		"https://go.dev./doc/x",                                      // trailing dot
+		"https://unlisted-blog.invalid/go-1-27",                      // never admitted
+	} {
+		if got, ok := Lookup(raw); ok {
+			t.Fatalf("%s admitted as %+v", raw, got)
+		}
+	}
+}
+
+func TestSubjectForResolvesAliases(t *testing.T) {
+	c, ok := Lookup("https://go.dev/blog/go1.27")
+	if !ok {
+		t.Fatal("go.dev not admitted")
+	}
+	if got := c.SubjectFor("golang"); got != "Golang" {
+		t.Fatal(got)
+	}
+	if got := c.SubjectFor("Rust"); got != "Go" {
+		t.Fatal("unrelated subject must not borrow an alias", got)
+	}
+	if !verification.SameSubject(c.SubjectFor("Go"), "Go") {
+		t.Fatal("canonical subject must match itself")
+	}
+}
+
+// Every classification must produce evidence the verification contract accepts.
+func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
+	for _, e := range entries {
+		prefix := "/"
+		if len(e.Paths) > 0 {
+			prefix = e.Paths[0]
+		}
+		raw := "https://" + e.Host + prefix + "document"
+		c, ok := Lookup(raw)
+		if !ok {
+			t.Fatalf("entry %s%s does not match itself", e.Host, prefix)
+		}
+		title := "Synthetic claim."
+		subject := ""
+		if c.Tier == primary {
+			title = c.Subject + " synthetic claim."
+			subject = c.Subject
+		}
+		r := verification.Request{ArticleID: 1, ContentVersion: 1, Title: title,
+			Claims: []verification.Claim{{ID: "c", Field: "title", End: len(title), Kind: verification.KindGeneralFact}},
+			Evidence: []verification.Evidence{{ID: "e", URL: raw, Text: "Synthetic evidence.", RetrievedAt: fixedTime,
+				Admitted: true, Primary: c.Tier == primary, Tier: c.Tier, Domain: c.Domain, Subject: subject}}}
+		if err := r.Validate(); err != nil {
+			t.Fatalf("%s: %v", raw, err)
+		}
+	}
+}
+
+var fixedTime = time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)

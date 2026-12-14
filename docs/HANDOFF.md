@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Trusted evidence registry — 2026-12-14
+
+`internal/trustedevidence` (`trusted-evidence-v2`) classifies evidence URLs into
+the ADR 0036 tiers by exact host and subject-controlled path entries, with registrable-domain
+counting and subject aliases. The initial list (security authorities, research
+venues, outlets including Brazilian ones, and primary channels of major
+projects and companies) is a proposal for Bryan's review; see
+[trusted evidence](TRUSTED-EVIDENCE.md). Nothing calls it at runtime yet; the
+search-based retrieval step comes next.
+
 ## Broad verification policy — 2026-12-14
 
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) records Bryan's
