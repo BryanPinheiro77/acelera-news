@@ -10,9 +10,9 @@ import (
 const (
 	RunUSDNanos        int64 = 250_000_000
 	DayUSDNanos        int64 = 2_000_000_000
-	MonthUSDNanos      int64 = 20_000_000_000
+	MonthUSDNanos      int64 = 30_000_000_000
 	ExperimentUSDNanos int64 = 5_000_000_000
-	PriceVersion             = "deepseek-flash-2026-12-10-peak-v1"
+	PriceVersion             = "deepseek-flash-2026-12-14-peak-v1"
 	MaxInputTokens     int64 = 32_768
 	MaxOutputTokens    int64 = 4_096
 )

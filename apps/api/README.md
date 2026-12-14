@@ -104,8 +104,8 @@ WORKER_COLLECTION_ENABLED=true WORKER_COLLECTION_SOURCES=infoq make dev-worker
 Collection checks admitted sources every minute and each source keeps its
 15-minute due time. Collected candidates stay withheld.
 
-`WORKER_VERIFICATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds hourly
-checking rounds: up to 8 withheld candidates collected in the last 7 days,
+`WORKER_VERIFICATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds checking
+rounds every 15 minutes: up to 3 withheld candidates collected in the last 7 days,
 newest first, at most 3 attempts per content version, with web evidence from the
 [trusted registry](../../docs/TRUSTED-EVIDENCE.md). Publication and provider calls
 remain disabled in code until #82, so each round currently stops at the

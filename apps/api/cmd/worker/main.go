@@ -24,10 +24,10 @@ import (
 )
 
 // Sources carry their own 15-minute due times; the tick only bounds how soon a
-// due source is noticed. Checking runs in hourly rounds (ADR 0008, ADR 0036).
+// due source is noticed. Checking runs every 15 minutes (ADR 0037).
 const (
 	collectionTick   = time.Minute
-	verificationTick = time.Hour
+	verificationTick = 15 * time.Minute
 	translationTick  = 5 * time.Minute
 )
 

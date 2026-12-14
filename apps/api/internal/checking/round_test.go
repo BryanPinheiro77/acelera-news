@@ -30,7 +30,7 @@ func TestRunRoundChecksEachCandidateOnceInOrder(t *testing.T) {
 	var runs = map[string]bool{}
 	r := Round{
 		Select: func(_ context.Context, limit int) ([]Candidate, error) {
-			if limit != MaxPerRound {
+			if limit != PerRound {
 				t.Errorf("limit %d", limit)
 			}
 			return []Candidate{{3, 1}, {2, 1}, {1, 4}}, nil
