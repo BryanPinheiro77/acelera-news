@@ -41,13 +41,17 @@ func run() error {
 		return errors.New("database configuration is invalid")
 	}
 	defer pool.Close()
+	readLimit, err := config.ReadConcurrency(pool.Config().MaxConns)
+	if err != nil {
+		return err
+	}
 
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed),
+		Handler:           httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

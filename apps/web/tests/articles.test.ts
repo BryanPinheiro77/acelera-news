@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import { parseArticlePage } from "../src/lib/article-contract.ts";
-import { forwardArticles } from "../src/lib/article-upstream.ts";
+import { forwardArticles, forwardReading } from "../src/lib/article-upstream.ts";
 
 // Isolated transport fixtures, never loaded by the product or development database.
 const article = {
@@ -127,4 +127,42 @@ test("forwards only article query fields, never cookies or upstream failures", a
   assert.equal((await forwardArticles(request(), "http://user:password@internal.invalid")).status, 503);
   const controller = new AbortController(); controller.abort();
   assert.equal((await forwardArticles(new Request(request(), { signal: controller.signal }), origin)).status, 503);
+});
+
+test("article and reading proxies forward only bounded retry delays on 503", async (t) => {
+  let retry = "1";
+  let status = 503;
+  const server = createServer((_request, response) => {
+    response.writeHead(status, { "Retry-After": retry, "X-Internal": "private-proxy-metadata" });
+    response.end('{"private":"synthetic diagnostic"}');
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = `http://127.0.0.1:${address.port}`;
+  const request = new Request("http://web.invalid/api/articles");
+  const forwarders = [
+    { send: () => forwardArticles(request, origin), error: "articles_unavailable" },
+    { send: () => forwardReading(request, origin, "1", "pt-BR"), error: "reading_unavailable" },
+  ];
+  for (const { send, error } of forwarders) {
+    for (const [upstreamStatus, value, expected] of [
+      [503, "1", "1"],
+      [503, "60", "60"],
+      [503, "61", null],
+      [503, "Wed, 21 Oct 2026 07:28:00 GMT", null],
+      [502, "1", null],
+    ] as const) {
+      retry = value;
+      status = upstreamStatus;
+      const response = await send();
+      assert.equal(response.status, 503);
+      assert.equal(response.headers.get("retry-after"), expected);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("x-internal"), null);
+      assert.deepEqual(await response.json(), { error });
+    }
+  }
 });

@@ -74,7 +74,7 @@ func TestFeedLanguageIsOptInAndIndependentOfDiscoveryCursor(t *testing.T) {
 	list := func(context.Context, int, int64) ([]articles.Article, error) {
 		return []articles.Article{{ID: 7}}, nil
 	}
-	handler := NewLocalizedHandler(nil, list, nil, nil, localized)
+	handler := NewLocalizedHandler(nil, list, nil, nil, localized, 0)
 	get := func(query string) *httptest.ResponseRecorder {
 		response := httptest.NewRecorder()
 		handler.ServeHTTP(response, httptest.NewRequest("GET", "/v1/articles"+query, nil))

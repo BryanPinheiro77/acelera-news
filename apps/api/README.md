@@ -76,6 +76,17 @@ The first and only admitted publisher is InfoQ, using https://feed.infoq.com/.
 Collection is invoked explicitly for this increment; this is not manual editorial
 review. Scheduling the same collection behavior remains a separate step.
 
+## Public read capacity
+
+Go shares a nonblocking limit across the public feed, discovery and individual
+reader, leaving health probes outside the reading gate. The default is four
+concurrent reads, reduced for smaller database pools. Set
+`API_READ_CONCURRENCY` to override it within the documented pool allowance.
+Saturation returns a controlled `503` with `Retry-After: 1`. See
+[ADR 0030](../../docs/decisions/0030-public-reading-resource-limits.md) for
+the configuration bounds, local fixture and trust boundary.
+
+
 ## Collection and integrity
 
 - Bounded HTTPS fetch: 20-second request timeout, 2 MiB response cap, at most

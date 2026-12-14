@@ -101,7 +101,7 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 		w.WriteHeader(204)
 	})
 	mux.HandleFunc("POST /__fixture/stop", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204); once.Do(func() { close(stop) }) })
-	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed))
+	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, 4))
 	listener, err := net.Listen("tcp", "127.0.0.1:8082")
 	if err != nil {
 		t.Fatal(err)

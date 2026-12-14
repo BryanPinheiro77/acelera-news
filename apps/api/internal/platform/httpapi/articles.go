@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/url"
 	"strconv"
 	"time"
 
@@ -14,10 +15,10 @@ import (
 type articleList func(context.Context, int, int64) ([]articles.Article, error)
 type articleLocalization func(context.Context, int, int64, articles.Filter, readinglanguage.Locale) ([]articles.Article, error)
 
-func articleHandler(list articleList, locale readinglanguage.Locale) http.HandlerFunc {
+func articleHandler(list articleList, locale readinglanguage.Locale, slots readSlots, query url.Values) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		limit := 20
-		if value := r.URL.Query().Get("limit"); value != "" {
+		if value := query.Get("limit"); value != "" {
 			parsed, err := strconv.Atoi(value)
 			if err != nil || parsed < 1 || parsed > 50 {
 				respond(w, http.StatusBadRequest, "invalid_limit")
@@ -26,7 +27,7 @@ func articleHandler(list articleList, locale readinglanguage.Locale) http.Handle
 			limit = parsed
 		}
 		var before int64
-		if value := r.URL.Query().Get("before"); value != "" {
+		if value := query.Get("before"); value != "" {
 			parsed, err := strconv.ParseInt(value, 10, 64)
 			if err != nil || parsed < 1 {
 				respond(w, http.StatusBadRequest, "invalid_cursor")
@@ -38,6 +39,10 @@ func articleHandler(list articleList, locale readinglanguage.Locale) http.Handle
 			respond(w, http.StatusServiceUnavailable, "unavailable")
 			return
 		}
+		if !slots.acquire(w, r) {
+			return
+		}
+		defer slots.release()
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		items, err := list(ctx, limit+1, before)

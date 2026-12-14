@@ -14,9 +14,9 @@ import (
 
 type articleDiscovery func(context.Context, int, int64, articles.Filter) ([]articles.Article, error)
 
-func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale) http.HandlerFunc {
+func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale, slots readSlots, values url.Values) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		query, err := parseDiscoveryQuery(r)
+		query, err := parseDiscoveryQuery(values)
 		if err != "" {
 			respond(w, http.StatusBadRequest, err)
 			return
@@ -25,6 +25,10 @@ func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale) http
 			respond(w, http.StatusServiceUnavailable, "unavailable")
 			return
 		}
+		if !slots.acquire(w, r) {
+			return
+		}
+		defer slots.release()
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		items, loadErr := list(ctx, query.limit+1, query.before, query.filter)
@@ -63,15 +67,9 @@ type discoveryQuery struct {
 	filter articles.Filter
 }
 
-func parseDiscoveryQuery(r *http.Request) (discoveryQuery, string) {
+func parseDiscoveryQuery(values url.Values) (discoveryQuery, string) {
 	result := discoveryQuery{limit: 20}
-	if len(r.URL.RawQuery) > 2048 {
-		return result, "invalid_query"
-	}
-	values, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil {
-		return result, "invalid_query"
-	}
+	var err error
 	for key, entries := range values {
 		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" {
 			return result, "invalid_query"

@@ -7,6 +7,16 @@ const MAX_RESPONSE_BYTES = 1024 * 1024;
 // Allow for a second title and summary on each of the 50 bounded feed items.
 const MAX_LOCALIZED_FEED_BYTES = MAX_RESPONSE_BYTES + 512 * 1024;
 
+async function upstreamUnavailable(response: Response, error: string): Promise<Response> {
+  await response.body?.cancel();
+  const retryAfter = response.status === 503 ? response.headers.get("retry-after") : null;
+  // Forward only the short numeric delay from Go, never its error body.
+  const responseHeaders = retryAfter && /^(?:[1-9]|[1-5]\d|60)$/.test(retryAfter)
+    ? { ...headers, "Retry-After": retryAfter }
+    : headers;
+  return Response.json({ error }, { status: 503, headers: responseHeaders });
+}
+
 async function boundedJSON(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<unknown> {
   if (!response.headers.get("content-type")?.includes("application/json") || !response.body) {
     throw new Error("Invalid upstream response");
@@ -56,8 +66,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
       return Response.json({ error: "invalid_query" }, { status: 400, headers });
     }
     if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error("Articles unavailable");
+      return await upstreamUnavailable(response, "articles_unavailable");
     }
     const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
     const maxBytes = locale ? MAX_LOCALIZED_FEED_BYTES : MAX_RESPONSE_BYTES;
@@ -85,7 +94,7 @@ export async function forwardReading(request: Request, origin: string, id: strin
       await response.body?.cancel();
       return Response.json({ error: response.status === 404 ? "not_found" : "invalid_preference" }, { status: response.status, headers });
     }
-    if (!response.ok) { await response.body?.cancel(); throw new Error("Reading unavailable"); }
+    if (!response.ok) return await upstreamUnavailable(response, "reading_unavailable");
     const document = parseReading(await boundedJSON(response));
     if (document.id !== Number(id)) throw new Error("Reading identity mismatch");
     return Response.json(document, { headers });
