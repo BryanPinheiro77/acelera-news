@@ -281,3 +281,7 @@ rechecks the full captured abstract. Completion and lookup recheck publication,
 exact snapshot and fresh scope permissions. Missing/mismatched metadata fails
 closed. Original title/abstract records are never overwritten by translation.
 Reader GET only looks up; it creates no intent, attempt or provider reservation.
+
+Abstract jobs are enqueued only through an explicit trusted backend/offline call.
+The existing publication trigger and historical reconciliation continue to select
+`title_summary`; this increment does not activate automatic abstract generation.

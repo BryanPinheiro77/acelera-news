@@ -273,3 +273,27 @@ func TestAbstractFailureBudgetSizeAndUnknownAdmission(t *testing.T) {
 		})
 	}
 }
+
+func TestAbstractTerminalHistoryDoesNotDependOnCurrentMetadata(t *testing.T) {
+	f, s, key, _ := abstractFixture(t)
+	if _, err := s.Begin(f.ctx, "abstract-metadata-failure", key); err != nil {
+		t.Fatal(err)
+	}
+	// Metadata remains SQL-valid but fails the domain contract. A failed execution
+	// still needs an immutable completion and must retain its uncertainty barrier.
+	if _, err := f.pool.Exec(f.ctx, `UPDATE paper_metadata SET metadata=jsonb_set(metadata,'{categories}','[]')`); err != nil {
+		t.Fatal(err)
+	}
+	completion := Completion{Outcome: "failed", Reason: "uncertain_execution"}
+	result, err := s.Complete(f.ctx, "abstract-metadata-failure", completion)
+	if err != nil || result.Reason != "uncertain_execution" {
+		t.Fatal(result, err)
+	}
+	result, err = s.Complete(f.ctx, "abstract-metadata-failure", completion)
+	if err != nil || !result.Replay {
+		t.Fatal("terminal replay depended on current metadata", result, err)
+	}
+	if record, err := s.Lookup(f.ctx, key); err != nil || record != nil {
+		t.Fatal("invalid metadata admitted", record, err)
+	}
+}

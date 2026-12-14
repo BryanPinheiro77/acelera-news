@@ -94,17 +94,24 @@ func lockArticleScope(ctx context.Context, tx pgx.Tx, id int64, scope readinglan
 		return a, ErrInvalid
 	}
 	a.key.Scope = scope
+	return loadAbstract(ctx, tx, a)
+}
+
+func loadAbstract(ctx context.Context, tx pgx.Tx, a currentArticle) (currentArticle, error) {
 	if a.source != "arxiv" {
 		return a, ErrNotAdmitted
 	}
 	var data []byte
-	err = tx.QueryRow(ctx, `SELECT metadata FROM paper_metadata WHERE article_id=$1 AND content_version=$2 AND content_hash=$3 FOR SHARE`, id, a.key.ContentVersion, a.key.ContentHash[:]).Scan(&data)
+	err := tx.QueryRow(ctx, `SELECT metadata FROM paper_metadata WHERE article_id=$1 AND content_version=$2 AND content_hash=$3 FOR SHARE`, a.key.ArticleID, a.key.ContentVersion, a.key.ContentHash[:]).Scan(&data)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, ErrNotAdmitted
 	}
 	var metadata articles.ResearchMetadata
-	if err != nil || json.Unmarshal(data, &metadata) != nil || articles.ValidateResearch(metadata) != nil {
+	if err != nil {
 		return a, ErrUnavailable
+	}
+	if json.Unmarshal(data, &metadata) != nil || articles.ValidateResearch(metadata) != nil {
+		return a, ErrNotAdmitted
 	}
 	a.original = reading.Text{Abstract: metadata.Abstract}
 	return a, nil
@@ -259,16 +266,6 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		}
 		a, err := lockArticle(ctx, tx, attempt.Key.ArticleID)
 		a.key.Scope = attempt.Key.Scope
-		if err == nil && attempt.Key.Scope == readinglanguage.ResearchAbstract {
-			scoped, scopeErr := lockArticleScope(ctx, tx, attempt.Key.ArticleID, attempt.Key.Scope)
-			if scopeErr == nil {
-				a = scoped
-			} else if errors.Is(scopeErr, ErrNotAdmitted) {
-				a.status = "unavailable"
-			} else {
-				err = scopeErr
-			}
-		}
 		if err != nil {
 			return err
 		}
@@ -302,10 +299,23 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		if input.Outcome == "ready" {
 			if a.key != attempt.Key.Snapshot {
 				outcome.Outcome, outcome.Reason = "stale", "snapshot_changed"
-			} else if !s.admitted(a) {
-				outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+			} else {
+				if attempt.Key.Scope == readinglanguage.ResearchAbstract {
+					scoped, scopeErr := loadAbstract(ctx, tx, a)
+					if errors.Is(scopeErr, ErrNotAdmitted) {
+						a.status = "unavailable"
+					} else if scopeErr != nil {
+						return scopeErr
+					} else {
+						a = scoped
+					}
+				}
+				if !s.admitted(a) {
+					outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+				}
 			}
 		}
+
 		if input.Outcome == "ready" && !validScopedText(input.Text, attempt.Key.Scope) {
 			return ErrInvalid
 		}
