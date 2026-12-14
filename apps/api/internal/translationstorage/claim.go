@@ -33,7 +33,7 @@ func (s *Store) ClaimUnstarted(ctx context.Context, key readinglanguage.Translat
 		// Match Begin and Enqueue: lock the source snapshot before touching the
 		// translation identity so a concurrent Begin cannot create an attempt
 		// between the history check and the lease commit.
-		article, err := lockArticle(ctx, tx, key.ArticleID)
+		article, err := lockArticleScope(ctx, tx, key.ArticleID, key.Scope)
 		if err != nil {
 			return err
 		}

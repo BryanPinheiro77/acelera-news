@@ -3,7 +3,9 @@ package translationstorage
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
@@ -81,12 +83,50 @@ func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (currentArticle, erro
 	return a, nil
 }
 
+// lockArticleScope loads the complete abstract only from matching research metadata.
+// All supported research writes lock/update the parent article in the same transaction.
+func lockArticleScope(ctx context.Context, tx pgx.Tx, id int64, scope readinglanguage.Scope) (currentArticle, error) {
+	a, err := lockArticle(ctx, tx, id)
+	if err != nil || scope == readinglanguage.TitleSummary {
+		return a, err
+	}
+	if scope != readinglanguage.ResearchAbstract {
+		return a, ErrInvalid
+	}
+	a.key.Scope = scope
+	return loadAbstract(ctx, tx, a)
+}
+
+func loadAbstract(ctx context.Context, tx pgx.Tx, a currentArticle) (currentArticle, error) {
+	if a.source != "arxiv" {
+		return a, ErrNotAdmitted
+	}
+	var data []byte
+	err := tx.QueryRow(ctx, `SELECT metadata FROM paper_metadata WHERE article_id=$1 AND content_version=$2 AND content_hash=$3 FOR SHARE`, a.key.ArticleID, a.key.ContentVersion, a.key.ContentHash[:]).Scan(&data)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return a, ErrNotAdmitted
+	}
+	var metadata articles.ResearchMetadata
+	if err != nil {
+		return a, ErrUnavailable
+	}
+	if json.Unmarshal(data, &metadata) != nil || articles.ValidateResearch(metadata) != nil {
+		return a, ErrNotAdmitted
+	}
+	a.original = reading.Text{Abstract: metadata.Abstract}
+	return a, nil
+}
+
 func (s *Store) admitted(a currentArticle) bool {
 	return a.admitted(s.admit)
 }
 
 func (a currentArticle) admitted(admit func(string, string, readinglanguage.Scope) readinglanguage.Permissions) bool {
 	p := admit(a.source, a.scope, a.key.Scope)
+	if a.key.Scope == readinglanguage.ResearchAbstract {
+		p.ReadOriginal = p.ReadOriginal && p.ReadAbstract
+		p.Translate = p.TranslateAbstract && readinglanguage.KnownLanguage(a.key.OriginalLanguage)
+	}
 	return a.status == "published" && a.evidence == "passed" && p.ReadOriginal && p.Translate
 }
 
@@ -126,7 +166,7 @@ func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		a, err := lockArticle(ctx, tx, key.ArticleID)
+		a, err := lockArticleScope(ctx, tx, key.ArticleID, key.Scope)
 		if err != nil {
 			return err
 		}
@@ -225,6 +265,7 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 			return err
 		}
 		a, err := lockArticle(ctx, tx, attempt.Key.ArticleID)
+		a.key.Scope = attempt.Key.Scope
 		if err != nil {
 			return err
 		}
@@ -258,22 +299,43 @@ func (s *Store) complete(ctx context.Context, requestID string, input Completion
 		if input.Outcome == "ready" {
 			if a.key != attempt.Key.Snapshot {
 				outcome.Outcome, outcome.Reason = "stale", "snapshot_changed"
-			} else if !s.admitted(a) {
-				outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+			} else {
+				if attempt.Key.Scope == readinglanguage.ResearchAbstract {
+					scoped, scopeErr := loadAbstract(ctx, tx, a)
+					if errors.Is(scopeErr, ErrNotAdmitted) {
+						a.status = "unavailable"
+					} else if scopeErr != nil {
+						return scopeErr
+					} else {
+						a = scoped
+					}
+				}
+				if !s.admitted(a) {
+					outcome.Outcome, outcome.Reason = "unavailable", "permission_denied"
+				}
 			}
 		}
-		var title, summary, kind, provider, model, prompt any
+
+		if input.Outcome == "ready" && !validScopedText(input.Text, attempt.Key.Scope) {
+			return ErrInvalid
+		}
+		var title, summary, abstract, kind, provider, model, prompt any
 		if outcome.Outcome == "ready" {
-			title, summary, kind = outcome.Text.Title, outcome.Text.Summary, string(outcome.Kind)
+			kind = string(outcome.Kind)
+			if attempt.Key.Scope == readinglanguage.ResearchAbstract {
+				abstract = outcome.Text.Abstract
+			} else {
+				title, summary = outcome.Text.Title, outcome.Text.Summary
+			}
 		}
 		if outcome.Provenance != (Provenance{}) {
 			provider, model, prompt = outcome.Provenance.Provider, outcome.Provenance.Model, outcome.Provenance.PromptVersion
 		}
-		tag, err := tx.Exec(ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version,submission_hash)
-			SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10
+		tag, err := tx.Exec(ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version,submission_hash,abstract)
+			SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$13
 			WHERE COALESCE((SELECT owner_token=$12 AND expires_at>clock_timestamp()
 				FROM translation_job_leases WHERE translation_id=$11),$12='')`,
-			attempt.ID, outcome.Outcome, outcome.Reason, kind, title, summary, provider, model, prompt, fingerprint[:], translationID, owner)
+			attempt.ID, outcome.Outcome, outcome.Reason, kind, title, summary, provider, model, prompt, fingerprint[:], translationID, owner, abstract)
 		if err != nil {
 			return ErrUnavailable
 		}

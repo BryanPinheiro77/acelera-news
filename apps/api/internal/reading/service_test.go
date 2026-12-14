@@ -66,7 +66,7 @@ func TestReadTranslationStatesAndExactBodies(t *testing.T) {
 				return item, err
 			}
 			s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
-				return readinglanguage.Permissions{ReadOriginal: true, ReadAbstract: true, Translate: true}
+				return readinglanguage.Permissions{ReadOriginal: true, Translate: true}
 			}
 			s.LookupTranslation = func(ctx context.Context, key readinglanguage.TranslationKey) (*TranslationRecord, error) {
 				if key.Target != readinglanguage.Portuguese || key.Scope != readinglanguage.TitleSummary {

@@ -26,7 +26,9 @@ no external API is called, and no synthetic content enters the real feed.
 
 The unique reuse key includes article ID, positive content version, nonzero
 32-byte hash, original-language metadata, scope and target locale. Only
-title_summary and pt-BR/en/es are stored in this slice. The planner's broader
+title_summary and research_abstract with pt-BR/en/es are stored. Migration 017
+adds the abstract scope and a separate result column; a scope-checking trigger
+rejects title/summary bodies for abstract attempts and the reverse. The planner's broader
 scope enum does not admit title-only or full-text storage here. PostgreSQL checks
 basic string/enum bounds; Go validates key tags through the existing planner, preserves the exact stored
 original-language tag, restricts content versions to the SQL integer range and

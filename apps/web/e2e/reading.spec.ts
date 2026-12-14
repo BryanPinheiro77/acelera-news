@@ -86,3 +86,47 @@ test("opens a filtered paper and reads its admitted original summary", async ({ 
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(results.violations).toEqual([]);
 });
+
+test("reads a complete abstract with separate attribution and preserves the original alternative", async ({ page }) => {
+  const originalAbstract = "Synthetic original scientific abstract. We do not claim causality. [7] n=128; E=mc^2.";
+  const translatedAbstract = "Abstract científico sintético. Não afirmamos causalidade. [7] n=128; E=mc^2.";
+  let requests = 0;
+  await page.route(/\/api\/articles\/38\/reading(?:\?.*)?$/, async (route) => {
+    requests++;
+    const original = new URL(route.request().url()).searchParams.get("choice") === "original";
+    await route.fulfill({ json: {
+      id: 38, source_name: "Synthetic research fixture", original_url: "https://example.invalid/abstract",
+      original_title: "Synthetic scientific title", original_language: "en", author: "Synthetic Author",
+      published_at: null, source_updated_at: null, content_version: 1, scope: "research_abstract",
+      status: original ? "original" : requests === 1 ? "pending" : "translated",
+      reason: original ? "original_requested" : "synthetic_state", target_language: original ? "en" : "pt-BR",
+      display_language: original ? "en" : requests === 1 ? "" : "pt-BR", original_available: true,
+      translation_kind: original || requests === 1 ? "" : "machine",
+      content: !original && requests === 1 ? null : { title: "Synthetic scientific title", summary: "" },
+      ...(!original && requests === 1 ? {} : { research: {
+        id: "2612.00001", version: 1, abstract: original ? originalAbstract : translatedAbstract,
+        authors: ["Synthetic Author"], creator: "", categories: ["cs.AI"], license_url: "", announced_at: null, review_status: "unknown",
+      } }),
+    } });
+  });
+  await page.goto("/articles/38");
+  await expect(page.getByRole("button", { name: "Verificar novamente" })).toBeVisible();
+  await page.getByRole("button", { name: "Verificar novamente" }).click();
+  await expect(page.locator(".reading-prose")).toHaveText(translatedAbstract);
+  await expect(page.locator(".reading-scope")).toHaveText("Abstract traduzido");
+  await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
+  await expect(page.locator(".reading-label")).toContainText("Tradução por IA");
+  await page.locator(".article-language summary").click();
+  await page.locator(".article-language-options button").nth(1).click();
+  await expect(page.locator(".reading-prose")).toHaveText(originalAbstract);
+  await expect(page.locator(".reading-scope")).toHaveText("Abstract original");
+  await expect(page.locator(".reading-label")).toHaveCount(0);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const colorScheme of ["dark", "light"] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+    }
+  }
+});

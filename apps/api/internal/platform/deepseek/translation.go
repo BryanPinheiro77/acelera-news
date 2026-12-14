@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 )
 
@@ -48,6 +49,9 @@ func (c *Client) Generate(ctx context.Context, request translation.Request) (tra
 func (c *Client) generateTranslation(ctx context.Context, request translation.Request, dispatch func(context.Context, providerbudget.Reservation) error) (translation.Generated, error) {
 	if err := c.checkEnabled(); err != nil {
 		return translation.Generated{}, errors.Join(err, &translation.Failure{Reason: "provider_failure"})
+	}
+	if request.Key.Scope != readinglanguage.TitleSummary {
+		return translation.Generated{}, &translation.Failure{Reason: "provider_failure"}
 	}
 	id, err := TranslationOperationID(request.RequestID)
 	if err != nil {

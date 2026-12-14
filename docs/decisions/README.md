@@ -50,6 +50,8 @@
 
 | [0033 — Related coverage](0033-related-coverage.md) | Proposed; explicit relations and retaining all cards selected, event fields/window/evaluation still pending agreement; no implementation |
 
+| [0034 — Separate research abstract translations](0034-research-abstract-translations.md) | Accepted distinct scope and explicit rights; offline storage, execution and reading, no provider activation |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

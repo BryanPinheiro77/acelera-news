@@ -210,3 +210,21 @@ The [PR #40 review](reviews/0040-translation-quality-evaluation.md) records a
 reproduced field-alias defect, its regression/correction and local process timing/
 peak-memory measurements. These measure the offline tool, not model quality or
 production performance; the review is author-side rather than independent.
+
+## Abstract follow-up (#53)
+
+`internal/translation/testdata/abstract_cases.json` contains six explicitly
+synthetic, authored abstract pairs covering all six pt-BR/en/es directions.
+They cover terminology (ablation, null hypothesis, adversarial training), citations,
+sample sizes, decimal values, intervals, negation, uncertainty and plain-text
+mathematical expressions. The local contract test preserves these authored outputs
+through strict decoding; it does not generate a translation or judge model quality.
+
+Before any real evaluation, propose an independent abstract corpus and rubric:
+check the complete abstract for omissions/additions, scientific modality and
+negation, terminology, citation identifiers, numbers/units and equations. Include
+instruction-like text as untrusted content and unsupported-size cases. Record
+per-case defects and bind reviews to complete input/output hashes and prompt/schema
+versions. Existing title_summary pilot scores are not abstract qualification.
+The corpus size, quality threshold and any provider experiment remain proposals
+requiring agreement; no paid call or production approval follows from these fixtures.

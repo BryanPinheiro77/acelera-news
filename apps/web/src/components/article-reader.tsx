@@ -97,7 +97,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     <ReadingBack preview={preview} id={doc.id} />
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
     <article className="reading-article">
-      <h1 lang={doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
+      <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
       <div className="reading-attribution">
         <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
         <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
@@ -116,7 +116,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
       {doc.content ? <>
-        <h2 className="reading-scope">{doc.research ? m.researchAbstract : m.summaryScope}</h2>
+        <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
         {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
         <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
@@ -132,7 +132,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
-      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
+      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
 }

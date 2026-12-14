@@ -241,3 +241,23 @@ func TestMalformedSnapshotsTargetsAndDescriptorsFailClosed(t *testing.T) {
 		t.Fatal("accepted invalid descriptor status")
 	}
 }
+
+func TestAbstractRequiresOwnPermissionsAndKnownLanguage(t *testing.T) {
+	snapshot := rl.Snapshot{ArticleID: 1, ContentVersion: 1, ContentHash: [32]byte{1}, OriginalLanguage: "en", Scope: rl.ResearchAbstract}
+	preferences := rl.NewPreferences("pt-BR")
+	permissions := rl.Permissions{ReadOriginal: true, ReadAbstract: true, Translate: true}
+	plan, err := rl.Resolve(snapshot, preferences, permissions, nil)
+	if err != nil || plan.Reason != rl.TranslationNotAdmitted || !plan.OriginalAvailable {
+		t.Fatal(plan, err)
+	}
+	permissions.TranslateAbstract = true
+	plan, err = rl.Resolve(snapshot, preferences, permissions, nil)
+	if err != nil || plan.Reason != rl.TranslationMissing {
+		t.Fatal(plan, err)
+	}
+	snapshot.OriginalLanguage = "und"
+	plan, err = rl.Resolve(snapshot, preferences, permissions, nil)
+	if err != nil || plan.Reason != rl.TranslationNotAdmitted {
+		t.Fatal(plan, err)
+	}
+}

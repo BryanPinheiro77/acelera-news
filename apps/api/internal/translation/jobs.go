@@ -12,7 +12,7 @@ import (
 // Admission belongs to the repository, which must reload publication/version and
 // source rights in its enqueue transaction before calling this pure selector.
 func PlanJobs(snapshot readinglanguage.Snapshot) ([]readinglanguage.TranslationKey, error) {
-	if snapshot.Scope != readinglanguage.TitleSummary || snapshot.ContentVersion > math.MaxInt32 ||
+	if (snapshot.Scope != readinglanguage.TitleSummary && snapshot.Scope != readinglanguage.ResearchAbstract) || snapshot.ContentVersion > math.MaxInt32 ||
 		!text(snapshot.OriginalLanguage, 64, true) {
 		return nil, ErrInput
 	}
@@ -33,7 +33,7 @@ func PlanJobs(snapshot readinglanguage.Snapshot) ([]readinglanguage.TranslationK
 		}
 		// Resolve supplies the existing language-family rule only. These flags do
 		// not establish actual source rights; this function has no admission input.
-		plan, err := readinglanguage.Resolve(snapshot, readinglanguage.NewPreferences(string(target)), readinglanguage.Permissions{ReadOriginal: true, Translate: true}, nil)
+		plan, err := readinglanguage.Resolve(snapshot, readinglanguage.NewPreferences(string(target)), readinglanguage.Permissions{ReadOriginal: true, ReadAbstract: true, Translate: true, TranslateAbstract: true}, nil)
 		if err != nil {
 			return nil, ErrInput
 		}

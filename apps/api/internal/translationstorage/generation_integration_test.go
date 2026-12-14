@@ -42,6 +42,9 @@ func (g *localGenerator) Generate(_ context.Context, r translation.Request) (tra
 		return translation.Generated{}, err
 	}
 	data, _ := json.Marshal(map[string]string{"contract_version": translation.Version, "input_id": id, "target_language": string(r.Key.Target), "title": "Tradução sintética do executor", "summary": "Resumo sintético sem chamada de API."})
+	if r.Key.Scope == readinglanguage.ResearchAbstract {
+		data, _ = json.Marshal(map[string]string{"contract_version": translation.AbstractVersion, "input_id": id, "target_language": string(r.Key.Target), "abstract": "Resumo científico sintético completo. [7] n=128; E=mc^2."})
+	}
 	if g.invalid {
 		data = []byte(`{"title":"invalid synthetic response"}`)
 	}
