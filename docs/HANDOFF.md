@@ -1,5 +1,14 @@
 # Project Handoff
 
+## Beta 1 planning — 2026-12-14
+
+Bryan approved the [Beta 1 milestone](https://github.com/BryanPinheiro77/acelera-news/milestone/1)
+and two new design issues: #81 (gated runtime worker) and #82 (bounded live
+qualification experiment). The milestone also groups #20, #21, #23 and #56;
+ROADMAP.md lists the critical path and open decisions. Next steps are #81
+design and the #20 hosting comparison. Nothing authorizes spending, source
+activation or deployment.
+
 ## Public reading API protection — issue #56
 
 [ADR 0030](decisions/0030-public-reading-resource-limits.md) records the accepted

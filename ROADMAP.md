@@ -35,6 +35,29 @@ pagination and reader-applied visible-tab polling. No live fact-checking, automa
 translation, scheduler, accounts, notifications or hosted website is implemented.
 Kubernetes is a news/evidence subject, not a selected hosting dependency.
 
+## Beta 1 — activation and deployment
+
+Milestone: [Beta 1](https://github.com/BryanPinheiro77/acelera-news/milestone/1). The offline foundation is largely
+complete, but nothing runs live yet: the public feed stays empty until a runtime
+process and a qualified verification run exist. The path to a public beta is
+activation and deployment, not more features.
+
+- [ ] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — compose scheduling (#9), checking/publication (#51), translation consumption (#44) and publication-to-enqueue linkage (#45) in one Go process; every stage starts disabled. Process shape, configuration and multi-instance behavior need design first.
+- [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — beta content scope, separate sample, current DeepSeek prices and a spending cap; requires Bryan's explicit approval before any paid call. Depends on #81.
+- [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — for the beta: host, images, secrets, migrations on deploy and health checks
+- [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — at least one automatic backup and one tested restore before real data
+- [ ] [#56 — Hosting-level request limits](https://github.com/BryanPinheiro77/acelera-news/issues/56) — process-local cap done; the edge limit follows #20
+- [ ] [#23 — Reading accessibility and responsiveness](https://github.com/BryanPinheiro77/acelera-news/issues/23) — the [2026-12-10 audit corrections](docs/audits/ux-ui-fixes-2026-12-10.md) (light contrast, feed position on return) merged in PR #36; real-content, assistive-technology and production-performance validation remain
+
+Open decisions: initial beta content (recommended: official releases for Go,
+PostgreSQL and Kubernetes plus InfoQ, with verification on and a small budget),
+hosting option (#20) and the experiment budget (ADR 0008 limits exist; activation
+still needs concrete approval). Publishing without verification is out of scope.
+The beta can ship with originals and a "translation unavailable" label while
+runtime translation (#6) stays off. Accounts and notifications (#17, #18, #54,
+#55) follow the beta. The milestone does not authorize spending, source
+activation or deployment.
+
 ## 1. Evidence and automatic publication — in progress
 
 Goal: publish only the checked version of permitted content, with traceable
@@ -44,8 +67,8 @@ evidence and no routine manual editorial queue.
 - [x] [#14 — Offline model adapters with strict contract validation](https://github.com/BryanPinheiro77/acelera-news/issues/14) — merged in PR #24 after CI and review; live execution remains disabled
 - [x] [#3 — Persistent spending controls](https://github.com/BryanPinheiro77/acelera-news/issues/3) — offline ledger, five-minute recovery and dollar limits merged in PR #25 after CI/review; paid execution disabled
 - [x] [#4 — Verification history and version-safe publication](https://github.com/BryanPinheiro77/acelera-news/issues/4) — history and atomic transition/correction/withdrawal mechanics merged in PRs #27/#28 after CI/review; live policy/activation remains separate
-- [ ] [#50 — Evidence retrieval provenance and security](https://github.com/BryanPinheiro77/acelera-news/issues/50) — agree and enforce final-origin, redirect, freshness and retrieval boundaries using local fixtures
-- [ ] [#51 — Automated checking/publication pipeline](https://github.com/BryanPinheiro77/acelera-news/issues/51) — production eligibility/flow design and synthetic end-to-end integration of the existing foundations; no live activation
+- [x] [#50 — Evidence retrieval provenance and security](https://github.com/BryanPinheiro77/acelera-news/issues/50) — final-origin, redirect, freshness and retrieval boundaries enforced with local fixtures; merged in PR #64
+- [x] [#51 — Automated checking/publication pipeline](https://github.com/BryanPinheiro77/acelera-news/issues/51) — official-release eligibility and synthetic end-to-end flow merged in PR #65; no live activation. Runtime composition is #81 and live qualification is #82.
 
 Open decisions: evidence permissions/provenance, production semantic acceptance,
 pipeline recovery and a bounded live quality experiment. Existing extraction,
@@ -68,7 +91,7 @@ and the reader's chosen language.
 - [x] [#44 — Translation consumer, claiming and recovery](https://github.com/BryanPinheiro77/acelera-news/issues/44) — offline scope accepted through PR #72. PostgreSQL leases, bounded oldest-first consumption, read states, dispatch fencing and recovery are implemented. Runtime activation and explicit replacement requests remain separate.
 - [x] [#45 — Durable publication-to-enqueue linkage](https://github.com/BryanPinheiro77/acelera-news/issues/45) — [atomic publication/enqueue and bounded historical reconciliation implemented offline](docs/decisions/0026-atomic-publication-translation-intents.md); merged in PR #73, runtime remains disabled
 - [ ] [#34 — Contextual reading assistant](https://github.com/BryanPinheiro77/acelera-news/issues/34) — attach a selected quote and ask within the reading page, separately from translation; initial discovery is the published internal catalog. Interaction, privacy, provider and spending design remain pending.
-- [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23) — PR #36 is open/conflicting; integrate continuity with current filters/cursors and correct accessible names before fresh review/CI. Real-content, assistive-technology and production-performance validation remains separate.
+- [ ] [#23 — Reading accessibility, responsive and performance validation](https://github.com/BryanPinheiro77/acelera-news/issues/23) — audit corrections and feed continuity merged in PR #36; real-content, assistive-technology and production-performance validation remain (Beta 1)
 
 Accepted: Portuguese, English and Spanish. Platform language controls both UI and
 default news language; a single article can use another language without changing
@@ -84,22 +107,22 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
-- [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); runtime schedule disabled
-- [ ] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15) — reviewed six-query offline Go batch in [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76); integration/CI pending, no live provider activation. See [ADR 0027](docs/decisions/0027-bounded-external-discovery.md).
+- [x] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); merged in PR #79, runtime schedule disabled
+- [x] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15) — six-query offline Go batch merged in [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76); no live provider activation. See [ADR 0027](docs/decisions/0027-bounded-external-discovery.md).
 - [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)
 
 Permission research can start in parallel. New sources and their permitted fields
 require admission before activation. Papers retain identifiers/versions and an
 evidence-based review status; arXiv presence does not establish peer review.
 Accepted cadence: RSS/Atom every 15 minutes and DeepSeek analysis every hour.
-Neither schedule is implemented. Scheduling/recovery mechanisms, source expansion
+The offline scheduling pass exists (#9); neither schedule runs until #81. Scheduling/recovery mechanisms, source expansion
 and grouping still need discussion; analysis must respect shared provider limits.
 
 ## 4. Contribution safeguards and operations — planned
 
 - [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented; YAML/basic structure checked, GitHub form rendering not browser-tested
 - [x] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — merged in PR #29 with all three hosted jobs passing; main-protection settings remain a proposal awaiting separate agreement
-- [ ] [#57 — Effective main protection](https://github.com/BryanPinheiro77/acelera-news/issues/57) — follow-up to #7; agree concrete settings before applying them, preserving a usable sole-maintainer/fork workflow
+- [x] [#57 — Effective main protection](https://github.com/BryanPinheiro77/acelera-news/issues/57) — follow-up to #7; agreed settings applied and documented (PR #78)
 - [ ] [#56 — Public API abuse/resource protection](https://github.com/BryanPinheiro77/acelera-news/issues/56) — [process-local reading cap implemented and measured locally](docs/decisions/0030-public-reading-resource-limits.md); hosting-level limits remain separate
 - [x] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19) — [structured logs and local report](docs/decisions/0028-pipeline-observability.md) merged in PR #77; Prometheus and Grafana deferred
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
