@@ -255,3 +255,29 @@ SQL has started after an arbitrary sleep. The tested pre-commit cancellation and
 injected statement failures leave no partial identities/intents and report zero
 counts. A lost commit response was not fault-injected. These are transaction tests, not
 crash recovery or runtime throughput measurements. No frontend change is involved.
+
+## Complete research abstract scope (#53)
+
+[ADR 0034](decisions/0034-research-abstract-translations.md) accepts a separate
+`research_abstract` key and `research-abstract-v1` contract. Its payload and result
+contain `abstract`, never title/summary. The input fingerprint binds the whole
+original (including text beyond the card excerpt), exact key and contract version.
+Unknown/multiple/non-linguistic source languages are rejected, without detection.
+
+The full original has a 32,000-rune cap and its serialized identity/input has a
+32 KiB cap. Responses retain the existing 32 KiB wire bound, strict UTF-8/Unicode,
+unique-field, target, fingerprint and complete JSON checks. Oversized input or
+output fails, never truncates. These bounds do not certify semantic completeness.
+The existing executor, jobs, leases, dispatch transaction and shared provider
+ledger remain authoritative. No extra budget, token allowance or automatic retry
+is added. Current DeepSeek generation explicitly refuses this scope; abstract
+fixtures inject local generators only. A later provider adoption must check its
+prompt/schema and complete payload against the existing 32,768 input / 4,096
+output token ceilings, rather than assuming every stored abstract fits.
+
+Migration 017 adds a separate abstract result column and scope enforcement.
+Preparation captures the matching research row under the article lock; dispatch
+rechecks the full captured abstract. Completion and lookup recheck publication,
+exact snapshot and fresh scope permissions. Missing/mismatched metadata fails
+closed. Original title/abstract records are never overwritten by translation.
+Reader GET only looks up; it creates no intent, attempt or provider reservation.

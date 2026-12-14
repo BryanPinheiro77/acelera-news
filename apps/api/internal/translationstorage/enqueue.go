@@ -57,7 +57,7 @@ var ErrNotEligible = errors.New("publication is not eligible for translation")
 // Storage failure requires rollback by the caller; this method never commits.
 func EnqueueInTransaction(ctx context.Context, tx pgx.Tx, snapshot readinglanguage.Snapshot,
 	admit func(string, string, readinglanguage.Scope) readinglanguage.Permissions) (EnqueueResult, error) {
-	article, err := lockArticle(ctx, tx, snapshot.ArticleID)
+	article, err := lockArticleScope(ctx, tx, snapshot.ArticleID, snapshot.Scope)
 	if err != nil {
 		return EnqueueResult{}, err
 	}

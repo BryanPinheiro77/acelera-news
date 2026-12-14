@@ -1,5 +1,5 @@
-// Package translation defines a provider-neutral title/summary generation
-// contract. It cannot call a model, start work, grant rights or publish content.
+// Package translation defines separate provider-neutral title/summary and
+// research-abstract generation contracts. It cannot call a model, start work, grant rights or publish content.
 package translation
 
 import (
@@ -21,6 +21,12 @@ import (
 
 const Version = "translation-v1"
 const MaxResponseBytes = 32 << 10
+const AbstractVersion = "research-abstract-v1"
+const MaxAbstractCharacters = 32000
+const MaxAbstractInputBytes = 32 << 10
+
+//go:embed abstract-response.schema.json
+var AbstractResponseSchema string
 
 // ResponseSchema describes structure, not a provider adoption or language-quality
 // evaluation. A future adapter must retain Go decoding even with native schemas.
@@ -48,8 +54,9 @@ type Payload struct {
 	InputID          string `json:"input_id"`
 	OriginalLanguage string `json:"original_language"`
 	TargetLanguage   string `json:"target_language"`
-	Title            string `json:"title"`
-	Summary          string `json:"summary"`
+	Title            string `json:"title,omitempty"`
+	Summary          string `json:"summary,omitempty"`
+	Abstract         string `json:"abstract,omitempty"`
 }
 
 // Result is validated text, not a complete/ready write or a quality certificate.
@@ -65,7 +72,10 @@ func text(value string, max int, required bool) bool {
 }
 
 func (r Request) InputID() (string, error) {
-	if r.Key.Scope != readinglanguage.TitleSummary || r.Key.ContentVersion > math.MaxInt32 || !text(r.Key.OriginalLanguage, 64, true) ||
+	if r.Key.Scope == readinglanguage.ResearchAbstract {
+		return r.abstractInputID()
+	}
+	if r.Original.Abstract != "" || r.Key.Scope != readinglanguage.TitleSummary || r.Key.ContentVersion > math.MaxInt32 || !text(r.Key.OriginalLanguage, 64, true) ||
 		!text(r.Original.Title, 500, true) || !text(r.Original.Summary, 1000, false) {
 		return "", ErrInput
 	}
@@ -95,13 +105,20 @@ func (r Request) Payload() (Payload, error) {
 	if err != nil {
 		return Payload{}, err
 	}
-	return Payload{Version, id, r.Key.OriginalLanguage, string(r.Key.Target), r.Original.Title, r.Original.Summary}, nil
+	version := Version
+	if r.Key.Scope == readinglanguage.ResearchAbstract {
+		version = AbstractVersion
+	}
+	return Payload{ContractVersion: version, InputID: id, OriginalLanguage: r.Key.OriginalLanguage, TargetLanguage: string(r.Key.Target), Title: r.Original.Title, Summary: r.Original.Summary, Abstract: r.Original.Abstract}, nil
 }
 
 // Decode checks a flat, bounded, complete JSON object. Duplicate/unknown fields,
 // nulls, trailing data, invalid UTF-8 and mismatched inputs/targets fail closed.
 // Valid structure does not prove semantic fidelity, language or factual accuracy.
 func Decode(reader io.Reader, request Request) (Result, error) {
+	if request.Key.Scope == readinglanguage.ResearchAbstract {
+		return decodeAbstract(reader, request)
+	}
 	id, err := request.InputID()
 	if err != nil {
 		return Result{}, ErrInput
@@ -196,4 +213,24 @@ func unicodeEscapes(data []byte) bool {
 		}
 	}
 	return true
+}
+
+func (p Payload) MarshalJSON() ([]byte, error) {
+	if p.ContractVersion == AbstractVersion {
+		return json.Marshal(struct {
+			Version  string `json:"contract_version"`
+			ID       string `json:"input_id"`
+			Original string `json:"original_language"`
+			Target   string `json:"target_language"`
+			Abstract string `json:"abstract"`
+		}{p.ContractVersion, p.InputID, p.OriginalLanguage, p.TargetLanguage, p.Abstract})
+	}
+	return json.Marshal(struct {
+		Version  string `json:"contract_version"`
+		ID       string `json:"input_id"`
+		Original string `json:"original_language"`
+		Target   string `json:"target_language"`
+		Title    string `json:"title"`
+		Summary  string `json:"summary"`
+	}{p.ContractVersion, p.InputID, p.OriginalLanguage, p.TargetLanguage, p.Title, p.Summary})
 }

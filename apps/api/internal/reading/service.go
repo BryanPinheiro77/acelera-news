@@ -16,8 +16,9 @@ import (
 var ErrPreference = errors.New("invalid reading preference")
 
 type Text struct {
-	Title   string `json:"title"`
-	Summary string `json:"summary"`
+	Title    string `json:"title"`
+	Summary  string `json:"summary"`
+	Abstract string `json:"abstract,omitempty"`
 }
 
 // TranslationRecord binds a body to the same exact key as its descriptor.
@@ -34,8 +35,8 @@ type Service struct {
 }
 
 type Document struct {
-	// Research is original-only metadata/abstract; Scope still describes the
-	// separate title/summary language contract, never an abstract translation.
+	// Research carries the admitted complete abstract for the selected scope.
+	// Its language/state is described by the document, never by a card translation.
 	Research          *Research                       `json:"research,omitempty"`
 	ID                int64                           `json:"id"`
 	SourceName        string                          `json:"source_name"`
@@ -81,6 +82,16 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		return Document{}, errors.New("invalid reading snapshot")
 	}
 	permissions := s.Admit(item.SourceID, item.ContentScope, item.Snapshot.Scope)
+	if item.SourceID == "arxiv" && item.Research != nil {
+		abstractPermissions := s.Admit(item.SourceID, item.ContentScope, readinglanguage.ResearchAbstract)
+		if abstractPermissions.ReadAbstract {
+			item.Snapshot.Scope = readinglanguage.ResearchAbstract
+			permissions = abstractPermissions
+			if articles.ValidateResearch(*item.Research) != nil {
+				return Document{}, errors.New("research unavailable")
+			}
+		}
+	}
 	plan, err := readinglanguage.Resolve(item.Snapshot, preferences, permissions, nil)
 	if err != nil {
 		return Document{}, err
@@ -98,7 +109,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		if record != nil {
 			descriptor := record.Descriptor
 			// A ready descriptor without a usable body is not a ready translation.
-			if descriptor.Status == readinglanguage.TranslationReady && !validText(record.Text) {
+			if descriptor.Status == readinglanguage.TranslationReady && !validTranslationText(record.Text, item.Snapshot.Scope) {
 				descriptor.Status = readinglanguage.TranslationUnavailable
 			}
 			plan, err = readinglanguage.Resolve(item.Snapshot, preferences, permissions, &descriptor)
@@ -115,25 +126,36 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 	if plan.OriginalAvailable {
 		document.OriginalTitle = item.Title
 	}
-	if plan.Status == readinglanguage.Original {
-		document.Content = &Text{Title: item.Title, Summary: item.Summary}
-		if permissions.ReadAbstract && item.SourceID == "arxiv" && item.Research != nil {
-			if articles.ValidateResearch(*item.Research) != nil {
-				return Document{}, errors.New("research unavailable")
-			}
+	if item.Snapshot.Scope == readinglanguage.ResearchAbstract {
+		if plan.Status == readinglanguage.Original || plan.Status == readinglanguage.Translated {
 			metadata := *item.Research
 			metadata.Authors = append([]string{}, metadata.Authors...)
 			metadata.Categories = append([]string(nil), metadata.Categories...)
+			if plan.Status == readinglanguage.Translated {
+				metadata.Abstract = record.Text.Abstract
+			}
 			document.Research = &Research{ResearchMetadata: metadata, ReviewStatus: "unknown"}
+			document.Content = &Text{Title: item.Title}
 		}
+	} else if plan.Status == readinglanguage.Original {
+		document.Content = &Text{Title: item.Title, Summary: item.Summary}
 	} else if plan.Status == readinglanguage.Translated {
 		copy := *record.Text
 		document.Content = &copy
 	}
+
 	return document, nil
 }
 
 func validText(text *Text) bool {
-	return text != nil && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
+	return text != nil && text.Abstract == "" && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
 		strings.TrimSpace(text.Title) != "" && utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1000
+}
+
+func validTranslationText(value *Text, scope readinglanguage.Scope) bool {
+	if scope != readinglanguage.ResearchAbstract {
+		return validText(value)
+	}
+	return value != nil && value.Title == "" && value.Summary == "" && utf8.ValidString(value.Abstract) &&
+		!strings.ContainsRune(value.Abstract, 0) && strings.TrimSpace(value.Abstract) != "" && utf8.RuneCountInString(value.Abstract) <= articles.MaxAbstractCharacters && len(value.Abstract) <= 32<<10
 }

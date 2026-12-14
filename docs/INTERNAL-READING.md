@@ -15,7 +15,7 @@ increment does not expand that admission, publish candidates or spend API credit
 
 GET /v1/articles/{id}/reading accepts language=pt-BR|en|es (absent defaults to
 pt-BR) and optional choice=original|pt-BR|en|es. Omitting choice uses the platform
-target. The fixed scope is title_summary; callers cannot request full text or
+target. Go selects title_summary or research_abstract for admitted research; callers cannot request full text or
 supply permissions, translation bodies or readiness. Duplicate/unknown query
 fields, invalid IDs and explicit unsupported choices are rejected.
 
@@ -188,3 +188,15 @@ provider attempts. The API was restarted with the new composition: readiness 200
 empty feed 200 and a withheld article's reading 404. No real-content publication,
 provider call or website deployment was performed. Frontend code is unchanged.
 Hosted CI is pending a separately approved push.
+
+## Separate abstract reading (#53)
+
+For an arXiv research record with explicit abstract-reading admission, Go selects
+`research_abstract`. The document retains the original title (annotated with its
+original language), and `research.abstract` carries only the selected admitted
+original or ready abstract translation. `content.summary` is empty for this scope.
+The document's status, display language and machine/human attribution apply to the
+abstract. Metadata and unknown peer-review labeling remain source-based. Non-ready
+states expose no research body and retain an explicit original alternative.
+The frontend rejects translated research under `title_summary`; card translations
+cannot satisfy abstract reading. Runtime source/provider admission remains disabled.

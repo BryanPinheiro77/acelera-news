@@ -18,8 +18,8 @@ func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) 
 	}
 	var record *reading.TranslationRecord
 	err := s.transaction(ctx, "", func(ctx context.Context, tx pgx.Tx) error {
-		a, err := lockArticle(ctx, tx, key.ArticleID)
-		if errors.Is(err, ErrNotFound) {
+		a, err := lockArticleScope(ctx, tx, key.ArticleID, key.Scope)
+		if errors.Is(err, ErrNotFound) || errors.Is(err, ErrNotAdmitted) {
 			return nil
 		}
 		if err != nil {
@@ -29,10 +29,10 @@ func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) 
 			return nil
 		}
 		var status string
-		var title, summary, kind *string
-		err = tx.QueryRow(ctx, `SELECT status,title,summary,translation_kind FROM translation_reading_current
+		var title, summary, kind, abstract *string
+		err = tx.QueryRow(ctx, `SELECT status,title,summary,translation_kind,abstract FROM translation_reading_current
             WHERE article_id=$1 AND content_version=$2 AND content_hash=$3 AND original_language=$4 AND content_scope=$5 AND target_language=$6`,
-			key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target).Scan(&status, &title, &summary, &kind)
+			key.ArticleID, key.ContentVersion, key.ContentHash[:], key.OriginalLanguage, key.Scope, key.Target).Scan(&status, &title, &summary, &kind, &abstract)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -42,16 +42,26 @@ func (s *Store) Lookup(ctx context.Context, key readinglanguage.TranslationKey) 
 		value := &reading.TranslationRecord{Descriptor: readinglanguage.Translation{Key: key, Status: readinglanguage.TranslationStatus(status)}}
 		switch value.Descriptor.Status {
 		case readinglanguage.TranslationReady:
-			if title == nil || summary == nil || kind == nil {
+			if kind == nil {
 				return ErrUnavailable
 			}
-			value.Text = &reading.Text{Title: *title, Summary: *summary}
+			if key.Scope == readinglanguage.ResearchAbstract {
+				if abstract == nil || title != nil || summary != nil {
+					return ErrUnavailable
+				}
+				value.Text = &reading.Text{Abstract: *abstract}
+			} else {
+				if title == nil || summary == nil || abstract != nil {
+					return ErrUnavailable
+				}
+				value.Text = &reading.Text{Title: *title, Summary: *summary}
+			}
 			value.Descriptor.Kind = readinglanguage.TranslationKind(*kind)
-			if !validText(value.Text) || (value.Descriptor.Kind != readinglanguage.Machine && value.Descriptor.Kind != readinglanguage.Human) {
+			if !validScopedText(value.Text, key.Scope) || (value.Descriptor.Kind != readinglanguage.Machine && value.Descriptor.Kind != readinglanguage.Human) {
 				return ErrUnavailable
 			}
 		case readinglanguage.TranslationQueued, readinglanguage.TranslationPending, readinglanguage.TranslationFailed, readinglanguage.TranslationUnavailable:
-			if title != nil || summary != nil || kind != nil {
+			if title != nil || summary != nil || kind != nil || abstract != nil {
 				return ErrUnavailable
 			}
 		default:

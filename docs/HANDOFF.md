@@ -1,3 +1,16 @@
+## Issue #53 — separate abstract translations (local, 2026-12-14)
+
+Accepted contract: [ADR 0034](decisions/0034-research-abstract-translations.md).
+The isolated `feat-53-abstract-translations` worktree adds `research_abstract`,
+explicit translation rights and identified-language admission, complete-input
+fingerprinting, migration 017's separate body column, existing jobs/leases/executor
+integration and read-only reading with attribution/original alternative.
+The title/summary contract and feed remain separate. Oversized input fails without
+truncation. Six synthetic scientific pairs exercise contract transport; no model
+accuracy or live qualification is claimed. DeepSeek refuses this new scope and
+all real source/provider gates remain disabled. Local verification and independent
+review are in progress; no push or PR for this batch is authorized yet.
+
 # Project Handoff
 
 ## Runtime worker — issue #81

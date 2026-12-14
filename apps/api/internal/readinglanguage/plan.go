@@ -9,9 +9,10 @@ import (
 type Scope string
 
 const (
-	TitleOnly    Scope = "title"
-	TitleSummary Scope = "title_summary"
-	FullText     Scope = "full_text"
+	TitleOnly        Scope = "title"
+	TitleSummary     Scope = "title_summary"
+	FullText         Scope = "full_text"
+	ResearchAbstract Scope = "research_abstract"
 )
 
 // Snapshot identifies exactly the content/scope a future trusted reader loads.
@@ -28,9 +29,10 @@ type Snapshot struct {
 // trusted backend source admission. This package does not establish those rights.
 type Permissions struct {
 	ReadOriginal bool
-	// ReadAbstract separately admits the original research abstract, never its translation.
-	ReadAbstract bool
-	Translate    bool
+	// ReadAbstract admits original research reading; TranslateAbstract is separate.
+	ReadAbstract      bool
+	TranslateAbstract bool
+	Translate         bool
 }
 
 // TranslationKey prevents reuse across publications, versions, content, scopes,
@@ -116,7 +118,7 @@ func sourceTag(snapshot Snapshot) (language.Tag, error) {
 	if snapshot.ArticleID < 1 || snapshot.ContentVersion < 1 || snapshot.ContentHash == ([32]byte{}) {
 		return language.Und, errors.New("invalid reading snapshot identity")
 	}
-	if snapshot.Scope != TitleOnly && snapshot.Scope != TitleSummary && snapshot.Scope != FullText {
+	if snapshot.Scope != TitleOnly && snapshot.Scope != TitleSummary && snapshot.Scope != FullText && snapshot.Scope != ResearchAbstract {
 		return language.Und, errors.New("invalid reading scope")
 	}
 	if snapshot.OriginalLanguage == "" {
@@ -155,6 +157,11 @@ func Resolve(snapshot Snapshot, preferences Preferences, permissions Permissions
 	}
 	plan := Plan{Status: Unavailable, PreferenceOrigin: origin, TargetLanguage: target,
 		OriginalLanguage: original.String(), OriginalAvailable: permissions.ReadOriginal}
+	if snapshot.Scope == ResearchAbstract {
+		permissions.ReadOriginal = permissions.ReadOriginal && permissions.ReadAbstract
+		permissions.Translate = permissions.TranslateAbstract && KnownLanguage(snapshot.OriginalLanguage)
+		plan.OriginalAvailable = permissions.ReadOriginal
+	}
 	if !permissions.ReadOriginal {
 		plan.Reason = OriginalNotAdmitted
 		return plan, nil
@@ -208,4 +215,18 @@ func Resolve(snapshot Snapshot, preferences Preferences, permissions Permissions
 		return Plan{}, errors.New("invalid translation status")
 	}
 	return plan, nil
+}
+
+// KnownLanguage rejects absent or non-single-language metadata without guessing.
+func KnownLanguage(value string) bool {
+	tag, err := language.Parse(value)
+	if err != nil {
+		return false
+	}
+	base, _, _ := tag.Raw()
+	switch base.String() {
+	case "und", "mul", "mis", "zxx":
+		return false
+	}
+	return true
 }

@@ -92,7 +92,7 @@ func (s *Store) claimNext(ctx context.Context, after QueuePosition) (queuedClaim
 		if !validKey(*key) {
 			return nil
 		}
-		article, err := lockArticle(ctx, tx, key.ArticleID)
+		article, err := lockArticleScope(ctx, tx, key.ArticleID, key.Scope)
 		if err != nil {
 			return err
 		}

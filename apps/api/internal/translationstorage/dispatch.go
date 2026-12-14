@@ -26,7 +26,7 @@ func (s *Store) dispatchClaimed(ctx context.Context, lease JobLease, request tra
 	ledger := providerbudget.Store{Pool: s.pool}
 	return ledger.DispatchTranslation(ctx, id, reservation.Owner, func(ctx context.Context, tx pgx.Tx) (time.Time, error) {
 		var deadline time.Time
-		article, err := lockArticle(ctx, tx, request.Key.ArticleID)
+		article, err := lockArticleScope(ctx, tx, request.Key.ArticleID, request.Key.Scope)
 		if err != nil {
 			return deadline, err
 		}

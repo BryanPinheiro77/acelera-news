@@ -71,7 +71,7 @@ func token(value string, dots bool) bool {
 }
 
 func validKey(key readinglanguage.TranslationKey) bool {
-	if key.Scope != readinglanguage.TitleSummary || key.ContentVersion > math.MaxInt32 || key.OriginalLanguage == "" || len(key.OriginalLanguage) > 64 {
+	if (key.Scope != readinglanguage.TitleSummary && key.Scope != readinglanguage.ResearchAbstract) || key.ContentVersion > math.MaxInt32 || key.OriginalLanguage == "" || len(key.OriginalLanguage) > 64 {
 		return false
 	}
 	_, err := readinglanguage.NewTranslationKey(key.Snapshot, key.Target)
@@ -83,7 +83,7 @@ func (p Provenance) valid() bool {
 }
 
 func validText(text *reading.Text) bool {
-	return text != nil && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
+	return text != nil && text.Abstract == "" && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
 		!strings.ContainsRune(text.Title, 0) && !strings.ContainsRune(text.Summary, 0) && strings.TrimSpace(text.Title) != "" &&
 		utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1000
 }
@@ -94,7 +94,7 @@ func (c Completion) fingerprint() ([32]byte, error) {
 	}
 	switch c.Outcome {
 	case "ready":
-		if c.Reason != "translation_completed" || !validText(c.Text) {
+		if c.Reason != "translation_completed" || !(validText(c.Text) || validScopedText(c.Text, readinglanguage.ResearchAbstract)) {
 			return [32]byte{}, ErrInvalid
 		}
 		if c.Kind == readinglanguage.Machine {
@@ -125,4 +125,12 @@ func (c Completion) fingerprint() ([32]byte, error) {
 		return [32]byte{}, ErrInvalid
 	}
 	return sha256.Sum256(data), nil
+}
+
+func validScopedText(value *reading.Text, scope readinglanguage.Scope) bool {
+	if scope == readinglanguage.TitleSummary {
+		return validText(value)
+	}
+	return scope == readinglanguage.ResearchAbstract && value != nil && value.Title == "" && value.Summary == "" &&
+		utf8.ValidString(value.Abstract) && !strings.ContainsRune(value.Abstract, 0) && strings.TrimSpace(value.Abstract) != "" && utf8.RuneCountInString(value.Abstract) <= 32000 && len(value.Abstract) <= 32<<10
 }

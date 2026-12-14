@@ -99,7 +99,7 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 		t.Fatal("summary permission expanded to abstract")
 	}
 	doc, err = reader.Read(ctx, id, "pt-BR", "original")
-	if err != nil || doc.Research == nil || doc.Research.Abstract != stored.Research.Abstract || doc.Research.ReviewStatus != "unknown" || doc.Scope != readinglanguage.TitleSummary {
+	if err != nil || doc.Research == nil || doc.Research.Abstract != stored.Research.Abstract || doc.Research.ReviewStatus != "unknown" || doc.Scope != readinglanguage.ResearchAbstract {
 		t.Fatalf("original projection: %+v %v", doc, err)
 	}
 	if doc.Research.Authors == nil {

@@ -23,7 +23,7 @@ provide the first announcement date; cross/replacement announcements cannot.
 
 See [ADR 0019](decisions/0019-arxiv-metadata-and-abstract.md). The accepted abstract
 scope requires read-only original projection behind existing publication/admission
-checks. Translation of abstracts remains unavailable. The initial collector is
+checks. Abstract translation now has an offline contract in [ADR 0034](decisions/0034-research-abstract-translations.md); real translation remains unavailable. The initial collector is
 offline, tested with fictional metadata rather than committed real feed dumps.
 
 ## Offline implementation
@@ -57,14 +57,18 @@ preserved without inventing additional topic mappings. Content type is `paper`.
 This mapping is source metadata, not scientific or factual verification.
 
 The publication reader loads metadata only when its version/hash matches the
-current article. The original-only `research` projection additionally requires
-the explicit `ReadAbstract` source permission and an original reading plan.
+current article. The `research` projection requires
+the explicit `ReadAbstract` source permission. The reader selects `research_abstract`
+for admitted research; original plans show the original abstract. Translated plans
+require a separate `TranslateAbstract` permission, known original language, and
+a ready exact-scope result.
 Summary permission alone is insufficient. Runtime admission grants no such
 permission, and `sources.Find("arxiv")` still fails. The `title_summary` scope
 and existing translations retain their original meaning; the abstract is never
-inserted into a short-summary translation or shown as a translated body.
+inserted into a short-summary translation. Only the separate abstract result may
+be shown as a translated abstract, with attribution and an original alternative.
 
-The web reader renders the original abstract as plain text, with version,
+The web reader renders the admitted abstract as plain text, with version,
 author/category information, qualified announcement date, supplied license link
 and unconfirmed peer-review notice. No HTML from a feed is executed. The isolated
 development preview demonstrates this using a clearly fictional paper; real

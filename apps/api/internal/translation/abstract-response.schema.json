@@ -1,0 +1,12 @@
+{
+ "$schema":"https://json-schema.org/draft/2020-12/schema",
+ "title":"Acelera News complete research abstract translation",
+ "type":"object", "additionalProperties":false,
+ "required":["contract_version","input_id","target_language","abstract"],
+ "properties":{
+  "contract_version":{"type":"string","const":"research-abstract-v1"},
+  "input_id":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+  "target_language":{"type":"string","enum":["pt-BR","en","es"]},
+  "abstract":{"type":"string","minLength":1,"maxLength":32000}
+ }
+}

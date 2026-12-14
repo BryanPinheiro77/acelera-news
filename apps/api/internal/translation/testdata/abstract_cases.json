@@ -1,0 +1,44 @@
+[
+  {
+    "id": "synthetic-abstract-1",
+    "original_language": "en",
+    "target_language": "pt-BR",
+    "original": "We do not claim causality. The ablation in [7] retains n=128 and p=0.04. The identity E=mc^2 is unchanged.",
+    "translation": "Não afirmamos causalidade. A ablação em [7] mantém n=128 e p=0.04. A identidade E=mc^2 permanece inalterada."
+  },
+  {
+    "id": "synthetic-abstract-2",
+    "original_language": "en",
+    "target_language": "es",
+    "original": "The estimator may fail for k<3; [12] does not prove convergence. We report a 95% interval, not a guarantee.",
+    "translation": "El estimador puede fallar para k<3; [12] no demuestra convergencia. Presentamos un intervalo del 95%, no una garantía."
+  },
+  {
+    "id": "synthetic-abstract-3",
+    "original_language": "pt-BR",
+    "target_language": "en",
+    "original": "O treinamento adversarial não eliminou ataques. Em [4], a taxa foi 2.5%; f(x)=x^2 permanece uma hipótese.",
+    "translation": "Adversarial training did not eliminate attacks. In [4], the rate was 2.5%; f(x)=x^2 remains an assumption."
+  },
+  {
+    "id": "synthetic-abstract-4",
+    "original_language": "pt-BR",
+    "target_language": "es",
+    "original": "A hipótese nula não foi rejeitada. O método usa TCP e O(n log n), conforme [9], em 64 amostras.",
+    "translation": "No se rechazó la hipótesis nula. El método usa TCP y O(n log n), según [9], en 64 muestras."
+  },
+  {
+    "id": "synthetic-abstract-5",
+    "original_language": "es",
+    "target_language": "en",
+    "original": "La evidencia es preliminar y no demuestra seguridad. Conservamos CVE-2099-0001 y [3]; a<=b no implica a=b.",
+    "translation": "The evidence is preliminary and does not demonstrate safety. We retain CVE-2099-0001 and [3]; a<=b does not imply a=b."
+  },
+  {
+    "id": "synthetic-abstract-6",
+    "original_language": "es",
+    "target_language": "pt-BR",
+    "original": "No se observó una mejora significativa. El preprint usa GPU, 32 GB y la ecuación y=Ax+b en [5].",
+    "translation": "Não foi observada uma melhora significativa. O preprint usa GPU, 32 GB e a equação y=Ax+b em [5]."
+  }
+]
