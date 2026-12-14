@@ -1,6 +1,6 @@
 # 0030 — Public reading API resource limits
 
-- Status: Proposed
+- Status: Accepted and implemented for process-local concurrent public reads. Hosting-level rate/identity decisions remain open.
 - Date: 2026-12-13
 - Tracking: [#56](https://github.com/BryanPinheiro77/acelera-news/issues/56)
 
@@ -14,7 +14,7 @@ Browser traffic reaches Next.js before Go in the intended public flow.
 The production edge and trusted proxy chain remain undecided in #20.
 
 Go limits page size to 50 and applies a two-second reader/query deadline.
-The list route checks a 2 KiB query length after parsing. Next.js uses a
+Both reading route families check the 2 KiB raw query length before parsing. Next.js uses a
 five-second upstream bound and bounded responses. A visible tab polls on the
 accepted 60-second cadence. Loaded-window refresh can make a sequence of up
 to 50 page reads. Header/read/write deadlines limit an individual HTTP
@@ -50,9 +50,9 @@ budgets, publication or account policy.
    and failure handling. Persisting a counter for every read also adds load
    to the resource the first increment is meant to protect.
 
-## Recommended first increment
+## Decision
 
-Use option 1 to bound the database-backed work inside each Go process. Apply
+Bryan accepted option 1 to bound the database-backed work inside each Go process. Apply
 one shared, nonblocking admission boundary across the two public reading
 routes after cheap input validation and before invoking storage. Keep
 `/healthz` and `/readyz` outside this boundary. Move the raw list-query size
@@ -64,14 +64,12 @@ the current readable feed/reader error behavior. A failed tab refresh should
 preserve the current reading window and continue on the normal poll interval,
 without a burst of additional retries.
 
-Set the cap below the configured database connection ceiling with space
-for readiness and future background work. Use a small explicit cap in
-synthetic tests, then measure local response behavior across normal
-pagination, loaded-window refresh and overlapping requests before choosing the
-runtime default. Keep the cap configurable and bounded. Document which
-operations consume a slot and when it is released. No remote address,
-forwarded header, cookie, article ID or URL is used as a quota key or log
-label in this first increment.
+The default cap is four, reduced to leave one connection outside public reads
+where the configured pool allows. A one-connection pool admits one read and
+cannot reserve separate readiness capacity. `API_READ_CONCURRENCY` can set a
+positive cap up to 64 within the pool allowance. The slot is released when the
+handler returns, including cancellation or error. No remote address, forwarded
+header, cookie, article ID or URL is used as a quota key or log label.
 
 ## Consequences and verification
 
@@ -89,6 +87,36 @@ connection pressure, protected health checks, spoofed identity headers,
 realistic polling/pagination and Next.js response preservation. Measure any
 claimed overhead locally and describe the fixture. Do not use tests as
 evidence of a production traffic capacity or a cross-replica guarantee.
+
+## Local characterization
+
+A loopback Go HTTP fixture used PostgreSQL 17 with an eight-connection pool,
+2,000 synthetic classified publications, translated-feed lookup in the original
+fallback state, and 20 repetitions. Four simultaneous readers each requested
+three 20-item pages and then reread those three pages. A separate burst issued
+12 simultaneous requests for the first page. The test measured accepted
+response latency and connection acquisitions that had to wait.
+
+| Limit | Pagination + refresh, 200 / 503 | Burst, 200 / 503 | Burst pool waits | Accepted burst p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Unlimited fixture | 480 / 0 | 240 / 0 | 80 | 9.28 ms |
+| 2 | 240 / 80 | 40 / 200 | 0 | 2.48 ms |
+| 4 | 480 / 0 | 80 / 160 | 0 | 3.03 ms |
+| 6 | 480 / 0 | 120 / 120 | 0 | 4.96 ms |
+
+A refusal ends the reader's current page sequence in this fixture, so the
+limit-two scenario did not issue all 480 requests. Four avoids those
+refusals in the modeled reading flow and leaves more connection headroom
+than six. The latency comparison reports only admitted responses, with
+different admission counts under load. These are local observations, without
+Next.js timing, production traffic, slow-network simulation or a global cap.
+
+To rerun the measurement, set `TEST_DATABASE_URL` to a disposable PostgreSQL
+database with `pool_max_conns=8&pool_min_conns=8`. From `apps/api`:
+
+```sh
+go test -tags readcapacity -count=1 -v ./internal/articles -run '^TestLocalReadCapacityProbe$'
+```
 
 ## Revisit when
 

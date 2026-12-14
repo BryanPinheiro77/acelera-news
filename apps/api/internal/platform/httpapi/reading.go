@@ -15,11 +15,15 @@ import (
 
 type articleRead func(context.Context, int64, string, string) (reading.Document, error)
 
-func readingHandler(read articleRead) http.HandlerFunc {
+func readingHandler(read articleRead, slots readSlots) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 		if err != nil || id < 1 {
 			respond(w, 400, "invalid_id")
+			return
+		}
+		if len(r.URL.RawQuery) > maxReadQueryBytes {
+			respond(w, http.StatusBadRequest, "invalid_query")
 			return
 		}
 		query, err := url.ParseQuery(r.URL.RawQuery)
@@ -41,6 +45,10 @@ func readingHandler(read articleRead) http.HandlerFunc {
 			respond(w, 503, "unavailable")
 			return
 		}
+		if !slots.acquire(w, r) {
+			return
+		}
+		defer slots.release()
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		document, err := read(ctx, id, platform, query.Get("choice"))

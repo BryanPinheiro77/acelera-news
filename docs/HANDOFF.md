@@ -2,11 +2,13 @@
 
 ## Public reading API protection — issue #56
 
-[ADR 0030](decisions/0030-public-reading-resource-limits.md) inventories
-existing Go and Next request bounds and proposes a shared, process-local
-concurrent-read cap. No reader IP/header is trusted for quota decisions in
-this increment. Runtime cap selection and enforcement code await agreement
-and local characterization.
+[ADR 0030](decisions/0030-public-reading-resource-limits.md) records the accepted
+process-local public-read cap, default four with a pool-dependent ceiling. The
+Go handler bounds work across both reading routes and returns a controlled
+busy response. Next forwards only a bounded retry delay. The local capacity
+probe exercises real PostgreSQL pagination and loaded-window refresh with
+synthetic records. Public ingress, reader identity and replica-wide limits
+remain separate decisions.
 
 ## Collection scheduling — issue #9
 

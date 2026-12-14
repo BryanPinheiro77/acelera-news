@@ -18,14 +18,22 @@ func NewHandler(check databaseCheck, list articleList, read articleRead, discove
 	if len(discovery) > 0 {
 		find = discovery[0]
 	}
-	return NewLocalizedHandler(check, list, read, find, nil)
+	return NewLocalizedHandler(check, list, read, find, nil, 0)
 }
 
-func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead, find articleDiscovery, localized articleLocalization) http.Handler {
+func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead, find articleDiscovery, localized articleLocalization, maxConcurrentReads int) http.Handler {
+	var slots readSlots
+	if maxConcurrentReads > 0 {
+		slots = make(readSlots, maxConcurrentReads)
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/articles", func(w http.ResponseWriter, r *http.Request) {
+		if len(r.URL.RawQuery) > maxReadQueryBytes {
+			respond(w, http.StatusBadRequest, "invalid_query")
+			return
+		}
 		query, err := url.ParseQuery(r.URL.RawQuery)
-		if err != nil || len(r.URL.RawQuery) > 2048 {
+		if err != nil {
 			respond(w, http.StatusBadRequest, "invalid_query")
 			return
 		}
@@ -60,7 +68,7 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 					return localized(ctx, limit, before, filter, locale)
 				}
 			}
-			discoveryHandler(browse, locale)(w, r)
+			discoveryHandler(browse, locale, slots, query)(w, r)
 			return
 		}
 		load := list
@@ -69,9 +77,9 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 				return localized(ctx, limit, before, articles.Filter{}, locale)
 			}
 		}
-		articleHandler(load, locale)(w, r)
+		articleHandler(load, locale, slots, query)(w, r)
 	})
-	mux.HandleFunc("GET /v1/articles/{id}/reading", readingHandler(read))
+	mux.HandleFunc("GET /v1/articles/{id}/reading", readingHandler(read, slots))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusOK, "ok")
 	})
