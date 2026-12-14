@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Experiment preparation — 2026-12-14 (#82)
+
+[ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md) records Bryan's
+acceptance of DeepSeek's data terms for public text (no training opt-out:
+only public text is submitted), limits of USD 5 for the experiment, 2 per day and 30 per
+month, reconfirmed prices (`deepseek-flash-2026-12-14-peak-v1`) and checking
+every 15 minutes with at most 3 articles. Next: build the qualification sample
+(about 30 authored cases plus about 20 real InfoQ articles labeled by Bryan),
+then the reviewed experiment-only activation. No paid call has been made.
+
 ## Worker translation stage — 2026-12-14 (#81 complete)
 
 `internal/translationrun` composes one five-minute translation round:

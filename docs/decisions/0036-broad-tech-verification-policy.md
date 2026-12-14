@@ -94,6 +94,7 @@ outside the registry never counts as support.
   filter starts permissive.
 - Newest first, among candidates collected in the last 7 days, at most 8
   articles per hourly round (within the 32-call run budget of ADR 0008).
+  ADR 0037 changed this to at most 3 articles every 15 minutes.
 - Transient failures (provider, budget, retrieval, canceled) get at most 2 new
   attempts, in later rounds. Terminal outcomes (insufficient or contradictory
   evidence, invalid output) are not retried until the content changes. A

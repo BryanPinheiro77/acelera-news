@@ -58,7 +58,7 @@ locks, delivered first as the process skeleton plus scheduled collection.
   - `WORKER_COLLECTION_ENABLED=true` also requires `WORKER_COLLECTION_SOURCES`,
     a comma-separated list of admitted source IDs (at most 32, no repeats).
   - `WORKER_VERIFICATION_ENABLED=true` also requires `DEEPSEEK_API_KEY` and
-    adds hourly checking rounds (ADR 0036, lock key `7192046202`).
+    adds checking rounds every 15 minutes (ADR 0036, ADR 0037, lock key `7192046202`).
   - `WORKER_TRANSLATION_ENABLED=true` also requires `DEEPSEEK_API_KEY` and adds
     a five-minute round (lock key `7192046203`): one publication-to-enqueue
     reconciliation batch from a durable cursor (`worker_cursors`, migration 019),

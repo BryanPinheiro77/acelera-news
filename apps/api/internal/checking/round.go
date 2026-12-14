@@ -29,7 +29,7 @@ type Round struct {
 // RunRound selects candidates and checks each once under a fresh run ID.
 func (r Round) RunRound(ctx context.Context) (RoundResult, error) {
 	var result RoundResult
-	candidates, err := r.Select(ctx, MaxPerRound)
+	candidates, err := r.Select(ctx, PerRound)
 	if err != nil {
 		return result, err
 	}
