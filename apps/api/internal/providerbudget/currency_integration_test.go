@@ -25,15 +25,17 @@ func TestConcurrentDollarFinalSlot(t *testing.T) {
 			var query string
 			switch scope {
 			case "run":
-				query = `UPDATE provider_budget_runs SET usd_nanos=250000000-$1`
+				query = `UPDATE provider_budget_runs SET usd_nanos=$2::bigint-$1::bigint`
 			case "day":
-				query = `UPDATE provider_budget_days SET usd_nanos=2000000000-$1`
+				query = `UPDATE provider_budget_days SET usd_nanos=$2::bigint-$1::bigint`
 			case "month":
-				query = `UPDATE provider_budget_months SET usd_nanos=20000000000-$1`
+				query = `UPDATE provider_budget_months SET usd_nanos=$2::bigint-$1::bigint`
 			case "experiment":
-				query = `UPDATE provider_budget_experiment SET usd_nanos=5000000000-$1`
+				query = `UPDATE provider_budget_experiment SET usd_nanos=$2::bigint-$1::bigint`
 			}
-			_, err = s.Pool.Exec(ctx, query, cost)
+			limit := map[string]int64{"run": providerbudget.RunUSDNanos, "day": providerbudget.DayUSDNanos,
+				"month": providerbudget.MonthUSDNanos, "experiment": providerbudget.ExperimentUSDNanos}[scope]
+			_, err = s.Pool.Exec(ctx, query, cost, limit)
 			must(t, err)
 			results := make(chan error, 12)
 			var wg sync.WaitGroup
