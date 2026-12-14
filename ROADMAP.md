@@ -101,7 +101,7 @@ and grouping still need discussion; analysis must respect shared provider limits
 - [x] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — merged in PR #29 with all three hosted jobs passing; main-protection settings remain a proposal awaiting separate agreement
 - [ ] [#57 — Effective main protection](https://github.com/BryanPinheiro77/acelera-news/issues/57) — follow-up to #7; agree concrete settings before applying them, preserving a usable sole-maintainer/fork workflow
 - [ ] [#56 — Public API abuse/resource protection](https://github.com/BryanPinheiro77/acelera-news/issues/56) — agree rate/concurrency/identity boundaries and test legitimate polling/pagination as well as refusals; no new storage service selected
-- [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19) — [structured logs and local report](docs/decisions/0027-pipeline-observability.md); Prometheus and Grafana deferred
+- [ ] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19) — [structured logs and local report](docs/decisions/0028-pipeline-observability.md); Prometheus and Grafana deferred
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
 - [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20)
 

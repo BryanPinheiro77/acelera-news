@@ -53,4 +53,4 @@ Tests use synthetic records and verify refused operations, uncertain sends,
 bounded labels, redaction and read-only reporting. Publication and translation
 workers remain disabled in runtime. Runtime retention, time-series export,
 dashboards and alerting remain separate decisions. See
-[ADR 0027](decisions/0027-pipeline-observability.md).
+[ADR 0028](decisions/0028-pipeline-observability.md).

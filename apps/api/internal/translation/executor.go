@@ -65,6 +65,10 @@ func Execute(ctx context.Context, repo Repository, generator Generator, id strin
 	started := time.Now()
 	defer func() {
 		outcome := pipelinelog.ErrorOutcome(resultErr)
+		if outcome == "canceled" || outcome == "timeout" {
+			pipelinelog.Record(ctx, "translation", outcome, started)
+			return
+		}
 		switch {
 		case execution.Skipped != "":
 			outcome = "reused"
@@ -101,7 +105,14 @@ func Execute(ctx context.Context, repo Repository, generator Generator, id strin
 		defer stop()
 		saved, err := repo.FinishGeneration(cleanup, id, outcome)
 		if err != nil {
-			return Execution{}, ErrPersistence
+			switch {
+			case errors.Is(err, context.Canceled):
+				return Execution{}, errors.Join(ErrPersistence, context.Canceled)
+			case errors.Is(err, context.DeadlineExceeded):
+				return Execution{}, errors.Join(ErrPersistence, context.DeadlineExceeded)
+			default:
+				return Execution{}, ErrPersistence
+			}
 		}
 		return Execution{Saved: saved}, executionError
 	}

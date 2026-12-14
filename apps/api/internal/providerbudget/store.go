@@ -9,6 +9,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -73,7 +74,7 @@ func (s Store) transaction(ctx context.Context, f func(context.Context, pgx.Tx) 
 	// Each statement after acquiring the gate must see its predecessor's commit.
 	tx, err := s.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	defer func() {
 		cleanup, cancel := context.WithTimeout(context.Background(), 2*time.Second)
@@ -83,13 +84,16 @@ func (s Store) transaction(ctx context.Context, f func(context.Context, pgx.Tx) 
 	}()
 	var gate int
 	if err := tx.QueryRow(ctx, `SELECT id FROM provider_budget_gate WHERE id=1 FOR UPDATE`).Scan(&gate); err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	if err := f(ctx, tx); err != nil {
+		if errors.Is(err, ErrUnavailable) {
+			return database.WithContextCause(ctx, err)
+		}
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	return nil
 }
@@ -193,7 +197,7 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes 
 		return Reservation{}, err
 	}
 	if err := s.Pool.QueryRow(ctx, `SELECT recover_after FROM provider_attempts WHERE id=$1`, id).Scan(&r.Deadline); err != nil {
-		return Reservation{}, ErrUnavailable
+		return Reservation{}, database.WithContextCause(ctx, ErrUnavailable)
 	}
 	return r, nil
 }

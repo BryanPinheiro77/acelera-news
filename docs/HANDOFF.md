@@ -2,7 +2,7 @@
 
 ## Pipeline observability — issue #19
 
-[ADR 0027](decisions/0027-pipeline-observability.md) records Bryan's acceptance
+[ADR 0028](decisions/0028-pipeline-observability.md) records Bryan's acceptance
 of structured Go events and a local read-only pipeline report, with Prometheus
 and Grafana deferred. The [operator guide](PIPELINE-OBSERVABILITY.md) covers
 invocation, reporting windows and interpretation of durations, usage and

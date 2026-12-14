@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -20,7 +21,7 @@ func (s Store) transaction(ctx context.Context, id string, f func(context.Contex
 	defer cancel()
 	tx, err := s.Pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	defer func() {
 		cleanup, stop := context.WithTimeout(context.Background(), 2*time.Second)
@@ -30,13 +31,16 @@ func (s Store) transaction(ctx context.Context, id string, f func(context.Contex
 	}()
 	// Serialize only the same attempt ID, not all articles or remote work.
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('verification-history:' || $1,0))`, id); err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	if err := f(ctx, tx); err != nil {
+		if errors.Is(err, ErrUnavailable) {
+			return database.WithContextCause(ctx, err)
+		}
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return ErrUnavailable
+		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	return nil
 }

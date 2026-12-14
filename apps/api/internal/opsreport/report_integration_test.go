@@ -146,6 +146,32 @@ func TestReportReadsOnlyBoundedOperationalAggregates(t *testing.T) {
 		!strings.Contains(text, `"outcome":"budget_denied"`) || !strings.Contains(text, `"outcome":"uncertain"`) {
 		t.Fatal("provider operation logs omitted controlled outcomes or leaked identity")
 	}
+	canceled, cancel := context.WithCancel(ctx)
+	cancel()
+	expired, stop := context.WithDeadline(ctx, time.Now().Add(-time.Second))
+	defer stop()
+	for _, test := range []struct {
+		ctx  context.Context
+		err  error
+		want string
+	}{
+		{canceled, context.Canceled, "canceled"},
+		{expired, context.DeadlineExceeded, "timeout"},
+	} {
+		logs.Reset()
+		if _, err := ledger.Reserve(test.ctx, run, "synthetic-secret-refused", "translate", quote); !errors.Is(err, test.err) {
+			t.Fatalf("reservation lost context cause: %v", err)
+		}
+		if err := ledger.Finish(test.ctx, "synthetic-secret-known", "synthetic-secret-owner", "unknown", nil); !errors.Is(err, test.err) {
+			t.Fatalf("completion lost context cause: %v", err)
+		}
+		for _, stage := range []string{"provider_reserve", "provider_finish"} {
+			if !strings.Contains(logs.String(), `"stage":"`+stage+`","outcome":"`+test.want+`"`) {
+				t.Fatalf("%s did not emit %s", stage, test.want)
+			}
+		}
+	}
+
 }
 
 func TestReportRejectsInvalidInputBeforeDatabaseAccess(t *testing.T) {

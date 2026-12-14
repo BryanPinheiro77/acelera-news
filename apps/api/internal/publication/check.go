@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -112,12 +113,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 	clock, cancel := context.WithTimeout(ctx, 2*time.Second)
 	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	if err != nil {
+		err = database.WithContextCause(clock, ErrUnavailable)
+	}
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
 			return fail("canceled")
 		}
-		return Result{}, ErrUnavailable
+		return Result{}, err
 	}
 	observations := make(map[string]evidenceretrieval.Snapshot, len(evidence))
 	excerpts := make(map[string]verificationhistory.ObservedExcerpt, len(evidence))
@@ -147,12 +151,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	start := time.Now()
 	clock, cancel = context.WithTimeout(ctx, 2*time.Second)
 	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
+	if err != nil {
+		err = database.WithContextCause(clock, ErrUnavailable)
+	}
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
 			return fail("canceled")
 		}
-		return Result{}, ErrUnavailable
+		return Result{}, err
 	}
 	assessmentCtx, finishAssessment := context.WithDeadline(ctx, start.Add(deadline.Sub(policy.Now)))
 	defer finishAssessment()

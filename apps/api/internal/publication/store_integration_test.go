@@ -323,6 +323,7 @@ func TestPublicationTransactionDeadlineAndCancellation(t *testing.T) {
 	started := time.Now()
 	_, err = s.Apply(context.Background(), "slow")
 	want(t, err, ErrUnavailable)
+	want(t, err, context.DeadlineExceeded)
 	if time.Since(started) > 10*time.Second {
 		t.Fatal("publication SQL exceeded its deadline")
 	}
@@ -334,4 +335,5 @@ func TestPublicationTransactionDeadlineAndCancellation(t *testing.T) {
 	cancel()
 	_, err = s.Apply(canceled, "slow")
 	want(t, err, ErrUnavailable)
+	want(t, err, context.Canceled)
 }

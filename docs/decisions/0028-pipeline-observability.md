@@ -1,4 +1,4 @@
-# 0027 — Pipeline observability and provider cost reporting
+# 0028 — Pipeline observability and provider cost reporting
 
 - Status: Accepted for structured operation events and a local read-only report. Prometheus and Grafana are deferred.
 - Date: 2026-12-13
