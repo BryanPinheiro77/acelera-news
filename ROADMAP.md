@@ -80,7 +80,7 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 
 ## 3. Broader and reliable collection — planned
 
-- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — [bounded offline CISA KEV collector and persistence](docs/CISA-KEV.md) implemented locally under [ADR 0030](docs/decisions/0030-cisa-kev-catalog.md); independent review/push pending, no runtime source or publication activation
+- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — [bounded offline CISA KEV collector and persistence](docs/CISA-KEV.md) implemented locally under [ADR 0031](docs/decisions/0031-cisa-kev-catalog.md); independent review/push pending, no runtime source or publication activation
 
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.

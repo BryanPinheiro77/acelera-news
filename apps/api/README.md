@@ -10,7 +10,7 @@ or CVE rejection verdict. Original fields and last-present catalog provenance ar
 retained without inventing publication dates, severity or version ranges.
 Source admission, live collection/scheduling, translation and publication remain
 disabled. See [collector boundaries](../../docs/CISA-KEV.md) and
-[ADR 0030](../../docs/decisions/0030-cisa-kev-catalog.md). The existing articles
+[ADR 0031](../../docs/decisions/0031-cisa-kev-catalog.md). The existing articles
 PostgreSQL suite includes synthetic KEV behavior checks.
 
 ## Offline arXiv integration — issue #10

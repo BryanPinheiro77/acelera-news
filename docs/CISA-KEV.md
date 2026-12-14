@@ -1,6 +1,6 @@
 # CISA KEV — offline collector and persistence
 
-[ADR 0030](decisions/0030-cisa-kev-catalog.md) records the accepted source,
+[ADR 0031](decisions/0031-cisa-kev-catalog.md) records the accepted source,
 full-catalog selection, field/update semantics and shared-URL exception. The source
 is deliberately absent from `sources.Find`. `kev.New().Fetch` returns `ErrDisabled`
 before any transport; only same-package tests enable local HTTPS. No command,
