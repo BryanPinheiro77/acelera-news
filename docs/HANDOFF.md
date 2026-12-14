@@ -1,5 +1,13 @@
 # Project Handoff
 
+## Public reading API protection — issue #56
+
+[ADR 0030](decisions/0030-public-reading-resource-limits.md) inventories
+existing Go and Next request bounds and proposes a shared, process-local
+concurrent-read cap. No reader IP/header is trusted for quota decisions in
+this increment. Runtime cap selection and enforcement code await agreement
+and local characterization.
+
 ## Collection scheduling — issue #9
 
 [ADR 0029](decisions/0029-bounded-collection-scheduling.md) records the explicit

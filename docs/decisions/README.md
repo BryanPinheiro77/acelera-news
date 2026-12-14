@@ -44,6 +44,8 @@
 | [0028 — Pipeline observability and provider cost reporting](0028-pipeline-observability.md) | Structured Go events and local read-only report accepted; continuous metrics deferred |
 | [0029 — Bounded collection scheduling and source health](0029-bounded-collection-scheduling.md) | Explicit offline Go pass, PostgreSQL ownership, source health and backoff accepted |
 
+| [0030 — Public reading API resource limits](0030-public-reading-resource-limits.md) | Proposed process-local concurrent-read cap and trust boundary |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.
