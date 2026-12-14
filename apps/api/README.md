@@ -109,6 +109,14 @@ The database also rejects published rows without passed evidence status.
 InfoQ metadata/summary reuse follows the scope recorded in docs/SOURCES.md.
 No full-article republication, translation or image rights are assumed.
 
+The separate offline collection pass in `internal/collection` coordinates due
+sources through PostgreSQL reservations and records controlled source health.
+It shares candidate persistence with the manual collector. Isolated tests
+drive the pass explicitly with local HTTPS fixtures. See
+[ADR 0029](../../docs/decisions/0029-bounded-collection-scheduling.md) for lease,
+backoff and conditional request behavior.
+
+
 ## Offline verification contract
 
 Issue #2 adds `ExtractionInput` and `DecodeExtraction` before evidence assessment.
