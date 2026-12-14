@@ -30,6 +30,12 @@ duplicates, nesting and array lengths before allocating decoded record arrays.
 Unknown fields refuse a changed schema rather than silently expanding its meaning.
 Missing/null arrays are invalid; an explicit complete empty array is allowed.
 
+Raw Unicode escapes are checked before Go's JSON decoder can repair invalid
+UTF-16 pairs. Isolated high/low surrogates refuse the snapshot; valid pairs,
+literal U+FFFD characters and escaped backslash text are preserved. The typed Go
+boundary accumulates encoded bytes per validated record instead of serializing
+an arbitrarily oversized catalog just to reject it.
+
 String bounds are Unicode characters: vendor/product 500, vulnerability name 450,
 description/action/notes 16,000 each, optional assertion labels 100, version 128.
 Records also have a 90,000-byte encoded bound, at most 64 CWE labels and the source
@@ -133,7 +139,31 @@ pre-activation work. The general 15-minute cadence is a future source interval,
 not an active timer or a rate guarantee across multiple collector instances.
 
 One local parser measurement on Apple M5/arm64 used 1,000 authored records
-(roughly 476 kB), three benchmark iterations: about 12.9 ms, 8.14 MB allocated
-and 187,135 allocations per iteration. This is a small synthetic parser sample,
+(roughly 476 kB), three benchmark iterations: about 12.3 ms, 6.61 MB allocated
+and 187,118 allocations per iteration after the review corrections. This is a small synthetic parser sample,
 not database throughput, maximum-volume performance or a production SLA.
 Reproduce with `go test ./internal/kev -run '^$' -bench BenchmarkParseSynthetic1000 -benchmem -benchtime=3x`.
+
+A separate 200-record oversized typed-catalog rejection benchmark, with each
+record individually valid, averaged 41,966,162 B/op before incremental accounting
+and 8,824,266 B/op after it, over three iterations with the same setup. These are
+cumulative allocations per operation, not peak RSS or a process-wide memory cap.
+Reproduce with `go test ./internal/articles -run '^$' -bench BenchmarkRejectOversizedTypedKEVCatalog -benchmem -benchtime=3x`.
+
+## Independent review tracking
+
+Orca PR Reviewer request `msg_6dc6931e32f8` and documentation follow-up
+`msg_05ff85daa4af` covered base `b065126` through `749c2ef`, all 17 files,
+callers/contracts, ADRs, migrations and triggers. The assessment reproduced the
+unpaired-UTF-16 corruption and identified excessive typed-input allocations.
+Four author regressions failed before the Unicode fix; valid supplementary
+characters, genuine U+FFFD and literal escaped markers remain positive controls.
+Incremental record budgeting addresses the allocation finding.
+
+The existing bot independently ran focused race tests for KEV/articles/sources/
+collection with the disposable PostgreSQL 18 instance and local TLS, vet/build,
+diff checks and probes/benchmarks. It used no specialists, real catalog, provider,
+other database, browser or hosted CI, and did not independently run the full
+race/database targets or fuzzing. Author validation remains separate. Corrected
+head confirmation is tracked through the follow-up Orca request; no push is
+authorized yet.

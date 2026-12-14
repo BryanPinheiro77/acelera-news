@@ -108,9 +108,12 @@ runtime scheduling, paid calls, translation and publication remain disabled.
 See [verification and limits](CISA-KEV.md). Go checks and the full PostgreSQL
 behavior target passed with a disposable PostgreSQL 18 service and synthetic
 random schemas; focused checks were repeated after final allocation/precision
-guards. Existing Orca PR Reviewer assessment and explicit approval before any
-push remain required. No development
-database was migrated and no real catalog was imported.
+guards. PR Reviewer requests msg_6dc6931e32f8/msg_05ff85daa4af covered the full
+diff at 749c2ef. The review's Unicode-corruption and typed-input allocation
+findings are corrected, with failing-before regressions and a measured allocation
+reduction. No specialists were used. Corrected-head confirmation and explicit
+approval before any push remain required. No development database was migrated
+and no real catalog was imported.
 
 ## Publication-to-translation linkage — issue #45
 

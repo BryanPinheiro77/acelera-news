@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strconv"
 	"time"
 	"unicode/utf8"
 
@@ -14,7 +15,7 @@ import (
 )
 
 func Parse(body []byte, at time.Time) (articles.KEVCatalog, error) {
-	if len(body) > articles.MaxKEVBytes || !utf8.Valid(body) || at.IsZero() {
+	if len(body) > articles.MaxKEVBytes || !utf8.Valid(body) || !validUnicodeEscapes(body) || at.IsZero() {
 		return articles.KEVCatalog{}, errors.New("invalid KEV body")
 	}
 	// encoding/json accepts duplicate object keys; reject ambiguity before decoding.
@@ -46,6 +47,46 @@ func Parse(body []byte, at time.Time) (articles.KEVCatalog, error) {
 		return articles.KEVCatalog{}, errors.New("future KEV release")
 	}
 	return catalog, nil
+}
+
+// encoding/json repairs unpaired UTF-16 escapes with U+FFFD even in a valid
+// UTF-8 byte stream. Refuse those before decoding/hashing, while retaining valid
+// literal replacement markers, escaped backslashes and supplementary characters.
+func validUnicodeEscapes(body []byte) bool {
+	for i := 0; i < len(body); i++ {
+		if body[i] != '\\' {
+			continue
+		}
+		i++
+		if i >= len(body) {
+			return false
+		}
+		if body[i] != 'u' {
+			continue
+		}
+		if i+4 >= len(body) {
+			return false
+		}
+		unit, err := strconv.ParseUint(string(body[i+1:i+5]), 16, 16)
+		if err != nil {
+			return false
+		}
+		i += 4
+		if unit >= 0xdc00 && unit <= 0xdfff {
+			return false
+		}
+		if unit >= 0xd800 && unit <= 0xdbff {
+			if i+6 >= len(body) || body[i+1] != '\\' || body[i+2] != 'u' {
+				return false
+			}
+			low, err := strconv.ParseUint(string(body[i+3:i+7]), 16, 16)
+			if err != nil || low < 0xdc00 || low > 0xdfff {
+				return false
+			}
+			i += 6
+		}
+	}
+	return true
 }
 
 func jsonValue(d *json.Decoder, depth int) error {

@@ -38,6 +38,28 @@ func TestOriginalMetadataAndCatalogDates(t *testing.T) {
 	}
 }
 
+func TestUnicodeEscapesPreserveOriginalText(t *testing.T) {
+	c := syntheticCatalog()
+	body := string(encodeCatalog(t, c))
+	at := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
+	for _, escape := range []string{`"\ud800"`, `"\udc00"`, `"\ud800x"`, `"\ud800\ud800"`} {
+		invalid := strings.Replace(body, `"Synthetic source description."`, escape, 1)
+		if _, err := Parse([]byte(invalid), at); err == nil {
+			t.Errorf("accepted unpaired Unicode escape %s", escape)
+		}
+	}
+	paired := strings.Replace(body, `"Synthetic source description."`, `"\ud83d\ude80"`, 1)
+	got, err := Parse([]byte(paired), at)
+	if err != nil || got.Records[0].Description != "🚀" {
+		t.Fatalf("valid Unicode pair damaged: %+v %v", got, err)
+	}
+	c.Records[0].Description = `Synthetic literal \ud800, a supplied replacement marker � and Unicode 🚀.`
+	got, err = Parse(encodeCatalog(t, c), at)
+	if err != nil || got.Records[0].Description != c.Records[0].Description {
+		t.Fatal("valid literal text changed", err)
+	}
+}
+
 func TestRefuseIncompleteAmbiguousAndOversizedSnapshots(t *testing.T) {
 	at := time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)
 	body := string(encodeCatalog(t, syntheticCatalog()))

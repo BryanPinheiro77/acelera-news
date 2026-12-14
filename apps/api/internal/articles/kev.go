@@ -44,34 +44,42 @@ var cveID = regexp.MustCompile(`^CVE-[0-9]{4}-[0-9]{4,19}$`)
 var cweID = regexp.MustCompile(`^CWE-[0-9]{1,19}$`)
 
 func kevText(value string, limit int, required bool) bool {
-	return utf8.ValidString(value) && !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit && (!required || strings.TrimSpace(value) != "")
+	return len(value) <= limit*utf8.UTFMax && utf8.ValidString(value) && !strings.ContainsRune(value, 0) && utf8.RuneCountInString(value) <= limit && (!required || strings.TrimSpace(value) != "")
 }
 
 func (r KEVRecord) Validate() error {
+	_, err := r.validatedSize()
+	return err
+}
+
+func (r KEVRecord) validatedSize() (int, error) {
 	if !cveID.MatchString(r.CVEID) || !kevText(r.Vendor, 500, true) || !kevText(r.Product, 500, true) || !kevText(r.Name, 450, true) || !kevText(r.Description, 16000, true) || !kevText(r.RequiredAction, 16000, true) || !kevText(r.Notes, 16000, false) || !kevText(r.RansomwareUse, 100, false) || !kevText(r.ForensicTriage, 100, false) || len(r.CWEs) > 64 {
-		return errors.New("invalid KEV record")
+		return 0, errors.New("invalid KEV record")
 	}
 	for _, date := range []string{r.DateAdded, r.DueDate} {
+		if len(date) != len(time.DateOnly) {
+			return 0, errors.New("invalid KEV date")
+		}
 		if _, err := time.Parse(time.DateOnly, date); err != nil {
-			return errors.New("invalid KEV date")
+			return 0, errors.New("invalid KEV date")
 		}
 	}
 	for _, cwe := range r.CWEs {
 		if !cweID.MatchString(cwe) {
-			return errors.New("invalid KEV weakness identifier")
+			return 0, errors.New("invalid KEV weakness identifier")
 		}
 	}
 	body, err := json.Marshal(r)
 	if err != nil || len(body) > 90000 {
-		return errors.New("oversized KEV record")
+		return 0, errors.New("oversized KEV record")
 	}
-	return nil
+	return len(body), nil
 }
 
 // Validate requires a complete, uniquely identified snapshot. One bad record
 // refuses the batch so omissions cannot be mistaken for catalog removals.
 func (c KEVCatalog) Validate() error {
-	if !kevText(c.Version, 128, true) || c.Records == nil || c.Count != len(c.Records) || c.Count > MaxKEVRecords || c.Count < 0 {
+	if !kevText(c.Version, 128, true) || len(c.Released) > 40 || c.Records == nil || c.Count != len(c.Records) || c.Count > MaxKEVRecords || c.Count < 0 {
 		return errors.New("invalid KEV catalog")
 	}
 	released, err := time.Parse(time.RFC3339Nano, c.Released)
@@ -79,15 +87,26 @@ func (c KEVCatalog) Validate() error {
 		return errors.New("invalid KEV release date")
 	}
 	seen := make(map[string]bool, c.Count)
-	for _, record := range c.Records {
-		if record.Validate() != nil || seen[record.CVEID] || record.DateAdded > released.UTC().Format(time.DateOnly) {
+	header := c
+	header.Records = []KEVRecord{}
+	encodedHeader, err := json.Marshal(header)
+	if err != nil {
+		return errors.New("invalid KEV header")
+	}
+	encodedBytes := len(encodedHeader)
+	for i, record := range c.Records {
+		size, err := record.validatedSize()
+		if err != nil || seen[record.CVEID] || record.DateAdded > released.UTC().Format(time.DateOnly) {
 			return errors.New("invalid or duplicate KEV record")
 		}
+		encodedBytes += size
+		if i > 0 {
+			encodedBytes++ // Array separators are absent from the empty header.
+		}
+		if encodedBytes > MaxKEVBytes {
+			return errors.New("oversized KEV catalog")
+		}
 		seen[record.CVEID] = true
-	}
-	body, err := json.Marshal(c)
-	if err != nil || len(body) > MaxKEVBytes {
-		return errors.New("oversized KEV catalog")
 	}
 	return nil
 }
