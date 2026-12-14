@@ -43,6 +43,7 @@
 | [0027 — Bounded external discovery](0027-bounded-external-discovery.md) | Six fixed general queries, diagnostic metrics and offline batch accepted; no runtime or paid activation |
 | [0028 — Pipeline observability and provider cost reporting](0028-pipeline-observability.md) | Structured Go events and local read-only report accepted; continuous metrics deferred |
 | [0029 — Bounded collection scheduling and source health](0029-bounded-collection-scheduling.md) | Explicit offline Go pass, PostgreSQL ownership, source health and backoff accepted |
+| [0030 — CISA KEV catalog collection](0030-cisa-kev-catalog.md) | Full-catalog bounds, CVE identity and restricted shared-URL exception accepted; offline implementation, runtime disabled |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
