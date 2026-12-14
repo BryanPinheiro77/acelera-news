@@ -1,18 +1,23 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browserSession,loopbackOrigin } from "./browser-session.mjs";
+import { parseArticlePage } from "../src/lib/article-contract.ts";
+import { browserSession,loopbackOrigin } from "./browser-session.ts";
 
 // Requires an explicitly prepared synthetic Go/PG fixture, never real content.
 const origin=loopbackOrigin(process.env.ACELERA_DISCOVERY_ORIGIN ?? "http://127.0.0.1:3002");
 const fixture=loopbackOrigin(process.env.ACELERA_DISCOVERY_FIXTURE_ORIGIN ?? "http://127.0.0.1:8082");
 const fixtureResponse=await fetch(new URL("/api/articles?area=news",origin));
 assert.equal(fixtureResponse.status,200,"Start the isolated Go/PostgreSQL fixture before running this suite");
-const page=await fixtureResponse.json();
+const page=parseArticlePage(await fixtureResponse.json(),true);
 assert.ok(Array.isArray(page.items) && page.items.length===20 && page.items.every(item=>item.source_name==="Fictional publisher — UI fixture" && item.title.startsWith("Synthetic publication")),"Prepare the isolated synthetic fixture before running this suite");
 const {browser,evaluate,close}=browserSession(origin,"/feed");
-const go=(path)=>browser("goto","--url",new URL(path,origin).href);
+const go=(path: string)=>browser("goto","--url",new URL(path,origin).href);
 const waitRows=()=>browser("wait","--selector",".article-row");
-const rows=()=>evaluate("document.querySelectorAll('.article-row').length");
+const rows=()=>{
+  const count=evaluate("document.querySelectorAll('.article-row').length");
+  assert.ok(typeof count === "number");
+  return count;
+};
 
 try {
   await test("real Go filtering paginates without duplicate cards",()=>{
@@ -21,6 +26,7 @@ try {
     browser("click","--selector",".feed-pagination button");
     browser("wait","--selector",".article-row:nth-child(21)");
     const ids=evaluate("[...document.querySelectorAll('.article-row')].map(e=>Number(e.id.slice(8)))");
+    assert.ok(Array.isArray(ids) && ids.every((id: unknown) => typeof id === "number"));
     assert.ok(ids.length>20);
     assert.equal(new Set(ids).size,ids.length);
     assert.deepEqual(ids,[...ids].sort((a,b)=>b-a));
@@ -128,7 +134,9 @@ try {
     evaluate("(()=>{const e=[...document.querySelectorAll('.article-row')].find(e=>e.getBoundingClientRect().bottom>0);window.__fixtureAnchor={id:e.id,top:e.getBoundingClientRect().top};return true})()");
     browser("click","--selector",".feed-update button");
     assert.equal(rows(),before+1);
-    assert.ok(Math.abs(evaluate("document.getElementById(window.__fixtureAnchor.id).getBoundingClientRect().top-window.__fixtureAnchor.top"))<=1);
+    const displacement=evaluate("document.getElementById(window.__fixtureAnchor.id).getBoundingClientRect().top-window.__fixtureAnchor.top");
+    assert.ok(typeof displacement === "number");
+    assert.ok(Math.abs(displacement)<=1);
     evaluate("(()=>{Date.now=window.__fixtureClock;return true})()");
   });
 } finally {

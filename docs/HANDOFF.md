@@ -1,5 +1,32 @@
 # Project Handoff
 
+## TypeScript tooling standardization — issue #74
+
+Bryan approved converting auxiliary scripts and frontend tests to TypeScript.
+The local `refactor/typescript-tooling` branch starts at main `0266a7d` in a
+separate Orca worktree, preserving the original checkout's pending UI audits.
+All seven Node unit suites, four opt-in Orca browser suites and their shared
+browser helper now use `.ts`. The brand SVG and favicon generators live under
+`apps/web/scripts` and run with `cd apps/web && npm run generate:brand`, without
+Python or a new dependency. The existing web lint/type checks cover these files;
+erasable TypeScript syntax is enforced for direct Node execution. The web package
+declares ES modules explicitly. ESLint's `.mjs` configuration remains intentional
+to avoid an experimental loader flag or additional dependency.
+
+Type checking exposed a stale localization assertion against a removed key;
+it now checks the actual unavailable-translation message. Generated brand SVGs,
+font license and favicon match the committed files byte for byte. Runtime Go,
+database migrations, CSS and the Makefile are unchanged.
+
+Local lint, all 28 Node unit tests, coverage execution, strict type checks and
+the production build passed with Node 26.13.0. The same 28 tests and both asset
+generators also passed with Node 24.24.0, matching CI's Node major. Orca checks
+passed for preview navigation (2), research reading across light/dark and desktop/
+mobile states (2), and feed return/recovery (6). The isolated Go/PostgreSQL
+discovery browser suite and the full Playwright browser matrix were not rerun;
+Go/database behavior is unchanged. Independent PR Reviewer request
+`msg_f88101299755` is pending. Nothing is pushed and hosted CI has not run.
+
 ## Translation job consumption — issue #44
 
 [PR #70](https://github.com/BryanPinheiro77/acelera-news/pull/70) merged the
