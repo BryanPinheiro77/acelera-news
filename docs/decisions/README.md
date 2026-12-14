@@ -43,6 +43,7 @@
 | [0027 — Bounded external discovery](0027-bounded-external-discovery.md) | Six fixed general queries, diagnostic metrics and offline batch accepted; no runtime or paid activation |
 | [0028 — Pipeline observability and provider cost reporting](0028-pipeline-observability.md) | Structured Go events and local read-only report accepted; continuous metrics deferred |
 | [0029 — Bounded collection scheduling and source health](0029-bounded-collection-scheduling.md) | Explicit offline Go pass, PostgreSQL ownership, source health and backoff accepted |
+| [0032 — CISA KEV catalog collection](0032-cisa-kev-catalog.md) | Full-catalog bounds, CVE identity and restricted shared-URL exception accepted; offline implementation, runtime disabled |
 
 | [0030 — Public reading API resource limits](0030-public-reading-resource-limits.md) | Process-local read cap accepted and implemented; hosting-level limits remain separate |
 | [0031 — Gated runtime worker](0031-gated-runtime-worker.md) | Separate cmd/worker, off-by-default gates and per-stage advisory locks accepted; collection is the first composed stage |

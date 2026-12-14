@@ -121,6 +121,30 @@ and both ADR index entries. This section sits below the other recent records to
 avoid competing prepend changes. That merge needs review and separate push
 approval; CI on e0fb155 does not certify the new head. Issue #15 is open.
 
+## CISA KEV collection — issue #46
+
+Bryan approved CISA KEV as the first advisory source, full-catalog bounds of
+8 MiB / 10,000 records / 20 seconds, original metadata without translation or
+linked-page retrieval and conservative removal handling. He separately selected
+the article-model exception allowing only KEV to share its genuine catalog URL.
+[ADR 0032](decisions/0032-cisa-kev-catalog.md) records both choices.
+
+The local Go parser/disabled HTTP collector and migration 016 prepare conditional
+requests, stable CVE identity, complete atomic catalog persistence, version-bound
+metadata/classification and removal/reappearance. Catalog-only observations do
+not invalidate every article; actual field/membership changes invoke correction
+and audit triggers. Other sources retain URL uniqueness. Source admission,
+runtime scheduling, paid calls, translation and publication remain disabled.
+See [verification and limits](CISA-KEV.md). Go checks and the full PostgreSQL
+behavior target passed with a disposable PostgreSQL 18 service and synthetic
+random schemas; focused checks were repeated after final allocation/precision
+guards. PR Reviewer requests msg_6dc6931e32f8/msg_05ff85daa4af covered the full
+diff at 749c2ef. The review's Unicode-corruption and typed-input allocation
+findings are corrected, with failing-before regressions and a measured allocation
+reduction. No specialists were used. Corrected-head confirmation and explicit
+approval before any push remain required. No development database was migrated
+and no real catalog was imported.
+
 ## Publication-to-translation linkage — issue #45
 
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records

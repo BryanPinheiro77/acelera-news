@@ -52,6 +52,9 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 // SaveInTransaction shares candidate and run persistence with scheduled
 // collection. The caller owns the transaction and must roll back on error.
 func SaveInTransaction(ctx context.Context, tx pgx.Tx, sourceID string, items []Candidate, startedAt, collectedAt time.Time, rejected, duplicates int) (Counts, error) {
+	if sourceID == sources.KEVSourceID {
+		return Counts{}, errors.New("KEV requires a complete catalog transaction")
+	}
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('collection:' || $1, 0))`, sourceID); err != nil {
 		return Counts{}, errors.New("source lock unavailable")
 	}

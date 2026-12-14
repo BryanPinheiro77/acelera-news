@@ -1,5 +1,18 @@
 # Acelera News API
 
+## Offline CISA KEV collection — issue #46
+
+Migration 016 and `internal/kev` prepare bounded complete-catalog JSON parsing,
+conditional HTTP and atomic CVE-based persistence through `articles.Store`.
+Advisories share the genuine CISA catalog link, with a URL-uniqueness exception
+restricted to KEV. Changes/removals invalidate approval; absence is not a safety
+or CVE rejection verdict. Original fields and last-present catalog provenance are
+retained without inventing publication dates, severity or version ranges.
+Source admission, live collection/scheduling, translation and publication remain
+disabled. See [collector boundaries](../../docs/CISA-KEV.md) and
+[ADR 0032](../../docs/decisions/0032-cisa-kev-catalog.md). The existing articles
+PostgreSQL suite includes synthetic KEV behavior checks.
+
 ## Offline arXiv integration — issue #10
 
 Migration 012 and `internal/arxiv` prepare seven-category Atom collection,
