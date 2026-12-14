@@ -1,6 +1,17 @@
 # Project Handoff
 
+## Collection scheduling — issue #9
+
+[ADR 0029](decisions/0029-bounded-collection-scheduling.md) proposes an explicit
+Go pass with PostgreSQL reservations, guarded persistence, source health and
+conditional requests. The 15-minute RSS/Atom and separate hourly analysis
+cadences remain accepted. Retry and recovery details are awaiting agreement.
+There is no new runtime schedule, source or provider activation.
+
 ## Pipeline observability — issue #19
+
+[PR #77](https://github.com/BryanPinheiro77/acelera-news/pull/77) merged as
+`0718d84` with all four CI jobs passing and closed the local implementation.
 
 [ADR 0028](decisions/0028-pipeline-observability.md) records Bryan's acceptance
 of structured Go events and a local read-only pipeline report, with Prometheus
