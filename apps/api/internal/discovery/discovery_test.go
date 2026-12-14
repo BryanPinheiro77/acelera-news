@@ -142,8 +142,8 @@ func TestDiscoveryDoesNotMakeRejectedEvidenceEligible(t *testing.T) {
 	title := candidate.Observations[0].Result.Title
 	request := verification.Request{
 		ArticleID: 1, ContentVersion: 1, Title: title,
-		Claims:   []verification.Claim{{ID: "c1", Field: "title", Start: 0, End: len(title)}},
-		Evidence: []verification.Evidence{{ID: "e1", URL: candidate.URL, Text: title, RetrievedAt: report.StartedAt, Admitted: false, Primary: true}},
+		Claims:   []verification.Claim{{ID: "c1", Field: "title", Start: 0, End: len(title), Kind: verification.KindGeneralFact}},
+		Evidence: []verification.Evidence{{ID: "e1", URL: candidate.URL, Text: title, RetrievedAt: report.StartedAt, Admitted: false, Primary: false}},
 	}
 	snapshot, err := verification.SnapshotID(request)
 	if err != nil {

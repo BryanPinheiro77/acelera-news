@@ -13,9 +13,10 @@ func fixture(t *testing.T) (Request, Assessment) {
 	title := "Synthetic vendor announced version 2."
 	summary := "The synthetic release adds a documented export command."
 	r := Request{ArticleID: 1, ContentVersion: 1, Title: title, Summary: summary,
-		Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(title)}, {ID: "summary-1", Field: "summary", Start: 0, End: len(summary)}},
+		Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(title), Kind: KindSubjectFact, Subject: "Synthetic Labs"}, {ID: "summary-1", Field: "summary", Start: 0, End: len(summary), Kind: KindSubjectFact, Subject: "Synthetic Labs"}},
 		Evidence: []Evidence{{ID: "release", URL: "https://vendor.invalid/releases/2", Text: title + " " + summary,
-			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true}}}
+			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true,
+			Tier: TierPrimary, Domain: "vendor.invalid", Subject: "Synthetic Labs"}}}
 	snapshot, err := SnapshotID(r)
 	if err != nil {
 		t.Fatal(err)

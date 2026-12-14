@@ -41,13 +41,16 @@ func TestOfflinePolicyCases(t *testing.T) {
 }
 
 func TestUnadmittedSecondaryAndRepeatedEvidenceDoNotQualify(t *testing.T) {
-	for _, mode := range []string{"unadmitted", "secondary", "repeated-secondary"} {
+	for _, mode := range []string{"unadmitted", "secondary", "repeated-secondary", "other-subject"} {
 		t.Run(mode, func(t *testing.T) {
 			r, a := fixture(t)
-			if mode == "unadmitted" {
-				r.Evidence[0].Admitted = false
-			} else {
-				r.Evidence[0].Primary = false
+			switch mode {
+			case "unadmitted":
+				r.Evidence[0] = unadmitted(r.Evidence[0])
+			case "other-subject":
+				r.Evidence[0].Subject = "Another Vendor"
+			default:
+				r.Evidence[0] = outlet(r.Evidence[0], "outlet.invalid")
 			}
 			if mode == "repeated-secondary" {
 				a.Claims[0].Citations = append(a.Claims[0].Citations, a.Claims[0].Citations[0])
@@ -58,4 +61,102 @@ func TestUnadmittedSecondaryAndRepeatedEvidenceDoNotQualify(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestEvidenceRulesByClaimKind(t *testing.T) {
+	cases := []struct {
+		name     string
+		kind     string
+		subject  string
+		evidence func(Evidence) []Evidence
+		eligible bool
+	}{
+		{"subject fact from its primary source", KindSubjectFact, "synthetic  labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"subject fact from outlets only", KindSubjectFact, "Synthetic Labs", twoOutlets, false},
+		{"attributed statement from the party", KindAttributed, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"attributed statement from outlets", KindAttributed, "Synthetic Labs", twoOutlets, false},
+		{"security advisory", KindSecurity, "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
+		{"security from one outlet", KindSecurity, "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"security from the vendor", KindSecurity, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"research from the paper", KindResearch, "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, true},
+		{"research from a vendor", KindResearch, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, false},
+		{"general fact from two outlets", KindGeneralFact, "", twoOutlets, true},
+		{"general fact from one outlet", KindGeneralFact, "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"general fact from two pages of one outlet", KindGeneralFact, "", func(e Evidence) []Evidence {
+			second := outlet(e, "outlet.invalid")
+			second.ID, second.URL = "copy", "https://outlet.invalid/copy"
+			return []Evidence{outlet(e, "outlet.invalid"), second}
+		}, false},
+		{"general fact from the subject", KindGeneralFact, "Synthetic Labs", func(e Evidence) []Evidence { return []Evidence{e} }, true},
+		{"general fact from an unadmitted page and one outlet", KindGeneralFact, "", func(e Evidence) []Evidence {
+			second := unadmitted(e)
+			second.ID, second.URL = "copy", "https://unlisted.invalid/copy"
+			return []Evidence{outlet(e, "outlet.invalid"), second}
+		}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			r, a := fixture(t)
+			for i := range r.Claims {
+				r.Claims[i].Kind, r.Claims[i].Subject = tc.kind, tc.subject
+			}
+			r.Evidence = tc.evidence(r.Evidence[0])
+			for i := range a.Claims {
+				a.Claims[i].Citations = nil
+				for _, document := range r.Evidence {
+					a.Claims[i].Citations = append(a.Claims[i].Citations, Citation{EvidenceID: document.ID, Quote: document.Text[:10], Relation: "supports"})
+				}
+			}
+			var err error
+			if a.SnapshotID, err = SnapshotID(r); err != nil {
+				t.Fatal(err)
+			}
+			if got := Evaluate(r, a); (got.Outcome == "eligible") != tc.eligible {
+				t.Fatalf("got %+v", got)
+			}
+		})
+	}
+}
+
+func TestRequestRejectsInconsistentKindsAndTiers(t *testing.T) {
+	changes := map[string]func(*Request){
+		"unknown kind":             func(r *Request) { r.Claims[0].Kind = "rumor" },
+		"subject fact without who": func(r *Request) { r.Claims[0].Subject = "" },
+		"padded subject":           func(r *Request) { r.Claims[0].Subject = " Synthetic Labs" },
+		"primary without subject":  func(r *Request) { r.Evidence[0].Subject = "" },
+		"primary flag mismatch":    func(r *Request) { r.Evidence[0].Primary = false },
+		"unknown tier":             func(r *Request) { r.Evidence[0].Tier = "blog" },
+		"tier without domain":      func(r *Request) { r.Evidence[0].Domain = "" },
+		"uppercase domain":         func(r *Request) { r.Evidence[0].Domain = "Vendor.invalid" },
+		"admitted without tier":    func(r *Request) { r.Evidence[0].Tier = "" },
+		"outlet with subject":      func(r *Request) { r.Evidence[0] = outlet(r.Evidence[0], "outlet.invalid"); r.Evidence[0].Subject = "X" },
+	}
+	for name, change := range changes {
+		t.Run(name, func(t *testing.T) {
+			r, _ := fixture(t)
+			change(&r)
+			if r.Validate() == nil {
+				t.Fatal("accepted inconsistent request")
+			}
+		})
+	}
+}
+
+func tier(e Evidence, value, domain string) Evidence {
+	e.Tier, e.Domain, e.Primary, e.Subject = value, domain, false, ""
+	e.URL = "https://" + domain + "/document"
+	return e
+}
+
+func outlet(e Evidence, domain string) Evidence { return tier(e, TierTrustedOutlet, domain) }
+
+func unadmitted(e Evidence) Evidence {
+	e.Admitted, e.Primary, e.Tier, e.Domain, e.Subject = false, false, "", "", ""
+	return e
+}
+
+func twoOutlets(e Evidence) []Evidence {
+	second := outlet(e, "second-outlet.invalid")
+	second.ID = "second"
+	return []Evidence{outlet(e, "outlet.invalid"), second}
 }

@@ -18,8 +18,8 @@ var extractionPrompt string
 //go:embed prompts/assessment.txt
 var assessmentPrompt string
 
-const extractionPromptVersion = "extract-baseline-v1"
-const assessmentPromptVersion = "assess-baseline-v1"
+const extractionPromptVersion = "extract-baseline-v2"
+const assessmentPromptVersion = "assess-baseline-v2"
 const candidateModel = "deepseek-flash"
 
 // Call records provider-reported metadata, not calculated cost. Missing usage is

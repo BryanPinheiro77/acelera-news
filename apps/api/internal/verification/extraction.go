@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-const ExtractionVersion = "extraction-v1"
+const ExtractionVersion = "extraction-v2"
 
 //go:embed extraction.schema.json
 var ExtractionSchema string
@@ -78,7 +78,7 @@ func DecodeExtraction(reader io.Reader, input ExtractionInput) (Extraction, erro
 	}
 	claims := make([]Claim, 0, len(wire.Claims))
 	for _, raw := range wire.Claims {
-		if err := exactKeys(raw, "id", "field", "start", "end"); err != nil {
+		if err := exactKeys(raw, "id", "field", "start", "end", "kind", "subject"); err != nil {
 			return Extraction{}, err
 		}
 		var claim Claim

@@ -2,7 +2,10 @@ package verification
 
 import "strings"
 
-const PolicyVersion = "offline-primary-evidence-v1"
+// PolicyVersion is the broad technology policy from ADR 0036. The eligible
+// reason keeps its historical name, offline_policy_satisfied, because stored
+// results, publication events and database checks already use it.
+const PolicyVersion = "broad-tech-evidence-v1"
 
 // Decision is an offline eligibility result, never permission to write to the
 // publication table. Retrieval provenance and model quality are not yet evaluated.
@@ -14,8 +17,8 @@ type Decision struct {
 }
 
 // Evaluate requires complete claim assessments and actual quotes from supplied
-// documents. The offline baseline requires admitted primary support per claim.
-// Quote existence proves traceability, not that the quote entails the claim.
+// documents, then applies the evidence rule for each claim kind. Quote
+// existence proves traceability, not that the quote entails the claim.
 func Evaluate(request Request, assessment Assessment) Decision {
 	decision := Decision{PolicyVersion: PolicyVersion, Outcome: "withheld", Reason: "invalid_request"}
 	snapshot, err := SnapshotID(request)
@@ -36,8 +39,10 @@ func Evaluate(request Request, assessment Assessment) Decision {
 		return decision
 	}
 	claims := map[string]bool{}
+	kinds := map[string]Claim{}
 	for _, claim := range request.Claims {
 		claims[claim.ID] = true
+		kinds[claim.ID] = claim
 	}
 	evidence := map[string]Evidence{}
 	for _, item := range request.Evidence {
@@ -51,7 +56,8 @@ func Evaluate(request Request, assessment Assessment) Decision {
 			return decision
 		}
 		seen[claim.ClaimID] = true
-		primarySupport, hasContradiction := false, false
+		var support []Evidence
+		hasContradiction := false
 		for _, citation := range claim.Citations {
 			document, ok := evidence[citation.EvidenceID]
 			if !ok || !strings.Contains(document.Text, citation.Quote) {
@@ -61,14 +67,14 @@ func Evaluate(request Request, assessment Assessment) Decision {
 			if citation.Relation == "contradicts" {
 				hasContradiction = true
 			}
-			if citation.Relation == "supports" && document.Admitted && document.Primary {
-				primarySupport = true
+			if citation.Relation == "supports" && document.Admitted {
+				support = append(support, document)
 			}
 		}
 		if claim.Verdict == "contradicted" || hasContradiction {
 			contradiction = true
 		}
-		if claim.Verdict != "supported" || !primarySupport {
+		if claim.Verdict != "supported" || !satisfied(kinds[claim.ClaimID], support) {
 			insufficient = true
 		}
 	}
@@ -82,4 +88,33 @@ func Evaluate(request Request, assessment Assessment) Decision {
 		decision.Reason = "offline_policy_satisfied"
 	}
 	return decision
+}
+
+// satisfied applies the ADR 0036 rule for one claim to the admitted documents
+// whose citations support it. Repeated citations of one document count once.
+func satisfied(claim Claim, support []Evidence) bool {
+	subjectPrimary := false
+	domains := map[string]bool{}
+	tiers := map[string]bool{}
+	for _, document := range support {
+		if document.Primary && claim.Subject != "" && SameSubject(document.Subject, claim.Subject) {
+			subjectPrimary = true
+		}
+		tiers[document.Tier] = true
+		if !document.Primary {
+			domains[document.Domain] = true
+		}
+	}
+	switch claim.Kind {
+	case KindSubjectFact, KindAttributed:
+		return subjectPrimary
+	case KindSecurity:
+		return subjectPrimary || tiers[TierSecurityAuthority]
+	case KindResearch:
+		return tiers[TierResearch]
+	case KindGeneralFact:
+		return subjectPrimary || len(domains) >= 2
+	default:
+		return false
+	}
 }

@@ -115,8 +115,8 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					body, err := call(ctx, "extract", func() any {
 						return verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
 							Claims: []verification.Claim{
-								{ID: "title", Field: "title", End: len(input.Title)},
-								{ID: "summary", Field: "summary", End: len(input.Summary)},
+								{ID: "title", Field: "title", End: len(input.Title), Kind: verification.KindSubjectFact, Subject: "Go"},
+								{ID: "summary", Field: "summary", End: len(input.Summary), Kind: verification.KindSubjectFact, Subject: "Go"},
 							}}
 					})
 					if err != nil {
@@ -125,7 +125,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					return verification.DecodeExtraction(bytes.NewReader(body), input)
 				},
 				Retrieve: func(ctx context.Context, _ verificationhistory.Capture, _ []verification.Claim) ([]CheckEvidence, error) {
-					// The observation and primary applicability are synthetic fixture facts.
+					// The observation and registry tier are synthetic fixture facts.
 					capturePolicy := policy
 					if test.expired {
 						capturePolicy.Now = now.Add(-time.Hour)
@@ -141,7 +141,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					if err != nil {
 						return nil, err
 					}
-					return []CheckEvidence{{ID: "release", Primary: true,
+					return []CheckEvidence{{ID: "release", Tier: verification.TierPrimary, Domain: "go.dev", Subject: "Go",
 						Excerpt: verificationhistory.ObservedExcerpt{Snapshot: snapshot, Text: test.excerpt}}}, nil
 				},
 				Assess: func(ctx context.Context, request verification.Request) (verification.Assessment, error) {

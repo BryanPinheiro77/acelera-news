@@ -14,8 +14,8 @@ func extractionFixture(t *testing.T) (ExtractionInput, string) {
 		t.Fatal(err)
 	}
 	response := Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{
-		{ID: "title-1", Field: "title", Start: 0, End: len(input.Title)},
-		{ID: "summary-1", Field: "summary", Start: 0, End: len(input.Summary)},
+		{ID: "title-1", Field: "title", Start: 0, End: len(input.Title), Kind: KindSubjectFact, Subject: "Synthetic Labs"},
+		{ID: "summary-1", Field: "summary", Start: 0, End: len(input.Summary), Kind: KindSubjectFact, Subject: "Synthetic Labs"},
 	}}
 	body, err := json.Marshal(response)
 	if err != nil {
@@ -75,7 +75,7 @@ func FuzzDecodeExtraction(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	seed, err := json.Marshal(Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(input.Title)}}})
+	seed, err := json.Marshal(Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(input.Title), Kind: KindSubjectFact, Subject: "Synthetic Labs"}}})
 	if err != nil {
 		f.Fatal(err)
 	}

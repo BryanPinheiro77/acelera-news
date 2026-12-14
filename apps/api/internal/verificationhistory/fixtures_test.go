@@ -97,9 +97,10 @@ func versions() verificationhistory.Versions {
 
 func assessed(c verificationhistory.Capture) (verification.Request, verification.Assessment) {
 	r := verification.Request{ArticleID: c.Input.ArticleID, ContentVersion: c.Input.ContentVersion, Title: c.Input.Title, Summary: c.Input.Summary,
-		Claims: []verification.Claim{{ID: "title", Field: "title", End: len(c.Input.Title)}, {ID: "summary", Field: "summary", End: len(c.Input.Summary)}},
+		Claims: []verification.Claim{{ID: "title", Field: "title", End: len(c.Input.Title), Kind: verification.KindSubjectFact, Subject: "Synthetic Labs"}, {ID: "summary", Field: "summary", End: len(c.Input.Summary), Kind: verification.KindSubjectFact, Subject: "Synthetic Labs"}},
 		Evidence: []verification.Evidence{{ID: "synthetic-document", URL: "https://synthetic.invalid/release", Text: c.Input.Title + " " + c.Input.Summary,
-			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true}}}
+			RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC), Admitted: true, Primary: true,
+			Tier: verification.TierPrimary, Domain: "synthetic.invalid", Subject: "Synthetic Labs"}}}
 	snapshot, _ := verification.SnapshotID(r)
 	a := verification.Assessment{ContractVersion: verification.ContractVersion, SnapshotID: snapshot, Claims: []verification.ClaimAssessment{}}
 	for _, claim := range r.Claims {
