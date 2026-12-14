@@ -18,6 +18,7 @@ const EvidenceMaxAge = 30 * time.Minute
 
 // Provider is the budgeted model client for one run.
 type Provider interface {
+	Enabled() bool
 	Extract(context.Context, verification.ExtractionInput) (verification.Extraction, deepseek.Call, error)
 	Assess(context.Context, verification.Request) (verification.Assessment, deepseek.Call, error)
 	Search(context.Context, string, int) ([]deepseek.Result, error)
@@ -34,6 +35,11 @@ func Checker(store *publication.Store, versions verificationhistory.Versions, ne
 			clear(providers)
 			provider = newProvider(runID)
 			providers[runID] = provider
+		}
+		// Stop before any capture when the provider gate is closed, so an
+		// attempt is never spent on a call that cannot be made.
+		if !provider.Enabled() {
+			return ErrStopRound
 		}
 		policy := evidenceretrieval.Policy{RunID: runID, MaxAge: EvidenceMaxAge, AllowsExcerpt: evidenceretrieval.WebExcerptAllowed}
 		retriever := evidenceretrieval.NewWebRetriever(func(ctx context.Context, query string, count int) ([]evidenceretrieval.SearchResult, error) {

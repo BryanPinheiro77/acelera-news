@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -28,23 +29,28 @@ type Candidate struct {
 	ContentVersion int
 }
 
-// Terminal outcomes are not retried until the content changes: a completed
-// assessment (eligible or withheld) or invalid model output. Transient
-// failures and attempts without any result count toward MaxAttempts.
+// Terminal outcomes are not retried until the content changes: a withheld
+// assessment or invalid model output. An eligible result that was never applied
+// (for example, evidence expired first) is retried like a transient failure;
+// one that was applied left the article published. Transient failures and
+// attempts without any result count toward MaxAttempts. Ordering uses the
+// earlier of publication and collection time, so a future feed date cannot
+// jump the queue.
 const selectCandidates = `
 SELECT a.id, a.content_version
 FROM articles a
 WHERE a.publication_status = 'withheld'
   AND a.collected_at >= clock_timestamp() - $2::bigint * interval '1 microsecond'
+  AND a.source_id = ANY($4::text[])
   AND NOT EXISTS (
     SELECT 1 FROM verification_attempts va
     JOIN verification_results vr ON vr.attempt_id = va.id
     WHERE va.article_id = a.id AND va.content_version = a.content_version
-      AND (vr.policy_outcome IN ('eligible', 'withheld')
+      AND (vr.policy_outcome = 'withheld'
         OR vr.reason IN ('invalid_extraction_output', 'invalid_assessment_output')))
   AND (SELECT count(*) FROM verification_attempts va
        WHERE va.article_id = a.id AND va.content_version = a.content_version) < $3
-ORDER BY a.published_at DESC NULLS LAST, a.collected_at DESC, a.id DESC
+ORDER BY COALESCE(LEAST(a.published_at, a.collected_at), a.collected_at) DESC, a.id DESC
 LIMIT $1`
 
 // SelectCandidates returns at most limit articles to check this round. The
@@ -56,7 +62,7 @@ func SelectCandidates(ctx context.Context, pool *pgxpool.Pool, limit int) ([]Can
 	}
 	ctx, cancel := context.WithTimeout(ctx, selectionTimeout)
 	defer cancel()
-	rows, err := pool.Query(ctx, selectCandidates, limit, CandidateWindow.Microseconds(), MaxAttempts)
+	rows, err := pool.Query(ctx, selectCandidates, limit, CandidateWindow.Microseconds(), MaxAttempts, sources.AdmittedIDs())
 	if err != nil {
 		return nil, database.WithContextCause(ctx, ErrUnavailable)
 	}

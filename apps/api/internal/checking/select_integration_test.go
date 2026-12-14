@@ -6,12 +6,14 @@ import (
 	"encoding/hex"
 	"os"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -168,6 +170,69 @@ func TestSelectCandidatesRejectsUnboundedLimits(t *testing.T) {
 	for _, limit := range []int{0, MaxPerRound + 1} {
 		if _, err := SelectCandidates(context.Background(), &pgxpool.Pool{}, limit); err == nil {
 			t.Fatal("accepted limit", limit)
+		}
+	}
+}
+
+func eligibleAttempt(t *testing.T, pool *pgxpool.Pool, ctx context.Context, attemptID string, articleID int64) {
+	t.Helper()
+	history := verificationhistory.Store{Pool: pool}
+	c, err := history.Begin(ctx, attemptID, articleID, verificationhistory.Versions{ExtractionPrompt: "synthetic-extract", AssessmentPrompt: "synthetic-assess", Model: "synthetic-model"})
+	must(t, err)
+	subject := strings.Fields(c.Input.Title)[0]
+	r := verification.Request{ArticleID: c.Input.ArticleID, ContentVersion: c.Input.ContentVersion, Title: c.Input.Title, Summary: c.Input.Summary,
+		Claims: []verification.Claim{{ID: "title", Field: "title", End: len(c.Input.Title), Kind: verification.KindSubjectFact, Subject: subject},
+			{ID: "summary", Field: "summary", End: len(c.Input.Summary), Kind: verification.KindSubjectFact, Subject: subject}},
+		Evidence: []verification.Evidence{{ID: "doc", URL: "https://synthetic.invalid/release", Text: c.Input.Title + " " + c.Input.Summary,
+			RetrievedAt: time.Now().UTC(), Admitted: true, Primary: true, Tier: verification.TierPrimary, Domain: "synthetic.invalid", Subject: subject}}}
+	snapshot, err := verification.SnapshotID(r)
+	must(t, err)
+	a := verification.Assessment{ContractVersion: verification.ContractVersion, SnapshotID: snapshot}
+	for _, claim := range r.Claims {
+		a.Claims = append(a.Claims, verification.ClaimAssessment{ClaimID: claim.ID, Verdict: "supported", Rationale: "Synthetic.",
+			Citations: []verification.Citation{{EvidenceID: "doc", Quote: r.Evidence[0].Text, Relation: "supports"}}})
+	}
+	result, err := history.RecordAssessment(ctx, attemptID, r, a)
+	must(t, err)
+	if result.PolicyOutcome != "eligible" {
+		t.Fatal("fixture must record an eligible result", result.PolicyOutcome)
+	}
+}
+
+func TestSelectionRetriesUnappliedEligibleAndIgnoresFutureDatesAndOtherSources(t *testing.T) {
+	pool, ctx := selectionFixture(t)
+	ids := seed(t, pool, ctx, 3)
+	// e1 has an eligible result that was never applied (still withheld), so it
+	// stays checkable within the attempt limit.
+	eligibleAttempt(t, pool, ctx, "t-e1", ids["e1"])
+	// e4 claims a publication date far in the future but was collected three
+	// days ago; ordering uses the earlier of the two, so it cannot jump ahead.
+	source, _ := sources.Find("infoq")
+	future := time.Now().UTC().Add(30 * 24 * time.Hour)
+	_, err := articles.Store{Pool: pool}.Save(ctx, source.ID, []articles.Candidate{{ExternalID: "e4",
+		URL: "https://www.infoq.com/news/synthetic-e4/", Title: "Synthetic news e4.", Summary: "Synthetic summary.",
+		Language: "en", Published: &future}}, time.Now().UTC(), 0, 0)
+	must(t, err)
+	var e4 int64
+	must(t, pool.QueryRow(ctx, `UPDATE articles SET collected_at = clock_timestamp() - interval '3 days' WHERE source_entry_id='e4' RETURNING id`).Scan(&e4))
+	other := sources.Source{ID: "synthetic-other", PermissionURL: "https://synthetic.invalid/terms", Name: "Synthetic other",
+		FeedURL: "https://synthetic.invalid/feed", WebsiteURL: "https://synthetic.invalid/", Language: "en", ArticleHosts: []string{"synthetic.invalid"}}
+	store := articles.Store{Pool: pool}
+	must(t, store.AdmitSource(ctx, other))
+	published := time.Now().UTC()
+	_, err = store.Save(ctx, other.ID, []articles.Candidate{{ExternalID: "x1", URL: "https://synthetic.invalid/x1",
+		Title: "Synthetic other news.", Summary: "Synthetic.", Language: "en", Published: &published}}, time.Now().UTC(), 0, 0)
+	must(t, err)
+
+	got, err := SelectCandidates(ctx, pool, MaxPerRound)
+	must(t, err)
+	want := []int64{ids["e3"], ids["e2"], ids["e1"], e4}
+	if len(got) != len(want) {
+		t.Fatalf("got %+v want %v", got, want)
+	}
+	for i, c := range got {
+		if c.ArticleID != want[i] {
+			t.Fatalf("got %+v want %v", got, want)
 		}
 	}
 }
