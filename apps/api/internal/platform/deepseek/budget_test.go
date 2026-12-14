@@ -194,3 +194,12 @@ func TestLateCompletionCannotReturnSuccessfulSearch(t *testing.T) {
 		t.Fatal("retired attempt returned a usable result")
 	}
 }
+
+func TestBudgetFailuresKeepTheirControlledCause(t *testing.T) {
+	for _, cause := range []error{providerbudget.ErrRunLimit, providerbudget.ErrDayLimit, providerbudget.ErrDollars} {
+		err := budgetFailure(cause)
+		if !errors.Is(err, cause) || strings.Contains(err.Error(), "secret") {
+			t.Fatal(err)
+		}
+	}
+}

@@ -30,9 +30,13 @@ const maxCalls = providerbudget.PerRun
 type Failure struct {
 	Code      string
 	Retryable bool
+	cause     error // Controlled sentinel, such as a budget limit; never a provider body.
 }
 
 func (e *Failure) Error() string { return "DeepSeek request failed: " + e.Code }
+
+// Unwrap exposes the controlled cause so callers can classify budget limits.
+func (e *Failure) Unwrap() error { return e.cause }
 
 type Client struct {
 	mu          sync.Mutex
@@ -132,6 +136,9 @@ func (c *Client) Fetch(ctx context.Context, rawURL string) (Page, error) {
 	}
 	return Page{RequestedURL: canonical, Title: *response.Title, Text: *response.Content, RetrievedAt: time.Now().UTC()}, nil
 }
+
+// Enabled reports whether the reviewed activation allows provider calls.
+func (c *Client) Enabled() bool { return c.checkEnabled() == nil }
 
 func (c *Client) checkEnabled() error {
 	if c == nil || !c.enabled {

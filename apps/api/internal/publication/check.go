@@ -112,6 +112,9 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return fail("retrieval_failure")
 	}
 	evidence, err := services.Retrieve(ctx, capture, request.Claims)
+	if err != nil && checkCallFailure(err) == "budget_exhausted" {
+		return fail("budget_exhausted")
+	}
 	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
 		return fail("retrieval_failure")
 	}

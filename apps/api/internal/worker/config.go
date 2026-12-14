@@ -11,9 +11,18 @@ import (
 const maxCollectionSources = 32
 
 type Config struct {
-	Address     string
-	DatabaseURL string
-	Collection  CollectionConfig
+	Address      string
+	DatabaseURL  string
+	Collection   CollectionConfig
+	Verification VerificationConfig
+}
+
+// VerificationConfig turns on the checking stage. Provider calls and
+// publication still need the reviewed code activation tracked in #82; the key
+// alone never authorizes spending.
+type VerificationConfig struct {
+	Enabled bool
+	APIKey  string
 }
 
 type CollectionConfig struct {
@@ -23,7 +32,7 @@ type CollectionConfig struct {
 
 // Stages that exist offline but have no worker composition yet. Enabling one
 // fails closed instead of starting a worker that silently ignores it.
-var unavailableStages = []string{"VERIFICATION", "TRANSLATION", "DISCOVERY"}
+var unavailableStages = []string{"TRANSLATION", "DISCOVERY"}
 
 // LoadConfig reads server environment through lookup so tests never depend on
 // the process environment. Connection strings never appear in errors.
@@ -48,6 +57,17 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 		cfg.Collection = CollectionConfig{Enabled: true, Sources: ids}
 	} else if rawSources != "" {
 		return Config{}, errors.New("WORKER_COLLECTION_SOURCES requires WORKER_COLLECTION_ENABLED=true")
+	}
+	verify, err := gate(lookup, "WORKER_VERIFICATION_ENABLED")
+	if err != nil {
+		return Config{}, err
+	}
+	if verify {
+		key := value(lookup, "DEEPSEEK_API_KEY")
+		if key == "" {
+			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification is enabled")
+		}
+		cfg.Verification = VerificationConfig{Enabled: true, APIKey: key}
 	}
 	for _, stage := range unavailableStages {
 		name := "WORKER_" + stage + "_ENABLED"

@@ -11,14 +11,22 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/checking"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/worker"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Sources carry their own 15-minute due times; the tick only bounds how soon a
-// due source is noticed.
-const collectionTick = time.Minute
+// due source is noticed. Checking runs in hourly rounds (ADR 0008, ADR 0036).
+const (
+	collectionTick   = time.Minute
+	verificationTick = time.Hour
+)
 
 func main() {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
@@ -61,8 +69,33 @@ func run() error {
 			},
 		})
 	}
+	if cfg.Verification.Enabled {
+		extract, assess, model := deepseek.PromptVersions()
+		versions := verificationhistory.Versions{ExtractionPrompt: extract, AssessmentPrompt: assess, Model: model}
+		// Both the publication store and the provider client stay disabled in
+		// code until the reviewed activation in #82; this stage then stops each
+		// round at the publication gate without capturing or calling anything.
+		check := checking.Checker(publication.New(pool), versions, func(runID string) checking.Provider {
+			return deepseek.NewBudgeted(cfg.Verification.APIKey, providerbudget.Store{Pool: pool}, runID)
+		})
+		round := checking.Round{
+			Select: func(ctx context.Context, limit int) ([]checking.Candidate, error) {
+				return checking.SelectCandidates(ctx, pool, limit)
+			},
+			Check: check, Now: time.Now,
+		}
+		stages = append(stages, worker.Stage{
+			Name: "verification", LockKey: worker.VerificationLockKey, Interval: verificationTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.RunRound(ctx)
+				slog.InfoContext(ctx, "verification round", "selected", result.Selected, "checked", result.Checked,
+					"failed", result.Failed, "stopped", result.Stopped)
+				return err
+			},
+		})
+	}
 	runner := worker.Runner{Stages: stages, Lock: worker.AdvisoryLocker{Pool: pool}}
-	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "once", *once)
+	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "verification", cfg.Verification.Enabled, "once", *once)
 	if *once {
 		if err := runner.RunOnce(ctx); err != nil {
 			return errors.New("worker one-shot pass did not complete")

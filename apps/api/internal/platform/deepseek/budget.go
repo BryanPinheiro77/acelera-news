@@ -50,7 +50,7 @@ func budgetFailure(err error) error {
 	case errors.Is(err, providerbudget.ErrState):
 		code = "budget_state"
 	}
-	return &Failure{Code: code}
+	return &Failure{Code: code, cause: err}
 }
 
 type dispatchPlan struct {

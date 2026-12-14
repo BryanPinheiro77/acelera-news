@@ -42,7 +42,7 @@ complete, but nothing runs live yet: the public feed stays empty until a runtime
 process and a qualified verification run exist. The path to a public beta is
 activation and deployment, not more features.
 
-- [ ] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md); scheduled collection is composed. Still needed: checking candidate selection, an expired translation attempt sweep and a durable reconciliation cursor.
+- [ ] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md); scheduled collection and hourly checking rounds (candidate selection, [trusted web evidence](docs/TRUSTED-EVIDENCE.md)) are composed. Still needed: an expired translation attempt sweep and a durable reconciliation cursor.
 - [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — beta content scope, separate sample, current DeepSeek prices and a spending cap; requires Bryan's explicit approval before any paid call. Depends on #81.
 - [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — for the beta: host, images, secrets, migrations on deploy and health checks
 - [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — at least one automatic backup and one tested restore before real data

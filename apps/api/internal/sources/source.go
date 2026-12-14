@@ -19,6 +19,10 @@ type Source struct {
 	MinCollectionInterval time.Duration
 }
 
+// AdmittedIDs lists the sources Find admits, for queries that must stay
+// within the registry. Keep it in sync with Find.
+func AdmittedIDs() []string { return []string{"infoq"} }
+
 func Find(id string) (Source, error) {
 	if id != "infoq" {
 		return Source{}, errors.New("source is not admitted")

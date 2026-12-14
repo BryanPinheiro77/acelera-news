@@ -101,11 +101,17 @@ make dev-worker                    # all stages off
 WORKER_COLLECTION_ENABLED=true WORKER_COLLECTION_SOURCES=infoq make dev-worker
 ```
 
-Collection is the only composed stage: it checks admitted sources every minute
-and each source keeps its 15-minute due time. Collected candidates stay withheld.
-Setting `WORKER_VERIFICATION_ENABLED`, `WORKER_TRANSLATION_ENABLED` or
-`WORKER_DISCOVERY_ENABLED` to `true` fails at startup until those stages are
-composed. Add `-once` to run one pass of each enabled stage and exit. See
+Collection checks admitted sources every minute and each source keeps its
+15-minute due time. Collected candidates stay withheld.
+
+`WORKER_VERIFICATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds hourly
+checking rounds: up to 8 withheld candidates collected in the last 7 days,
+newest first, at most 3 attempts per content version, with web evidence from the
+[trusted registry](../../docs/TRUSTED-EVIDENCE.md). Publication and provider calls
+remain disabled in code until #82, so each round currently stops at the
+publication gate without capturing or calling anything. Setting
+`WORKER_TRANSLATION_ENABLED` or `WORKER_DISCOVERY_ENABLED` to `true` fails at
+startup until those stages are composed. Add `-once` to run one pass of each enabled stage and exit. See
 [ADR 0031](../../docs/decisions/0031-gated-runtime-worker.md).
 
 ## Public read capacity
