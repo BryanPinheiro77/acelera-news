@@ -16,6 +16,8 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationrun"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/worker"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -26,6 +28,7 @@ import (
 const (
 	collectionTick   = time.Minute
 	verificationTick = time.Hour
+	translationTick  = 5 * time.Minute
 )
 
 func main() {
@@ -76,7 +79,7 @@ func run() error {
 		// code until the reviewed activation in #82; this stage then stops each
 		// round at the publication gate without capturing or calling anything.
 		check := checking.Checker(publication.New(pool), versions, func(runID string) checking.Provider {
-			return deepseek.NewBudgeted(cfg.Verification.APIKey, providerbudget.Store{Pool: pool}, runID)
+			return deepseek.NewBudgeted(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID)
 		})
 		round := checking.Round{
 			Select: func(ctx context.Context, limit int) ([]checking.Candidate, error) {
@@ -94,8 +97,26 @@ func run() error {
 			},
 		})
 	}
+	if cfg.Translation.Enabled {
+		// Reconciliation and expired-attempt recovery run without provider
+		// calls. Queue consumption waits for the provider gate (#82).
+		round := translationrun.Round{Pool: pool, Store: translationstorage.New(pool), Now: time.Now,
+			NewGenerator: func(runID string) translationrun.Generator {
+				return deepseek.NewBudgeted(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID)
+			}}
+		stages = append(stages, worker.Stage{
+			Name: "translation", LockKey: worker.TranslationLockKey, Interval: translationTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.RunRound(ctx)
+				slog.InfoContext(ctx, "translation round", "reconciled", result.Reconciled, "enqueued", result.Enqueued,
+					"recovered", result.Recovered, "claimed", result.Claimed, "consume_skipped", result.ConsumeSkipped)
+				return err
+			},
+		})
+	}
 	runner := worker.Runner{Stages: stages, Lock: worker.AdvisoryLocker{Pool: pool}}
-	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "verification", cfg.Verification.Enabled, "once", *once)
+	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "verification", cfg.Verification.Enabled,
+		"translation", cfg.Translation.Enabled, "once", *once)
 	if *once {
 		if err := runner.RunOnce(ctx); err != nil {
 			return errors.New("worker one-shot pass did not complete")

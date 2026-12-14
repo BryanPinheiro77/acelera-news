@@ -13,6 +13,7 @@ import (
 const (
 	CollectionLockKey   int64 = 7192046201
 	VerificationLockKey int64 = 7192046202
+	TranslationLockKey  int64 = 7192046203
 )
 
 var ErrLockUnavailable = errors.New("worker stage lock unavailable")

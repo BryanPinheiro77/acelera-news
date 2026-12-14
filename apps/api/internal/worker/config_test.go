@@ -63,7 +63,7 @@ func TestLoadConfigRejectsAmbiguousOrUnavailableGates(t *testing.T) {
 			}
 		}
 	}
-	for _, name := range []string{"WORKER_TRANSLATION_ENABLED", "WORKER_DISCOVERY_ENABLED"} {
+	for _, name := range []string{"WORKER_DISCOVERY_ENABLED"} {
 		if _, err := LoadConfig(env(withValues(base, name, "true"))); err == nil {
 			t.Fatalf("%s=true must fail closed", name)
 		}
@@ -79,17 +79,19 @@ func withValues(base map[string]string, name, value string) map[string]string {
 	return values
 }
 
-func TestLoadConfigVerificationNeedsAProviderKey(t *testing.T) {
-	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_VERIFICATION_ENABLED": "true"}
-	if _, err := LoadConfig(env(base)); err == nil {
-		t.Fatal("verification without a provider key must fail")
-	}
-	cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")))
-	if err != nil || !cfg.Verification.Enabled || cfg.Verification.APIKey != "synthetic-key" {
-		t.Fatal(cfg.Verification.Enabled, err)
+func TestLoadConfigProviderStagesNeedAKey(t *testing.T) {
+	for _, gate := range []string{"WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED"} {
+		base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", gate: "true"}
+		if _, err := LoadConfig(env(base)); err == nil {
+			t.Fatalf("%s without a provider key must fail", gate)
+		}
+		cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")))
+		if err != nil || cfg.ProviderKey != "synthetic-key" || cfg.Verification.Enabled == cfg.Translation.Enabled {
+			t.Fatal(gate, cfg.Verification, cfg.Translation, err)
+		}
 	}
 	off, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "DEEPSEEK_API_KEY": "synthetic-key"}))
-	if err != nil || off.Verification.Enabled || off.Verification.APIKey != "" {
-		t.Fatal("a key alone must not enable verification")
+	if err != nil || off.Verification.Enabled || off.Translation.Enabled || off.ProviderKey != "" {
+		t.Fatal("a key alone must not enable a provider stage")
 	}
 }

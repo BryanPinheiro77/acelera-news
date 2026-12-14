@@ -14,16 +14,15 @@ type Config struct {
 	Address      string
 	DatabaseURL  string
 	Collection   CollectionConfig
-	Verification VerificationConfig
+	Verification StageConfig
+	Translation  StageConfig
+	// ProviderKey is required by provider-backed stages. Provider calls and
+	// publication still need the reviewed code activation tracked in #82; the
+	// key alone never authorizes spending.
+	ProviderKey string
 }
 
-// VerificationConfig turns on the checking stage. Provider calls and
-// publication still need the reviewed code activation tracked in #82; the key
-// alone never authorizes spending.
-type VerificationConfig struct {
-	Enabled bool
-	APIKey  string
-}
+type StageConfig struct{ Enabled bool }
 
 type CollectionConfig struct {
 	Enabled bool
@@ -32,7 +31,7 @@ type CollectionConfig struct {
 
 // Stages that exist offline but have no worker composition yet. Enabling one
 // fails closed instead of starting a worker that silently ignores it.
-var unavailableStages = []string{"TRANSLATION", "DISCOVERY"}
+var unavailableStages = []string{"DISCOVERY"}
 
 // LoadConfig reads server environment through lookup so tests never depend on
 // the process environment. Connection strings never appear in errors.
@@ -58,16 +57,16 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	} else if rawSources != "" {
 		return Config{}, errors.New("WORKER_COLLECTION_SOURCES requires WORKER_COLLECTION_ENABLED=true")
 	}
-	verify, err := gate(lookup, "WORKER_VERIFICATION_ENABLED")
-	if err != nil {
+	if cfg.Verification.Enabled, err = gate(lookup, "WORKER_VERIFICATION_ENABLED"); err != nil {
 		return Config{}, err
 	}
-	if verify {
-		key := value(lookup, "DEEPSEEK_API_KEY")
-		if key == "" {
-			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification is enabled")
+	if cfg.Translation.Enabled, err = gate(lookup, "WORKER_TRANSLATION_ENABLED"); err != nil {
+		return Config{}, err
+	}
+	if cfg.Verification.Enabled || cfg.Translation.Enabled {
+		if cfg.ProviderKey = value(lookup, "DEEPSEEK_API_KEY"); cfg.ProviderKey == "" {
+			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification or translation is enabled")
 		}
-		cfg.Verification = VerificationConfig{Enabled: true, APIKey: key}
 	}
 	for _, stage := range unavailableStages {
 		name := "WORKER_" + stage + "_ENABLED"
