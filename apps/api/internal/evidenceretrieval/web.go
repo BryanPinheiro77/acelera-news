@@ -26,6 +26,12 @@ const (
 	passageRunes       = 596 // Three passages plus separators stay within 1,800.
 	maxWebExcerptRunes = 1800
 	passageLead        = 200
+	maxSnippetRunes    = 300
+	minSnippetRunes    = 20
+	// Observations are backdated by this tolerance because the publication
+	// decision revalidates them against the database clock, which may lag the
+	// application clock. Backdating only shortens validity.
+	clockSkewTolerance = 5 * time.Second
 )
 
 var ErrNoEvidence = errors.New("no admitted evidence found")
@@ -88,18 +94,18 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 		}
 		for _, result := range results {
 			canonical, err := canonicalWebURL(result.URL)
-			if err != nil || seen[canonical] {
+			if err != nil || seen[strings.TrimSuffix(canonical, "/")] {
 				continue
 			}
 			class, ok := trustedevidence.Lookup(canonical)
 			if !ok {
 				continue
 			}
-			seen[canonical] = true
+			seen[strings.TrimSuffix(canonical, "/")] = true
 			candidates = append(candidates, candidate{canonical, result.Snippet, class})
 		}
 	}
-	terms := passageTerms(title, summary, claims)
+	anchors, versions := passageTerms(title, summary, claims)
 	var documents []WebDocument
 	for _, c := range candidates {
 		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
@@ -116,12 +122,14 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 			continue // One unreachable page does not fail the run.
 		}
 		text := pageText(doc.mediaType, doc.body)
-		excerpt := selectPassages(text, append([]string{strings.Join(strings.Fields(c.snippet), " ")}, terms...))
+		excerpt := selectPassages(text, append(snippetTerm(c.snippet), anchors...), versions)
 		if excerpt == "" {
 			continue
 		}
-		policy.Now = time.Now().UTC()
-		snapshot, err := Capture(policy, WebProject, doc.observation, excerpt)
+		observation := doc.observation
+		policy.Now = observation.ObservedAt
+		observation.ObservedAt = observation.ObservedAt.Add(-clockSkewTolerance)
+		snapshot, err := Capture(policy, WebProject, observation, excerpt)
 		if err != nil {
 			continue
 		}
@@ -176,47 +184,70 @@ var (
 	cvePattern     = regexp.MustCompile(`(?i)\bCVE-\d{4}-\d{4,}\b`)
 )
 
-func passageTerms(title, summary string, claims []verification.Claim) []string {
+// passageTerms returns anchors (claim subjects and CVE identifiers), one of
+// which must occur for a page to count, and version numbers, which only add
+// passages to a page that already matched an anchor.
+func passageTerms(title, summary string, claims []verification.Claim) (anchors, versions []string) {
 	text := title + " " + summary
-	var terms []string
 	for _, claim := range claims {
 		if claim.Subject != "" {
-			terms = append(terms, claim.Subject)
+			anchors = append(anchors, claim.Subject)
 		}
 	}
-	terms = append(terms, cvePattern.FindAllString(text, -1)...)
-	terms = append(terms, versionPattern.FindAllString(text, -1)...)
-	return terms
+	anchors = append(anchors, cvePattern.FindAllString(text, -1)...)
+	return anchors, versionPattern.FindAllString(text, -1)
+}
+
+// snippetTerm uses a provider snippet as an anchor only when it is long enough
+// to be specific; it is truncated so an oversized snippet cannot cost much.
+func snippetTerm(snippet string) []string {
+	snippet = strings.Join(strings.Fields(snippet), " ")
+	if utf8.RuneCountInString(snippet) < minSnippetRunes {
+		return nil
+	}
+	if utf8.RuneCountInString(snippet) > maxSnippetRunes {
+		snippet = string([]rune(snippet)[:maxSnippetRunes])
+	}
+	return []string{snippet}
 }
 
 var skippedElements = map[string]bool{"script": true, "style": true, "noscript": true, "nav": true, "header": true,
-	"footer": true, "aside": true, "form": true, "svg": true, "template": true, "iframe": true}
+	"footer": true, "aside": true, "form": true, "svg": true, "template": true, "iframe": true, "title": true,
+	"noembed": true, "noframes": true, "xmp": true, "head": true, "select": true, "button": true}
 
-// pageText returns visible prose with whitespace collapsed. Markup, scripts and
-// navigation chrome never reach the excerpt or the model.
+// pageText returns prose a reader would see, with whitespace collapsed.
+// Markup, scripts, navigation chrome and elements hidden by attribute or
+// inline style never reach the excerpt or the model.
 func pageText(mediaType, body string) string {
 	if mediaType != "text/html" {
 		return strings.Join(strings.Fields(body), " ")
 	}
 	tokenizer := html.NewTokenizer(strings.NewReader(body))
 	var b strings.Builder
-	skip := 0
+	var hidden []string // Open elements whose content is skipped.
 	for {
 		switch tokenizer.Next() {
 		case html.ErrorToken:
 			return strings.Join(strings.Fields(b.String()), " ")
 		case html.StartTagToken:
-			name, _ := tokenizer.TagName()
-			if skippedElements[string(name)] {
-				skip++
+			name, hasAttributes := tokenizer.TagName()
+			tag := string(name)
+			if tag == "plaintext" {
+				return strings.Join(strings.Fields(b.String()), " ")
+			}
+			if skippedElements[tag] || (hasAttributes && hiddenByAttributes(tokenizer)) {
+				hidden = append(hidden, tag)
 			}
 		case html.EndTagToken:
 			name, _ := tokenizer.TagName()
-			if skippedElements[string(name)] && skip > 0 {
-				skip--
+			for i := len(hidden) - 1; i >= 0; i-- {
+				if hidden[i] == string(name) {
+					hidden = hidden[:i]
+					break
+				}
 			}
 		case html.TextToken:
-			if skip == 0 {
+			if len(hidden) == 0 {
 				b.Write(tokenizer.Text())
 				b.WriteByte(' ')
 			}
@@ -224,25 +255,45 @@ func pageText(mediaType, body string) string {
 	}
 }
 
-// selectPassages returns up to three 600-rune windows around the first match of
-// each term, in priority order, joined by an ellipsis. It returns "" when no
-// term occurs, so an unrelated page never becomes evidence.
-func selectPassages(text string, terms []string) string {
+func hiddenByAttributes(tokenizer *html.Tokenizer) bool {
+	for {
+		key, value, more := tokenizer.TagAttr()
+		k, v := strings.ToLower(string(key)), strings.ToLower(strings.Join(strings.Fields(string(value)), ""))
+		if k == "hidden" || (k == "aria-hidden" && v == "true") ||
+			(k == "style" && (strings.Contains(v, "display:none") || strings.Contains(v, "visibility:hidden"))) {
+			return true
+		}
+		if !more {
+			return false
+		}
+	}
+}
+
+// selectPassages returns up to three 596-rune windows around whole-word
+// matches, anchors first, joined by an ellipsis. It returns "" unless an anchor
+// occurs, so an unrelated page never becomes evidence.
+func selectPassages(text string, anchors, versions []string) string {
 	runes := []rune(text)
 	type window struct{ start, end int }
 	var windows []window
-	for _, term := range terms {
+	matched := false
+	for i, term := range append(append([]string{}, anchors...), versions...) {
 		if len(windows) == maxPassages {
 			break
 		}
 		if utf8.RuneCountInString(strings.TrimSpace(term)) < 2 {
 			continue
 		}
-		loc := regexp.MustCompile(`(?i)` + regexp.QuoteMeta(term)).FindStringIndex(text)
+		loc := wordPattern(term).FindStringSubmatchIndex(text)
 		if loc == nil {
 			continue
 		}
-		at := utf8.RuneCountInString(text[:loc[0]])
+		if i < len(anchors) {
+			matched = true
+		} else if !matched {
+			break
+		}
+		at := utf8.RuneCountInString(text[:loc[2]])
 		start := max(0, at-passageLead)
 		end := min(len(runes), start+passageRunes)
 		overlaps := false
@@ -256,10 +307,19 @@ func selectPassages(text string, terms []string) string {
 			windows = append(windows, window{start, end})
 		}
 	}
+	if !matched {
+		return ""
+	}
 	sort.Slice(windows, func(i, j int) bool { return windows[i].start < windows[j].start })
 	parts := make([]string, 0, len(windows))
 	for _, w := range windows {
 		parts = append(parts, strings.TrimSpace(string(runes[w.start:w.end])))
 	}
 	return strings.Join(parts, " … ")
+}
+
+// wordPattern matches term case-insensitively as a whole word: "Go" does not
+// match "Google" and "1.2" does not match "11.25". Group 1 is the term.
+func wordPattern(term string) *regexp.Regexp {
+	return regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(` + regexp.QuoteMeta(term) + `)(?:$|[^\p{L}\p{N}])`)
 }

@@ -50,6 +50,9 @@ func canonicalWebURL(raw string) (string, error) {
 	if u.Path != clean && u.Path != clean+"/" {
 		return "", errors.New("ambiguous evidence path")
 	}
+	if strings.HasSuffix(u.Hostname(), ".") {
+		return "", errors.New("invalid evidence URL")
+	}
 	u.Host = strings.ToLower(u.Host)
 	u.Fragment, u.RawFragment = "", ""
 	return u.String(), nil

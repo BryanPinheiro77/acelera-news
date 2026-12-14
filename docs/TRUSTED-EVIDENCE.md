@@ -54,14 +54,19 @@ controls. A removal takes effect for new checks; past results are unchanged.
    canonical HTTPS without query strings or percent-encoding.
 3. Go fetches up to six pages itself through the direct boundary: public DNS
    destinations only, no redirects, 10 seconds and 2 MB per page, text media types.
-4. Visible text is extracted; scripts, styles, navigation, headers, footers and
-   forms are dropped. Up to three passages of 596 code points are taken around
-   the search snippet, claim subjects, CVE identifiers and version numbers,
-   for at most 1,800 code points per document. A page with no such term is not
-   evidence.
+4. Text a reader would see is extracted: scripts, styles, the title, navigation,
+   headers, footers, forms and elements hidden by `hidden`, `aria-hidden` or an
+   inline `display:none`/`visibility:hidden` style are dropped. A page counts
+   only if an **anchor** occurs as a whole word: a claim subject, a CVE
+   identifier, or a search snippet of at least 20 code points (truncated to
+   300). Version numbers add passages only to a page that already matched an
+   anchor. Up to three passages of 596 code points are kept, at most 1,800 per
+   document.
 5. Each excerpt is bound to a provenance snapshot (`web` project, tier as
-   document type, `trusted-evidence-v1`), revalidated against the current
-   registry before assessment and again before publication.
+   document type, `trusted-evidence-v2`), revalidated against the current
+   registry before assessment and again before publication. Observations are
+   backdated five seconds so a database clock slightly behind the application
+   does not invalidate fresh evidence; this only shortens validity.
 
 A search failure fails the attempt as a retrieval failure; finding no admitted
 evidence returns `ErrNoEvidence`, which the checking flow records the same way.
