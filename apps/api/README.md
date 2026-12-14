@@ -110,8 +110,13 @@ newest first, at most 3 attempts per content version, with web evidence from the
 [trusted registry](../../docs/TRUSTED-EVIDENCE.md). Publication and provider calls
 remain disabled in code until #82, so each round currently stops at the
 publication gate without capturing or calling anything. Setting
-`WORKER_TRANSLATION_ENABLED` or `WORKER_DISCOVERY_ENABLED` to `true` fails at
-startup until those stages are composed. Add `-once` to run one pass of each enabled stage and exit. See
+`WORKER_DISCOVERY_ENABLED` to `true` fails at
+startup until that stage is composed.
+
+`WORKER_TRANSLATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds a five-minute
+round: a publication-to-enqueue reconciliation batch from a durable cursor,
+recovery of expired translation attempts, and queue consumption once the
+provider gate opens (#82). Add `-once` to run one pass of each enabled stage and exit. See
 [ADR 0031](../../docs/decisions/0031-gated-runtime-worker.md).
 
 ## Public read capacity

@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Worker translation stage — 2026-12-14 (#81 complete)
+
+`internal/translationrun` composes one five-minute translation round:
+reconciliation from a durable `worker_cursors` row (migration 019; a finished
+sweep extends only over new articles), `translationstorage.RecoverExpired` for
+expired attempts without results, and `RunOfflinePass` only when the provider
+gate is open. `WORKER_TRANSLATION_ENABLED=true` with `DEEPSEEK_API_KEY` adds it.
+A local smoke run with all three stages made no captures, translation attempts
+or budget rows. Next: #82 activation, then #20/#21.
+
 ## Worker checking stage — 2026-12-14
 
 `internal/checking` selects up to 8 withheld candidates per round (collected in

@@ -1,6 +1,6 @@
 # 0031 — Gated runtime worker
 
-- Status: Accepted. The process shape, gates and single-replica lock are implemented with collection as the only composed stage. Verification, translation and discovery composition remain follow-ups.
+- Status: Accepted and implemented: collection, checking (ADR 0036) and translation stages are composed. Discovery remains outside the worker until it has a persisted design.
 - Date: 2026-12-14
 - Tracking: [#81](https://github.com/BryanPinheiro77/acelera-news/issues/81)
 
@@ -59,9 +59,13 @@ locks, delivered first as the process skeleton plus scheduled collection.
     a comma-separated list of admitted source IDs (at most 32, no repeats).
   - `WORKER_VERIFICATION_ENABLED=true` also requires `DEEPSEEK_API_KEY` and
     adds hourly checking rounds (ADR 0036, lock key `7192046202`).
-  - `WORKER_TRANSLATION_ENABLED` and `WORKER_DISCOVERY_ENABLED` set to `true`
-    fail at startup until their composition lands, rather than being silently
-    ignored.
+  - `WORKER_TRANSLATION_ENABLED=true` also requires `DEEPSEEK_API_KEY` and adds
+    a five-minute round (lock key `7192046203`): one publication-to-enqueue
+    reconciliation batch from a durable cursor (`worker_cursors`, migration 019),
+    recovery of expired translation attempts, then queue consumption only when
+    the provider gate is open.
+  - `WORKER_DISCOVERY_ENABLED=true` fails at startup: discovery (ADR 0027) has
+    no persistence yet, and checking already searches through the provider.
 - Paid execution keeps two keys: an environment gate turns a stage on, but a
   provider call still needs the reviewed code activation tracked in #82. A
   misconfigured deploy cannot spend.
@@ -82,10 +86,10 @@ locks, delivered first as the process skeleton plus scheduled collection.
   `cmd/collect` command. Collected candidates stay withheld until checking runs.
 - Hosting (#20) deploys two processes from the same Go module. The sum of the
   API and worker pools must fit the database connection limit.
-- Follow-ups before checking can run: candidate selection for
-  `publication.RunObservedCheck`, an expired translation attempt sweep and a
-  durable reconciliation cursor. Discovery needs a persisted design before it
-  becomes a stage.
+- The reconciliation cursor extends a finished sweep only over newly created
+  articles; later publications of older articles enqueue atomically
+  (ADR 0026). A lost cursor only repeats idempotent work. Discovery needs a
+  persisted design before it becomes a stage.
 - Running more than one replica is safe but wasteful; only one does work per
   stage at a time.
 - Session-level advisory locks need a direct connection or session-mode
