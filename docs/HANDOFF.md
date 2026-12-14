@@ -20,6 +20,15 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Web evidence retrieval — 2026-12-14
+
+`evidenceretrieval.WebRetriever` implements the ADR 0036 search step: provider
+search on the displayed text, registry filtering, direct Go fetches with the
+existing SSRF and redirect protections, visible-text extraction and bounded
+passages bound to `web` provenance snapshots. `publication.WebEvidence` adapts it
+to `CheckServices.Retrieve`. Synthetic local-TLS tests only; no provider call or
+runtime caller yet. Next: candidate selection and the worker checking stage.
+
 ## Trusted evidence registry — 2026-12-14
 
 `internal/trustedevidence` (`trusted-evidence-v2`) classifies evidence URLs into

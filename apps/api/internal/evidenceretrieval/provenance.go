@@ -91,11 +91,11 @@ func Capture(policy Policy, project string, observed Observation, excerpt string
 	if observed.Redirects != 0 {
 		return Snapshot{}, ErrRedirect
 	}
-	requested, err := sources.EvidenceFor(project, observed.RequestedURL)
+	requested, err := targetFor(project, observed.RequestedURL)
 	if err != nil {
 		return Snapshot{}, ErrLocation
 	}
-	final, err := sources.EvidenceFor(project, observed.FinalURL)
+	final, err := targetFor(project, observed.FinalURL)
 	if err != nil {
 		return Snapshot{}, ErrLocation
 	}
@@ -149,7 +149,7 @@ func (s Snapshot) Revalidate(policy Policy, excerpt string) error {
 	}
 	// Capture requires both canonical targets to be equal. One registry
 	// lookup rechecks that target and its original policy metadata.
-	target, err := sources.EvidenceFor(ref.Final.Project, ref.Final.URL)
+	target, err := targetFor(ref.Final.Project, ref.Final.URL)
 	if err != nil || target != ref.Final {
 		return ErrLocation
 	}

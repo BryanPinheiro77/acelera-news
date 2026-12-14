@@ -53,7 +53,7 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 		f.lookup == nil || f.dial == nil {
 		return directDocument{}, ErrPolicy
 	}
-	target, err := sources.EvidenceFor(project, rawURL)
+	target, err := targetFor(project, rawURL)
 	if err != nil {
 		return directDocument{}, ErrLocation
 	}
@@ -87,6 +87,11 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 		return directDocument{}, fetchError(ctx, err)
 	}
 	defer res.Body.Close()
+	// A response can race with cancellation; report the cancellation, not the
+	// incomplete response it produced.
+	if err := ctx.Err(); err != nil {
+		return directDocument{}, err
+	}
 	if res.StatusCode >= 300 && res.StatusCode < 400 {
 		return directDocument{}, ErrRedirect
 	}
@@ -107,14 +112,14 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 	if err != nil {
 		return directDocument{}, fetchError(ctx, err)
 	}
+	if err := ctx.Err(); err != nil {
+		return directDocument{}, err
+	}
 	if len(body) > int(f.maxBytes) {
 		return directDocument{}, errBodyLimit
 	}
 	if !utf8.Valid(body) || strings.TrimSpace(string(body)) == "" {
 		return directDocument{}, errResponse
-	}
-	if err := ctx.Err(); err != nil {
-		return directDocument{}, err
 	}
 	modified, _ := http.ParseTime(res.Header.Get("Last-Modified"))
 	return directDocument{

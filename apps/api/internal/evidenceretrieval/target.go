@@ -1,0 +1,59 @@
+package evidenceretrieval
+
+import (
+	"errors"
+	"net/url"
+	"path"
+	"strings"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/trustedevidence"
+)
+
+// WebProject marks documents admitted by the trusted evidence registry (ADR
+// 0036) instead of the release-document rules. Their DocumentType is the tier.
+const WebProject = "web"
+
+// targetFor resolves a location under the rules of its project. Capture,
+// Revalidate and the direct fetcher all use it, so a web target is rechecked
+// against the current registry exactly like a release document.
+func targetFor(project, raw string) (sources.EvidenceTarget, error) {
+	if project != WebProject {
+		return sources.EvidenceFor(project, raw)
+	}
+	canonical, err := canonicalWebURL(raw)
+	if err != nil {
+		return sources.EvidenceTarget{}, err
+	}
+	class, ok := trustedevidence.Lookup(canonical)
+	if !ok {
+		return sources.EvidenceTarget{}, errors.New("evidence document is not admitted")
+	}
+	return sources.EvidenceTarget{Project: WebProject, URL: canonical, DocumentType: class.Tier,
+		RegistryVersion: trustedevidence.RegistryVersion}, nil
+}
+
+// canonicalWebURL applies the same strict shape as release documents: HTTPS,
+// no credentials, port, query or percent-encoding, and an unambiguous path.
+func canonicalWebURL(raw string) (string, error) {
+	u, err := url.Parse(raw)
+	if err != nil || len(raw) > 4096 || strings.TrimSpace(raw) != raw || strings.Contains(raw, "%") {
+		return "", errors.New("invalid evidence URL")
+	}
+	if u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Opaque != "" || u.RawQuery != "" || u.ForceQuery || u.RawPath != "" {
+		return "", errors.New("invalid evidence URL")
+	}
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	clean := path.Clean(u.Path)
+	if u.Path != clean && u.Path != clean+"/" {
+		return "", errors.New("ambiguous evidence path")
+	}
+	if strings.HasSuffix(u.Hostname(), ".") {
+		return "", errors.New("invalid evidence URL")
+	}
+	u.Host = strings.ToLower(u.Host)
+	u.Fragment, u.RawFragment = "", ""
+	return u.String(), nil
+}
