@@ -35,6 +35,8 @@ remain unknown instead of being fabricated.
   summary plus a link back, and rejects complete reposting. Start with title,
   source, author/date when supplied, original URL, and a permitted summary. Do not
   store/serve the entire article or assume images and translations are covered.
+  The displayed fields may be sent to the provider for checking under
+  [ADR 0035](decisions/0035-provider-submission-follows-display-rights.md).
   Its [RSS announcement](https://www.infoq.com/news/2014/02/infoq-topics-rss/)
   also documents topic feeds; the general endpoint above was tested directly.
 - **arXiv:** the [API terms](https://info.arxiv.org/help/api/tou.html) allow reuse of

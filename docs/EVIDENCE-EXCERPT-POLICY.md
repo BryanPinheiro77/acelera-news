@@ -63,8 +63,9 @@ Displaying copied evidence or translations needs a separate policy.
 
 InfoQ and arXiv have separate reader scopes. InfoQ's statement permits a
 summary with a link back. Keep the title, attribution, original link and
-permitted summary in the reader pipeline. That statement does not grant this
-policy permission to submit InfoQ text for evidence assessment. [InfoQ copyright
+permitted summary in the reader pipeline. Under [ADR 0035](decisions/0035-provider-submission-follows-display-rights.md),
+those displayed fields may be submitted for claim extraction and assessment;
+full articles may not. [InfoQ copyright
 statement](https://www.infoq.com/guidelines/#InfoQ-copyright-statement).
 
 arXiv's API terms cover descriptive metadata including abstracts under CC0.

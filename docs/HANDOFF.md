@@ -20,6 +20,17 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Provider submission rights — 2026-12-14
+
+No real candidate could be checked: Go, PostgreSQL and Kubernetes are only
+evidence sources, and ADR 0022 required per-source permission to send InfoQ
+text to a provider. Bryan rejected per-publisher requests.
+[ADR 0035](decisions/0035-provider-submission-follows-display-rights.md) lets
+any displayable field (title, permitted summary, attribution, link) be sent for
+checking; full articles stay out. #85 moved off the Beta 1 critical path. Next:
+checking candidate selection for the worker (#81). Before #82, confirm
+whether DeepSeek retains or trains on API inputs.
+
 ## Runtime worker — issue #81
 
 [ADR 0031](decisions/0031-gated-runtime-worker.md) records Bryan's choice of a

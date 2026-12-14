@@ -1,6 +1,6 @@
 # 0022 — Evidence checking and publication pipeline
 
-- Status: Accepted for offline execution, initial release eligibility, qualification and recovery
+- Status: Accepted for offline execution, initial release eligibility, qualification and recovery. Provider submission rights in step 1 superseded by [ADR 0035](0035-provider-submission-follows-display-rights.md).
 - Date: 2026-12-13
 - Tracking: [#51](https://github.com/BryanPinheiro77/acelera-news/issues/51)
 
@@ -69,8 +69,9 @@ failures remain invisible to public reads.
 1. Capture the article ID, version, content hash, displayed fields and declared
    contract, prompt and model versions with the history store. Use a backend-owned
    run ID and attempt ID. Check the article source's current admission, scope and
-   permission to process or submit its captured title and summary. Reader rights
-   alone are insufficient for provider submission. Use explicitly permitted
+   permission to process or submit its captured title and summary. Under
+   [ADR 0035](0035-provider-submission-follows-display-rights.md), the fields a
+   source may display may also be submitted for checking. Use explicitly permitted
    synthetic text in tests. Run extraction outside the transaction with the same
    managed-call budget and replay rules as assessment. Validate the returned
    manifest against the captured text.

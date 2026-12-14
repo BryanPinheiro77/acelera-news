@@ -49,8 +49,12 @@ activation and deployment, not more features.
 - [ ] [#56 — Hosting-level request limits](https://github.com/BryanPinheiro77/acelera-news/issues/56) — process-local cap done; the edge limit follows #20
 - [ ] [#23 — Reading accessibility and responsiveness](https://github.com/BryanPinheiro77/acelera-news/issues/23) — the [2026-12-10 audit corrections](docs/audits/ux-ui-fixes-2026-12-10.md) (light contrast, feed position on return) merged in PR #36; real-content, assistive-technology and production-performance validation remain
 
-Open decisions: initial beta content (recommended: official releases for Go,
-PostgreSQL and Kubernetes plus InfoQ, with verification on and a small budget),
+Beta content: InfoQ plus bounded DeepSeek discovery, with verification on and a
+small budget. [ADR 0035](docs/decisions/0035-provider-submission-follows-display-rights.md)
+lets displayable fields be sent to the provider, so no per-publisher permission
+is needed. The initial policy still publishes only claims about a project's own
+release; [#85]({U}/issues/85) adds official release announcements as news sources
+off the critical path. Open decisions:
 hosting option (#20) and the experiment budget (ADR 0008 limits exist; activation
 still needs concrete approval). Publishing without verification is out of scope.
 The beta can ship with originals and a "translation unavailable" label while
