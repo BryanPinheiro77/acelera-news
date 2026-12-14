@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -23,6 +24,9 @@ const (
 	ConsumeBatch   = 8
 	cursorName     = "publication_translation_reconciliation"
 	cursorTimeout  = 5 * time.Second
+	// FullSweepInterval bounds how long a rights or admission change can wait
+	// before older published articles are reconsidered.
+	FullSweepInterval = 24 * time.Hour
 )
 
 var ErrUnavailable = errors.New("translation round unavailable")
@@ -47,44 +51,57 @@ type Round struct {
 
 // RunRound reconciles one batch from the durable cursor, records outcomes for
 // expired attempts, then consumes queued jobs only when the provider gate is
-// open. Each step is idempotent, so a crash between steps repeats safe work.
+// open. Each step is idempotent, so a crash between steps repeats safe work,
+// and a failing step does not stop the others.
 func (r Round) RunRound(ctx context.Context) (Result, error) {
 	var result Result
-	cursor, err := r.loadCursor(ctx)
-	if err != nil {
-		return result, err
+	reconcileErr := r.reconcile(ctx, &result)
+	// Settle budget reservations first (database only, no provider call), so
+	// attempts waiting on a reserved charge cannot stall the sweep below.
+	if err := (providerbudget.Store{Pool: r.Pool}).Recover(ctx); err != nil {
+		return result, errors.Join(reconcileErr, err)
 	}
-	// A finished sweep extends only over articles created since it ended.
-	// Later publications of older articles enqueue atomically (ADR 0026), so
-	// the historical range never needs another pass.
-	if cursor.AfterID > 0 && cursor.AfterID == cursor.ThroughID {
-		if cursor.ThroughID, err = r.maxArticleID(ctx, cursor.AfterID); err != nil {
-			return result, err
-		}
-	}
-	if cursor.AfterID == 0 || cursor.ThroughID > cursor.AfterID {
-		reconciled, err := r.Store.ReconcilePublished(ctx, cursor, ReconcileBatch)
-		if err != nil {
-			return result, err
-		}
-		result.Reconciled, result.Enqueued, result.ReconcileDone = reconciled.Examined, reconciled.Intents.Created, reconciled.Done
-		if err := r.saveCursor(ctx, reconciled.Next); err != nil {
-			return result, err
-		}
-	} else {
-		result.ReconcileDone = true
-	}
+	var err error
 	if _, result.Recovered, err = r.Store.RecoverExpired(ctx, RecoverBatch); err != nil {
-		return result, err
+		return result, errors.Join(reconcileErr, err)
 	}
 	generator := r.NewGenerator(RunID(r.Now()))
 	if generator == nil || !generator.Enabled() {
 		result.ConsumeSkipped = true
-		return result, nil
+		return result, reconcileErr
 	}
 	consumed, err := r.Store.RunOfflinePass(ctx, generator, translationstorage.QueuePosition{}, ConsumeBatch)
 	result.Claimed = consumed.Claimed
-	return result, err
+	return result, errors.Join(reconcileErr, err)
+}
+
+// reconcile advances the durable cursor by one batch. A finished sweep then
+// extends only over articles created since it ended, because new publications
+// enqueue atomically (ADR 0026). Rights or admission changes can make an older
+// published article newly eligible, so a full sweep restarts once the last one
+// began FullSweepInterval ago.
+func (r Round) reconcile(ctx context.Context, result *Result) error {
+	cursor, stale, err := r.loadCursor(ctx)
+	if err != nil {
+		return err
+	}
+	if cursor.AfterID > 0 && cursor.AfterID == cursor.ThroughID {
+		if stale {
+			cursor = translationstorage.ReconciliationCursor{}
+		} else if cursor.ThroughID, err = r.maxArticleID(ctx, cursor.AfterID); err != nil {
+			return err
+		}
+	}
+	if cursor.AfterID != 0 && cursor.ThroughID == cursor.AfterID {
+		result.ReconcileDone = true
+		return nil
+	}
+	reconciled, err := r.Store.ReconcilePublished(ctx, cursor, ReconcileBatch)
+	if err != nil {
+		return err
+	}
+	result.Reconciled, result.Enqueued, result.ReconcileDone = reconciled.Examined, reconciled.Intents.Created, reconciled.Done
+	return r.saveCursor(ctx, reconciled.Next, cursor.AfterID == 0)
 }
 
 // RunID is translate-<UTC hour>-<random>, within the 64-character budget limit.
@@ -92,16 +109,18 @@ func RunID(now time.Time) string {
 	return "translate-" + now.UTC().Format("2006010215") + "-" + strings.ToLower(rand.Text()[:8])
 }
 
-func (r Round) loadCursor(ctx context.Context) (translationstorage.ReconciliationCursor, error) {
+func (r Round) loadCursor(ctx context.Context) (cursor translationstorage.ReconciliationCursor, stale bool, err error) {
 	ctx, cancel := context.WithTimeout(ctx, cursorTimeout)
 	defer cancel()
-	var cursor translationstorage.ReconciliationCursor
-	err := r.Pool.QueryRow(ctx, `SELECT after_id, through_id FROM worker_cursors WHERE name=$1`, cursorName).
-		Scan(&cursor.AfterID, &cursor.ThroughID)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return cursor, database.WithContextCause(ctx, ErrUnavailable)
+	err = r.Pool.QueryRow(ctx, `SELECT after_id, through_id, sweep_started_at <= clock_timestamp() - $2::bigint * interval '1 microsecond'
+		FROM worker_cursors WHERE name=$1`, cursorName, FullSweepInterval.Microseconds()).Scan(&cursor.AfterID, &cursor.ThroughID, &stale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return translationstorage.ReconciliationCursor{}, false, nil
 	}
-	return cursor, nil
+	if err != nil {
+		return cursor, false, database.WithContextCause(ctx, ErrUnavailable)
+	}
+	return cursor, stale, nil
 }
 
 func (r Round) maxArticleID(ctx context.Context, floor int64) (int64, error) {
@@ -114,12 +133,15 @@ func (r Round) maxArticleID(ctx context.Context, floor int64) (int64, error) {
 	return id, nil
 }
 
-func (r Round) saveCursor(ctx context.Context, cursor translationstorage.ReconciliationCursor) error {
+// saveCursor stores the next position. A sweep that started from zero resets
+// sweep_started_at; later batches and incremental extensions keep it.
+func (r Round) saveCursor(ctx context.Context, cursor translationstorage.ReconciliationCursor, newSweep bool) error {
 	ctx, cancel := context.WithTimeout(ctx, cursorTimeout)
 	defer cancel()
 	_, err := r.Pool.Exec(ctx, `INSERT INTO worker_cursors(name, after_id, through_id) VALUES($1,$2,$3)
-		ON CONFLICT (name) DO UPDATE SET after_id=EXCLUDED.after_id, through_id=EXCLUDED.through_id, updated_at=clock_timestamp()`,
-		cursorName, cursor.AfterID, cursor.ThroughID)
+		ON CONFLICT (name) DO UPDATE SET after_id=EXCLUDED.after_id, through_id=EXCLUDED.through_id, updated_at=clock_timestamp(),
+		sweep_started_at=CASE WHEN $4 THEN clock_timestamp() ELSE worker_cursors.sweep_started_at END`,
+		cursorName, cursor.AfterID, cursor.ThroughID, newSweep)
 	if err != nil {
 		return database.WithContextCause(ctx, ErrUnavailable)
 	}

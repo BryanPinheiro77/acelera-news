@@ -24,7 +24,7 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 `internal/translationrun` composes one five-minute translation round:
 reconciliation from a durable `worker_cursors` row (migration 019; a finished
-sweep extends only over new articles), `translationstorage.RecoverExpired` for
+sweep extends only over new articles and restarts in full every 24 hours), `translationstorage.RecoverExpired` for
 expired attempts without results, and `RunOfflinePass` only when the provider
 gate is open. `WORKER_TRANSLATION_ENABLED=true` with `DEEPSEEK_API_KEY` adds it.
 A local smoke run with all three stages made no captures, translation attempts

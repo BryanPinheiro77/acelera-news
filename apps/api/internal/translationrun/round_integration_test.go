@@ -146,3 +146,27 @@ func TestRoundResumesAnInterruptedSweepFromTheDatabase(t *testing.T) {
 		t.Fatalf("%+v %v", second, err)
 	}
 }
+
+// Rights or admission changes can make older published articles eligible, so
+// a finished sweep restarts from zero once it is FullSweepInterval old.
+func TestRoundRestartsAFullSweepAfterTheInterval(t *testing.T) {
+	r, ctx, _ := roundFixture(t)
+	publish(t, r, ctx, 1, 4)
+	if first, err := r.RunRound(ctx); err != nil || first.Reconciled != 4 || !first.ReconcileDone {
+		t.Fatalf("%+v %v", first, err)
+	}
+	if quiet, err := r.RunRound(ctx); err != nil || quiet.Reconciled != 0 {
+		t.Fatalf("fresh sweep repeated: %+v %v", quiet, err)
+	}
+	if _, err := r.Pool.Exec(ctx, `UPDATE worker_cursors SET sweep_started_at = clock_timestamp() - interval '25 hours'`); err != nil {
+		t.Fatal(err)
+	}
+	full, err := r.RunRound(ctx)
+	if err != nil || full.Reconciled != 4 || !full.ReconcileDone {
+		t.Fatalf("stale sweep not restarted: %+v %v", full, err)
+	}
+	var fresh bool
+	if err := r.Pool.QueryRow(ctx, `SELECT sweep_started_at > clock_timestamp() - interval '1 minute' FROM worker_cursors`).Scan(&fresh); err != nil || !fresh {
+		t.Fatal("restarted sweep did not reset its start time", err)
+	}
+}

@@ -87,8 +87,12 @@ locks, delivered first as the process skeleton plus scheduled collection.
 - Hosting (#20) deploys two processes from the same Go module. The sum of the
   API and worker pools must fit the database connection limit.
 - The reconciliation cursor extends a finished sweep only over newly created
-  articles; later publications of older articles enqueue atomically
-  (ADR 0026). A lost cursor only repeats idempotent work. Discovery needs a
+  articles, because new publications enqueue atomically (ADR 0026). Rights or
+  admission changes can make an older published article eligible, so a full
+  sweep restarts once the last one began 24 hours ago. A lost cursor only
+  repeats idempotent work. Each round settles pending budget reservations
+  (database only) before recovering expired attempts, and a failing step does
+  not stop the others. Discovery needs a
   persisted design before it becomes a stage.
 - Running more than one replica is safe but wasteful; only one does work per
   stage at a time.
