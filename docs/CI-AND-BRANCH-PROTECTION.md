@@ -1,8 +1,7 @@
-# CI coverage and proposed main protection
+# CI coverage and main protection
 
-Issue #7 covers the workflow increment and a concrete protection proposal. The
-workflow is code-reviewed through a PR; the repository settings below are **not
-applied** and require separate agreement with Bryan. No deployment is configured.
+Issue #7 covers the workflow increment and the original protection proposal.
+Main protection was applied with Bryan's approval. No deployment is configured.
 
 ## Workflow
 
@@ -89,10 +88,10 @@ maintainer to allow a workflow run; do not bypass it automatically.
 Workflow triggers remain main pushes, pull requests and workflow_dispatch, with
 per-ref cancellation and job limits of ten minutes for the existing three jobs
 and fifteen for the browser job. All four jobs run without path filters. The
-protection proposal below predates the new Browser E2E job. Discuss required
-checks and protection settings separately in #57 after observing hosted runs.
+protection proposal below predates the new Browser E2E job. Main protection now
+requires all four checks, as approved for #57.
 
-## Proposed settings — pending Bryan's approval
+## Original protection proposal (historical)
 
 | Setting for main only | Recommendation | Reason |
 | --- | --- | --- |
@@ -125,7 +124,7 @@ requests for those paths, but no CODEOWNERS file or code-owner approval requirem
 is introduced by this increment. Add available maintainers before requiring an
 independent reviewer or the latest pusher's independent approval.
 
-## Validation and boundaries
+## Original increment validation and boundaries (historical)
 
 Local checks for this increment: actionlint v1.7.12 passed, all referenced local
 documentation paths and the Make target were checked, action SHA pins and workflow
@@ -144,9 +143,8 @@ job successfully. Checks on a previous workflow revision do not validate this jo
 
 The database uses synthetic data and the provider/publication constructors stay
 disabled. No repository protection, secret, account permission, paid service or
-deployment setting is changed here. Applying the proposed controls is a separate
-explicit action after agreement; closing the planning issue does not imply they
-are enforced.
+deployment setting was changed in the original increment. Main protection was
+subsequently applied with Bryan's approval.
 
 References: [GitHub PostgreSQL service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers),
 [secure workflow use](https://docs.github.com/en/actions/reference/security/secure-use),
