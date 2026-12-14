@@ -4,17 +4,19 @@ import (
 	"errors"
 	"net/url"
 	"strings"
+	"time"
 )
 
 // Source is an explicitly admitted publisher, not an arbitrary user-supplied URL.
 type Source struct {
-	ID            string
-	PermissionURL string
-	Name          string
-	FeedURL       string
-	WebsiteURL    string
-	Language      string
-	ArticleHosts  []string
+	ID                    string
+	PermissionURL         string
+	Name                  string
+	FeedURL               string
+	WebsiteURL            string
+	Language              string
+	ArticleHosts          []string
+	MinCollectionInterval time.Duration
 }
 
 func Find(id string) (Source, error) {

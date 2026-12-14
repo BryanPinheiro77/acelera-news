@@ -84,7 +84,7 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
-- [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [scheduling and recovery proposal](docs/decisions/0029-bounded-collection-scheduling.md); runtime schedule disabled
+- [ ] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); runtime schedule disabled
 - [ ] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15)
 - [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)
 

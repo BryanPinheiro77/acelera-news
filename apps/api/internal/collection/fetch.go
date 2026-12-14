@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -62,44 +63,126 @@ type atomEntry struct {
 	} `xml:"link"`
 }
 
+type feedValidators struct{ etag, lastModified string }
+
+type feedResponse struct {
+	Batch
+	validators  feedValidators
+	notModified bool
+	failure     string
+	transient   bool
+	retryAfter  string
+}
+
 func (f Fetcher) Fetch(ctx context.Context, source sources.Source) (Batch, error) {
+	response, err := f.fetch(ctx, source, feedValidators{})
+	return response.Batch, err
+}
+
+func (f Fetcher) fetch(ctx context.Context, source sources.Source, previous feedValidators) (feedResponse, error) {
 	u, err := url.Parse(source.FeedURL)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-		return Batch{}, errors.New("feed URL must be an admitted HTTPS address")
+		return feedResponse{failure: "http_refused"}, errors.New("feed URL must be an admitted HTTPS address")
 	}
 	client := http.Client{Timeout: 20 * time.Second}
 	if f.Client != nil {
 		client = *f.Client
 	}
 	client.Timeout = 20 * time.Second
+	redirected := false
+	redirectDenied := false
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 3 || req.URL.Scheme != "https" || req.URL.Host != u.Host || req.URL.User != nil {
+			redirectDenied = true
 			return errors.New("feed redirect is outside admitted origin")
 		}
+		redirected = true
+		req.Header.Del("If-None-Match")
+		req.Header.Del("If-Modified-Since")
 		return nil
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source.FeedURL, nil)
 	if err != nil {
-		return Batch{}, errors.New("feed request could not be created")
+		return feedResponse{failure: "http_refused"}, errors.New("feed request could not be created")
 	}
 	req.Header.Set("User-Agent", "AceleraNews/0.1 (+https://github.com/BryanPinheiro77/acelera-news)")
 	req.Header.Set("Accept", "application/rss+xml, application/atom+xml, application/xml, text/xml")
+	if previous.etag != "" {
+		req.Header.Set("If-None-Match", previous.etag)
+	}
+	if previous.lastModified != "" {
+		req.Header.Set("If-Modified-Since", previous.lastModified)
+	}
 	response, err := client.Do(req)
 	if err != nil {
-		return Batch{}, errors.New("feed request failed")
+		if redirectDenied {
+			return feedResponse{failure: "http_refused"}, errors.New("feed request failed")
+		}
+		return feedResponse{failure: "fetch_failed", transient: true}, errors.New("feed request failed")
 	}
 	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotModified && !redirected && previous != (feedValidators{}) {
+		return feedResponse{notModified: true, validators: responseValidators(response.Header, previous)}, nil
+	}
 	if response.StatusCode != http.StatusOK {
-		return Batch{}, fmt.Errorf("feed returned HTTP %d", response.StatusCode)
+		transient := response.StatusCode == http.StatusTooManyRequests || response.StatusCode >= 500 && response.StatusCode <= 599
+		return feedResponse{failure: "http_refused", transient: transient, retryAfter: response.Header.Get("Retry-After")}, fmt.Errorf("feed returned HTTP %d", response.StatusCode)
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, maxFeedBytes+1))
 	if err != nil {
-		return Batch{}, errors.New("feed body could not be read")
+		return feedResponse{failure: "fetch_failed", transient: true}, errors.New("feed body could not be read")
 	}
-	if len(body) > maxFeedBytes {
-		return Batch{}, errors.New("feed exceeds body limit")
+	batch, err := Parse(body, source, time.Now().UTC())
+	if err != nil {
+		return feedResponse{failure: "invalid_feed"}, err
 	}
-	return Parse(body, source, time.Now().UTC())
+	result := feedResponse{Batch: batch}
+	if !redirected {
+		result.validators = responseValidators(response.Header, feedValidators{})
+	}
+	return result, nil
+}
+
+func responseValidators(header http.Header, previous feedValidators) feedValidators {
+	if etag := header.Get("ETag"); len(etag) <= 512 {
+		tag := strings.TrimPrefix(etag, "W/")
+		if len(tag) >= 2 && tag[0] == '"' && tag[len(tag)-1] == '"' {
+			valid := true
+			for _, c := range tag[1 : len(tag)-1] {
+				if c <= ' ' || c > '~' || c == '"' {
+					valid = false
+					break
+				}
+			}
+			if valid {
+				previous.etag = etag
+			}
+		}
+	}
+	if value := header.Get("Last-Modified"); len(value) <= 128 {
+		if modified, err := http.ParseTime(value); err == nil {
+			previous.lastModified = modified.UTC().Format(http.TimeFormat)
+		}
+	}
+	return previous
+}
+
+func retryDate(value string, now time.Time) time.Time {
+	value = strings.TrimSpace(value)
+	if date, err := http.ParseTime(value); err == nil {
+		return date
+	}
+	if value == "" || strings.Trim(value, "0123456789") != "" {
+		return time.Time{}
+	}
+	seconds, err := strconv.ParseUint(value, 10, 64)
+	// A very long valid delay pauses the source instead of overflowing its due
+	// time or turning a server refusal into an early request.
+	maximum := time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)
+	if err != nil || seconds >= uint64(max(0, maximum.Unix()-now.Unix())) {
+		return maximum
+	}
+	return time.Unix(now.Unix()+int64(seconds), int64(now.Nanosecond())).UTC()
 }
 
 // Parse validates publisher-provided metadata; it makes no factual-truth claim.

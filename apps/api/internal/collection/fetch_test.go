@@ -119,3 +119,58 @@ func TestDateOffsetsArePreservedRatherThanGuessed(t *testing.T) {
 		t.Fatal("GMT date was rejected")
 	}
 }
+
+func TestConditionalValidatorsDoNotFollowRedirects(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/redirect" {
+			if r.Header.Get("If-None-Match") != `"synthetic-existing"` {
+				t.Error("configured feed did not receive its own validator")
+			}
+			http.Redirect(w, r, "/target", http.StatusFound)
+			return
+		}
+		if r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Modified-Since") != "" {
+			t.Error("redirect forwarded a conditional validator")
+		}
+		w.Header().Set("ETag", `"synthetic-other-resource"`)
+		_, _ = w.Write([]byte(rssFixture))
+	}))
+	defer server.Close()
+	source, _ := sources.Find("infoq")
+	source.FeedURL = server.URL + "/redirect"
+	fetcher := Fetcher{Client: server.Client()}
+	result, err := fetcher.fetch(context.Background(), source, feedValidators{etag: `"synthetic-existing"`})
+	if err != nil || len(result.Items) != 1 || result.validators != (feedValidators{}) {
+		t.Fatal(result, err)
+	}
+}
+
+func TestUnsolicitedNotModifiedIsNotACollectionSuccess(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotModified)
+	}))
+	defer server.Close()
+	source, _ := sources.Find("infoq")
+	source.FeedURL = server.URL
+	result, err := (Fetcher{Client: server.Client()}).fetch(context.Background(), source, feedValidators{})
+	if err == nil || result.notModified || result.failure != "http_refused" {
+		t.Fatal(result, err)
+	}
+}
+
+func TestRetryDateAcceptsDelaysAndDatesWithoutOverflow(t *testing.T) {
+	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+	for _, test := range []struct {
+		value string
+		want  time.Time
+	}{
+		{"3600", now.Add(time.Hour)},
+		{now.Add(2 * time.Hour).Format(http.TimeFormat), now.Add(2 * time.Hour)},
+		{"999999999999999999999", time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC)},
+		{"-1", time.Time{}},
+	} {
+		if got := retryDate(test.value, now); !got.Equal(test.want) {
+			t.Errorf("retryDate(%q)=%v, want %v", test.value, got, test.want)
+		}
+	}
+}

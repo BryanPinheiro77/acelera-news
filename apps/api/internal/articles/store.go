@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -38,6 +39,19 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 		return Counts{}, errors.New("collection transaction could not start")
 	}
 	defer tx.Rollback(context.Background())
+	counts, err := SaveInTransaction(ctx, tx, sourceID, items, at, at, rejected, duplicates)
+	if err != nil {
+		return Counts{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Counts{}, errors.New("collection transaction could not commit")
+	}
+	return counts, nil
+}
+
+// SaveInTransaction shares candidate and run persistence with scheduled
+// collection. The caller owns the transaction and must roll back on error.
+func SaveInTransaction(ctx context.Context, tx pgx.Tx, sourceID string, items []Candidate, startedAt, collectedAt time.Time, rejected, duplicates int) (Counts, error) {
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('collection:' || $1, 0))`, sourceID); err != nil {
 		return Counts{}, errors.New("source lock unavailable")
 	}
@@ -98,15 +112,15 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 		var articleID int64
 		if len(matches) == 0 {
 			err = tx.QueryRow(ctx, `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,published_at,source_updated_at,collected_at,last_seen_at,content_hash)
-			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11) RETURNING id`, sourceID, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, at, hash[:]).Scan(&articleID)
+			VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$10,$11) RETURNING id`, sourceID, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, collectedAt, hash[:]).Scan(&articleID)
 			counts.Inserted++
 		} else if bytes.Equal(matches[0].hash, hash[:]) {
 			articleID = matches[0].id
-			_, err = tx.Exec(ctx, `UPDATE articles SET last_seen_at=$2 WHERE id=$1`, matches[0].id, at)
+			_, err = tx.Exec(ctx, `UPDATE articles SET last_seen_at=$2 WHERE id=$1`, matches[0].id, collectedAt)
 			counts.Unchanged++
 		} else {
 			articleID = matches[0].id
-			_, err = tx.Exec(ctx, `UPDATE articles SET source_entry_id=$2,original_url=$3,title=$4,summary=$5,author=$6,original_language=$7,published_at=$8,source_updated_at=$9,last_seen_at=$10,content_hash=$11,content_version=content_version+1,evidence_status='not_checked',publication_status='withheld',withheld_reason='evidence_policy_pending' WHERE id=$1`, matches[0].id, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, at, hash[:])
+			_, err = tx.Exec(ctx, `UPDATE articles SET source_entry_id=$2,original_url=$3,title=$4,summary=$5,author=$6,original_language=$7,published_at=$8,source_updated_at=$9,last_seen_at=$10,content_hash=$11,content_version=content_version+1,evidence_status='not_checked',publication_status='withheld',withheld_reason='evidence_policy_pending' WHERE id=$1`, matches[0].id, item.ExternalID, item.URL, item.Title, item.Summary, item.Author, item.Language, item.Published, item.Updated, collectedAt, hash[:])
 			counts.Updated++
 		}
 		if err != nil {
@@ -131,12 +145,9 @@ func (s Store) Save(ctx context.Context, sourceID string, items []Candidate, at 
 			}
 		}
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO collection_runs(source_id,started_at,status,fetched,rejected,duplicates,inserted,updated,unchanged) VALUES($1,$2,'completed',$3,$4,$5,$6,$7,$8)`, sourceID, at, len(items)+rejected+duplicates, counts.Rejected, duplicates, counts.Inserted, counts.Updated, counts.Unchanged)
+	_, err := tx.Exec(ctx, `INSERT INTO collection_runs(source_id,started_at,status,fetched,rejected,duplicates,inserted,updated,unchanged) VALUES($1,$2,'completed',$3,$4,$5,$6,$7,$8)`, sourceID, startedAt, len(items)+rejected+duplicates, counts.Rejected, duplicates, counts.Inserted, counts.Updated, counts.Unchanged)
 	if err != nil {
 		return Counts{}, errors.New("collection outcome could not be saved")
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return Counts{}, errors.New("collection transaction could not commit")
 	}
 	return counts, nil
 }

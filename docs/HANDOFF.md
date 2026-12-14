@@ -2,11 +2,13 @@
 
 ## Collection scheduling — issue #9
 
-[ADR 0029](decisions/0029-bounded-collection-scheduling.md) proposes an explicit
-Go pass with PostgreSQL reservations, guarded persistence, source health and
-conditional requests. The 15-minute RSS/Atom and separate hourly analysis
-cadences remain accepted. Retry and recovery details are awaiting agreement.
-There is no new runtime schedule, source or provider activation.
+[ADR 0029](decisions/0029-bounded-collection-scheduling.md) records the explicit
+offline Go pass with PostgreSQL reservations, guarded persistence, source
+health and conditional requests. The current owner and lease expiry are
+checked in the transaction that commits candidates and schedule state. A
+transient failure backs off 15, 30 or 60 minutes, with stricter source/server
+limits respected. Runtime collection, hourly paid analysis and source
+activation remain disabled. Regular manual collection is unchanged.
 
 ## Pipeline observability — issue #19
 

@@ -1,6 +1,6 @@
 # 0029 — Bounded collection scheduling and source health
 
-- Status: Proposed. Existing collection cadence remains accepted.
+- Status: Accepted and implemented for the explicit offline RSS/Atom pass. Runtime scheduling is disabled.
 - Date: 2026-12-13
 - Tracking: [#9](https://github.com/BryanPinheiro77/acelera-news/issues/9)
 
@@ -35,11 +35,12 @@ hosting and admission of additional sources remain separate.
    still need coordination. This introduces an extra service for the current
    small source catalog.
 
-## Proposed first increment
+## Decision
 
-Use option 1. Drive one explicit pass in tests. Consider only registered and
-currently admitted source identities with their configured feed URL. Bound each
-pass and process its selected sources sequentially. The regular due interval
+Bryan accepted option 1 and the 15/30/60-minute backoff. Use one explicit
+Go pass in tests. Consider only registered and currently admitted source
+identities with their configured feed URL. Process at most 32 requested
+sources per pass, sequentially. The regular due interval
 uses the existing 15-minute cadence or a stricter per-source interval.
 
 ### Reservation and persistence
@@ -48,9 +49,10 @@ Store the next due timestamp, reservation owner and expiry separately from
 the collected article history. Use the PostgreSQL clock for scheduling
 authority and reserve a due source in a short transaction before requesting
 its feed. A repeated tick or competing process cannot acquire a currently
-owned source. Choose a lease longer than the bounded fetch and completion
-budget, with time for cleanup. The existing fetch limit is 20 seconds.
-The HTTP operation uses its own deadline and stays outside the transaction.
+owned source. Use a one-minute lease. The fetch retains its existing 20-second HTTP
+limit and a conservative local deadline based on a monotonic sample before
+the scheduling clock read, with five seconds reserved for persistence.
+HTTP stays outside the database transaction.
 
 Check owner, source identity and expiry again when recording the outcome. Take
 the schedule-row lock before the existing source-specific collection lock.
@@ -60,9 +62,8 @@ final state write, after any storage lock waits. If the transaction fails or the
 lease expires, candidate writes roll back and the prior success timestamp and
 validators stay intact. If a reservation expires without a recorded outcome,
 a later pass records the interruption once. It applies the failure delay
-before a fresh owner can fetch again. A committed
-outcome stays authoritative even if the original process did not receive the
-commit confirmation.
+before a fresh owner can fetch again. A committed outcome remains authoritative
+if the caller did not receive the commit confirmation.
 
 A lease prevents simultaneous admitted ownership and fences late writes.
 It cannot guarantee that an old HTTP request stopped at the remote server after
@@ -82,10 +83,11 @@ controlled failure and waits for the next scheduled check. Source denial blocks
 dispatch until admission returns. Repeated ticks do not replay every missed
 interval.
 
-Record last attempt, last successful check, last changed response, next due
+Record last attempt, last successful check, last candidate change, next due
 time and a bounded failure reason. A conditional `304` is a successful check
 with zero candidate writes; it advances check freshness, not the last changed
-response. Track changes and refusals without recording response bodies,
+candidate-change timestamp. A candidate insert or revision advances that timestamp.
+Track changes and refusals without recording response bodies,
 untrusted headers in diagnostics, or raw errors. Source health should report
 observed timestamps and outcomes. Service-level freshness targets can be agreed
 after a real operating baseline exists.
@@ -104,13 +106,12 @@ not proof that an earlier snapshot was stored.
 
 ## Consequences and verification
 
-Test two competing passes, repeated ticks, timeout and shutdown, expiry
-followed by takeover, stale-owner writes, conditional refresh, invalid
-validators and source-specific backoff. Use synthetic HTTPS responses or
-transport fakes and isolated PostgreSQL. Demonstrate rollback of both
-candidate writes and schedule state, repeated recovery from durable rows,
-and what happens when the old owner finishes after takeover. Distinguish
-a refused commit from a lost confirmation after a successful commit.
+Synthetic HTTPS and PostgreSQL checks cover competing passes, repeated ticks,
+cancellation, recovery from expired durable ownership, stale-owner writes,
+conditional refresh and source-specific backoff. They force a storage wait
+past lease expiry and a deferred commit refusal to verify rollback of
+candidate writes and schedule state. They do not simulate a lost confirmation
+after a successful commit or restart a production worker.
 
 The first pass keeps generation, live source scheduling and provider calls
 disabled. It does not apply arXiv or CVE-specific scheduling policies or start
