@@ -1,6 +1,19 @@
 # Project Handoff
 
+## Publication-to-translation linkage — issue #45
+
+[ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
+Bryan's decision to commit each new publication and its eligible translation
+intents in one PostgreSQL transaction. Reuse Go admission, locale planning and
+intent identity in a transaction owned by publication. The design is accepted;
+the code linkage and reconciliation of earlier publications are pending.
+
 ## Translation job consumption — issue #44
+
+The offline scope closed after [PR #72](https://github.com/BryanPinheiro77/acelera-news/pull/72).
+The [acceptance record](https://github.com/BryanPinheiro77/acelera-news/issues/44#issuecomment-7683136877)
+maps the merged increments and records the synthetic test boundaries.
+
 
 [PR #70](https://github.com/BryanPinheiro77/acelera-news/pull/70) merged the
 bounded oldest-first pass and lease-aware reading projection.
