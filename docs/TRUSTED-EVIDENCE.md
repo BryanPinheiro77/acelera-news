@@ -42,3 +42,26 @@ outlet, check that it has editorial standards and corrections; before adding a
 primary entry, check that the host or path is controlled by the subject. Shared
 hosts (GitHub, Hugging Face, Medium) need a path prefix that only the subject
 controls. A removal takes effect for new checks; past results are unchanged.
+
+## Retrieval flow
+
+`evidenceretrieval.WebRetriever` (wired to checking through
+`publication.WebEvidence`) gathers evidence for one article:
+
+1. Up to two provider searches, using the displayed title and the first
+   summary sentence as queries (no extra model call), five results each.
+2. Results outside the registry are dropped before any request. URLs must be
+   canonical HTTPS without query strings or percent-encoding.
+3. Go fetches up to six pages itself through the direct boundary: public DNS
+   destinations only, no redirects, 10 seconds and 2 MB per page, text media types.
+4. Visible text is extracted; scripts, styles, navigation, headers, footers and
+   forms are dropped. Up to three passages of 596 code points are taken around
+   the search snippet, claim subjects, CVE identifiers and version numbers,
+   for at most 1,800 code points per document. A page with no such term is not
+   evidence.
+5. Each excerpt is bound to a provenance snapshot (`web` project, tier as
+   document type, `trusted-evidence-v1`), revalidated against the current
+   registry before assessment and again before publication.
+
+A search failure fails the attempt as a retrieval failure; finding no admitted
+evidence returns `ErrNoEvidence`, which the checking flow records the same way.

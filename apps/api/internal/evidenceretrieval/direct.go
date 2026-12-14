@@ -53,7 +53,7 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 		f.lookup == nil || f.dial == nil {
 		return directDocument{}, ErrPolicy
 	}
-	target, err := sources.EvidenceFor(project, rawURL)
+	target, err := targetFor(project, rawURL)
 	if err != nil {
 		return directDocument{}, ErrLocation
 	}
