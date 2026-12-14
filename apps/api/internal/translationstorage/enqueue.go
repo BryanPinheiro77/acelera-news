@@ -26,13 +26,18 @@ func (s *Store) Enqueue(ctx context.Context, snapshot readinglanguage.Snapshot) 
 	if !validKey(readinglanguage.TranslationKey{Snapshot: snapshot, Target: readinglanguage.Portuguese}) {
 		return EnqueueResult{}, ErrInvalid
 	}
+	result, err := s.enqueue(ctx, snapshot)
+	if errors.Is(err, ErrNotEligible) {
+		return EnqueueResult{}, ErrInvalid
+	}
+	return result, err
+}
+
+func (s *Store) enqueue(ctx context.Context, snapshot readinglanguage.Snapshot) (EnqueueResult, error) {
 	var result EnqueueResult
 	err := s.transaction(ctx, "", func(ctx context.Context, tx pgx.Tx) error {
 		var err error
 		result, err = EnqueueInTransaction(ctx, tx, snapshot, s.admit)
-		if errors.Is(err, ErrNotEligible) {
-			return ErrInvalid
-		}
 		return err
 	})
 	if err != nil {

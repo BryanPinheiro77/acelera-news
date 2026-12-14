@@ -76,7 +76,8 @@ the same transaction as the article change and audit event, as specified in
 denial or ineligible input leaves a valid original publication with zero intents.
 A write failure rolls back the transition. Observed evidence expiry is checked
 again after enqueue waits and writes, before commit. No provider, schedule or
-historical backfill runs here.
+historical backfill runs inside the publication transition. The separate bounded
+reconciliation pass is invoked explicitly in isolated tests.
 
 ## Withdrawal and recovery from corrections
 

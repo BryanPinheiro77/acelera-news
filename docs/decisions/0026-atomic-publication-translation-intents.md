@@ -1,6 +1,6 @@
 # 0026 — Atomic publication and translation intents
 
-- Status: Accepted and implemented in the offline publication path. Historical reconciliation is pending.
+- Status: Accepted and implemented offline for publication linkage and explicit historical reconciliation.
 - Date: 2026-12-13
 - Tracking: [#45](https://github.com/BryanPinheiro77/acelera-news/issues/45)
 
@@ -72,11 +72,25 @@ uncertain about success. Retrying the same action can observe the committed
 event or repeat an uncommitted transition. Existing article, event and intent
 identities are the replay boundaries.
 
-Previously published rows and out-of-band writes are outside that guarantee.
-For historical rows, the proposed complement is an explicit bounded
-reconciliation pass by ascending article ID that reuses normal enqueue checks.
-Its invocation, batch limits and operational ownership remain to be agreed.
-Historical replay does not act as a backfill.
+Previously published rows and out-of-band writes are outside the atomic linkage
+guarantee. Bryan accepted an explicit historical reconciliation pass. The
+backend caller starts a sweep, keeps the returned cursor and invokes the next
+batch when needed. Only isolated tests call it in this increment. There is no
+background schedule or reader trigger.
+
+The pass selects up to 32 published/evidence-passed candidates in ascending
+article ID, with an upper article ID captured at the start of the sweep. Each
+candidate is processed in a separate transaction using ordinary enqueue checks.
+A correction, withdrawal, missing article, denied rights or ineligible text
+skips the candidate and advances the cursor. Database failure stops the batch
+before the failed candidate. Already confirmed work remains, and replay of an
+uncertain candidate reuses exact intents instead of making duplicate work.
+The batch limit bounds selected candidates, not PostgreSQL rows examined.
+
+The cursor is caller-owned, with no durable whole-sweep snapshot. A publication
+or rights change behind the cursor, or an article above the upper bound, requires
+another explicit sweep if still missing work. Historical publication replay
+remains a read of its immutable event and does not act as backfill.
 
 Verify the implementation in isolated PostgreSQL with synthetic records:
 publication and intents committed together, ineligible or denied sources,
@@ -86,8 +100,10 @@ writes or scheduling. The synthetic tests hold a translation row lock until
 observed evidence expires and verify rollback of publication, its event and new
 intents. They also exercise a deferred commit failure and retry the same action
 after rollback. They do not simulate a lost acknowledgment of a successful
-commit. Historical cases require the separate reconciliation increment.
-Publication and provider execution remain disabled in runtime construction.
+commit. Reconciliation tests cover the fixed upper ID, cursor resume after
+a refused commit, replay, denied rights and corrections/withdrawals after
+selection. Publication and provider execution remain disabled in runtime
+construction.
 
 ## Revisit when
 

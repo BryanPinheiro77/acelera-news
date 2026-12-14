@@ -9,7 +9,10 @@ intent identity in a transaction owned by publication. The offline transition
 rolls back publication, the audit event and partially written intents on failure.
 Observed evidence expiry is checked after enqueue. Tests cover lock wait,
 duplicate publication, rights and eligibility, correction, withdrawal and GET.
-Historical reconciliation and runtime activation remain pending.
+An explicit historical pass scans up to 32 candidates in article-ID order with a
+fixed upper ID per sweep. It rechecks each snapshot, publication and rights
+through the same enqueue path and returns a cursor that can be retried after a
+database failure. There is no runtime caller, scheduled pass or provider activation.
 
 ## Translation job consumption — issue #44
 
