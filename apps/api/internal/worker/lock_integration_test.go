@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -34,6 +35,9 @@ func TestAdvisoryLockMakesSecondReplicaIdle(t *testing.T) {
 	second, _ := lockFixture(t)
 	entered := make(chan struct{})
 	release := make(chan struct{})
+	var releaseOnce sync.Once
+	unblock := func() { releaseOnce.Do(func() { close(release) }) }
+	t.Cleanup(unblock)
 	done := make(chan error, 1)
 	go func() {
 		_, err := first.TryRun(ctx, testLockKey, func(context.Context) error {
@@ -51,7 +55,7 @@ func TestAdvisoryLockMakesSecondReplicaIdle(t *testing.T) {
 	if ran || err != nil {
 		t.Fatal(ran, err)
 	}
-	close(release)
+	unblock()
 	if err := <-done; err != nil {
 		t.Fatal(err)
 	}

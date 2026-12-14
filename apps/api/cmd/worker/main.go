@@ -64,7 +64,9 @@ func run() error {
 	runner := worker.Runner{Stages: stages, Lock: worker.AdvisoryLocker{Pool: pool}}
 	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "once", *once)
 	if *once {
-		runner.RunOnce(ctx)
+		if err := runner.RunOnce(ctx); err != nil {
+			return errors.New("worker one-shot pass did not complete")
+		}
 		return nil
 	}
 
@@ -83,11 +85,8 @@ func run() error {
 	}()
 	runCtx, cancelRun := context.WithCancel(ctx)
 	defer cancelRun()
-	done := make(chan struct{})
-	go func() {
-		runner.Run(runCtx)
-		close(done)
-	}()
+	runErr := make(chan error, 1)
+	go func() { runErr <- runner.Run(runCtx) }()
 
 	var result error
 	select {
@@ -97,9 +96,13 @@ func run() error {
 		}
 	case <-ctx.Done():
 	}
-	// In-flight passes record cancellation through their own recovery paths.
+	// Restore default signal handling so a second signal forces exit while
+	// in-flight passes record cancellation through their own recovery paths.
+	stop()
 	cancelRun()
-	<-done
+	if err := <-runErr; err != nil && result == nil {
+		result = errors.New("worker stages are misconfigured")
+	}
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(shutdownCtx); err != nil {

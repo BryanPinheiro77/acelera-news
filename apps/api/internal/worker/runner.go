@@ -2,6 +2,7 @@ package worker
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"sync"
 	"time"
@@ -29,17 +30,27 @@ type Runner struct {
 	Lock   Locker
 }
 
+var (
+	ErrInvalidStage = errors.New("worker stage requires a positive interval")
+	ErrPassFailed   = errors.New("worker stage pass failed")
+)
+
 // Run starts one loop per configured stage, each running a pass immediately and
 // then on its interval. A failed pass is logged and retried on the next tick.
 // Run returns after ctx is canceled and every in-flight pass has returned.
-func (r Runner) Run(ctx context.Context) {
+func (r Runner) Run(ctx context.Context) error {
+	for _, stage := range r.Stages {
+		if stage.Interval <= 0 {
+			return ErrInvalidStage
+		}
+	}
 	var wg sync.WaitGroup
 	for _, stage := range r.Stages {
 		wg.Go(func() {
 			ticker := time.NewTicker(stage.Interval)
 			defer ticker.Stop()
 			for {
-				r.runStage(ctx, stage)
+				_ = r.runStage(ctx, stage)
 				select {
 				case <-ctx.Done():
 					return
@@ -49,21 +60,31 @@ func (r Runner) Run(ctx context.Context) {
 		})
 	}
 	wg.Wait()
+	return nil
 }
 
-// RunOnce runs one pass of each configured stage in order.
-func (r Runner) RunOnce(ctx context.Context) {
+// RunOnce runs one pass of each configured stage in order. It reports
+// ErrPassFailed when any pass or lock failed, so a one-shot job exits non-zero;
+// a stage held by another replica is not a failure.
+func (r Runner) RunOnce(ctx context.Context) error {
+	var failed bool
 	for _, stage := range r.Stages {
-		if ctx.Err() != nil {
-			return
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		r.runStage(ctx, stage)
+		if r.runStage(ctx, stage) != nil {
+			failed = true
+		}
 	}
+	if failed {
+		return ErrPassFailed
+	}
+	return nil
 }
 
-func (r Runner) runStage(ctx context.Context, stage Stage) {
-	if ctx.Err() != nil {
-		return
+func (r Runner) runStage(ctx context.Context, stage Stage) error {
+	if err := ctx.Err(); err != nil {
+		return err
 	}
 	started := time.Now()
 	ran, err := r.Lock.TryRun(ctx, stage.LockKey, stage.Pass)
@@ -75,4 +96,5 @@ func (r Runner) runStage(ctx context.Context, stage Stage) {
 	slog.LogAttrs(ctx, slog.LevelInfo, "worker stage",
 		slog.String("stage", stage.Name), slog.String("outcome", outcome),
 		slog.Int64("duration_ms", time.Since(started).Milliseconds()))
+	return err
 }

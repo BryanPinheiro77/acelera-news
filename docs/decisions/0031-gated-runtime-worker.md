@@ -86,6 +86,13 @@ locks, delivered first as the process skeleton plus scheduled collection.
   becomes a stage.
 - Running more than one replica is safe but wasteful; only one does work per
   stage at a time.
+- Session-level advisory locks need a direct connection or session-mode
+  pooling. Behind a transaction-mode pooler the lock and unlock can reach
+  different backends. If the locking connection drops mid-pass, the lock is
+  released and another replica may start; the stage's own leases still prevent
+  duplicate work, so the lock is an efficiency guard, not the correctness one.
+- `-once` exits non-zero when any pass or lock fails, so it can back a
+  scheduled job; a stage held by another replica is not a failure.
 
 ## Revisit when
 

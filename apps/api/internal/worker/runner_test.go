@@ -39,7 +39,9 @@ func TestRunWithoutStagesDoesNoWorkAndReturns(t *testing.T) {
 	locker := &fakeLocker{}
 	done := make(chan struct{})
 	go func() {
-		Runner{Lock: locker}.Run(context.Background())
+		if err := (Runner{Lock: locker}).Run(context.Background()); err != nil {
+			t.Error(err)
+		}
 		close(done)
 	}()
 	select {
@@ -47,7 +49,9 @@ func TestRunWithoutStagesDoesNoWorkAndReturns(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("runner without stages must return immediately")
 	}
-	Runner{Lock: locker}.RunOnce(context.Background())
+	if err := (Runner{Lock: locker}).RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if locker.called.Load() != 0 {
 		t.Fatal("disabled worker acquired a stage lock")
 	}
@@ -64,7 +68,7 @@ func TestRunPassesImmediatelyThenOnIntervalUntilCanceled(t *testing.T) {
 	}}
 	done := make(chan struct{})
 	go func() {
-		Runner{Stages: []Stage{stage}, Lock: &fakeLocker{}}.Run(ctx)
+		_ = Runner{Stages: []Stage{stage}, Lock: &fakeLocker{}}.Run(ctx)
 		close(done)
 	}()
 	select {
@@ -91,7 +95,9 @@ func TestRunContinuesAfterFailedPassAndLogsOnlyFixedLabels(t *testing.T) {
 		}
 		return errors.New("postgres://user:secret@db failed")
 	}}
-	Runner{Stages: []Stage{stage}, Lock: &fakeLocker{}}.Run(ctx)
+	if err := (Runner{Stages: []Stage{stage}, Lock: &fakeLocker{}}).Run(ctx); err != nil {
+		t.Fatal(err)
+	}
 	if passes.Load() != 2 || strings.Contains(logs.String(), "secret") || !strings.Contains(logs.String(), `"outcome":"failed"`) {
 		t.Fatal(passes.Load(), logs.String())
 	}
@@ -106,19 +112,37 @@ func TestRunOnceSkipsLockedStagesAndReportsLockErrors(t *testing.T) {
 	var passes atomic.Int32
 	pass := func(context.Context) error { passes.Add(1); return nil }
 	stages := []Stage{{Name: "collection", LockKey: 1, Interval: time.Hour, Pass: pass}, {Name: "other", LockKey: 2, Interval: time.Hour, Pass: pass}}
-	Runner{Stages: stages, Lock: &fakeLocker{held: map[int64]bool{1: true}}}.RunOnce(context.Background())
+	if err := (Runner{Stages: stages, Lock: &fakeLocker{held: map[int64]bool{1: true}}}).RunOnce(context.Background()); err != nil {
+		t.Fatal("a stage held by another replica is not a failure", err)
+	}
 	if passes.Load() != 1 || !strings.Contains(logs.String(), `"outcome":"skipped_locked"`) {
 		t.Fatal(passes.Load(), logs.String())
 	}
-	Runner{Stages: stages, Lock: &fakeLocker{err: ErrLockUnavailable}}.RunOnce(context.Background())
+	if err := (Runner{Stages: stages, Lock: &fakeLocker{err: ErrLockUnavailable}}).RunOnce(context.Background()); !errors.Is(err, ErrPassFailed) {
+		t.Fatal(err)
+	}
 	if passes.Load() != 1 {
 		t.Fatal("ran a pass without its lock")
 	}
+	failing := []Stage{{Name: "collection", LockKey: 1, Interval: time.Hour, Pass: func(context.Context) error { return errors.New("synthetic") }}}
+	if err := (Runner{Stages: failing, Lock: &fakeLocker{}}).RunOnce(context.Background()); !errors.Is(err, ErrPassFailed) {
+		t.Fatal(err)
+	}
 	canceled, cancel := context.WithCancel(context.Background())
 	cancel()
-	Runner{Stages: stages, Lock: &fakeLocker{}}.RunOnce(canceled)
+	if err := (Runner{Stages: stages, Lock: &fakeLocker{}}).RunOnce(canceled); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
 	if passes.Load() != 1 {
 		t.Fatal("ran a pass after cancellation")
+	}
+}
+
+func TestRunRejectsNonPositiveIntervalBeforeStarting(t *testing.T) {
+	locker := &fakeLocker{}
+	stage := Stage{Name: "collection", LockKey: 1, Pass: func(context.Context) error { return nil }}
+	if err := (Runner{Stages: []Stage{stage}, Lock: locker}).Run(context.Background()); !errors.Is(err, ErrInvalidStage) || locker.called.Load() != 0 {
+		t.Fatal(err, locker.called.Load())
 	}
 }
 
