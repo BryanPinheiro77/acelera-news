@@ -145,6 +145,23 @@ reduction. No specialists were used. Corrected-head confirmation and explicit
 approval before any push remain required. No development database was migrated
 and no real catalog was imported.
 
+## Related coverage proposal — issue #12
+
+Bryan selected explicit conservative article relations while retaining every
+card and original link, rather than collapsing event cards or using similarity/
+AI. [ADR 0033](decisions/0033-related-coverage.md) remains Proposed: release-event
+fields/admission, a suggested seven-day source-publication window, lifecycle,
+resource limits and evaluation thresholds still require agreement before code.
+[The design cases](RELATED-COVERAGE.md) cover 24 authored examples, including
+syndication, changed articles versus distinct correction reports, same headlines
+on different events, different headlines on the same event, nontransitive pairs,
+missing metadata, papers/advisories and current visibility/rights/filter checks.
+It includes a separate evaluation plan without claiming real grouping accuracy.
+
+No schema, algorithm, public response/UI, source grant, paid call or runtime work
+was added. Documentation link/consistency/diff checks and independent Orca PR
+Reviewer review are required; any push still needs Bryan's concrete approval.
+
 ## Publication-to-translation linkage — issue #45
 
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records

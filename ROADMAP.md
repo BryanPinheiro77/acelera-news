@@ -109,7 +109,7 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
 - [x] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); merged in PR #79, runtime schedule disabled
 - [x] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15) — six-query offline Go batch merged in [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76); no live provider activation. See [ADR 0027](docs/decisions/0027-bounded-external-discovery.md).
-- [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12)
+- [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12) — [proposal and 24 synthetic cases](docs/RELATED-COVERAGE.md); explicit relations with all cards retained selected, [ADR 0033](docs/decisions/0033-related-coverage.md) remains Proposed pending detailed agreement; no grouping engine
 
 Permission research can start in parallel. New sources and their permitted fields
 require admission before activation. Papers retain identifiers/versions and an
