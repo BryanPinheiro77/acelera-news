@@ -40,6 +40,8 @@
 | [0025 — Bounded translation job consumption](0025-translation-job-consumption.md) | Offline lease, queue selection, dispatch fencing and recovery accepted and implemented; runtime remains disabled |
 | [0026 — Atomic publication and translation intents](0026-atomic-publication-translation-intents.md) | Offline atomic transaction and bounded historical reconciliation implemented |
 
+| [0027 — Bounded external discovery](0027-bounded-external-discovery.md) | Six fixed general queries, diagnostic metrics and offline batch accepted; no runtime or paid activation |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

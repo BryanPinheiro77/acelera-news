@@ -1,5 +1,23 @@
 # Project Handoff
 
+## Bounded external discovery — issue #15
+
+Bryan approved six fixed general Portuguese/English queries, at most five results
+each and diagnostic relevance, RSS URL novelty and date/language coverage without
+a minimum passing score. [ADR 0027](decisions/0027-bounded-external-discovery.md)
+records the exact queries and boundaries. `internal/discovery` executes an explicit
+in-memory batch through a supplied search collaborator; only synthetic tests call
+it. It retains original returned URLs and query/rank provenance, deduplicates
+fragment-normalized URLs and stops on errors/cancellation without retries.
+Source admission, evidence eligibility and article publication remain separate.
+
+No runtime DeepSeek adapter, scheduler, Fetch/model calls, candidate persistence,
+source rights or paid experiment is introduced. A future live adapter must preserve
+raw URL/rank provenance, use the existing shared persistent budgets and keep absent
+metadata unknown. See [workflow and limits](BOUNDED-DISCOVERY.md). Full Go checks
+and independent Orca PR Reviewer assessment are being prepared; push requires
+Bryan's explicit approval. Issue #15 is not yet closed.
+
 ## Publication-to-translation linkage — issue #45
 
 [ADR 0026](decisions/0026-atomic-publication-translation-intents.md) records
