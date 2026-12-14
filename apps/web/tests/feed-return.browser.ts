@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { browserSession, loopbackOrigin } from "./browser-session.mjs";
+import { browserSession, loopbackOrigin } from "./browser-session.ts";
 
 // Tab-local fictional transport only: no Go/PG fixture, publication or provider.
 const origin = loopbackOrigin(process.env.ACELERA_READING_ORIGIN ?? "http://127.0.0.1:3010");
 const { browser, evaluate, close } = browserSession(origin, "/feed");
-const wait = (selector) => browser("wait", "--selector", selector);
-const activate = (selector) => {
+const wait = (selector: string) => browser("wait", "--selector", selector);
+const activate = (selector: string) => {
   browser("focus", "--selector", selector);
   browser("keypress", "--key", "Enter");
 };
@@ -51,7 +51,7 @@ const fixture = `(() => {
   };
   return true;
 })()`;
-const mode = (value) => evaluate(`(() => {window.__returnFixture.mode=${JSON.stringify(value)};window.__returnFixture.calls=[];return true})()`);
+const mode = (value: string) => evaluate(`(() => {window.__returnFixture.mode=${JSON.stringify(value)};window.__returnFixture.calls=[];return true})()`);
 function seed() {
   browser("goto", "--url", new URL("/feed", origin).href);
   evaluate(fixture);
@@ -59,7 +59,7 @@ function seed() {
   activate('.accent-link');
   wait("#article-80");
 }
-function select(area, topic = false) {
+function select(area: "news" | "papers", topic = false) {
   activate(`header nav button[aria-controls]:nth-child(${area === "papers" ? 2 : 1})`);
   browser("wait", "--url", area === "papers" ? "/papers" : "/feed");
   wait('main[aria-busy="false"]');
@@ -79,7 +79,7 @@ function openLoaded() {
   activate("#article-60 h2 a"); wait(".reading-prose");
 }
 try {
-  for (const [area, topic, path] of [["news", false, "/feed"], ["papers", false, "/papers"], ["news", true, "/topics/ai"], ["papers", true, "/topics/ai?area=papers"]]) {
+  for (const [area, topic, path] of [["news", false, "/feed"], ["papers", false, "/papers"], ["news", true, "/topics/ai"], ["papers", true, "/topics/ai?area=papers"]] as const) {
     await test(`visible return and Back preserve ${path} and its filtered window`, () => {
       seed(); select(area, topic); openLoaded();
       assert.equal(evaluate("document.querySelector('.reading-back').getAttribute('href')"), path);
@@ -88,6 +88,7 @@ try {
       assert.equal(evaluate("document.activeElement.id"), "feed-title");
       assert.equal(evaluate("location.pathname+location.search"), path);
       const calls = evaluate("window.__returnFixture.calls");
+      assert.ok(Array.isArray(calls) && calls.every((url: unknown) => typeof url === "string"));
       assert.ok(calls.every(url => url.includes(`area=${area}`) && (!topic || url.includes("topic=ai"))));
       assert.ok(calls.some(url => url.includes("cursor=fixture_80")));
       mode("initial"); activate("#article-70 h2 a"); wait(".reading-prose");

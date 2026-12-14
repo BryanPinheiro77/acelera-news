@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fetchArticleWindow, sameArticles } from "../src/lib/feed-refresh.ts";
 
-const article = (id) => ({ id, title: `Synthetic ${id}`, summary: "Synthetic refresh test only", original_url: `https://publisher.invalid/${id}`, original_language: "en", source_name: "Synthetic publisher", published_at: null, source_updated_at: null });
+const article = (id: number) => ({ id, title: `Synthetic ${id}`, summary: "Synthetic refresh test only", original_url: `https://publisher.invalid/${id}`, original_language: "en", source_name: "Synthetic publisher", published_at: null, source_updated_at: null });
 
 test("refresh rereads the loaded range, including removals and corrected text", async (t) => {
-  const requests = [];
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    requests.push(url);
-    assert.equal(options.cache, "no-store");
-    assert.ok(options.signal);
+  const requests: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: Parameters<typeof fetch>[0], options?: RequestInit) => {
+    requests.push(String(url));
+    assert.equal(options?.cache, "no-store");
+    assert.ok(options?.signal);
     return Response.json(requests.length === 1
       ? { items: [article(5), article(4)], next_before: "4" }
       : { items: [{ ...article(3), title: "Synthetic corrected title" }, article(1)], next_before: null });
@@ -64,7 +64,7 @@ test("refresh detects a ready translation at the same ID and rejects an obsolete
     status: "translated", display_language: "pt-BR", translation_kind: "human",
     content: { title: "Título sintético", summary: "Resumo sintético" },
   };
-  const page = (reading, reading_language = "pt-BR") => ({
+  const page = (reading: unknown, reading_language = "pt-BR") => ({
     items: [{ ...article(5), reading }], next_before: null, reading_language,
   });
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(page(pending)));
@@ -79,7 +79,7 @@ test("refresh detects a ready translation at the same ID and rejects an obsolete
 });
 
 test("returning to a loaded window rereads withdrawn rows and fails closed on partial recovery", async (t) => {
-  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url: Parameters<typeof globalThis.fetch>[0]) => {
     if (String(url).includes("before=")) return Response.json({ items: [article(2)], next_before: null });
     return Response.json({ items: [article(5), article(4)], next_before: "4" });
   });
@@ -87,7 +87,7 @@ test("returning to a loaded window rereads withdrawn rows and fails closed on pa
   assert.deepEqual(result.items.map((item) => item.id), [5, 4]);
   assert.equal(result.next_before, "4");
   assert.equal(mock.mock.callCount(), 2);
-  mock.mock.mockImplementation(async (url) => String(url).includes("before=")
+  mock.mock.mockImplementation(async (url: Parameters<typeof globalThis.fetch>[0]) => String(url).includes("before=")
     ? new Response(null, { status: 503 })
     : Response.json({ items: [article(5)], next_before: "5" }));
   await assert.rejects(fetchArticleWindow(3, new AbortController().signal));
@@ -102,7 +102,7 @@ test("a capped deep-window failure can recover with a fresh latest-page read", a
   });
   await assert.rejects(fetchArticleWindow(1, new AbortController().signal), /window exceeded/);
   assert.equal(calls, 50);
-  mock.mock.mockImplementation(async (url) => {
+  mock.mock.mockImplementation(async (url: Parameters<typeof globalThis.fetch>[0]) => {
     assert.equal(String(url), "/api/articles");
     return Response.json({ items: [article(3000)], next_before: "3000" });
   });
