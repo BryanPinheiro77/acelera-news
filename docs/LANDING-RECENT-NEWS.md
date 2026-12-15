@@ -138,3 +138,12 @@ same production preview with synthetic API fixtures through that loopback proxy.
 The proxy is external to the repository, fixed to loopback, and never shipped.
 
 Author checks for the second revision: lint/types, 32 Node tests and production build passed. The final application build completed 17 of 18 Chromium/WebKit journeys; the remaining Chromium motion assertion read the preference before its asynchronous change event. The corrected test now checks an actual cancellation call before the zero-active assertion, and both browser motion cases passed on rerun. All other cases retain their passing result. Main-region Axe and no-JavaScript reading are included. No Firefox run is claimed. Ten final ready/loading captures were preserved under `.impeccable/review/killer-*.png`. Two tiny local normal/reduced Chromium anchor samples had no LoAF entries or reduction leaks; INP was disabled. These are not production performance measurements.
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+The subsequent radius-only change passed a fresh production build and four selected
+Chromium/WebKit loading/locale/layout cases. Its ten current review captures use
+`rounded-*.png`; `killer-*.png` captures predate the radius choice. No TypeScript,
+request behavior or backend rule changed in this last adjustment.

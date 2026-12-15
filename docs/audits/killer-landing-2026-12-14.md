@@ -120,3 +120,7 @@ author, production p75/INP, peak memory or live-data behavior. All preview data 
 explicitly fictional. Automated Axe is not full accessibility certification.
 Full Go/SQL suites were not repeated for untouched backend code. The demonstration
 proxy delays only the loopback fixture and is outside the repository.
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.

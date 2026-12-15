@@ -274,3 +274,7 @@ News cards use quiet newspaper rules and stronger headlines. Mobile retains its
 editorial list. Timing/easing use existing CSS tokens without a dependency.
 See [the surface brief](docs/LANDING-RECENT-NEWS.md) and
 [the scoped Visant audit](docs/audits/killer-landing-2026-12-14.md).
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.

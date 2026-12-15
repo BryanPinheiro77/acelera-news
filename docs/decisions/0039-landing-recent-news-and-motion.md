@@ -78,3 +78,7 @@ The hero and the product's 60-second feed polling retain their existing contract
 Real publication volume, measured landing behavior or reader feedback justifies
 Papers coverage, automatic updates, a different count or placement. Hosting,
 source/provider activation and paid calls require separate authorization.
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.

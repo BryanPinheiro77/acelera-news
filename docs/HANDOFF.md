@@ -1255,3 +1255,7 @@ gate used its built-in fallback), with browser geometry checks at 390px. Papers
 filters a fictional paper by a separate previewContentType, preserving its IA and
 Ciência topics. Filter transitions reuse CSS tokens and skip reduced-motion users.
 No real paper ingestion, production taxonomy or AI processing was activated.
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.
