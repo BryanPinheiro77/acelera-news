@@ -1,6 +1,6 @@
 # 0039 — Recent news on the landing and bounded motion
 
-- Status: Accepted; local implementation in progress
+- Status: Accepted; local implementation reviewed, publication/CI pending
 - Date: 2026-12-14
 - Tracking: [#58](https://github.com/BryanPinheiro77/acelera-news/issues/58)
 

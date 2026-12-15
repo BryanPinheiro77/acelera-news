@@ -30,8 +30,10 @@ local feature reuses the bounded localized public API/cards, static loading,
 explicit failure/retry, no polling, original attribution and keyboard/reduced-motion
 feedback. Frontend checks/32 unit tests and 16 Chromium/WebKit E2E runs passed;
 Firefox and hosted CI remain unverified for this batch. No backend, source/provider
-or deployment activation. Independent Orca PR Reviewer assessment and approval
-before any push are pending.
+or deployment activation. The existing Orca PR Reviewer accepted the full diff at 359289c
+(request msg_c6ef975717d2, assessment msg_b8bee69dc0d0; no specialists). Independent
+checks and limits are in the [review record](reviews/0058-landing-recent-news.md).
+Approval before any push and exact-head hosted CI remain pending.
 
 ## VPS deployment — 2026-12-14 (#20, #21)
 

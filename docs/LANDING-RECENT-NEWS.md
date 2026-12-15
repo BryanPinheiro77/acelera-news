@@ -47,7 +47,8 @@ reader always enforces current visibility.
 `LandingMotion` uses the existing CSS timing/easing source of truth through the
 Web Animations API, adding no dependency. The existing poster settles into its
 angle once when in view. The four coverage rows have one bounded group sequence.
-Everything is visible in server markup and remains visible without scripts.
+The static hero and project content remain visible in server markup without
+scripts. The optional news sample loads after hydration.
 News text is never animated. Reduced-motion changes and hidden tabs cancel active
 animations; observers/listeners/animations are removed on unmount. There are no
 continuous effects or scroll handlers.
@@ -87,5 +88,7 @@ leaks. INP was intentionally not measured (`--no-inp`, no external script).
 These small local samples are not production p75 metrics, device performance
 certification, or a broad stress test. Firefox was not rerun locally because its
 profile launch failed on this host in the previous increment; hosted exact-head
-CI must validate all configured browsers. Independent review and push approval
-remain pending.
+CI must validate all configured browsers. The [independent review](reviews/0058-landing-recent-news.md) accepted the full
+local diff at 359289c with no material findings and no specialists. Its 14 selected
+Chromium/WebKit executions are distinct from the author's 16 runs above. Push
+approval and hosted exact-head CI remain pending.
