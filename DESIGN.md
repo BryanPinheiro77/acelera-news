@@ -258,9 +258,15 @@ section heading, source/date/language attribution and separate original links.
 Empty success omits the section; loading uses static skeletons and failure offers
 retry. The hero and mint TECH EM PAUTA composition remain intact.
 
-The poster has one optional settling entrance and the coverage list one short
-group sequence, using shared CSS duration/easing tokens. SSR text is always visible,
-news text is static and reduced-motion/hidden-tab/unmount cancels active movement.
-Subtle card hover surfaces, focus outlines, established link/arrow feedback and
-small CTA press feedback acknowledge interaction without shifting layout.
-See [the surface brief and checks](docs/LANDING-RECENT-NEWS.md).
+The poster has an optional settling entrance on its stage, while its own hover
+pose tilts/lifts independently. Main landing sections enter once as they appear
+while scrolling; optional News is registered when it mounts. Default static content
+is visible without scripts. Whole sections move together; no letter-by-letter
+news effect or hidden initial text. Reduced motion, hidden tabs and unmount cancel
+active movement. Pending News uses a single group pulse only while visible, then a
+short ready-state opacity handoff. No production wait is added just for animation.
+
+News cards take an editorial treatment within the same palette: headline weight,
+source masthead, newspaper rules and restrained corners; mobile retains its list.
+Hover/focus states preserve links and layout. Shared CSS tokens remain the source
+of timing/easing. See [the surface brief and checks](docs/LANDING-RECENT-NEWS.md).

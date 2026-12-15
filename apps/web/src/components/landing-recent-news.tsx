@@ -63,7 +63,7 @@ function RecentNewsRequest() {
   }, [state]);
 
   if (state.status === "ready" && state.items.length === 0 || state.status === "loading" && !showLoading) return null;
-  return <section id="latest-news" className="landing-recent" aria-labelledby="latest-news-title" aria-busy={state.status === "loading"}>
+  return <section data-landing-reveal id="latest-news" className="landing-recent" aria-labelledby="latest-news-title" aria-busy={state.status === "loading"}>
     <div className="landing-recent-header">
       <h2 id="latest-news-title" ref={heading} tabIndex={-1}>{m.landingRecentNews}</h2>
       <Link href="/feed" className="text-link accent-link">{m.landingViewAll} <Arrow /></Link>

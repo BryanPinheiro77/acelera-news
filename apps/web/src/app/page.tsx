@@ -32,14 +32,16 @@ export default async function Home() {
             </div>
             <p className="availability">{m.construction}</p>
           </div>
+          <div className="cover-stage">
           <div className="editorial-cover" aria-label={m.coverLabel}>
             <div className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
             <div className="cover-title" aria-hidden="true">TECH<br /><span>{m.coverMiddle}</span><br />{m.coverLast}</div>
             <div className="cover-bottom"><span>{m.coverFirstLine}</span><span>{m.coverSecondLine}</span></div>
           </div>
+          </div>
         </section>
 
-        <section id="project" className="project-section" aria-labelledby="project-title">
+        <section data-landing-reveal id="project" className="project-section" aria-labelledby="project-title">
           <div className="section-intro">
             <h2 id="project-title">{m.projectFirst}<br /><span>{m.projectAccent}</span></h2>
             <p>
@@ -61,7 +63,7 @@ export default async function Home() {
 
         <LandingRecentNews />
 
-        <section id="reading" className="reading-section" aria-labelledby="reading-title">
+        <section data-landing-reveal id="reading" className="reading-section" aria-labelledby="reading-title">
           <h2 id="reading-title" tabIndex={-1}>{m.readingFirst}<br />{m.readingSecond}</h2>
           <div className="reading-details">
             <p>{m.readingFeed}</p>
@@ -70,7 +72,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="closing-section" aria-labelledby="closing-title">
+        <section data-landing-reveal className="closing-section" aria-labelledby="closing-title">
           <div><h2 id="closing-title">{m.closingFirst}<br /><span>{m.closingSecond}</span></h2></div>
           <Link className="button-primary" href="/feed">{m.goFeed} <Arrow /></Link>
         </section>

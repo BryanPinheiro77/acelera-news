@@ -20,7 +20,19 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
-## Landing recent news — #58 (local, 2026-12-14)
+## Landing #58 — preview feedback revision (local)
+
+After reviewing the running preview, Bryan requested visible scroll entrances,
+hover on the TECH EM PAUTA cover, editorial news cards and an animated loading
+state. The revision adds once-per-section reveal, independent cover entrance/hover,
+newspaper-style source/headline/rules, visible-only pending pulse and a ready
+handoff. Reduced-motion, hidden-tab, offscreen and cleanup guards remain. Frontend
+checks and 16 Chromium/WebKit journeys passed; the earlier independent assessment
+covers the previous implementation and a follow-up is required for this revision.
+The running local preview uses synthetic data and a temporary 2.5-second demo proxy;
+no production delay, backend rule, provider call or push was added.
+
+## Landing recent news — #58 (initial local increment, 2026-12-14)
 
 Bryan selected three News entries after the project presentation and hiding the
 section when the public API returns empty, then requested landing animations and

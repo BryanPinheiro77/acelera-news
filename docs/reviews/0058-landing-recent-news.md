@@ -44,3 +44,11 @@ from independent evidence; null INP was not a measurement. No provider/source
 activation, deployment, real publisher/provider request or GitHub write occurred.
 The review grants no push/merge/spending authorization. The following documentation
 update records this assessment without changing application code or tests.
+
+
+## Subsequent preview feedback
+
+Bryan subsequently requested scroll entrances, cover hover, more editorial News
+cards and animated pending feedback after viewing the local page. The original
+assessment above does not cover that application revision. A separate full-diff
+follow-up is required; no earlier verdict authorizes publishing changed code.

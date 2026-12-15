@@ -34,6 +34,7 @@ test("landing shows three published News items after the project without polling
 });
 
 test("landing separates pending, failed and empty results and supports keyboard retry", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   let release: (() => void) | undefined;
   const held = new Promise<void>((resolve) => { release = resolve; });
   let calls = 0;
@@ -45,7 +46,10 @@ test("landing separates pending, failed and empty results and supports keyboard 
   await page.goto("/");
   const section = page.locator("#latest-news");
   await expect(section.locator(".feed-skeleton")).toBeVisible();
-  expect(await section.locator(".skeleton-row").first().evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  await section.scrollIntoViewIfNeeded();
+  await expect.poll(() => section.locator(".feed-skeleton").evaluate((node) => getComputedStyle(node).animationName)).toBe("landing-loading");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await section.locator(".feed-skeleton").evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
   release?.();
   const retry = section.getByRole("button", { name: "Tentar novamente" });
   await expect(retry).toBeVisible();
@@ -117,7 +121,13 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   });
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "editorial-cover"))).toBe(true);
+  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(true);
+  const poster = page.locator(".editorial-cover");
+  await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
+  await poster.hover();
+  await expect.poll(() => poster.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42)).toBeLessThan(-6);
+  await page.locator(".reading-section").scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => window.landingMotionRecords.some((record) => record.target.includes("reading-section")))).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);

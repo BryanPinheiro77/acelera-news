@@ -1,6 +1,6 @@
 # 0039 — Recent news on the landing and bounded motion
 
-- Status: Accepted; local implementation reviewed, publication/CI pending
+- Status: Accepted; preview feedback revision implemented, follow-up review pending
 - Date: 2026-12-14
 - Tracking: [#58](https://github.com/BryanPinheiro77/acelera-news/issues/58)
 
@@ -23,14 +23,18 @@ For an empty response, either omit the section or show an explicit empty message
 ## Decision
 
 Bryan selected option 2 and omission on an empty successful response. He also
-requested animations on the landing during this increment.
+requested animations on the landing. After trying the local preview, he explicitly
+requested scroll entrances, hover on the TECH EM PAUTA cover, more editorial/news
+card styling and an animated loading state. These supersede the initial static
+skeleton and poster/coverage-only motion treatment.
 
 - Show up to three entries from the existing News feed after `#project` and before
   `#reading`, using the existing feed order, source attribution and supplied dates.
   Missing dates remain unknown. News includes security advisories under the
   existing Go area policy; Papers is outside this first section.
 - Use three columns on wide desktop, two at intermediate widths, and an editorial
-  list on mobile. Article titles open the internal reader in the same tab; a
+  list on mobile. Landing-only editorial cards use masthead-style source metadata,
+  headline weight and newspaper rules within the existing palette. Article titles open the internal reader in the same tab; a
   separate source link opens the publisher. View all opens `/feed`. The landing
   previews visually limit titles and summaries to four lines, without changing
   stored text or the accessible title/link.
@@ -42,13 +46,19 @@ requested animations on the landing during this increment.
   pagination, new ranking or automatic refresh is added to the landing. Opening
   the reader always applies its current publication checks; an already displayed
   sample is a request-time snapshot rather than an instant withdrawal guarantee.
-- Use static skeletons for an actual pending request, an explicit recoverable
+- Use pending skeletons with one subtle group pulse only while visible and motion
+  is allowed, an explicit recoverable
   failure, and no section on an empty success. Never substitute fictional cards.
-- Motion has one focal moment: the editorial poster settles into its existing
-  angle. Supporting motion acknowledges the coverage list as a group and CTA
-  interactions, with hover and keyboard-focus feedback on cards and links. Keep all content visible by default; never animate news text.
-  Respect reduced motion, interruption, tab visibility and cleanup. Reuse shared
-  CSS duration/easing tokens, no extra motion dependency or persistent loop.
+- Keep the cover as the focal moment: its entrance and hover use different
+  elements so each remains responsive. Reveal each main section once as it enters
+  the viewport, including asynchronously mounted News. Content is visible in the
+  default/server state; no script or animation is required to read static content.
+  Whole sections move together; no character-by-character article animation.
+  Reduced motion, tab visibility, removal and unmount stop or suppress effects.
+  Reuse timing/easing tokens and no new motion dependency. Loading loops stop
+  offscreen, hidden, after success/failure or under reduced motion; a short opacity
+  handoff marks ready content. No artificial production loading delay is added.
+
 
 ## Consequences
 

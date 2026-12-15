@@ -10,7 +10,7 @@
   a separate original-source link opens a new tab. The hero remains unchanged.
 - Content: only the current public Go API, with source, supplied dates, language
   and honest translation states. No fictional production fallback.
-- States: static loading skeletons for slow pending work, explicit failure/retry,
+- States: loading skeletons for slow pending work, explicit failure/retry,
   no section on an empty successful read. Three/two desktop columns and a mobile
   editorial list. Titles and summaries have a four-line visual preview limit;
   original text is preserved, and the full title remains accessible.
@@ -44,21 +44,27 @@ reader always enforces current visibility.
 
 ## Motion and interaction
 
-`LandingMotion` uses the existing CSS timing/easing source of truth through the
-Web Animations API, adding no dependency. The existing poster settles into its
-angle once when in view. The four coverage rows have one bounded group sequence.
-The static hero and project content remain visible in server markup without
-scripts. The optional news sample loads after hydration.
-News text is never animated. Reduced-motion changes and hidden tabs cancel active
-animations; observers/listeners/animations are removed on unmount. There are no
-continuous effects or scroll handlers.
+After the local preview, Bryan requested stronger scroll entrances, cover hover,
+news-themed cards and animated loading. The stage owns the cover entrance; its
+inner poster owns the hover tilt/lift, preventing transform ownership conflicts.
+An IntersectionObserver registers the main sections and reveals each once. A
+MutationObserver watches only main's direct child list for optional News mounting
+and unobserves removed sections. No scroll handler or per-frame JavaScript is used.
+Default/server static content stays visible without scripts; only the optional
+news sample requires hydration. Whole sections animate together.
 
-Landing cards expose subtle hover surfaces and keyboard focus outlines; titles,
-links and CTAs retain the established mint/teal feedback. The primary CTA has
-small press feedback only when reduced motion is not requested. Hover and focus
-use outlines/colors rather than changing layout. Existing theme motion is intact.
+A single pending skeleton-group pulse runs only for an actually pending, visible
+News section when reduced motion is not requested; it pauses in hidden tabs and
+ends on offscreen/removal or response. Ready News has a short opacity handoff.
+There is no artificial minimum wait or production network delay. Media/visibility
+changes cancel WAAPI motion, and unmount removes all observers/listeners/state.
 
-## Local verification
+Landing cards use editorial rules, source mastheads, headline weight and restrained
+corners in the established palette, retaining all data and accessible links.
+Hover/focus/press feedback does not alter document layout. Existing feed cards and
+theme motion keep their behavior. No dependency, font or source policy changes.
+
+## Initial local verification (before preview feedback)
 
 Frontend ESLint, installed Next 16.5.1 type generation/TypeScript, 32 Node tests
 and production build passed. Sixteen Chromium/WebKit E2E runs passed, using only
@@ -92,3 +98,19 @@ CI must validate all configured browsers. The [independent review](reviews/0058-
 local diff at 359289c with no material findings and no specialists. Its 14 selected
 Chromium/WebKit executions are distinct from the author's 16 runs above. Push
 approval and hosted exact-head CI remain pending.
+
+
+## Preview-feedback revision
+
+The initial review below applies to 359289c/bbab1a5, before this feedback revision.
+The updated application passed frontend lint/types, the same 32 Node tests and
+production build. Its 16 Chromium/WebKit executions now additionally check section
+scroll entrances, the cover hover matrix and pending skeleton pulse/reduced-motion
+suppression. The previous state/locale/geometry/reading checks remain in place.
+Fresh desktop/mobile dark/light captures were inspected for the revised editorial
+cards. A follow-up independent review is pending before any publication approval.
+
+For Bryan's local demonstration only, a disposable loopback proxy adds 2.5 seconds
+to the synthetic News read so the pending animation can be seen. That proxy lives
+outside the repository and is not shipped, deployed or used by application tests.
+All preview articles are fictional. Production reads remain unchanged.
