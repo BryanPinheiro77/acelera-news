@@ -40,9 +40,9 @@
   available in that reading view and keep original attribution/links accessible.
 - Prepare translations in the background after permitted publication (ADR 0014).
   PostgreSQL work intents and pt-BR/en/es targets, skipping the original language
-  family, are accepted in ADR 0016. Scheduling and provider activation remain
-  unimplemented; planner/schema are merged and admission-rechecking enqueue is
-  implemented locally without runtime callers.
+  family, are accepted in ADR 0016. Planner, enqueue, consumer and the gated
+  worker translation stage are implemented offline; runtime translation and
+  provider activation remain disabled.
 - Translation candidate evaluation uses automated checks plus a one-off bilingual
   24-case review: no meaning/language errors and at least 23/24 naturalness scores
   of 4/5 or higher (ADR 0015). This is not routine manual news review or paid activation.
@@ -64,19 +64,20 @@
   validation and automatic publication without manual editorial review are required;
   ADR 0007 proposes the detailed validation policy. DeepSeek search
   discovery is a proposed complement, with current API capabilities verified.
-- Accepted cadence: Go RSS/Atom collection every 15 minutes and DeepSeek analysis
-  rounds every hour. Scheduling and live provider execution remain disabled.
+- Accepted cadence: Go RSS/Atom collection every 15 minutes and checking rounds
+  every 15 minutes with at most 3 articles (ADR 0037). The gated worker implements
+  them, but live provider execution remains disabled.
 - PostgreSQL-backed provider limits: 32 attempts per execution and 512 per UTC day,
   shared across search, fetch, extraction and assessment. Offline accounting is
   implemented with five-minute uncertainty recovery. Accepted dollar limits are
-  USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the first experiment.
+  USD 0.25/run, USD 2/day, USD 30/month (ADR 0037) and USD 5 for the first experiment.
   These are application controls; paid execution remains disabled.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.
   Cookie-based sessions and salted password hashes guide future password login.
   Visible-tab polling every 60 seconds and reader-applied updates are accepted.
-  Deployment and authentication mechanisms remain to be discussed;
-  see docs/ROADMAP.md.
+  Hosting is a single VPS (ADR 0038), not yet provisioned. Account decisions are
+  agreed in #17 but not yet merged or implemented; see docs/ROADMAP.md.
 - Public repository under BryanPinheiro77, MIT, community policies, About/topics,
   and verification CI. Deployment and paid calls remain separate decisions.
 
@@ -101,9 +102,10 @@ bounded collection, idempotent persistence and a publication-filtered read API.
 Collected records are withheld until automated evidence checks exist; the frontend
 is connected locally with loading/error states and reader-applied refresh. InfoQ is
 selected for the first slice. Go-controlled DeepSeek analysis, intended cadences
-and spending limits are accepted; live evaluation/activation and hosting remain open. Manual collection before
-scheduling remains the recommended first implementation; Go RSS/Atom collection
-is accepted in ADR 0002. Article-level publication checks are under discussion.
+and spending limits are accepted; live evaluation/activation (#82) and VPS
+provisioning (#20) remain pending. Go RSS/Atom collection is accepted in ADR 0002;
+scheduled collection and article-level checks are implemented offline in the
+gated worker (ADR 0031/0036) and start disabled.
 
 ## Quality expectations
 

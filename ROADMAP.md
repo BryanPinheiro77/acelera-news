@@ -44,7 +44,7 @@ complete, but nothing runs live yet: the public feed stays empty until a runtime
 process and a qualified verification run exist. The path to a public beta is
 activation and deployment, not more features.
 
-- [x] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md) with collection, hourly checking rounds ([trusted web evidence](docs/TRUSTED-EVIDENCE.md)) and translation rounds (durable reconciliation cursor, expired-attempt recovery, gated consumption). Provider and publication activation is #82; discovery stays outside the worker.
+- [x] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md) with collection, 15-minute checking rounds of at most 3 articles ([trusted web evidence](docs/TRUSTED-EVIDENCE.md)) and translation rounds (durable reconciliation cursor, expired-attempt recovery, gated consumption). Provider and publication activation is #82; discovery stays outside the worker.
 - [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — [terms, spending limits and 15-minute checking cadence accepted](docs/decisions/0037-provider-terms-budget-and-cadence.md); [ADR 0035](docs/decisions/0035-provider-submission-follows-display-rights.md) lifts the earlier InfoQ submission blocker. Next: the held-out qualification sample (authored cases plus real InfoQ articles labeled by Bryan). Any paid call still requires Bryan's explicit approval of the concrete experiment.
 - [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — [Hostinger VPS with Compose and manual releases](docs/decisions/0038-single-vps-hosting.md); images, stack and [deploy runbook](docs/DEPLOY.md) ready, VPS and domain pending
 - [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — daily `pg_dump` kept 7 days plus Hostinger snapshots; restore procedure tested locally, to repeat on the VPS
@@ -119,14 +119,16 @@ compact three-column desktop cards (two at intermediate widths) and mobile lists
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
 - [x] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); merged in PR #79, runtime schedule disabled
 - [x] [#15 — Bounded discovery beyond RSS](https://github.com/BryanPinheiro77/acelera-news/issues/15) — six-query offline Go batch merged in [PR #76](https://github.com/BryanPinheiro77/acelera-news/pull/76); no live provider activation. See [ADR 0027](docs/decisions/0027-bounded-external-discovery.md).
-- [ ] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12) — [proposal and 24 synthetic cases](docs/RELATED-COVERAGE.md); explicit relations with all cards retained selected, [ADR 0033](docs/decisions/0033-related-coverage.md) remains Proposed pending detailed agreement; no grouping engine
+- [x] [#12 — Related coverage without losing distinct reports](https://github.com/BryanPinheiro77/acelera-news/issues/12) — [proposal and 24 synthetic cases](docs/RELATED-COVERAGE.md) delivered in PR #87; explicit relations with all cards retained selected. [ADR 0033](docs/decisions/0033-related-coverage.md) remains Proposed pending detailed agreement; no grouping engine is implemented
 
 Permission research can start in parallel. New sources and their permitted fields
 require admission before activation. Papers retain identifiers/versions and an
 evidence-based review status; arXiv presence does not establish peer review.
-Accepted cadence: RSS/Atom every 15 minutes and DeepSeek analysis every hour.
-The offline scheduling pass exists (#9); neither schedule runs until #81. Scheduling/recovery mechanisms, source expansion
-and grouping still need discussion; analysis must respect shared provider limits.
+Accepted cadence: RSS/Atom collection every 15 minutes and checking rounds every
+15 minutes with at most 3 articles ([ADR 0037](docs/decisions/0037-provider-terms-budget-and-cadence.md)).
+The gated worker (#81) implements both, but its stages start disabled and paid
+checking waits for #82. Source expansion and grouping still need discussion;
+analysis must respect shared provider limits.
 
 ## 4. Contribution safeguards and operations — in progress
 
@@ -138,14 +140,14 @@ and grouping still need discussion; analysis must respect shared provider limits
 - [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21) — see Beta 1 above and [deploy runbook](docs/DEPLOY.md)
 - [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20) — [ADR 0038](docs/decisions/0038-single-vps-hosting.md); see Beta 1 above
 
-Contribution documentation can start now. Stronger CI and concrete branch rules
-follow the basic content path and agreement on settings. Hosting, recovery goals,
-operational targets and budgets remain open. Live news refresh and application
-release continuity are separate problems. No deployment is authorized.
+Main protection is applied (#57) and hosting is decided in ADR 0038. Remaining:
+VPS/domain provisioning, restore on the VPS, edge request limits and operational
+targets. Live news refresh and application release continuity are separate
+problems. No deployment is authorized until Bryan approves the concrete action.
 
 ## 5. Optional accounts and delivery — planned, design pending
 
-- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — [ADR 0023](docs/decisions/0023-accounts-and-cookie-sessions.md) proposal merged in PR #63; Lucas-M7's [PR #69](https://github.com/BryanPinheiro77/acelera-news/pull/69) records the agreed decisions (email/password, opaque PostgreSQL sessions, Argon2id, email verification/reset, Origin-based CSRF) and will also carry the implementation in the same PR; not ready for review yet. Coordinate with Lucas-M7 before overlapping work.
+- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — [ADR 0023](docs/decisions/0023-accounts-and-cookie-sessions.md) proposal merged in PR #63; email/password, opaque PostgreSQL sessions, Argon2id, email verification/reset and Origin-based CSRF were agreed in #17. Lucas-M7's open [PR #69](https://github.com/BryanPinheiro77/acelera-news/pull/69) records them in ADR 0023 (still Proposed on main); Bryan decided the implementation will be added to that same PR, which its description does not reflect yet. Coordinate with Lucas-M7 before overlapping work.
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
 - [ ] [#54 — Topic interest persistence and controls](https://github.com/BryanPinheiro77/acelera-news/issues/54) — implementation follow-up of #18, coordinated with #17; interests never implicitly enable notifications
 - [ ] [#55 — Personalized feed from explicit interests](https://github.com/BryanPinheiro77/acelera-news/issues/55) — follow-up of #18; agree selection/empty states/cursor behavior, without implied tracking or an AI recommender
@@ -157,9 +159,9 @@ contracts and synthetic tests for #54/#55/#18 can proceed in parallel. Bryan
 decided that following topics requires an account: guests keep the existing
 public topic filters, with no device-only interests or guest-to-account merge.
 
-Reading remains open. Account features, retention and the notification delivery
-channel/provider need discussion. If password login is selected, store salted
-password hashes in the database. Application secrets belong in server environment
+Reading remains open. Final Argon2id parameters, retention for deleted accounts,
+and the notification delivery channel/provider still need discussion. Store
+salted password hashes in the database, never plaintext. Application secrets belong in server environment
 variables. Notification consent is separate from creating an account.
 
 Accepted reader requirements: topic interests, a "Para você" feed based on those
