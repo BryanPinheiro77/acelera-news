@@ -132,7 +132,7 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   expect(await page.evaluate(() => window.landingMotionRecords.filter((record) => record.target === "hero-copy").length)).toBe(6);
-  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(false);
+  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(true);
   await expect(page.locator(".reading-principles > div").last()).toHaveAttribute("data-reveal-pending", "");
   const poster = page.locator(".editorial-cover");
   await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
@@ -158,7 +158,34 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
 });
 
- test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
+test("scroll entrances wait until the block is visibly inside the viewport", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+  const target = page.locator(".reading-principles > div").last();
+  await expect(target).toHaveAttribute("data-reveal-pending", "");
+  await target.evaluate(async (node) => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 80);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await expect(target).toHaveAttribute("data-reveal-pending", "");
+  await target.evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 200));
+  await expect(target).not.toHaveAttribute("data-reveal-pending");
+  await expect.poll(() => target.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  const rows = page.locator("#latest-news .article-row");
+  await expect(rows).toHaveCount(3);
+  await rows.first().scrollIntoViewIfNeeded();
+  await expect(rows.first()).not.toHaveAttribute("data-reveal-pending");
+  await expect(rows.last()).toHaveAttribute("data-reveal-pending", "");
+  await rows.last().scrollIntoViewIfNeeded();
+  await expect(rows.last()).not.toHaveAttribute("data-reveal-pending");
+});
+
+test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL!);

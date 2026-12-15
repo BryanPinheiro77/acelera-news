@@ -136,7 +136,7 @@ const entries = {
   footerFirst: ["Tecnologia se acompanha.", "Keep up with technology.", "Sigue la tecnología."],
   footerSecond: ["Conhecimento se compartilha.", "Share what you learn.", "Comparte lo que aprendes."],
   heroFirst: ["O mundo tech", "The tech world", "El mundo tech"],
-  heroSecond: ["não espera.", "doesn't wait.", "no espera."],
+  heroSecond: ["não espera", "doesn't wait", "no espera"],
   heroAccent: ["Acompanhe.", "Keep up.", "Síguelo."],
   heroDescription: ["Notícias e pesquisas do Brasil e do mundo, com o caminho aberto até a fonte.", "News and research from Brazil and around the world, with a clear path to the source.", "Noticias e investigación de Brasil y del mundo, con un camino abierto hasta la fuente."],
   landingNewsDescription: ["Lançamentos de software, segurança e negócios. Acompanhe as mudanças e abra a fonte pra conhecer os detalhes.", "Software releases, security and business. Follow what changes and open the source for the details.", "Lanzamientos de software, seguridad y negocios. Sigue los cambios y abre la fuente para conocer los detalles."],

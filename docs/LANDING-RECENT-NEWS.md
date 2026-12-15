@@ -33,8 +33,8 @@ reorders entries or silently treats malformed/unavailable data as empty. A ready
 translation reuses the existing card labels; other states retain the original.
 No date is invented when the publication date is missing.
 
-A skeleton starts only if the real request is still pending after 300 ms; it is
-static and does not impose an artificial minimum wait. Explicit retry keeps a
+A skeleton starts only if the real request is still pending after 300 ms; its visible-only pulse
+does not impose an artificial minimum wait. Explicit retry keeps a
 loading state and restores keyboard focus to the result heading, or the following
 reading heading if the successful result is empty. Unmount and locale changes
 abort stale requests. A persisted `pageshow` rereads a restored page. There is no
@@ -46,10 +46,10 @@ reader always enforces current visibility.
 
 The hero copy enters as six readable blocks: three headline lines, description,
 introduction link and availability note, with a shared stagger token. The mint
-cover keeps its static pose and hover but no scripted entrance. Scroll reveals
+cover keeps its static pose and hover with a straight upward/fade entrance. Scroll reveals
 target individual content blocks rather than tall sections: section introduction,
-News/Papers entry points, coverage note/topic rows, News heading/list, reading
-overview/principles and FAQ rows. A zero-threshold observer with a 64px bottom
+News/Papers entry points, coverage note/topic rows, News heading and individual cards, reading
+overview/principles and FAQ rows. A zero-threshold observer with a 128px bottom
 inset reveals each block once when its edge enters the usable viewport.
 
 Default/server content stays visible. The controller only marks below-fold blocks
@@ -81,7 +81,7 @@ Existing feed/reader journeys remain covered. No Go or migration file changed;
 the full backend suite was not repeated for this frontend increment.
 
 New cases cover the three-item public read, withheld-candidate exclusion, no
-polling across 61 simulated seconds, delayed static skeletons, failed versus
+polling across 61 simulated seconds, delayed animated skeletons, failed versus
 empty states, keyboard retry, stale-locale/oversized/malformed rejection, request
 cancellation, simulated persisted-page restoration, translation attribution,
 unknown dates/empty summaries and escaped instruction-like markup. All locales,
@@ -147,3 +147,21 @@ The subsequent radius-only change passed a fresh production build and four selec
 Chromium/WebKit loading/locale/layout cases. Its ten current review captures use
 `rounded-*.png`; `killer-*.png` captures predate the radius choice. No TypeScript,
 request behavior or backend rule changed in this last adjustment.
+
+Latest timing feedback: remove the intermediate headline period in all locales,
+restore a straight fade/upward cover entrance without rotation or scaling, and
+start scroll reveals 128px inside the viewport rather than 64px. A browser
+regression checks that a block remains pending at 80px inside and enters at 200px.
+
+News cards and editorial skeleton rows now register individually. This avoids
+an offscreen second/third mobile card finishing its entrance with the first one.
+The default feed renderer does not opt into landing motion. The timing browser
+case also checks that the third mobile card remains pending after the first
+appears, then reveals when scrolled into view.
+
+Timing revision validation: frontend lint, installed types, 32 Node tests and
+production build passed. All 20 Chromium/WebKit browser journeys passed in one
+full run, including the new viewport/mobile timing regression, active reduction,
+no-JS reading, main-region Axe and existing reader journeys. Scoped Impeccable
+and motion lint reported no findings. Current ignored captures use timing-*.png.
+Independent cumulative review remains pending; no push or live activation.

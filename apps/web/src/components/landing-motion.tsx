@@ -36,14 +36,14 @@ export function LandingMotion() {
         element.toggleAttribute("data-landing-visible", entry.isIntersecting);
         if (entry.isIntersecting && element.hasAttribute("data-landing-reveal") && !revealed.has(element)) enter(element);
       }
-    }, { threshold: 0, rootMargin: "0px 0px -64px 0px" });
+    }, { threshold: 0, rootMargin: "0px 0px -128px 0px" });
     const selector = "[data-landing-reveal], [data-landing-watch]";
     function register(element: HTMLElement) {
       if (observed.has(element)) return;
       observed.add(element);
       // Only below-fold blocks wait. Initially visible content never depends on
       // an observer callback, and reduced motion always keeps content visible.
-      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - 64 && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - 128 && !preference.matches) element.setAttribute("data-reveal-pending", "");
       observer.observe(element);
     }
     function visit(node: HTMLElement, action: (element: HTMLElement) => void) {

@@ -82,3 +82,8 @@ source/provider activation and paid calls require separate authorization.
 Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+The latest preview feedback restores a simple cover entrance (translation and
+opacity only), delays scroll triggers to 128px within the viewport and keeps only
+the final period in the hero headline. This supersedes the earlier choice to
+omit the cover entrance. Reduced-motion/static-reading boundaries remain.

@@ -68,11 +68,11 @@ function RecentNewsRequest() {
       <h2 id="latest-news-title" ref={heading} tabIndex={-1}>{m.landingRecentNews}</h2>
       <Link href="/feed" className="text-link accent-link">{m.landingViewAll} <Arrow /></Link>
     </div>
-    {state.status === "loading" ? <div data-landing-reveal role="status"><span className="sr-only">{m.loading}</span><FeedSkeleton variant="editorial" /></div>
+    {state.status === "loading" ? <div role="status"><span className="sr-only">{m.loading}</span><FeedSkeleton variant="editorial" /></div>
       : state.status === "failed" ? <div className="feed-empty" role="status">
         <p>{m.landingNewsFailure}</p>
         <button className="feed-button" onClick={() => { retried.current = true; setShowLoading(true); setState({ status: "loading" }); setAttempt((value) => value + 1); }}>{m.retry}</button>
       </div>
-        : <ul data-landing-reveal className="article-list">{state.items.map((article) => <ArticleRow key={article.id} article={article} headingLevel={3} />)}</ul>}
+        : <ul className="article-list">{state.items.map((article) => <ArticleRow key={article.id} article={article} headingLevel={3} revealOnScroll />)}</ul>}
   </section>;
 }

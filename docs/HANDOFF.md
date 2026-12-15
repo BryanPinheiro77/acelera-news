@@ -1259,3 +1259,12 @@ No real paper ingestion, production taxonomy or AI processing was activated.
 Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+## Latest #58 timing feedback
+
+The hero keeps only its final period. The mint cover now has a simple upward/fade
+entrance without animated rotation/scale, while its hover stays independent.
+Scroll triggers use a 128px bottom inset, and News/loading cards register
+individually so lower mobile cards cannot finish before arriving. Existing
+reduction, keyboard, no-JS and cleanup contracts remain. Review target 592edf4
+was superseded; request a fresh cumulative assessment for this new head.

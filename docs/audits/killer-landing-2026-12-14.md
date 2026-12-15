@@ -124,3 +124,12 @@ proxy delays only the loopback fixture and is outside the repository.
 Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+## Subsequent timing clarification
+
+Bryan then requested one final headline period, a simpler cover entrance and
+scroll motion starting farther inside the visible viewport. The controller now
+uses a 128px inset, cover translation/opacity only and individual News/loading
+row targets. The latest timing regression checks a pending block at 80px inside
+the viewport, reveal at 200px, and independent first/third mobile-card arrival.
+Earlier no-cover/group-list descriptions above record the prior audit iteration.

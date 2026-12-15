@@ -32,7 +32,7 @@ export default async function Home() {
             </div>
             <p data-hero-reveal className="availability">{m.construction}</p>
           </div>
-          <div className="cover-stage">
+          <div data-landing-reveal className="cover-stage">
           <div className="editorial-cover" aria-label={m.coverLabel}>
             <div className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
             <div className="cover-title" aria-hidden="true">TECH<br /><span>{m.coverMiddle}</span><br />{m.coverLast}</div>

@@ -205,9 +205,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   );
 }
 
-export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href, onOpen, headingLevel = 2 }: {
+export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href, onOpen, headingLevel = 2, revealOnScroll = false }: {
   article: Article;
   headingLevel?: 2 | 3;
+  revealOnScroll?: boolean;
   href?: string;
   onOpen?: () => void;
   topics?: readonly string[];
@@ -239,7 +240,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
     ? reading.translation_kind === "human" ? m.humanTranslation : m.machineTranslation
     : reading ? translationStates[reading.status] : null;
   return (
-    <li className="article-row" id={`article-${article.id}`}>
+    <li data-landing-reveal={revealOnScroll ? "" : undefined} className="article-row" id={`article-${article.id}`}>
       <article>
         <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
         <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
@@ -257,7 +258,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
 }
 
 export function FeedSkeleton({ variant = "default" }: { variant?: "default" | "editorial" }) {
-  if (variant === "editorial") return <div className="feed-skeleton editorial-skeleton" aria-hidden="true">{[0, 1, 2].map((key) => <div className="skeleton-row" key={key}>
+  if (variant === "editorial") return <div className="feed-skeleton editorial-skeleton" aria-hidden="true">{[0, 1, 2].map((key) => <div data-landing-reveal className="skeleton-row" key={key}>
     <div className="skeleton-masthead"><span className="skeleton-meta" /><span className="skeleton-date" /></div>
     <div className="skeleton-headline"><span /><span /><span /></div>
     <div className="skeleton-summary"><span /><span /><span /></div>

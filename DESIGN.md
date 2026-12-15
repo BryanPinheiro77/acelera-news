@@ -260,7 +260,7 @@ same container, padding, rules and text hierarchy as ready cards. Failure offers
 retry. The hero and mint TECH EM PAUTA composition retain the brand.
 
 Hero lines, description and introduction link enter in a short sequence. The
-cover has no scripted entrance; its hover remains independent. Below-fold
+cover enters with a straight upward fade; its hover remains independent. Below-fold
 headings, topic rows, reading principles and FAQ rows reveal individually near
 the viewport edge, once per mount. Whole-section triggers are deliberately avoided.
 Static/server content remains visible without scripts; only an attached controller
