@@ -1,0 +1,119 @@
+# Production stack for one VPS (ADR 0038). Only Caddy publishes ports; the
+# API, worker and database stay on the internal network.
+name: acelera-news
+
+# Each service receives only the settings it uses: the provider key and worker
+# gates reach the worker alone.
+x-api-image: &api-image
+  image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag (rollout.sh does)}
+  restart: unless-stopped
+  networks: [internal]
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [internal]
+    healthcheck:
+      # TCP, not the socket: during first initialization the temporary server
+      # answers on the socket only, before the real server restarts.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *api-image
+    entrypoint: ["/usr/local/bin/migrate"]
+    restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *api-image
+    entrypoint: ["/usr/local/bin/api"]
+    environment:
+      API_ADDR: 0.0.0.0:8080
+      DATABASE_URL: ${DATABASE_URL:?}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  worker:
+    <<: *api-image
+    entrypoint: ["/usr/local/bin/worker"]
+    env_file: .env
+    environment:
+      WORKER_ADDR: 0.0.0.0:8081
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  web:
+    image: ghcr.io/bryanpinheiro77/acelera-news-web:${RELEASE:?}
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:8080
+      SITE_URL: ${SITE_URL:?}
+    depends_on: [api]
+    networks: [internal]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [web]
+    networks: [internal]
+
+  # Daily logical dump kept for 7 days on the VPS, alongside Hostinger
+  # snapshots of the whole machine (ADR 0038, #21).
+  backup:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    # Runs as the deploy user so it can read and prune its own dumps.
+    user: "${BACKUP_UID:-1000}:${BACKUP_UID:-1000}"
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:?}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: ${POSTGRES_DB:?}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        while true; do
+          file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump
+          if pg_dump --format=custom --file="$$file"; then
+            find /backups -name 'acelera-*.dump' -mtime +6 -delete
+            sleep 86400
+          else
+            echo "backup failed; retrying in one hour" >&2
+            rm -f "$$file"
+            sleep 3600
+          fi
+        done
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+
+networks:
+  internal:
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:

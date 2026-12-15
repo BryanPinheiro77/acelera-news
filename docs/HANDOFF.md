@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## VPS deployment — 2026-12-14 (#20, #21)
+
+[ADR 0038](decisions/0038-single-vps-hosting.md): Hostinger KVM 1 VPS with
+Docker Compose (`deploy/`), Caddy as the only public service, GHCR images built
+by the Release workflow and manual deploys over SSH. The full stack ran locally
+from the production Compose file: migrations, site 200, API via Next.js, daily
+dump written and a documented restore verified. Pending: provisioning the VPS,
+GitHub `production` secrets, package visibility and a domain
+([runbook](DEPLOY.md)).
+
 ## Experiment preparation — 2026-12-14 (#82)
 
 [ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md) records Bryan's
