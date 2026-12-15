@@ -12,8 +12,9 @@ On a fresh Hostinger KVM VPS with Ubuntu 24.04, as root:
 apt-get update && apt-get -y upgrade
 curl -fsSL https://get.docker.com | sh
 adduser --disabled-password --gecos "" deploy
-usermod -aG docker deploy
+usermod -aG docker deploy   # docker access is root-equivalent; keep this key safe
 install -d -o deploy -g deploy -m 750 /opt/acelera-news /opt/acelera-news/backups
+install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
 ```
 
@@ -25,8 +26,17 @@ On your computer:
 
 ```sh
 ssh-keygen -t ed25519 -N "" -C acelera-deploy -f acelera-deploy
-ssh-copy-id -i acelera-deploy.pub deploy@VPS_IP
 ssh-keyscan -t ed25519 VPS_IP          # value for VPS_KNOWN_HOSTS
+```
+
+Install the public key for `deploy` (it has no password, so `ssh-copy-id`
+cannot log in as it). As root on the VPS, paste the contents of
+`acelera-deploy.pub`:
+
+```sh
+cat >> /home/deploy/.ssh/authorized_keys     # paste, then Ctrl-D
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
 In GitHub → Settings → Environments, create `production` (optionally require
@@ -49,17 +59,23 @@ As `deploy` on the VPS, create `/opt/acelera-news/.env` from
 [`deploy/.env.example`](../deploy/.env.example) and `chmod 600` it. Use a long
 random database password (`openssl rand -hex 24`) in both `POSTGRES_PASSWORD`
 and `DATABASE_URL`. Without a domain keep `SITE_ADDRESS=:80` and set `SITE_URL`
-to `http://VPS_IP`. Every worker stage stays `false` until it is approved.
+to `http://VPS_IP`. Set `BACKUP_UID` to `id -u deploy`. Leave `RELEASE`
+empty: the first release fills it. Every worker stage stays `false` until it
+is approved.
 
 ## 4. Release
 
 GitHub → Actions → Release → **Run workflow** on `main` with **deploy**
-checked. The job copies `compose.yaml` and `Caddyfile`, pulls the commit's
-images, runs migrations, starts the stack and checks that the site answers. The
-deployed commit is written to `/opt/acelera-news/RELEASE`.
+checked. The job builds the commit's images, copies `compose.yaml`, `Caddyfile`
+and `rollout.sh`, and runs `rollout.sh <sha>` on the VPS: pull, migrations,
+start, then a check that Next.js answers. Only then is the SHA written to
+`RELEASE` in `.env` (and to `/opt/acelera-news/RELEASE`), so a later manual
+`docker compose up -d` keeps the last good release.
 
-**Rollback:** run the workflow from an earlier commit. Migrations are
-forward-only, so each release must still work with the previous schema.
+**Rollback:** run the workflow on `main` with **deploy** checked and **release**
+set to the full SHA of an earlier release; it redeploys those images without
+building. Migrations are forward-only, so each release must still work with the
+previous schema.
 
 ## 5. Domain (later)
 

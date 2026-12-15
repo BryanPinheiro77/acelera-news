@@ -27,13 +27,17 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
   commit SHA and `main`. Building in Actions keeps the small VPS free of
   compilation load.
 - **Releases are manual:** running the Release workflow with `deploy` checked
-  copies the stack files over SSH, pulls the commit's images, starts the stack
-  with `--wait` and checks that the site answers. The `production` environment
-  can require approval. Rolling back means running the workflow for an earlier
-  commit; migrations stay forward-only, so a release must keep working with the
-  previous schema for one release.
+  copies the stack files over SSH and runs `deploy/rollout.sh <sha>`: pull,
+  start with `--wait`, then probe Next.js directly; only a successful release
+  is recorded in `.env`. The `production` environment can require approval.
+  Rolling back redeploys an earlier SHA's images without building; migrations
+  stay forward-only, so a release must keep working with the previous schema.
+  The deploy user is in the docker group, which is root-equivalent on the VPS,
+  so the GitHub deploy key must be treated as a root credential.
 - **Secrets** live only in `/opt/acelera-news/.env` on the VPS (mode 600):
   database password and URL, provider key and worker gates, all off by default.
+  Each container receives only what it uses; the provider key reaches the
+  worker alone.
   GitHub holds only the SSH deploy key, the VPS address and its host key.
 - **Domain:** none yet. `SITE_ADDRESS=:80` serves HTTP by IP; setting a domain
   name makes Caddy obtain and renew HTTPS certificates automatically.

@@ -9,9 +9,13 @@ on:
   workflow_dispatch:
     inputs:
       deploy:
-        description: Deploy this commit to the VPS after building
+        description: Deploy to the VPS
         type: boolean
         default: false
+      release:
+        description: Existing image SHA to redeploy without building (rollback); empty builds this commit
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -27,6 +31,7 @@ env:
 jobs:
   images:
     name: Build images
+    if: github.event_name == 'push' || inputs.release == ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -39,21 +44,29 @@ jobs:
       - name: Log in to GHCR
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Build and push
         run: |
           set -euo pipefail
-          docker build -t "$API_IMAGE:$GITHUB_SHA" -t "$API_IMAGE:main" apps/api
-          docker build -t "$WEB_IMAGE:$GITHUB_SHA" -t "$WEB_IMAGE:main" apps/web
+          docker build -t "$API_IMAGE:$GITHUB_SHA" apps/api
+          docker build -t "$WEB_IMAGE:$GITHUB_SHA" apps/web
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
             docker push "$image:$GITHUB_SHA"
-            docker push "$image:main"
+            # Only main may move the main tag.
+            if [ "$GITHUB_REF" = refs/heads/main ]; then
+              docker tag "$image:$GITHUB_SHA" "$image:main"
+              docker push "$image:main"
+            fi
           done
 
   deploy:
     name: Deploy to VPS
     needs: images
-    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    if: >-
+      always() && github.event_name == 'workflow_dispatch' && inputs.deploy &&
+      github.ref == 'refs/heads/main' &&
+      (needs.images.result == 'success' || needs.images.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
@@ -61,6 +74,18 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - name: Choose release
+        id: release
+        env:
+          REQUESTED: ${{ inputs.release }}
+        run: |
+          set -euo pipefail
+          release="${REQUESTED:-$GITHUB_SHA}"
+          if ! printf '%s' "$release" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "release must be a full lowercase commit SHA" >&2
+            exit 1
+          fi
+          echo "sha=$release" >> "$GITHUB_OUTPUT"
       - name: Configure SSH
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -73,16 +98,13 @@ jobs:
           chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
       - name: Copy stack files and roll out
         env:
-          HOST: ${{ secrets.VPS_HOST }}
-          USER: ${{ secrets.VPS_USER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          RELEASE: ${{ steps.release.outputs.sha }}
         run: |
           set -euo pipefail
           ssh_opts=(-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
-          scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile "$USER@$HOST:/opt/acelera-news/"
-          ssh "${ssh_opts[@]}" "$USER@$HOST" "cd /opt/acelera-news && \
-            export RELEASE=$GITHUB_SHA && \
-            docker compose pull --quiet && \
-            docker compose up -d --remove-orphans --wait --wait-timeout 180 postgres caddy web api worker backup && \
-            docker compose ps && \
-            echo $GITHUB_SHA > RELEASE && \
-            curl -fsS -o /dev/null http://127.0.0.1/ && echo 'site responded'"
+          scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile deploy/rollout.sh "$VPS_USER@$VPS_HOST:/opt/acelera-news/"
+          # RELEASE is a validated SHA, expanded on the runner on purpose.
+          # shellcheck disable=SC2029
+          ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "sh /opt/acelera-news/rollout.sh $RELEASE"

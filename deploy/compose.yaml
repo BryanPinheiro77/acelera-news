@@ -2,10 +2,11 @@
 # API, worker and database stay on the internal network.
 name: acelera-news
 
+# Each service receives only the settings it uses: the provider key and worker
+# gates reach the worker alone.
 x-api-image: &api-image
-  image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag}
+  image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag (rollout.sh does)}
   restart: unless-stopped
-  env_file: .env
   networks: [internal]
 
 services:
@@ -31,6 +32,8 @@ services:
     <<: *api-image
     entrypoint: ["/usr/local/bin/migrate"]
     restart: "no"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?}
     depends_on:
       postgres: { condition: service_healthy }
 
@@ -39,12 +42,14 @@ services:
     entrypoint: ["/usr/local/bin/api"]
     environment:
       API_ADDR: 0.0.0.0:8080
+      DATABASE_URL: ${DATABASE_URL:?}
     depends_on:
       migrate: { condition: service_completed_successfully }
 
   worker:
     <<: *api-image
     entrypoint: ["/usr/local/bin/worker"]
+    env_file: .env
     environment:
       WORKER_ADDR: 0.0.0.0:8081
     depends_on:
@@ -77,6 +82,8 @@ services:
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
+    # Runs as the deploy user so it can read and prune its own dumps.
+    user: "${BACKUP_UID:-1000}:${BACKUP_UID:-1000}"
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:?}
@@ -89,9 +96,15 @@ services:
       - -c
       - |
         while true; do
-          pg_dump --format=custom --file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump \
-            && find /backups -name 'acelera-*.dump' -mtime +7 -delete
-          sleep 86400
+          file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump
+          if pg_dump --format=custom --file="$$file"; then
+            find /backups -name 'acelera-*.dump' -mtime +6 -delete
+            sleep 86400
+          else
+            echo "backup failed; retrying in one hour" >&2
+            rm -f "$$file"
+            sleep 3600
+          fi
         done
     depends_on:
       postgres: { condition: service_healthy }
