@@ -31,8 +31,10 @@ may await push approval. Production AI execution is disabled.
 - [x] MIT/community policies and baseline Go/frontend verification CI.
 
 The feed now queries the API locally, with initial skeletons, empty/error states,
-pagination and reader-applied visible-tab polling. No live fact-checking, automated publication,
-translation, scheduler, accounts, notifications or hosted website is implemented.
+pagination and reader-applied visible-tab polling. Collection scheduling, checking,
+publication and translation exist offline in the gated worker, but every stage
+starts disabled. No live fact-checking, automated publication, runtime
+translation, accounts, notifications or hosted website is running.
 Kubernetes is a news/evidence subject, not a selected hosting dependency.
 
 ## Beta 1 — activation and deployment
@@ -43,7 +45,7 @@ process and a qualified verification run exist. The path to a public beta is
 activation and deployment, not more features.
 
 - [x] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md) with collection, hourly checking rounds ([trusted web evidence](docs/TRUSTED-EVIDENCE.md)) and translation rounds (durable reconciliation cursor, expired-attempt recovery, gated consumption). Provider and publication activation is #82; discovery stays outside the worker.
-- [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — beta content scope, separate sample, current DeepSeek prices and a spending cap; requires Bryan's explicit approval before any paid call. Depends on #81.
+- [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — [terms, spending limits and 15-minute checking cadence accepted](docs/decisions/0037-provider-terms-budget-and-cadence.md); [ADR 0035](docs/decisions/0035-provider-submission-follows-display-rights.md) lifts the earlier InfoQ submission blocker. Next: the held-out qualification sample (authored cases plus real InfoQ articles labeled by Bryan). Any paid call still requires Bryan's explicit approval of the concrete experiment.
 - [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — [Hostinger VPS with Compose and manual releases](docs/decisions/0038-single-vps-hosting.md); images, stack and [deploy runbook](docs/DEPLOY.md) ready, VPS and domain pending
 - [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — daily `pg_dump` kept 7 days plus Hostinger snapshots; restore procedure tested locally, to repeat on the VPS
 - [ ] [#56 — Hosting-level request limits](https://github.com/BryanPinheiro77/acelera-news/issues/56) — process-local cap done; the edge limit follows #20
@@ -56,9 +58,11 @@ is needed. [ADR 0036](docs/decisions/0036-broad-tech-verification-policy.md)
 widens verification to all technology topics (general, AI, security, research)
 with model-led search and Go validation against a trusted domain registry;
 [#85](https://github.com/BryanPinheiro77/acelera-news/issues/85) adds official
-release announcements as news sources off the critical path. Open decisions:
-hosting option (#20) and the experiment budget (ADR 0008 limits exist; activation
-still needs concrete approval). Publishing without verification is out of scope.
+release announcements as news sources off the critical path. Hosting
+([ADR 0038](docs/decisions/0038-single-vps-hosting.md)) and the experiment budget
+([ADR 0037](docs/decisions/0037-provider-terms-budget-and-cadence.md)) are decided;
+provisioning the VPS/domain and approving the concrete paid experiment remain.
+Publishing without verification is out of scope.
 The beta can ship with originals and a "translation unavailable" label while
 runtime translation (#6) stays off. Accounts and notifications (#17, #18, #54,
 #55) follow the beta. The milestone does not authorize spending, source
@@ -92,7 +96,7 @@ and the reader's chosen language.
 - [x] [#11 — Topic pages, content types and composable filters](https://github.com/BryanPinheiro77/acelera-news/issues/11) — merged in PR #47 as d404f8c after exact-head CI and independent review. Go/PostgreSQL classification, topic filters, bound cursors, News/Papers routes and topic pages have synthetic API/browser checks; real classification/publication execution stays disabled.
 - [ ] [#6 — Platform locales and article overrides](https://github.com/BryanPinheiro77/acelera-news/issues/6) — cookie-backed pt-BR/en/es interface and Go-backed tab-memory overrides are merged; versioned storage/read-only lookup is part of the closed #16 foundation. Feed projection is tracked separately below; runtime generation/rights remain pending.
 - [x] [#52 — Translated feed projection](https://github.com/BryanPinheiro77/acelera-news/issues/52) — merged in PR #66, reusing exact stored title/summary translations and showing availability states
-- [ ] [#53 — Separate research-abstract translation scope](https://github.com/BryanPinheiro77/acelera-news/issues/53) — accepted separate research_abstract contract and offline implementation prepared locally: explicit rights, identified language, complete-input bounds, shared jobs/history and labeled reading; offline diff accepted by PR Reviewer; publication/exact-head CI pending, runtime/provider disabled
+- [x] [#53 — Separate research-abstract translation scope](https://github.com/BryanPinheiro77/acelera-news/issues/53) — [separate research_abstract contract](docs/decisions/0034-research-abstract-translations.md) merged in PR #88: explicit rights, identified language, complete-input bounds, shared jobs/history and labeled reading; runtime/provider disabled
 - [x] [#16 — Versioned translation foundation](https://github.com/BryanPinheiro77/acelera-news/issues/16) — written offline acceptance criteria complete through PR #43, with exact-head CI/bot review and acceptance audit. Storage, reader states/overrides, executor, dormant budgeted adapter, evaluation preparation, intents and enqueue are implemented. Runtime translation is not active; consumer/recovery is #44 and durable publication linkage is #45. Real quality, source rights and activation remain separate.
 - [x] [#44 — Translation consumer, claiming and recovery](https://github.com/BryanPinheiro77/acelera-news/issues/44) — offline scope accepted through PR #72. PostgreSQL leases, bounded oldest-first consumption, read states, dispatch fencing and recovery are implemented. Runtime activation and explicit replacement requests remain separate.
 - [x] [#45 — Durable publication-to-enqueue linkage](https://github.com/BryanPinheiro77/acelera-news/issues/45) — [atomic publication/enqueue and bounded historical reconciliation implemented offline](docs/decisions/0026-atomic-publication-translation-intents.md); merged in PR #73, runtime remains disabled
@@ -107,10 +111,10 @@ a preference cookie and temporary tab-scoped article overrides.
 Accepted in ADR 0010: 60-second visible-tab polling with reader-applied updates,
 compact three-column desktop cards (two at intermediate widths) and mobile lists for feed and future topic pages. Initial loading, empty results and backend failure must remain distinct.
 
-## 3. Broader and reliable collection — planned
+## 3. Broader and reliable collection — in progress
 
-- [ ] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — [bounded offline CISA KEV collector and persistence](docs/CISA-KEV.md) implemented locally under [ADR 0032](docs/decisions/0032-cisa-kev-catalog.md); independent review/push pending, no runtime source or publication activation
-
+- [x] [#46 — Official vulnerability advisory collection](https://github.com/BryanPinheiro77/acelera-news/issues/46) — [bounded offline CISA KEV collector and persistence](docs/CISA-KEV.md) under [ADR 0032](docs/decisions/0032-cisa-kev-catalog.md) merged in PR #86; no runtime source or publication activation
+- [ ] [#85 — Official Go, PostgreSQL and Kubernetes release announcements as news sources](https://github.com/BryanPinheiro77/acelera-news/issues/85) — admission design pending; off the Beta 1 critical path since ADR 0035
 - [ ] [#1 — Brazilian publisher permission research](https://github.com/BryanPinheiro77/acelera-news/issues/1)
 - [x] [#10 — arXiv Atom and research provenance](https://github.com/BryanPinheiro77/acelera-news/issues/10) — merged in PR #49 as 4a7f3a2 after independent review and three passing CI jobs on 5385356. Seven categories, versioned metadata and complete original abstracts are implemented offline; runtime source/abstract admission and provider gates remain disabled.
 - [x] [#9 — Scheduling, retries and source health](https://github.com/BryanPinheiro77/acelera-news/issues/9) — [bounded RSS/Atom scheduling and recovery implemented offline](docs/decisions/0029-bounded-collection-scheduling.md); merged in PR #79, runtime schedule disabled
@@ -124,7 +128,7 @@ Accepted cadence: RSS/Atom every 15 minutes and DeepSeek analysis every hour.
 The offline scheduling pass exists (#9); neither schedule runs until #81. Scheduling/recovery mechanisms, source expansion
 and grouping still need discussion; analysis must respect shared provider limits.
 
-## 4. Contribution safeguards and operations — planned
+## 4. Contribution safeguards and operations — in progress
 
 - [x] [#22 — Issue forms and pull request guidance](https://github.com/BryanPinheiro77/acelera-news/issues/22) — implemented; YAML/basic structure checked, GitHub form rendering not browser-tested
 - [x] [#7 — PostgreSQL CI and main-branch protection plan](https://github.com/BryanPinheiro77/acelera-news/issues/7) — merged in PR #29 with all three hosted jobs passing; main-protection settings remain a proposal awaiting separate agreement
@@ -141,12 +145,19 @@ release continuity are separate problems. No deployment is authorized.
 
 ## 5. Optional accounts and delivery — planned, design pending
 
-- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — Lucas-M7 volunteered a Proposed ADR without code; coordinate before overlapping work. No login/session mechanism is selected by that proposal.
+- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — [ADR 0023](docs/decisions/0023-accounts-and-cookie-sessions.md) proposal merged in PR #63; Lucas-M7's [PR #69](https://github.com/BryanPinheiro77/acelera-news/pull/69) records the agreed decisions (email/password, opaque PostgreSQL sessions, Argon2id, email verification/reset, Origin-based CSRF) and awaits review/merge. No implementation yet; coordinate with Lucas-M7 before overlapping work.
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
 - [ ] [#54 — Topic interest persistence and controls](https://github.com/BryanPinheiro77/acelera-news/issues/54) — implementation follow-up of #18, coordinated with #17; interests never implicitly enable notifications
 - [ ] [#55 — Personalized feed from explicit interests](https://github.com/BryanPinheiro77/acelera-news/issues/55) — follow-up of #18; agree selection/empty states/cursor behavior, without implied tracking or an AI recommender
 
-Reading remains open. Login method, account features, retention and delivery
+Order: #17 comes first. #54 interests need an owner identity for server-side
+ownership and cross-device persistence, #55 selects from those saved interests,
+and #18 delivery needs a verified destination and revocable consent. Design,
+contracts and synthetic tests for #54/#55/#18 can proceed in parallel. Whether
+guests may follow topics before signing in (device-only, later merged into an
+account) remains an open decision under #18/#54.
+
+Reading remains open. Account features, retention and the notification delivery
 channel/provider need discussion. If password login is selected, store salted
 password hashes in the database. Application secrets belong in server environment
 variables. Notification consent is separate from creating an account.
