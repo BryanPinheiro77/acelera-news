@@ -35,6 +35,7 @@ export default async function Home() {
           </div>
           <div data-landing-reveal className="cover-stage">
           <div className="editorial-cover" aria-label={m.coverLabel}>
+            <div className="cover-paper">
             <div data-cover-part="masthead" className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
             <div className="cover-title" aria-hidden="true">
               <span className="cover-line"><span data-cover-part="title">TECH</span></span>
@@ -42,6 +43,7 @@ export default async function Home() {
               <span className="cover-line"><span data-cover-part="title">{m.coverLast}</span></span>
             </div>
             <div data-cover-part="footer" className="cover-bottom"><span>{m.coverFirstLine}</span><span>{m.coverSecondLine}</span></div>
+            </div>
           </div>
           </div>
         </section>
@@ -54,6 +56,7 @@ export default async function Home() {
             </p>
           </div>
           <p data-landing-reveal className="project-premise">{m.landingPremise}</p>
+          <div className="landing-discovery">
           <div className="landing-editions">
             <article data-landing-reveal>
               <h3><Link className="edition-link" href="/feed">{m.news} <Arrow /></Link></h3>
@@ -73,6 +76,7 @@ export default async function Home() {
                 <li data-landing-reveal key={topic.name}><h3>{m[topic.name]}</h3><p>{m[topic.detail]}</p></li>
               ))}
             </ul>
+          </div>
           </div>
           <LandingWalkthrough messages={m} />
         </section>

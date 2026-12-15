@@ -1,11 +1,13 @@
 import { Arrow } from "./arrow";
 import type { Messages } from "@/lib/i18n/messages";
+import { LandingWalkthroughMotion } from "./landing-walkthrough-motion";
 
 // Native radios keep the explanatory walkthrough usable without JavaScript.
 // This contains no publication data and never calls the article API.
 export function LandingWalkthrough({ messages: m }: { messages: Messages }) {
   return (
     <section className="landing-walkthrough" aria-labelledby="walkthrough-title">
+      <LandingWalkthroughMotion />
       <div data-landing-reveal className="walkthrough-intro">
         <h3 id="walkthrough-title">{m.landingWalkthroughTitle}</h3>
         <p>{m.landingWalkthroughIntro}</p>
@@ -24,6 +26,12 @@ export function LandingWalkthrough({ messages: m }: { messages: Messages }) {
         <figure className="walkthrough-screen">
           <figcaption>{m.landingDemoNotice}</figcaption>
           <div className="demo-screen-header"><span className="demo-brand">acelera news</span><span>{m.landingDemoOpen}</span></div>
+          <div className="demo-state-heading">
+            <span className="demo-state-choose"><b>01 / 03</b>{m.landingDemoChoose}</span>
+            <span className="demo-state-read"><b>02 / 03</b>{m.landingDemoRead}</span>
+            <span className="demo-state-context"><b>03 / 03</b>{m.landingDemoContext}</span>
+          </div>
+          <div className="demo-panels">
           <div className="demo-panel demo-choose">
             <div className="demo-areas"><strong>{m.news}</strong><span>{m.papers}</span></div>
             <p className="demo-caption">{m.landingDemoSelection}</p>
@@ -44,6 +52,7 @@ export function LandingWalkthrough({ messages: m }: { messages: Messages }) {
               <div><dt>{m.landingDemoOriginalLabel}</dt><dd>{m.landingDemoOriginalValue}</dd></div>
             </dl>
             <p className="demo-caption">{m.landingDemoTranslationLimit}</p>
+          </div>
           </div>
         </figure>
       </div>

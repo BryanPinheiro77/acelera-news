@@ -83,29 +83,39 @@ Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
 
-## Reference-led presentation refinement (2026-12-15)
+## Reference-led presentation and interaction refinement (2026-12-15)
 
-Bryan requested a materially fuller landing informed by Octo, Pulso, LockIn and
-NUX, and explicitly rejected the small 12 px lateral settle. This supersedes the
-earlier cover entrance variants and sparse presentation, while keeping the
-accepted brand, public-reading/data contracts and disabled provider boundaries.
+Bryan requested a fuller landing informed by Octo, Pulso, LockIn and NUX, then
+explicitly selected scroll-following walkthrough steps and requested clearer
+chapters, distinguishable surfaces, perceptible state changes and bidirectional
+entrances. This supersedes sparse presentation, tiny cover settling, once-only
+reveals and identical fade/up behavior while retaining all public-data boundaries.
 
-The project presentation now explains the proposition, two format entry points
-with shared topics, and a three-step code-native interface demonstration. It uses
-native radios and scoped CSS, is explicitly illustrative, contains no news facts
-or actual source/date/count and performs no API read. It is separate from the
-real News sample and never replaces an empty/failing API result. A reader-control
-chapter explains theme choice and reader-applied feed updates with a labeled
-notice example; available reading and planned capabilities remain distinct.
+The project introduces its proposition, combines both format links with shared
+topics, then demonstrates selection, internal admitted reading and context. The
+demo stays visibly illustrative and never supplies actual news/source/date/count
+or an API fallback. Native radio selection is the no-JS and short/narrow fallback.
+A small client enhancement centers the panel only when its measured size fits,
+follows actual step-center crossings without scroll-jacking, and respects manual/
+keyboard choices. A state cue and distinct constant-height compositions make
+state changes clear. Only content animates; no timer carousel or perpetual loop.
 
-The cover uses a finite editorial composition: sheet mask, masthead, whole title
-lines and footer, ending within 960 ms through existing timing/easing tokens.
-The stage owns the mask and cancellation; the inner cover owns static tilt/hover.
-No entrance rotation/scale, perpetual float, blur or per-letter article effect.
-Static/no-JS/reduced-motion content remains visible. Hidden tabs, reduction,
-focus, removal and unmount release all layers. The hidden-pulse specificity fix
-and actual frozen-time/resume regression remain required.
+Surface roles are mint illustration, neutral editorial News and green-wash
+reading explanation. Semantic chapter separation and spacing are accepted;
+decorative rules above each format heading and random topic/card colors remain
+rejected. Full-exit re-entry uses 80px hysteresis and symmetric 128px arrival
+insets, preserves focused/readable content, and varies by heading, anchored body,
+editorial stagger and walkthrough state.
 
-Independent PR Reviewer assessment must cover the new cumulative head, including
-revalidation of the prior P2 fix. This presentation work authorizes no Go policy
-change, provider activation, deployment or push.
+Cover masking belongs to the local paper inside the outer tilt/hover wrapper,
+with positive insets and finite whole-title-line composition. Shared theme
+behavior remains a circular color reveal without geometry interpolation or
+snapshot resampling, with interruption fallback. Hidden/reduced/removal/unmount
+cleanup and the hidden-pulse specificity/frozen-time regression remain required.
+
+The reported physical Safari artifacts are a material validation limit; this
+host's Chromium/WebKit frames/geometry do not establish exact Safari equivalence.
+The existing PR Reviewer must assess the new cumulative head and independently
+revalidate the P2 fix. Prior targets were superseded, not finally certified.
+This presentation work authorizes no backend/provider activation, deployment,
+repository-control change or push.

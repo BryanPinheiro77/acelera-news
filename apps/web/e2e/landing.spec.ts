@@ -8,6 +8,117 @@ declare global {
 
 const newsURL = "**/api/articles?area=news&limit=3";
 
+test("slow scroll changes tour state near the centered panel in both directions", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const root = page.locator(".landing-walkthrough");
+  await expect(root).toHaveAttribute("data-tour-sticky", "");
+  await page.locator(".walkthrough-layout").scrollIntoViewIfNeeded();
+  await expect(page.locator(".walkthrough-layout")).not.toHaveAttribute("data-reveal-pending");
+  const changes = await root.evaluate(async (node) => {
+    document.documentElement.style.scrollBehavior = "auto";
+    const steps = Array.from(node.querySelectorAll<HTMLLabelElement>(".walkthrough-steps label"));
+    const screen = node.querySelector(".walkthrough-screen")!;
+    const center = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
+    const start = center(steps[0]) + scrollY - innerHeight / 2 - 60;
+    const end = center(steps[2]) + scrollY - innerHeight / 2 + 60;
+    const records: { direction: string; id: string; delta: number; panelCenter: number; height: number }[] = [];
+    for (const direction of ["down", "up"]) {
+      let previous: string | undefined;
+      const delta = direction === "down" ? 12 : -12;
+      for (let y = direction === "down" ? start : end; direction === "down" ? y <= end : y >= start; y += delta) {
+        scrollTo(0, y);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        const active = steps.find((step) => step.querySelector("input")!.checked)!;
+        const id = active.querySelector("input")!.id;
+        if (previous && previous !== id) records.push({ direction, id, delta: center(active) - center(screen), panelCenter: center(screen), height: screen.getBoundingClientRect().height });
+        previous = id;
+      }
+    }
+    return records;
+  });
+  expect(changes.map(({ direction, id }) => `${direction}:${id}`)).toEqual(["down:demo-Read", "down:demo-Context", "up:demo-Read", "up:demo-Choose"]);
+  expect(changes.every(({ delta, panelCenter }) => Math.abs(delta) <= 32 && Math.abs(panelCenter - 500) <= 2)).toBe(true);
+  expect(new Set(changes.map(({ height }) => height)).size).toBe(1);
+});
+
+test("tour follows scroll in both directions, respects manual choice and pauses while hidden", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator(".landing-walkthrough")).toHaveAttribute("data-tour-motion", "ready");
+  const scrollStep = async (step: string) => {
+    await page.locator(`label[for="demo-${step}"]`).evaluate(async (node) => {
+      document.documentElement.style.scrollBehavior = "auto";
+      window.scrollTo(0, node.getBoundingClientRect().top + scrollY + node.getBoundingClientRect().height / 2 - innerHeight / 2);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+  };
+  for (const step of ["Choose", "Read", "Context", "Read", "Choose"]) {
+    await scrollStep(step);
+    await expect(page.locator(`#demo-${step}`)).toBeChecked();
+  }
+  await page.locator('label[for="demo-Context"]').click();
+  await page.evaluate(() => window.scrollBy(0, 10));
+  await expect(page.locator("#demo-Context")).toBeChecked();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await scrollStep("Read");
+  await expect(page.locator("#demo-Context")).toBeChecked();
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "visibilityState"); document.dispatchEvent(new Event("visibilitychange"));
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await scrollStep("Context");
+  await scrollStep("Choose");
+  await expect(page.locator("#demo-Choose")).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 500 });
+  await expect(page.locator(".landing-walkthrough")).not.toHaveAttribute("data-tour-sticky");
+  await page.locator('label[for="demo-Choose"]').click();
+  await page.locator(".walkthrough-screen").scrollIntoViewIfNeeded();
+  await expect(page.locator("#demo-Choose")).toBeChecked();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("each landing chapter re-enters after full exit, without replay on tiny reversals", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this instanceof HTMLElement && this.hasAttribute("data-landing-reveal")) this.dataset.testEntrances = String(Number(this.dataset.testEntrances ?? 0) + 1);
+      return original.call(this, frames, options);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+  for (const selector of [".section-intro", ".project-premise", ".landing-editions article", ".coverage-note", ".coverage-list li", ".walkthrough-intro", ".walkthrough-layout", "#latest-news .article-row", ".reading-overview", ".reading-principles > div", ".landing-direction > div", ".landing-questions h2", ".landing-questions details", ".closing-section"]) {
+    const target = page.locator(selector).first();
+    const centerTarget = async () => target.evaluate(async (node) => {
+      document.documentElement.style.scrollBehavior = "auto";
+      scrollTo(0, node.getBoundingClientRect().top + scrollY + Math.min(node.getBoundingClientRect().height / 2, innerHeight / 4) - innerHeight / 2);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await centerTarget();
+    await expect.poll(() => target.getAttribute("data-test-entrances").then(Number)).toBeGreaterThan(0);
+    const count = Number(await target.getAttribute("data-test-entrances"));
+    await page.evaluate(async () => {
+      document.documentElement.style.scrollBehavior = "auto"; scrollBy(0, 8); scrollBy(0, -8);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await expect(target).toHaveAttribute("data-test-entrances", String(count));
+    await target.evaluate(async (node) => {
+      const top = node.getBoundingClientRect().top + scrollY;
+      scrollTo(0, top > innerHeight + 80 ? 0 : top + node.getBoundingClientRect().height + innerHeight + 160);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    });
+    await centerTarget();
+    await expect(target).toHaveAttribute("data-test-entrances", String(count + 1));
+    await expect(target).not.toHaveAttribute("data-reveal-pending");
+  }
+});
+
 test("pending pulse pauses in hidden tabs and resumes only while visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   let release: (() => void) | undefined;
@@ -53,7 +164,7 @@ test("cover composes its sheet and whole title lines in a finite sequence", asyn
     const original = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = original.call(this, frames, options);
-      if (this.matches(".cover-stage, [data-cover-part]")) {
+      if (this.matches(".cover-paper, [data-cover-part]")) {
         // Capture the real sequence before load/CI latency can finish it.
         animation.pause();
       }
@@ -69,14 +180,14 @@ test("cover composes its sheet and whole title lines in a finite sequence", asyn
     const frames = [0, end / 2, end].map((time) => {
       for (const animation of animations) animation.currentTime = time;
       return {
-        clip: getComputedStyle(node).clipPath,
+        clip: getComputedStyle(node.querySelector(".cover-paper")!).clipPath,
         titleOffsets: Array.from(node.querySelectorAll('[data-cover-part="title"]')).map((part) => new DOMMatrixReadOnly(getComputedStyle(part).transform).m42),
       };
     });
     for (const animation of animations) animation.currentTime = 0;
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
     document.dispatchEvent(new Event("visibilitychange"));
-    const afterHidden = { remaining: node.getAnimations({ subtree: true }).length, clip: getComputedStyle(node).clipPath,
+    const afterHidden = { remaining: node.getAnimations({ subtree: true }).length, clip: getComputedStyle(node.querySelector(".cover-paper")!).clipPath,
       titleOffsets: Array.from(node.querySelectorAll('[data-cover-part="title"]')).map((part) => new DOMMatrixReadOnly(getComputedStyle(part).transform).m42) };
     Reflect.deleteProperty(document, "visibilityState");
     document.dispatchEvent(new Event("visibilitychange"));
@@ -239,7 +350,7 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   expect(await page.evaluate(() => window.landingMotionRecords.filter((record) => record.target === "hero-copy").length)).toBe(6);
-  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(true);
+  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-paper"))).toBe(true);
   await expect(page.locator(".reading-principles > div").last()).toHaveAttribute("data-reveal-pending", "");
   const poster = page.locator(".editorial-cover");
   await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);

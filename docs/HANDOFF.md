@@ -22,28 +22,33 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 ## Current #58 presentation (local, 2026-12-15)
 
-Bryan requested a materially fuller presentation informed by Octo, Pulso, LockIn
-and NUX, and rejected the 12 px cover settle. The landing now explains the project,
-the two formats and shared topics, a native three-step interface demonstration,
-open reading, provenance/language and reader-controlled updates, then separates
-available reading from planned publication/translation/accounts capabilities.
-The demo is explicitly illustrative, contains no news facts and makes no API read.
+The fuller reference-led narrative remains, with clear proposition, combined
+formats/topics and mechanism chapters. The demo has a mint canvas, numbered
+state cue and distinct compositions; actual News stays on neutral paper cards
+and reading explanation has a green wash. The demo remains labeled and isolated.
 
-The cover composes its sheet, masthead and whole title lines over a finite 960 ms
-sequence, preserving independent hover and all existing cancellation guards.
-The hidden-pulse P2 fix and frozen-time/resume regression remain intact.
-Lint/types/32 Node tests/production build and 26 Chromium/WebKit cases passed;
-the two strengthened sequence/focus cases then passed again in both engines.
-Desktop/mobile/light/dark full-page captures and actual normal-speed cover
-samples were inspected; a local video was recorded. Firefox, human assistive technology, production
-performance/conversion and hosted CI remain unverified.
+Wide/fit viewports use centered scroll-following steps with click/keyboard
+override. Short/narrow/no-JS use native manual selection. Cover masking now runs
+inside the tilted outer wrapper with positive local insets. Re-entry requires a
+full 80px exit and uses 128px entrance insets in both directions. Heading, anchored
+text, editorial stagger and demo-state motion have separate roles. Shared theme
+snapshots suppress UA geometry/resampling and cancel safely on interruption.
+The exact detached-strip/zoom symptoms in physical Safari were not reproduced
+on this host; updated Chromium/WebKit rendered frames and geometry were checked.
 
-See [surface record](LANDING-RECENT-NEWS.md) and
-[author audit](audits/killer-landing-2026-12-14.md). The coordinator must request
-the existing PR Reviewer's cumulative assessment of the final head, including
-independent revalidation of the hidden-pulse fix. No push, deployment, source/
-provider or backend activation occurred. Preview 3158 and its explicitly fictional,
-bounded fixture/proxy remain coordinator-owned and running.
+Lint/types/32 Node tests and production builds passed. The full 38-case Chromium/
+WebKit run passed before the final one-line symmetric-top-inset change; the exact
+changed source passed 30 affected landing/theme cases, then 6 strengthened theme cases.
+Do not describe the earlier full run as an unchanged-head full-suite result.
+Normal-speed recordings/frames, center-crossing measurements and all-chapter
+re-entry checks are recorded in [author audit](audits/killer-landing-2026-12-14.md)
+and [surface record](LANDING-RECENT-NEWS.md).
+
+Independent review targets/assessments were superseded; 6d2f5d7 was never finally
+certified. The coordinator must request the existing PR Reviewer's cumulative
+assessment and independent hidden-pulse P2 revalidation on the final head.
+No push, hosted CI, deployment, backend/provider activation or external data
+change. Preview3158, fixture and proxy remain coordinator-owned and running.
 
 ## VPS deployment — 2026-12-14 (#20, #21)
 

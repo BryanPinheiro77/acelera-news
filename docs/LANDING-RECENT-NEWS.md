@@ -42,79 +42,88 @@ interval, visibility-based refresh or automatic retry. Displayed cards are a
 request-time sample; withdrawal is applied on the next read, and the internal
 reader always enforces current visibility.
 
-## Reference-led project presentation
+## Current presentation and motion
 
-The landing now presents the reader's job and the project idea before explaining
-specific actions: choose News/Papers and topics, open admitted summaries/abstracts
-on the site, inspect original/source/date/language context, and apply feed updates
-when ready. Both formats span the same four supported topics; multiple topics may
-apply. Interface language and theme choices remain working reader preferences.
-Evidence checking, automatic publication, translation generation, accounts,
-interests, notifications and the assistant remain preparation/plans.
+The reference-led project story remains: proposition, two formats with shared
+topics, a three-step interface tour, actual News sample, reading controls,
+available/planned capabilities, practical questions and open-reading CTA.
+Formats/topics occupy one tonal chapter; a major separator introduces the tour.
+The mint demo, paper News cards and green-wash reading chapter have distinct
+roles without random card colors or a topic-color mapping.
 
-LandingWalkthrough is a server component with native radio selection and scoped
-CSS. Three illustrative screens explain selection, internal reading and context.
-The always-visible caption states that it is an interface demonstration with
-illustrative content. It supplies no factual headline/source/date/count, performs
-no request, and is never a fallback for the real API sample. The feed-update
-notice is likewise explicitly an example. Native keyboard and no-JS operation
-are tested. No new client component, dependency or animation loop was added.
+LandingWalkthrough remains a server component with native radio controls and
+explicitly illustrative text. A small client enhancement observes chapter
+visibility, measures the panel and schedules at most one bounded read of three
+labels per actual scroll frame. It never writes scroll position, moves focus,
+adds data reads or re-renders React on scroll. On wide/fit screens the frame is
+centered; symmetric first/last runway allows label centers to cross the actual
+frame center while it remains sticky. A numbered cue and distinct selection,
+paper-reading and source-context compositions identify the state. CSS grid
+reserves the largest intrinsic panel height; only its content animates 300ms.
 
-The four user references were inspected in Orca beyond their heroes, including
-product chapters, diagrams/screens, practical next steps and animation effects.
-Adapted principles: Octo's labeled mechanism demonstration, Pulso's feature-to-
-screen connection, LockIn's staged user journey/limits, NUX's cohesive narrative.
-No code, assets, branding, prices, activity claims or commercial mechanisms copied.
+Manual selection holds across small scrolls; automatic following resumes only
+after at least max(160px, 35% viewport) of further scrolling. Keyboard-visible
+focus prevents automatic changes. Hidden/theme transitions suspend effects.
+When the frame cannot fit (including short/narrow screens), selection is native
+and manual, so reaching the panel cannot undo a choice. No-JS retains the same
+native controls. Reduced motion changes the state without a spatial animation.
 
-## Motion and lifecycle
+The cover now clips .cover-paper in its own local coordinates, inside the outer
+element that owns static tilt and hover. Positive insets replace the negative
+stage mask. Its existing finite sheet/masthead/whole-line/footer sequence still
+ends by 960ms. No entrance rotation/scale, blur or perpetual float. The author's
+updated rendered matrix covers both engines/themes and actual hover, with no
+detached strip/seam observed; see the audit for reproduction limits.
 
-The rejected 12 px settle is replaced by an editorial composition. The outer
-cover stage reveals the sheet with a clip mask over 600 ms. Masthead opacity enters
-at 90 ms for 220 ms. Three whole title lines enter from below their individual line
-masks at180/270/360ms, each over 600 ms. Footer opacity enters at450ms for 220 ms.
-All use existing CSS timing/easing tokens; the full sequence ends by 960 ms.
-No entrance rotation/scale, perpetual float, heavy blur, per-letter article
-effect or new dependency. The inner cover retains static tilt and hover ownership.
+Headings lift 18px over 600ms, supporting text remains anchored with opacity,
+editorial entries lift 20px with a bounded sibling stagger, and the demo changes
+through its separate 300ms panel transition. Re-entry is armed only after a full
+exit beyond 80px and uses symmetric 128px entrance insets. Previously read content
+is not hidden offscreen; tiny reversals, theme changes and focused descendants
+do not cause replay. Hidden/reduced/removal/unmount release pending text and
+cancel owner effects. The ordinary feed does not opt into these entrances.
 
-The controller tracks each layer under its cover-stage owner. Hidden tabs,
-reduced-motion changes, focus, removal and unmount cancel the entire composition
-and release pending content. Static/no-JS/reduced-motion views remain readable.
-The existing hero groups and individual scroll targets keep the 128 px inset and
-once-per-mount behavior. There is no scroll-position React state or scroll handler.
+The shared theme circle remains 650ms from the selected button. UA root group/
+image-pair geometry animation is disabled; snapshots use object-fit:none.
+Resize, hidden tabs, reduction and unmount cancel/skip safely without losing the
+preference. Same-resolved-theme, system/media and storage behavior is preserved.
+Chromium/WebKit stable baselines had identity geometry; exact physical Safari
+zoom and detached-strip symptoms were not reproduced and are not claimed proven.
 
-The pending skeleton uses matching rounded desktop card geometry and a mobile
-editorial list. Its group pulse runs only while busy/visible/motion-enabled.
-The independent P2 remains fixed by matching active-shorthand specificity in the
-later hidden rule. The Chromium/WebKit regression checks actual frozen animation
-time and resumed time, followed by offscreen and response removal.
+## Verification and evidence
 
-## Current verification and evidence
+Lint, installed Next 16.5.1 type generation/TypeScript,32Node tests and production
+builds passed. A full 38-case Chromium/WebKit run passed before the final top-inset
+line changed from 0 to 128px. The exact changed source has a separate 30-case
+landing/theme run, covering up/down center crossings, every chapter's full-exit
+re-entry, tiny reversals, focus, reduction, hidden tabs, native short/no-JS
+fallback, states/layout/locales and theme geometry/interruption.
+That 30-case run passed, followed by 6 passing final theme cases with stronger device/navigation assertions; reader results from the earlier
+full run are historical for this line.
 
-- ESLint, installed Next16.5.1 type generation/TypeScript,32 Node tests and the
-  production build passed, with the preview stopped/restarted by the coordinator.
-- Full loopback suite:26 passes (9 landing and 4 reader cases per Chromium/WebKit).
-  After strengthening cover hidden-cancellation and native-radio focus assertions,
-  those two cases passed again in both engines; application code was unchanged.
-- Width 390/1000/1440, all locales, light/dark, long/missing data, source escaping,
-  main-region Axe, native keyboard/FAQ/no-JS, error/retry/empty and bounded requests.
-- The native demonstration stays usable without scripts and separate from an
-  empty real News sample; selecting steps does not add API reads.
-- Normal-speed production cover rendering was sampled through requestAnimationFrame
-  and screenshots at start/200/450/750/1100ms, with a local recording. Actual
-  sampled title offsets progressed from approximately 100px to0, the mask cleared,
-  and no cover effects remained running after completion. The test-only paused
-  keyframe capture separately verifies ordering and full hidden-tab cancellation.
-- Author inspected complete desktop/mobile light/dark captures plus the walkthrough
-  selection/reading/context states and cover intermediate/end/hover captures.
+Slow normal-speed crossings measured about13–15px between active label and panel
+centers, with the sticky panel centered within a fraction of a pixel and unchanged
+height. Normal full-page down/up recordings and role captures inspect project,
+premise, formats/topics, tour, News and reading; automated replay additionally
+covers direction, FAQ and closing. The latter need a genuine exit, not reversal
+while they remain on screen.
 
-Ignored artifacts: .impeccable/review/landing-{390,1440}-{light,dark}.png,
-killer-loading-{desktop,mobile}.png, editorial-normal-{0,200,450,750,1100}.png,
-editorial-hover.png and editorial-motion-video/*.webm. The author audit records
-reference inspection, current findings, detector scope and remaining suggestions.
+Ignored artifacts under .impeccable/review include landing-{390,1440}-{light,dark}.png,
+center-*-{down,up}-*-{start,mid}.png, center-scroll-video/, final-normal-*.png,
+final-motion-video/, cover-final-*.png, cover-final-connectivity.json,
+symmetric-role-*.png/json and symmetric-role-video/. At an early blank-paper
+frame, all 8 engine/theme/hover combinations had one connected mint region.
+Later title/masthead frames were inspected separately; this pixel check does
+not alone establish absence of every possible compositor artifact.
 
-This author implementation pass does not replace independent cumulative PR review.
-The coordinator owns the existing PR Reviewer request, push approval and exact-head
-hosted CI. No Firefox runtime, human screen-reader session, production INP/
-conversion result, real catalog evidence, paid provider use or public deployment
-is claimed. The preview's optional delay and fictional Go data remain external
-to production code and under coordinator ownership.
+The bounded localized 3-News API, pending 300ms delay, empty omission, failure/
+retry, source/date/language/original/internal links, no polling/pagination and
+Go policy remain unchanged. The hidden-pulse specificity fix and frozen-time/
+resume regression remain required and passed author checks. Independent P2
+revalidation remains the existing PR Reviewer's responsibility.
+
+This is an author implementation/general pass, not independent review. No actual
+Safari/physical-device/Firefox session, human screen reader, production INP,
+hosted CI, paid/live provider use or public deployment is claimed. Preview delay
+and fictional fixture remain external to production code under coordinator
+ownership.
