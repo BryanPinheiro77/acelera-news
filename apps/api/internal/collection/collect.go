@@ -20,6 +20,7 @@ type Report struct {
 	Accepted       int              `json:"accepted_metadata"`
 	Rejected       int              `json:"rejected"`
 	Duplicates     int              `json:"duplicates_in_feed"`
+	Filtered       int              `json:"filtered_by_source"`
 	DryRun         bool             `json:"dry_run"`
 	Published      int              `json:"published"`
 	WithheldReason string           `json:"withheld_reason"`
@@ -52,7 +53,7 @@ func Collect(ctx context.Context, source sources.Source, fetcher Fetcher, reposi
 		}
 		return Report{}, err
 	}
-	report := Report{Source: source.ID, Accepted: len(batch.Items), Rejected: batch.Rejected, Duplicates: batch.Duplicates, DryRun: repository == nil, WithheldReason: "evidence_policy_pending"}
+	report := Report{Source: source.ID, Accepted: len(batch.Items), Rejected: batch.Rejected, Duplicates: batch.Duplicates, Filtered: batch.Filtered, DryRun: repository == nil, WithheldReason: "evidence_policy_pending"}
 	if repository != nil {
 		counts, err := repository.Save(ctx, source.ID, batch.Items, batch.FetchedAt, batch.Rejected, batch.Duplicates)
 		if err != nil {

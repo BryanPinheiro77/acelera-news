@@ -50,10 +50,20 @@ tests; its exact-head confirmation is tracked separately before publication.
 ## Publication integration with main
 
 Bryan approved publishing a9b4010 and merging after exact-head CI. PR #101 was
-opened, but main had advanced to 3ae7bb3 (registry expansion, PR #99), creating a
-handoff conflict and an ADR-number collision. The local merge preserves both
-handoff sections, keeps registry ADR 0039 and renumbers the landing decision to
-0040 with updated links. Frontend code/tests are byte-identical to the reviewed
-implementation; API files are byte-identical to the new main. No source change
-was made to resolve the merge. Independent integration confirmation, approval
-for the additional push and the PR's exact-head CI remain pending.
+opened, but main advanced to 3ae7bb3 (registry expansion, PR #99), creating a
+handoff conflict and ADR collision. Merge 81f2459 preserved both sections and
+registry ADR 0039, with landing ADR 0040. PR Reviewer confirmed that complete
+integration without material blockers in request msg_b4213cad63b2 / assessment
+msg_81b2a601503e, session 6dea1831-720c-4dbd-a461-006150f131a7.
+No executable checks were repeated for that static integration confirmation.
+Bryan approved the additional batch and 81f2459 was pushed to PR #101.
+
+Main concurrently advanced again to 68ef632 (news source admission, PR #100).
+The second local merge retains source admission ADR 0040 and renumbers only the
+landing decision to 0041, updating links and preserving both handoff sections.
+Frontend code/tests remain byte-identical to a9b4010/c5077f9; API files match
+68ef632. No source change resolves these documentation conflicts. Independent
+confirmation of this second integration, approval for its additional push and
+exact-head PR CI remain pending. Earlier frontend checks are not executable
+validation of either combined merge tree. The preview and pre-integration
+synthetic fixture were preserved.

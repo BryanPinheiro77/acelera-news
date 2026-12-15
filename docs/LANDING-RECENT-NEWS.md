@@ -15,7 +15,7 @@
   editorial list. Titles and summaries have a four-line visual preview limit;
   original text is preserved, and the full title remains accessible.
 
-[ADR 0040](decisions/0040-landing-recent-news-and-motion.md) records Bryan's
+[ADR 0041](decisions/0041-landing-recent-news-and-motion.md) records Bryan's
 placement/state choice and subsequent request for animations and hover feedback.
 
 ## Data and lifecycle
