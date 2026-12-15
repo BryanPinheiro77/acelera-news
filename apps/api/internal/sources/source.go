@@ -37,7 +37,7 @@ var registry = []Source{
 		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}},
 	{ID: "techcrunch", PermissionURL: "https://techcrunch.com/rss-terms-of-use", Name: "TechCrunch", FeedURL: "https://techcrunch.com/feed/",
 		WebsiteURL: "https://techcrunch.com/", Language: "en", ArticleHosts: []string{"techcrunch.com"},
-		ExcludePaths: []string{"/sponsor/", "/sponsored/", "/events/"},
+		ExcludePaths:      []string{"/sponsor/", "/sponsored/", "/events/"},
 		ExcludeCategories: []string{"techcrunch events", "tc sessions", "disrupt 20", "sponsored"}},
 	{ID: "lwn", PermissionURL: "https://lwn.net/op/FAQ.lwn", Name: "LWN.net", FeedURL: "https://lwn.net/headlines/rss",
 		WebsiteURL: "https://lwn.net/", Language: "en", ArticleHosts: []string{"lwn.net"},
