@@ -110,3 +110,14 @@ func TestAdmitsItemAppliesEditorialFilters(t *testing.T) {
 		}
 	}
 }
+
+func TestDefaultTopicsUseTheCatalog(t *testing.T) {
+	catalog := map[string]bool{"ai": true, "security": true, "development": true, "science": true, "open-source": true, "web": true}
+	for _, s := range registry {
+		for _, topic := range s.DefaultTopics {
+			if !catalog[topic] {
+				t.Fatalf("%s: unknown default topic %q", s.ID, topic)
+			}
+		}
+	}
+}

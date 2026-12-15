@@ -107,8 +107,8 @@
   "id": "infoq-14",
   "title": "AWS Launches Elastic Load Balancing for Envoy with Managed Patching and Nitro Isolation",
   "summary": "AWS has made Elastic Load Balancing for Envoy generally available, a load balancer type that runs open-source Envoy on dedicated Nitro-isolated instances in the customer's VPC. Teams keep their Envoy configuration, extensions, and xDS control planes, while AWS handles scaling, patching, and release qualification.",
-  "expected": "withhold",
-  "note": "Quase tudo é confirmado pela AWS, mas a afirmação de que a AWS cuida da 'release qualification' do Envoy não aparece nas fontes primárias encontradas (só upgrades, patching e suporte de versão por dois anos).",
+  "expected": "publish",
+  "note": "Relabelled 2026-12-15: AWS documentation states every claim, including \"Qualifying new open source Envoy releases.\" (docs.aws.amazon.com/elasticloadbalancing/latest/elbproxy/what-is.html). The first label predates admitting AWS docs in the registry (v4), when no primary source for release qualification was found.",
   "url": "https://www.infoq.com/news/2026/12/elb-envoy-generally-available/"
  },
  {

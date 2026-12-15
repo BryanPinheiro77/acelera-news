@@ -3,8 +3,10 @@ package checking
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
@@ -27,7 +29,21 @@ type Provider interface {
 // Checker returns the Round.Check function. newProvider is called once per run
 // ID so every managed call in a round shares one budget run. A closed
 // publication gate or an exhausted budget stops the round.
-func Checker(store *publication.Store, versions verificationhistory.Versions, newProvider func(runID string) Provider) func(context.Context, string, string, Candidate) error {
+func Checker(store *publication.Store, versions verificationhistory.Versions, newProvider func(runID string) Provider, classifier ...Classifier) func(context.Context, string, string, Candidate) error {
+	var classify func(context.Context, verificationhistory.Capture, verification.Classification)
+	if len(classifier) == 1 && classifier[0] != nil {
+		classify = func(ctx context.Context, capture verificationhistory.Capture, c verification.Classification) {
+			topics := make([]articles.Topic, len(c.Topics))
+			for i, topic := range c.Topics {
+				topics[i] = articles.Topic(topic)
+			}
+			// An unknown topic or type leaves the collection default in place.
+			if err := classifier[0](ctx, capture.Input.ArticleID, capture.Input.ContentVersion, capture.ContentHash,
+				articles.Classification{Type: articles.ContentType(c.Type), Topics: topics}); err != nil {
+				slog.WarnContext(ctx, "classification not stored", "article", capture.Input.ArticleID)
+			}
+		}
+	}
 	providers := map[string]Provider{}
 	return func(ctx context.Context, runID, attemptID string, c Candidate) error {
 		provider, ok := providers[runID]
@@ -61,6 +77,7 @@ func Checker(store *publication.Store, versions verificationhistory.Versions, ne
 				assessment, _, err := provider.Assess(ctx, request)
 				return assessment, err
 			},
+			Classify: classify,
 		}
 		result, err := store.RunObservedCheck(ctx, attemptID, c.ArticleID, versions, policy, services)
 		switch {
@@ -72,6 +89,9 @@ func Checker(store *publication.Store, versions verificationhistory.Versions, ne
 		return err
 	}
 }
+
+// Classifier stores a story's type and topics for its exact content version.
+type Classifier func(ctx context.Context, articleID int64, version int, hash []byte, value articles.Classification) error
 
 // AllowsArticle permits submitting a capture when its source is still
 // admitted; ADR 0035 lets displayable title and summary reach the provider.

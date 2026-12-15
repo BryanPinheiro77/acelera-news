@@ -113,3 +113,29 @@ func TestExtractionDerivesSpansFromQuotes(t *testing.T) {
 		t.Fatalf("repeated quote: %+v %v", got, err)
 	}
 }
+
+func TestExtractionCarriesABoundedClassification(t *testing.T) {
+	input, body := extractionFixture(t)
+	good := strings.Replace(body, `"classification":{"type":"news","topics":[]}`, `"classification":{"type":"security-advisory","topics":["security","web"]}`, 1)
+	result, err := DecodeExtraction(strings.NewReader(good), input)
+	if err != nil || result.Classification.Type != "security-advisory" || strings.Join(result.Classification.Topics, ",") != "security,web" {
+		t.Fatalf("got %+v %v", result.Classification, err)
+	}
+	for _, bad := range []string{
+		`"classification":{"type":"paper","topics":[]}`,
+		`"classification":{"type":"news","topics":null}`,
+		`"classification":{"type":"news"}`,
+		`"classification":{"type":"news","topics":["a","b","c","d"]}`,
+		`"classification":{"type":"news","topics":[""]}`,
+		`"classification":{"type":"news","topics":[],"extra":1}`,
+		`"classification":null`,
+	} {
+		mutated := strings.Replace(body, `"classification":{"type":"news","topics":[]}`, bad, 1)
+		if mutated == body {
+			t.Fatal("fixture shape changed")
+		}
+		if _, err := DecodeExtraction(strings.NewReader(mutated), input); err == nil {
+			t.Fatalf("accepted %s", bad)
+		}
+	}
+}
