@@ -78,6 +78,11 @@ per month. After 30 days the review expires and verification stops by itself,
 while collection keeps running. To resume, review the prices again, update
 `DEEPSEEK_PRICES_REVIEWED_AT` and restart the worker.
 
+To also translate published stories into the reader's language
+([ADR 0044](decisions/0044-translation-display-and-activation.md)), set
+`WORKER_TRANSLATION_ENABLED=true`. It uses the same key and price review, and
+shares the same spending limits.
+
 To take a published article down:
 
 ```sh

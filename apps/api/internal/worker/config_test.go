@@ -124,3 +124,22 @@ func TestLoadConfigVerificationNeedsARecentPriceReview(t *testing.T) {
 		t.Fatal(cfg.PricesReviewedAt, err)
 	}
 }
+
+// ADR 0044: translation generation needs the same price review; without it
+// the stage keeps its unpaid work and warns.
+func TestLoadConfigTranslationGenerationNeedsAPriceReview(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_TRANSLATION_ENABLED": "true",
+		"DEEPSEEK_API_KEY": "synthetic-key"}
+	cfg, err := LoadConfig(env(base))
+	if err != nil || !cfg.Translation.Enabled || !cfg.PricesReviewedAt.IsZero() || len(cfg.Warnings) != 1 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	cfg, err = LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", at.Format(time.RFC3339))))
+	if err != nil || !cfg.PricesReviewedAt.Equal(at) || len(cfg.Warnings) != 0 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	if _, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", "soon"))); err == nil {
+		t.Fatal("malformed review accepted")
+	}
+}

@@ -96,13 +96,18 @@ func run() error {
 	out := flag.String("out", "", "report path")
 	confirm := flag.Bool("confirm-spend", false, "confirm paid provider calls within the ADR 0037 limits")
 	debug := flag.Bool("debug-evidence", false, "include claim kinds, subjects and evidence excerpts in the local report")
+	promptPath := flag.String("prompt", "internal/platform/deepseek/prompts/translation.txt", "translation mode: the frozen prompt file to hash")
 	reviewed := flag.String("prices-reviewed-at", "", "RFC 3339 time when a person confirmed the official DeepSeek prices match providerbudget.PriceVersion")
 	flag.Parse()
 	if !*confirm {
 		return errors.New("refusing to run: paid calls need -confirm-spend")
 	}
-	if (*mode != "authored" && *mode != "real") || *casesPath == "" || *out == "" {
-		return errors.New("usage: qualify -mode authored|real -cases FILE -out FILE -confirm-spend")
+	if *mode == "translation" {
+		if *out == "" {
+			return errors.New("usage: qualify -mode translation -out FILE -confirm-spend -prices-reviewed-at TIME")
+		}
+	} else if (*mode != "authored" && *mode != "real") || *casesPath == "" || *out == "" {
+		return errors.New("usage: qualify -mode authored|real|translation [-cases FILE] -out FILE -confirm-spend")
 	}
 	reviewedAt, err := time.Parse(time.RFC3339, *reviewed)
 	now := time.Now().UTC()
@@ -112,6 +117,12 @@ func run() error {
 	key, dsn := os.Getenv("DEEPSEEK_API_KEY"), os.Getenv("DATABASE_URL")
 	if key == "" || dsn == "" {
 		return errors.New("DEEPSEEK_API_KEY and DATABASE_URL are required")
+	}
+	if *mode == "translation" {
+		if *casesPath != "" {
+			return translationChallenge(key, dsn, *casesPath, *out, reviewedAt.UTC())
+		}
+		return translationPilot(key, dsn, *out, *promptPath, reviewedAt.UTC())
 	}
 	var cases []Case
 	body, err := os.ReadFile(*casesPath)

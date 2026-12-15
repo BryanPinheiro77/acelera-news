@@ -159,7 +159,7 @@ func TestReaderHTTPStoredTranslationStates(t *testing.T) {
 	}
 }
 
-func TestReaderHTTPProductionAdmissionIgnoresStoredReady(t *testing.T) {
+func TestReaderHTTPProductionAdmissionServesStoredReady(t *testing.T) {
 	f, _, key, _ := repositoryFixture(t)
 	// Admit the real InfoQ definition for original summaries only, with a synthetic
 	// published article. No publisher fetch, source expansion or paid call occurs.
@@ -198,11 +198,13 @@ func TestReaderHTTPProductionAdmissionIgnoresStoredReady(t *testing.T) {
 	reader := integratedReader(f, production)
 	before := tableCounts(t, f)
 	response, doc := readHTTP(t, f, reader, "?language=pt-BR")
-	if response.Code != 200 || doc.Status != readinglanguage.Unavailable || doc.Reason != readinglanguage.TranslationNotAdmitted || doc.Content != nil || !doc.OriginalAvailable {
-		t.Fatalf("unadmitted ready cache served: %s", response.Body.String())
+	// ADR 0044: production admission now allows the admitted source's
+	// translated title and summary, so the exact stored result is served.
+	if response.Code != 200 || doc.Status != readinglanguage.Translated || doc.Content == nil || !doc.OriginalAvailable {
+		t.Fatalf("admitted ready translation not served: %s", response.Body.String())
 	}
-	if record, err := production.Lookup(f.ctx, key); err != nil || record != nil {
-		t.Fatal("repository bypassed production admission", err)
+	if record, err := production.Lookup(f.ctx, key); err != nil || record == nil {
+		t.Fatal("repository refused an admitted translation", err)
 	}
 	response, doc = readHTTP(t, f, reader, "?language=pt-BR&choice=original")
 	if response.Code != 200 || doc.Status != readinglanguage.Original || doc.Content.Title != "Synthetic original" {

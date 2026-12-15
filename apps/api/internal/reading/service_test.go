@@ -23,6 +23,12 @@ func fixtureService() Service {
 
 func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 	s := fixtureService()
+	// A source whose translation right is withdrawn still reads in the original.
+	s.Admit = func(source, stored string, scope readinglanguage.Scope) readinglanguage.Permissions {
+		p := sources.ReadingPermissions(source, stored, scope)
+		p.Translate = false
+		return p
+	}
 	s.LookupTranslation = func(context.Context, readinglanguage.TranslationKey) (*TranslationRecord, error) {
 		t.Fatal("translation lookup without admission")
 		return nil, nil
@@ -51,6 +57,13 @@ func TestReadCurrentAdmissionAndOriginalChoice(t *testing.T) {
 	}
 	if p := sources.ReadingPermissions("infoq", "metadata_and_summary", readinglanguage.FullText); p.ReadOriginal || p.Translate {
 		t.Fatal("full text admitted")
+	}
+	// ADR 0044: admitted title and summary may be translated; title-only may not.
+	if p := sources.ReadingPermissions("infoq", "metadata_and_summary", readinglanguage.TitleSummary); !p.ReadOriginal || !p.Translate {
+		t.Fatal("admitted summary not translatable")
+	}
+	if p := sources.ReadingPermissions("infoq", "metadata_and_summary", readinglanguage.TitleOnly); p.Translate {
+		t.Fatal("title-only scope translated")
 	}
 }
 

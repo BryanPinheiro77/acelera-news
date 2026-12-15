@@ -15,7 +15,10 @@ import (
 //go:embed prompts/translation.txt
 var translationPrompt string
 
-const translationPromptVersion = "translate-baseline-v1"
+const translationPromptVersion = "translate-baseline-v3"
+
+// TranslationPromptVersion names the frozen translation prompt for evaluation artifacts.
+func TranslationPromptVersion() string { return translationPromptVersion }
 
 // executionFailure marks uncertain transport/dispatch/accounting, separately from
 // a definitive refusal. Unwrap preserves existing adapter diagnostics and tests.

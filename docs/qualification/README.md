@@ -19,7 +19,8 @@ divided by items labeled `publish`) is reported separately.
 
 ## Running
 
-`cmd/qualify` is the only code that builds an enabled provider client. It never
+`cmd/qualify` builds the only enabled qualification client (the worker's
+production client is separate, ADR 0043). It never
 writes articles or publication state, refuses to run without `-confirm-spend`,
 and every call passes the persistent budget (USD 5 experiment, USD 2 per day).
 
@@ -32,6 +33,11 @@ export DATABASE_URL=postgres://...                   # local DB, migrated
 cd apps/api
 go run ./cmd/qualify -mode authored -cases ../../docs/qualification/authored-cases.json -out /tmp/authored.json -prices-reviewed-at "$REVIEWED" -confirm-spend
 go run ./cmd/qualify -mode real -cases ../../docs/qualification/real-cases.json -out /tmp/real.json -prices-reviewed-at "$REVIEWED" -confirm-spend
+# Translation pilot (24 frozen cases, scored by cmd/translation-eval) and the
+# fresh pt-BR challenge on the real items:
+go run ./cmd/qualify -mode translation -out /tmp/tr.json -prices-reviewed-at "$REVIEWED" -confirm-spend
+go run ./cmd/translation-eval -responses /tmp/tr.json
+go run ./cmd/qualify -mode translation -cases ../../docs/qualification/real-cases.json -out /tmp/tc.json -prices-reviewed-at "$REVIEWED" -confirm-spend
 ```
 
 Each report lists every case's expected label, outcome, reason, claims and

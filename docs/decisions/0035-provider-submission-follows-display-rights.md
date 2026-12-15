@@ -47,8 +47,8 @@ Bryan chose option 2.
 - This changes rights, not activation. Paid calls still require the approved
   experiment in #82, and every worker stage still starts disabled (ADR 0031).
 - Translation display rights are a separate question: publishing a translated
-  summary is a derivative display, and InfoQ translation stays disabled until
-  that is decided.
+  summary is a derivative display. Decided in
+  [ADR 0044](0044-translation-display-and-activation.md).
 
 ## Consequences
 

@@ -77,20 +77,30 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification or translation is enabled")
 		}
 	}
-	if cfg.Verification.Enabled {
-		raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
+	raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
+	if cfg.Verification.Enabled || (cfg.Translation.Enabled && raw != "") {
 		reviewed, err := time.Parse(time.RFC3339, raw)
 		if err != nil {
-			return Config{}, errors.New("DEEPSEEK_PRICES_REVIEWED_AT must be the RFC3339 time of a human price review when verification is enabled")
+			return Config{}, errors.New("DEEPSEEK_PRICES_REVIEWED_AT must be the RFC3339 time of a human price review when verification or translation generation is enabled")
 		}
-		// An expired or future review turns verification off but keeps the
+		// An expired or future review turns paid work off but keeps the
 		// unpaid stages running, so a restart never takes collection down.
 		if age := now().Sub(reviewed); age < 0 || age >= providerbudget.ProductionPriceValidity {
-			cfg.Verification.Enabled = false
-			cfg.Warnings = append(cfg.Warnings, "verification disabled: DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again")
+			if cfg.Verification.Enabled {
+				cfg.Verification.Enabled = false
+				cfg.Warnings = append(cfg.Warnings, "verification disabled: DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again")
+			}
+			if cfg.Translation.Enabled {
+				cfg.Warnings = append(cfg.Warnings, "translation generation disabled: DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again")
+			}
 		} else {
 			cfg.PricesReviewedAt = reviewed.UTC()
 		}
+	}
+	// Translation generation is paid (ADR 0044): without a valid review the
+	// stage still reconciles and recovers, but never calls the provider.
+	if cfg.Translation.Enabled && raw == "" {
+		cfg.Warnings = append(cfg.Warnings, "translation generation disabled: set DEEPSEEK_PRICES_REVIEWED_AT to enable it")
 	}
 	for _, stage := range unavailableStages {
 		name := "WORKER_" + stage + "_ENABLED"
