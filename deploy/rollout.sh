@@ -10,6 +10,19 @@ esac
 cd /opt/acelera-news
 export RELEASE="$release"
 docker compose pull --quiet
+# Keep this release's hashed assets beside earlier ones so open tabs on an
+# older release still load their chunks (ADR 0046). Names are content hashes,
+# so releases never overwrite each other. Files older than 14 days go; Caddy
+# falls back to the live server for anything missing.
+mkdir -p static
+assets=$(docker create "ghcr.io/bryanpinheiro77/acelera-news-web:$release")
+docker cp "$assets:/app/.next/static/." static/.tmp-assets
+docker rm "$assets" >/dev/null
+mkdir -p static/_next/static
+cp -R static/.tmp-assets/. static/_next/static/
+rm -rf static/.tmp-assets
+find static/_next/static -type f -mtime +14 -delete
+find static/_next/static -type d -empty -delete
 docker compose up -d --remove-orphans --wait --wait-timeout 180 postgres caddy web api worker backup
 docker compose ps
 # Probe Next.js itself: Caddy may redirect to HTTPS once a domain is set.

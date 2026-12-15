@@ -8,6 +8,7 @@ import { parseArticlePage, type Article, type ArticlePage, type ContentType } fr
 import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 import { useReadingPreferences } from "./reading-preferences";
+import { markUnsafeToReload } from "@/lib/release-watch";
 
 function ArticleDate({ value, label }: { value: string | null; label: string }) {
   const { locale } = useI18n();
@@ -138,6 +139,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       if (!response.ok) throw new Error("Articles unavailable");
       const result = parseArticlePage(await response.json(), Boolean(selection), locale);
       if (result.reading_language !== page.reading_language) throw new Error("Feed locale changed");
+      markUnsafeToReload(); // Older pages cannot be rebuilt by a reload (ADR 0046).
       const boundary = page.items.at(-1)?.id;
       if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
       if (!controller.signal.aborted) {

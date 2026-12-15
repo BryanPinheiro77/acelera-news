@@ -1,4 +1,5 @@
 import { ReadingPreferencesProvider } from "@/components/reading-preferences";
+import { ReleaseWatcher } from "@/components/release-watcher";
 import type { Metadata } from "next";
 import { getI18n } from "@/lib/i18n/server";
 import { I18nProvider } from "@/components/i18n-provider";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <I18nProvider locale={locale} messages={messages}>
           <a className="skip-link" href="#main-content">{messages.skip}</a>
           <ReadingPreferencesProvider>{children}</ReadingPreferencesProvider>
+          <ReleaseWatcher />
         </I18nProvider>
       </body>
     </html>

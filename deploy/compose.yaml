@@ -72,6 +72,7 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./static:/srv/releases:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on: [web]
