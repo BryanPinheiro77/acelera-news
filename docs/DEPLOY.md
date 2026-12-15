@@ -60,28 +60,24 @@ As `deploy` on the VPS, create `/opt/acelera-news/.env` from
 random database password (`openssl rand -hex 24`) in both `POSTGRES_PASSWORD`
 and `DATABASE_URL`. Without a domain keep `SITE_ADDRESS=:80` and set `SITE_URL`
 to `http://VPS_IP`. Set `BACKUP_UID` to `id -u deploy`. Leave `RELEASE`
-empty: the first release fills it. Every worker stage stays `false` until it
-is approved.
+empty: the first release fills it.
 
-To turn on verification ([ADR 0043](decisions/0043-production-verification.md)),
-compare DeepSeek's official price page with the rates in
-`apps/api/internal/providerbudget/pricing.go`. Then set:
+Collection of every admitted source, verification with automatic publication
+([ADR 0043](decisions/0043-production-verification.md)) and translation
+([ADR 0044](decisions/0044-translation-display-and-activation.md)) are on by
+default. The two paid stages also need two values:
 
 - `DEEPSEEK_API_KEY`;
-- `DEEPSEEK_PRICES_REVIEWED_AT` to the time of that review (for example
-  `2026-12-15T18:00:00Z`);
-- `WORKER_VERIFICATION_ENABLED=true`.
+- `DEEPSEEK_PRICES_REVIEWED_AT`: compare DeepSeek's official price page with
+  the rates in `apps/api/internal/providerbudget/pricing.go` and record when
+  you did, for example `2026-12-15T18:00:00Z`.
 
-Then run `docker compose up -d worker`. Verified stories are published
-automatically. Spending stops at USD 0.25 per round, USD 2 per day and USD 30
-per month. After 30 days the review expires and verification stops by itself,
-while collection keeps running. To resume, review the prices again, update
-`DEEPSEEK_PRICES_REVIEWED_AT` and restart the worker.
-
-To also translate published stories into the reader's language
-([ADR 0044](decisions/0044-translation-display-and-activation.md)), set
-`WORKER_TRANSLATION_ENABLED=true`. It uses the same key and price review, and
-shares the same spending limits.
+Without them, the worker logs a warning and collects only. Spending stops at
+USD 0.25 per round, USD 2 per day and USD 30 per month, shared by verification
+and translation. After 30 days the review expires and the paid work stops by
+itself. To resume, review the prices again, update the time and run
+`docker compose up -d worker`. To narrow collection, list source IDs in
+`WORKER_COLLECTION_SOURCES`; to turn a stage off, set it to `false`.
 
 To take a published article down:
 

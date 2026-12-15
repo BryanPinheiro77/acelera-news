@@ -1,6 +1,6 @@
 # 0043 — Production verification with automatic publication
 
-- Status: Accepted and implemented. Off until the operator sets the worker variables on the VPS.
+- Status: Accepted and implemented. On by default in `deploy/.env.example`; paid calls start once the key and a price review are set.
 - Date: 2026-12-15
 - Tracking: [#82](https://github.com/BryanPinheiro77/acelera-news/issues/82)
 
@@ -45,9 +45,9 @@ Bryan decided on 2026-12-15:
    `cmd/worker`.
 4. **Price review lifetime.** A production review stays valid for 30 days;
    qualification reviews still last 24 hours.
-   - A malformed value stops the worker at startup.
-   - An expired or future value turns off only verification, with an error in
-     the log, so collection keeps running.
+   - A missing key, or a missing, malformed, expired or future review, turns
+     off only the paid work. The worker logs an error and collection keeps
+     running.
    - When a review expires while the worker runs, the production client
      reports itself disabled, and each round stops before capturing anything.
 

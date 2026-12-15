@@ -1,6 +1,6 @@
 # 0044 — Translated display and translation activation
 
-- Status: Accepted and implemented. Off until the operator sets the worker variables.
+- Status: Accepted and implemented. On by default in `deploy/.env.example`; generation starts once the key and a price review are set.
 - Date: 2026-12-15
 - Tracking: [#16](https://github.com/BryanPinheiro77/acelera-news/issues/16), [#82](https://github.com/BryanPinheiro77/acelera-news/issues/82)
 
