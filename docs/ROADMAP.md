@@ -117,8 +117,10 @@ far-right header action, replacing the signed-out sign-in/register controls.
 Theme controls precede account access. Only the signed-out ordering is implemented.
 
 Recommendation, not a selected backend design: call the topic action "Seguir"
-rather than conflating topic preferences with article likes. Exact terminology,
-guest behavior and persistence need agreement when implementing #11/#17/#18.
+rather than conflating topic preferences with article likes. Exact terminology
+and persistence need agreement when implementing #17/#18. Accepted on 2026-12-14:
+following topics requires a signed-in account; guests use the existing public
+topic filters, without device-only interests or a guest-to-account merge.
 Use explicit saved topic interests for the initial personalized experience; do
 not infer engagement tracking, an AI recommender or a ranking formula from this
 requirement. Those mechanisms have not been selected. Content must still pass

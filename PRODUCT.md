@@ -9,7 +9,8 @@
 - Let readers filter by the subjects they want to follow.
 - Optional accounts must support explicit topic interests, a personalized "Para
   você" feed and separately enabled topic notifications. Following a topic must
-  not automatically subscribe the reader to notifications. The exact interest
+  not automatically subscribe the reader to notifications. Following requires an
+  account; guests use the public topic filters. The exact interest
   action terminology (following versus liking), ranking and delivery remain open.
 - Reading navigation puts a person icon at the far right, opening account access,
   platform language and custom theme controls. Sign-in/register remain disabled

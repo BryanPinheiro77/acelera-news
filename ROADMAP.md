@@ -145,7 +145,7 @@ release continuity are separate problems. No deployment is authorized.
 
 ## 5. Optional accounts and delivery — planned, design pending
 
-- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — [ADR 0023](docs/decisions/0023-accounts-and-cookie-sessions.md) proposal merged in PR #63; Lucas-M7's [PR #69](https://github.com/BryanPinheiro77/acelera-news/pull/69) records the agreed decisions (email/password, opaque PostgreSQL sessions, Argon2id, email verification/reset, Origin-based CSRF) and awaits review/merge. No implementation yet; coordinate with Lucas-M7 before overlapping work.
+- [ ] [#17 — Accounts and secure cookie sessions](https://github.com/BryanPinheiro77/acelera-news/issues/17) — [ADR 0023](docs/decisions/0023-accounts-and-cookie-sessions.md) proposal merged in PR #63; Lucas-M7's [PR #69](https://github.com/BryanPinheiro77/acelera-news/pull/69) records the agreed decisions (email/password, opaque PostgreSQL sessions, Argon2id, email verification/reset, Origin-based CSRF) and will also carry the implementation in the same PR; not ready for review yet. Coordinate with Lucas-M7 before overlapping work.
 - [ ] [#18 — Opt-in notifications and saved preferences](https://github.com/BryanPinheiro77/acelera-news/issues/18)
 - [ ] [#54 — Topic interest persistence and controls](https://github.com/BryanPinheiro77/acelera-news/issues/54) — implementation follow-up of #18, coordinated with #17; interests never implicitly enable notifications
 - [ ] [#55 — Personalized feed from explicit interests](https://github.com/BryanPinheiro77/acelera-news/issues/55) — follow-up of #18; agree selection/empty states/cursor behavior, without implied tracking or an AI recommender
@@ -153,9 +153,9 @@ release continuity are separate problems. No deployment is authorized.
 Order: #17 comes first. #54 interests need an owner identity for server-side
 ownership and cross-device persistence, #55 selects from those saved interests,
 and #18 delivery needs a verified destination and revocable consent. Design,
-contracts and synthetic tests for #54/#55/#18 can proceed in parallel. Whether
-guests may follow topics before signing in (device-only, later merged into an
-account) remains an open decision under #18/#54.
+contracts and synthetic tests for #54/#55/#18 can proceed in parallel. Bryan
+decided that following topics requires an account: guests keep the existing
+public topic filters, with no device-only interests or guest-to-account merge.
 
 Reading remains open. Account features, retention and the notification delivery
 channel/provider need discussion. If password login is selected, store salted
