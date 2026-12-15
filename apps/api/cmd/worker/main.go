@@ -105,10 +105,16 @@ func run() error {
 	}
 	if cfg.Translation.Enabled {
 		// Reconciliation and expired-attempt recovery run without provider
-		// calls. Queue consumption waits for the provider gate (#82).
+		// calls. Generation is live only with a valid human price review
+		// (ADR 0044); otherwise the generator stays disabled.
 		round := translationrun.Round{Pool: pool, Store: translationstorage.New(pool), Now: time.Now,
 			NewGenerator: func(runID string) translationrun.Generator {
-				return deepseek.NewBudgeted(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID)
+				if cfg.PricesReviewedAt.IsZero() {
+					return deepseek.NewBudgeted(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID)
+				}
+				return deepseek.NewProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID, providerbudget.PriceBook{
+					Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
+					ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true})
 			}}
 		stages = append(stages, worker.Stage{
 			Name: "translation", LockKey: worker.TranslationLockKey, Interval: translationTick,

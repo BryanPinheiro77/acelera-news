@@ -140,7 +140,7 @@ second dispatch even if called directly outside the executor. New domain attempt
 continue to require repository permission and uncertainty checks.
 
 Generate uses the existing tool-free, non-streaming JSON completion mapping and
-translate-baseline-v1 prompt. Source values stay serialized as user data, separate
+translate-baseline-v3 prompt (ADR 0044). Source values stay serialized as user data, separate
 from system instructions/schema. This is a new baseline, not an optimized/evaluated
 prompt. Returned model must match the quoted candidate. Genuine adapter provenance
 is attached only after completed exchange/accounting; the domain still strictly

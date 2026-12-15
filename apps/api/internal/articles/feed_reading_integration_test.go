@@ -93,8 +93,10 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 	}
 	read("es", rl.Failed)
 	real, err := store.LocalizedFeed(ctx, 20, 0, articles.Filter{}, "pt-BR")
-	if err != nil || len(real) != 1 || real[0].Reading == nil || real[0].Reading.Status != rl.Unavailable || real[0].Reading.Content != nil {
-		t.Fatalf("real admission allowed a fixture translation or lost an original: %+v %v", real, err)
+	// ADR 0044: real admission now allows translated title and summary.
+	if err != nil || len(real) != 1 || real[0].Reading == nil || real[0].Reading.Status != rl.Translated ||
+		real[0].Reading.Content == nil || real[0].Reading.Content.Title != "Título sintético" {
+		t.Fatalf("real admission did not serve the ready translation: %+v %v", real, err)
 	}
 	permissions.ReadOriginal = false
 	if items, err := articles.LocalizedFeedWithFixtureAdmission(store, ctx, 20, 0, articles.Filter{}, "pt-BR", admit); err == nil || items != nil {

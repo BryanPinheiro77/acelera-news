@@ -2,6 +2,19 @@
 
 ## Accepted method and status
 
+**Pilot result (2026-12-15, ADR 0044).** Prompt `translate-baseline-v3` on
+`deepseek-flash`:
+- **Frozen corpus:** 24/24 captured with 0 mechanical failures. Bryan accepted
+  meaning 24/24 and naturalness 4 or 5 on every case.
+- **Fresh pt-BR challenge:** the 20 real InfoQ qualification items translated
+  with 0 structural failures and meaning preserved.
+
+Two earlier prompt versions are on record:
+- v1 failed one protected check: it wrote "5 %" for "5%".
+- v2 over-constrained decimal separators.
+
+One accepted note: "execução remota" became "remote code execution".
+
 Bryan accepted automated checks plus a one-off bilingual review of 24 synthetic
 examples and the rubric below (ADR 0015). This calibrates a model/prompt candidate;
 it does not add manual review to the production publication flow.

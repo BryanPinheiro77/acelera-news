@@ -1,6 +1,7 @@
 package worker
 
 import (
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"slices"
 	"strings"
 	"testing"
@@ -44,7 +45,12 @@ func TestLoadConfigEnablesCollectionOnlyWithAdmittedSources(t *testing.T) {
 	if err != nil || !cfg.Collection.Enabled || !slices.Equal(cfg.Collection.Sources, []string{"infoq"}) {
 		t.Fatal(cfg, err)
 	}
-	for _, sources := range []string{"", "unknown", "infoq,unknown", "infoq,infoq", "infoq,", strings.Repeat("infoq,", 32) + "infoq"} {
+	// An empty list means every admitted source.
+	all, err := LoadConfig(env(base))
+	if err != nil || !slices.Equal(all.Collection.Sources, sources.AdmittedIDs()) {
+		t.Fatal("empty sources must mean every admitted source", all.Collection.Sources, err)
+	}
+	for _, sources := range []string{"unknown", "infoq,unknown", "infoq,infoq", "infoq,", strings.Repeat("infoq,", 32) + "infoq"} {
 		if _, err := LoadConfig(env(withValues(base, "WORKER_COLLECTION_SOURCES", sources))); err == nil {
 			t.Fatalf("accepted collection sources %q", sources)
 		}
@@ -83,13 +89,12 @@ func withValues(base map[string]string, name, value string) map[string]string {
 func TestLoadConfigProviderStagesNeedAKey(t *testing.T) {
 	for _, gate := range []string{"WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED"} {
 		base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", gate: "true"}
-		if _, err := LoadConfig(env(base)); err == nil {
-			t.Fatalf("%s without a provider key must fail", gate)
+		// Without a key the paid work is off with a warning; the worker still starts.
+		if cfg, err := LoadConfig(env(base)); err != nil || cfg.Verification.Enabled || len(cfg.Warnings) != 1 {
+			t.Fatalf("%s without a provider key: %+v %v", gate, cfg, err)
 		}
-		keyed := withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")
-		if gate == "WORKER_VERIFICATION_ENABLED" {
-			keyed = withValues(keyed, "DEEPSEEK_PRICES_REVIEWED_AT", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339))
-		}
+		keyed := withValues(withValues(base, "DEEPSEEK_API_KEY", "synthetic-key"),
+			"DEEPSEEK_PRICES_REVIEWED_AT", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339))
 		cfg, err := LoadConfig(env(keyed))
 		if err != nil || cfg.ProviderKey != "synthetic-key" || cfg.Verification.Enabled == cfg.Translation.Enabled {
 			t.Fatal(gate, cfg.Verification, cfg.Translation, err)
@@ -105,13 +110,9 @@ func TestLoadConfigProviderStagesNeedAKey(t *testing.T) {
 func TestLoadConfigVerificationNeedsARecentPriceReview(t *testing.T) {
 	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_VERIFICATION_ENABLED": "true",
 		"DEEPSEEK_API_KEY": "synthetic-key"}
-	for _, reviewed := range []string{"", "yesterday"} {
-		if _, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", reviewed))); err == nil {
-			t.Fatalf("malformed price review %q accepted", reviewed)
-		}
-	}
-	// Expired or future reviews turn only verification off, with a warning.
-	for _, reviewed := range []string{time.Now().Add(-30 * 24 * time.Hour).Format(time.RFC3339), time.Now().Add(time.Minute).Format(time.RFC3339)} {
+	// Missing, malformed, expired or future reviews turn only verification
+	// off, with a warning, and never stop collection.
+	for _, reviewed := range []string{"", "yesterday", time.Now().Add(-30 * 24 * time.Hour).Format(time.RFC3339), time.Now().Add(time.Minute).Format(time.RFC3339)} {
 		cfg, err := LoadConfig(env(withValues(withValues(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", reviewed),
 			"WORKER_COLLECTION_ENABLED", "true"), "WORKER_COLLECTION_SOURCES", "infoq")))
 		if err != nil || cfg.Verification.Enabled || !cfg.Collection.Enabled || len(cfg.Warnings) != 1 {
@@ -122,5 +123,24 @@ func TestLoadConfigVerificationNeedsARecentPriceReview(t *testing.T) {
 	cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", at.Format(time.RFC3339))))
 	if err != nil || !cfg.PricesReviewedAt.Equal(at) {
 		t.Fatal(cfg.PricesReviewedAt, err)
+	}
+}
+
+// ADR 0044: translation generation needs the same price review; without it
+// the stage keeps its unpaid work and warns.
+func TestLoadConfigTranslationGenerationNeedsAPriceReview(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_TRANSLATION_ENABLED": "true",
+		"DEEPSEEK_API_KEY": "synthetic-key"}
+	cfg, err := LoadConfig(env(base))
+	if err != nil || !cfg.Translation.Enabled || !cfg.PricesReviewedAt.IsZero() || len(cfg.Warnings) != 1 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	cfg, err = LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", at.Format(time.RFC3339))))
+	if err != nil || !cfg.PricesReviewedAt.Equal(at) || len(cfg.Warnings) != 0 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	if cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", "soon"))); err != nil || !cfg.PricesReviewedAt.IsZero() || len(cfg.Warnings) != 1 {
+		t.Fatal("malformed review must disable generation with a warning", cfg, err)
 	}
 }

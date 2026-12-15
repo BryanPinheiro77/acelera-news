@@ -41,7 +41,9 @@ remain unknown instead of being fabricated.
 - **InfoQ:** its [copyright statement](https://www.infoq.com/guidelines/) permits
   summary plus a link back, and rejects complete reposting. Start with title,
   source, author/date when supplied, original URL, and a permitted summary. Do not
-  store/serve the entire article or assume images and translations are covered.
+  store/serve the entire article or assume images are covered. Machine-translated
+  title and summary, labelled and linked to the original, follow
+  [ADR 0044](decisions/0044-translation-display-and-activation.md).
   The displayed fields may be sent to the provider for checking under
   [ADR 0035](decisions/0035-provider-submission-follows-display-rights.md).
   Its [RSS announcement](https://www.infoq.com/news/2014/02/infoq-topics-rss/)

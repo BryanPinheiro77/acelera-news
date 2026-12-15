@@ -72,24 +72,37 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	if cfg.Translation.Enabled, err = gate(lookup, "WORKER_TRANSLATION_ENABLED"); err != nil {
 		return Config{}, err
 	}
+	// Paid work needs the provider key and a human price review (ADR 0043,
+	// 0044). Anything missing turns only the paid work off, with a warning, so
+	// a default configuration never takes collection down.
 	if cfg.Verification.Enabled || cfg.Translation.Enabled {
-		if cfg.ProviderKey = value(lookup, "DEEPSEEK_API_KEY"); cfg.ProviderKey == "" {
-			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification or translation is enabled")
-		}
-	}
-	if cfg.Verification.Enabled {
+		cfg.ProviderKey = value(lookup, "DEEPSEEK_API_KEY")
 		raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
-		reviewed, err := time.Parse(time.RFC3339, raw)
-		if err != nil {
-			return Config{}, errors.New("DEEPSEEK_PRICES_REVIEWED_AT must be the RFC3339 time of a human price review when verification is enabled")
+		reviewed, parseErr := time.Parse(time.RFC3339, raw)
+		reason := ""
+		switch {
+		case cfg.ProviderKey == "":
+			reason = "DEEPSEEK_API_KEY is not set"
+		case raw == "":
+			reason = "DEEPSEEK_PRICES_REVIEWED_AT is not set"
+		case parseErr != nil:
+			reason = "DEEPSEEK_PRICES_REVIEWED_AT is not an RFC3339 time"
+		default:
+			if age := now().Sub(reviewed); age < 0 || age >= providerbudget.ProductionPriceValidity {
+				reason = "DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again"
+			} else {
+				cfg.PricesReviewedAt = reviewed.UTC()
+			}
 		}
-		// An expired or future review turns verification off but keeps the
-		// unpaid stages running, so a restart never takes collection down.
-		if age := now().Sub(reviewed); age < 0 || age >= providerbudget.ProductionPriceValidity {
-			cfg.Verification.Enabled = false
-			cfg.Warnings = append(cfg.Warnings, "verification disabled: DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again")
-		} else {
-			cfg.PricesReviewedAt = reviewed.UTC()
+		if reason != "" {
+			if cfg.Verification.Enabled {
+				cfg.Verification.Enabled = false
+				cfg.Warnings = append(cfg.Warnings, "verification disabled: "+reason)
+			}
+			if cfg.Translation.Enabled {
+				// The stage still reconciles and recovers without provider calls.
+				cfg.Warnings = append(cfg.Warnings, "translation generation disabled: "+reason)
+			}
 		}
 	}
 	for _, stage := range unavailableStages {
@@ -128,7 +141,7 @@ func gate(lookup func(string) (string, bool), name string) (bool, error) {
 
 func collectionSources(raw string) ([]string, error) {
 	if raw == "" {
-		return nil, errors.New("WORKER_COLLECTION_SOURCES is required when collection is enabled")
+		return sources.AdmittedIDs(), nil // Default: every admitted source.
 	}
 	parts := strings.Split(raw, ",")
 	if len(parts) > maxCollectionSources {

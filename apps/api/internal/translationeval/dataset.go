@@ -169,6 +169,26 @@ func Load() (Dataset, error) {
 	}
 	return d, nil
 }
+
+// CaseRequest is one frozen case as the translation request a provider sees.
+type CaseRequest struct {
+	CaseID  string
+	Request translation.Request
+}
+
+// CaseRequests returns the frozen corpus in order, for a bounded pilot run.
+func CaseRequests() ([]CaseRequest, error) {
+	d, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]CaseRequest, len(d.Cases))
+	for i, c := range d.Cases {
+		out[i] = CaseRequest{CaseID: c.ID, Request: request(c, i)}
+	}
+	return out, nil
+}
+
 func request(c Case, i int) translation.Request {
 	data, _ := json.Marshal(c.Original)
 	hash := sha256.Sum256(data)

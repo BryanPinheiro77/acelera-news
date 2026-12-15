@@ -78,7 +78,12 @@ func TestPublicationSkipsUnadmittedOrIneligibleIntents(t *testing.T) {
 	for _, name := range []string{"rights denied", "unknown original"} {
 		t.Run(name, func(t *testing.T) {
 			s, ctx, id, candidate := fixture(t)
-			if name != "rights denied" {
+			if name == "rights denied" {
+				// Real sources may be translated (ADR 0044); deny it explicitly.
+				s.translationPermissions = func(source, stored string, scope readinglanguage.Scope) readinglanguage.Permissions {
+					return readinglanguage.Permissions{ReadOriginal: true}
+				}
+			} else {
 				s.translationPermissions = admitSyntheticTranslation
 				candidate.Language = "und"
 				_, err := (articles.Store{Pool: s.pool}).Save(ctx, "infoq", []articles.Candidate{candidate}, time.Now().UTC(), 0, 0)
