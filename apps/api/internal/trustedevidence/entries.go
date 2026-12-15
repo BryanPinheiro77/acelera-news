@@ -9,7 +9,7 @@ const (
 	outlet    = verification.TierTrustedOutlet
 )
 
-// entries is the reviewed registry (trusted-evidence-v3). Each entry was checked
+// entries is the reviewed registry (trusted-evidence-v4). Each entry was checked
 // on 2026-12-14/15 to be published only by its subject or by an editorial outlet;
 // see docs/TRUSTED-EVIDENCE.md before adding one. A page outside this list never
 // counts as support.
@@ -173,6 +173,7 @@ var entries = []Entry{
 	{Host: "atlassian.com", Paths: []string{"/blog/company-news/", "/blog/announcements/"}, Tier: primary, Subject: "Atlassian"},
 	{Host: "atlassian.com", Paths: []string{"/company/careers/"}, Tier: primary, Subject: "Atlassian"},
 	{Host: "aws.amazon.com", Paths: []string{"/blogs/", "/about-aws/whats-new/", "/new/", "/security/security-bulletins/"}, Tier: primary, Subject: "AWS", Aliases: []string{"Amazon Web Services"}},
+	{Host: "docs.aws.amazon.com", Tier: primary, Subject: "AWS", Aliases: []string{"Amazon Web Services"}},
 	{Host: "b3.com.br", Paths: []string{"/pt_br/noticias/"}, Tier: primary, Subject: "B3", Aliases: []string{"B3 S.A.", "Brasil Bolsa Balcão"}},
 	{Host: "bls.gov", Paths: []string{"/news.release/"}, Tier: primary, Subject: "BLS", Aliases: []string{"Bureau of Labor Statistics", "U.S. Bureau of Labor Statistics", "JOLTS"}},
 	{Host: "brasscom.org.br", Exclude: []string{"/canal-de-etica/", "/comments/", "/contato/", "/feed/", "/search/", "/wp-json/"}, Tier: primary, Subject: "Brasscom", Aliases: []string{"Associação das Empresas de Tecnologia da Informação e Comunicação"}},
@@ -274,6 +275,7 @@ var entries = []Entry{
 	{Host: "in.relation.to", Tier: primary, Subject: "Hibernate"},
 	{Host: "github.com", Paths: []string{"/huggingface/blog/blob/main/"}, Tier: primary, Subject: "Hugging Face"},
 	{Host: "huggingface.co", Paths: []string{"/blog/huggingface/", "/changelog/"}, Tier: primary, Subject: "Hugging Face"},
+	{Host: "huggingface.co", Paths: []string{"/docs/"}, Tier: primary, Subject: "Hugging Face"},
 	{Host: "agenciadenoticias.ibge.gov.br", Paths: []string{"/agencia-noticias/", "/agencia-sala-de-imprensa/"}, Tier: primary, Subject: "IBGE", Aliases: []string{"Instituto Brasileiro de Geografia e Estatística", "PNAD Contínua"}},
 	{Host: "biblioteca.ibge.gov.br", Paths: []string{"/visualizacao/"}, Tier: primary, Subject: "IBGE", Aliases: []string{"Instituto Brasileiro de Geografia e Estatística"}},
 	{Host: "ibge.gov.br", Paths: []string{"/estatisticas/", "/explica/"}, Tier: primary, Subject: "IBGE", Aliases: []string{"Instituto Brasileiro de Geografia e Estatística"}},
@@ -328,6 +330,9 @@ var entries = []Entry{
 	{Host: "msrc.microsoft.com", Paths: []string{"/blog/", "/update-guide/"}, Tier: primary, Subject: "Microsoft", Aliases: []string{"MSRC", "Microsoft Security Response Center"}},
 	{Host: "news.microsoft.com", Tier: primary, Subject: "Microsoft"},
 	{Host: "azure.microsoft.com", Paths: []string{"/en-us/blog/", "/en-us/updates/"}, Tier: primary, Subject: "Microsoft Azure", Aliases: []string{"Azure"}},
+	{Host: "learn.microsoft.com", Paths: []string{"/en-us/azure/", "/en-us/troubleshoot/azure/"}, Tier: primary, Subject: "Microsoft Azure", Aliases: []string{"Azure"}},
+	{Host: "learn.microsoft.com", Paths: []string{"/en-us/windows/", "/en-us/troubleshoot/windows/"}, Tier: primary, Subject: "Microsoft", Aliases: []string{"Windows"}},
+	{Host: "techcommunity.microsoft.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Microsoft", Aliases: []string{"Azure", "Windows"}},
 	{Host: "docs.mistral.ai", Paths: []string{"/resources/release-notes", "/getting-started/changelog"}, Tier: primary, Subject: "Mistral AI", Aliases: []string{"Mistral"}},
 	{Host: "mistral.ai", Paths: []string{"/news/"}, Tier: primary, Subject: "Mistral AI", Aliases: []string{"Mistral"}},
 	{Host: "mongodb.com", Paths: []string{"/company/blog/", "/company/newsroom/press-releases/", "/docs/manual/release-notes/"}, Tier: primary, Subject: "MongoDB"},
@@ -339,6 +344,7 @@ var entries = []Entry{
 	{Host: "neon.com", Paths: []string{"/blog/", "/docs/changelog/"}, Tier: primary, Subject: "Neon"},
 	{Host: "jobs.netflix.com", Tier: primary, Subject: "Netflix"},
 	{Host: "netflixtechblog.com", Exclude: []string{"/@"}, Tier: primary, Subject: "Netflix"},
+	{Host: "github.com", Paths: []string{"/Netflix/"}, Tier: primary, Subject: "Netflix"},
 	{Host: "netlify.com", Paths: []string{"/blog/", "/changelog/"}, Tier: primary, Subject: "Netlify"},
 	{Host: "docs.newrelic.com", Paths: []string{"/whats-new/"}, Tier: primary, Subject: "New Relic"},
 	{Host: "newrelic.com", Paths: []string{"/blog/", "/about/newsroom/"}, Tier: primary, Subject: "New Relic"},
@@ -364,6 +370,7 @@ var entries = []Entry{
 	{Host: "platform.openai.com", Paths: []string{"/docs/changelog"}, Tier: primary, Subject: "OpenAI"},
 	{Host: "jdk.java.net", Tier: primary, Subject: "OpenJDK"},
 	{Host: "openjdk.org", Paths: []string{"/projects/jdk/", "/jeps/"}, Tier: primary, Subject: "OpenJDK", Aliases: []string{"JDK"}},
+	{Host: "developer.paypal.com", Paths: []string{"/community/blog/", "/docs/"}, Tier: primary, Subject: "PayPal"},
 	{Host: "openssf.org", Paths: []string{"/press-release/"}, Tier: primary, Subject: "OpenSSF", Aliases: []string{"Open Source Security Foundation"}},
 	{Host: "blogs.oracle.com", Tier: primary, Subject: "Oracle"},
 	{Host: "careers.oracle.com", Paths: []string{"/en/sites/jobsearch/job/"}, Tier: primary, Subject: "Oracle"},

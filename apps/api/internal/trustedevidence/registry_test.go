@@ -216,3 +216,31 @@ func TestSiteForFindsOwnedNonSharedHosts(t *testing.T) {
 		}
 	}
 }
+
+func TestForgeUserContentNeverSpeaksForTheOwner(t *testing.T) {
+	if c, ok := Lookup("https://github.com/Netflix/ja"); !ok || c.Subject != "Netflix" {
+		t.Fatalf("Netflix repository not admitted: %+v %v", c, ok)
+	}
+	for _, raw := range []string{
+		"https://github.com/Netflix/ja/issues/12",
+		"https://github.com/Netflix/ja/pull/3",
+		"https://github.com/Netflix/ja/discussions/7",
+		"https://github.com/Netflix/ja/wiki/Home",
+		"https://github.com/kubernetes/kubernetes/releases/../issues/1",
+	} {
+		if _, ok := Lookup(raw); ok {
+			t.Fatalf("%s admitted", raw)
+		}
+	}
+	for raw, subject := range map[string]string{
+		"https://learn.microsoft.com/en-us/azure/virtual-machines/boot-diagnostics":                                           "Microsoft Azure",
+		"https://techcommunity.microsoft.com/blog/azurecompute/announcing-public-preview-for-windows-remote-recovery/4576401": "Microsoft",
+		"https://huggingface.co/docs/hub/containers":                                                                          "Hugging Face",
+		"https://developer.paypal.com/community/blog/PayPal_MCP_Gateway/":                                                     "PayPal",
+		"https://docs.aws.amazon.com/AmazonECR/latest/userguide/blob-mounting.html":                                           "AWS",
+	} {
+		if c, ok := Lookup(raw); !ok || c.Subject != subject {
+			t.Fatalf("%s: %+v %v", raw, c, ok)
+		}
+	}
+}

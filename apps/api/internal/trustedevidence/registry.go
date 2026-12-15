@@ -11,7 +11,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 )
 
-const RegistryVersion = "trusted-evidence-v3"
+const RegistryVersion = "trusted-evidence-v4"
 
 // Entry admits one exact host ("www." is ignored) and, when Paths is set, only
 // those path prefixes. Subdomains never inherit an entry: forums, trackers and
@@ -46,6 +46,9 @@ func Lookup(raw string) (Classification, bool) {
 		return Classification{}, false
 	}
 	path := u.EscapedPath()
+	if forgeUserContent(host, path) {
+		return Classification{}, false
+	}
 	var best *Entry
 	bestLength := -1
 	// Company sites serve the same publication under locale prefixes such as
@@ -71,6 +74,24 @@ func Lookup(raw string) (Classification, bool) {
 		return Classification{}, false
 	}
 	return Classification{Tier: best.Tier, Domain: domain, Subject: best.Subject, Aliases: best.Aliases}, true
+}
+
+// forgeSegments are pages on code forges where anyone can write (issues,
+// pull requests, discussions, comments) or that collaborators edit freely
+// (wikis). An owner's namespace never makes them speak for the owner.
+var forgeSegments = map[string]bool{"issues": true, "pull": true, "pulls": true, "discussions": true,
+	"wiki": true, "-": true, "merge_requests": true, "compare": true}
+
+func forgeUserContent(host, path string) bool {
+	if host != "github.com" && host != "gitlab.com" {
+		return false
+	}
+	for _, segment := range strings.Split(path, "/") {
+		if forgeSegments[strings.ToLower(segment)] {
+			return true
+		}
+	}
+	return false
 }
 
 // SharedHosts let outsiders publish under their own namespaces; entries on them
