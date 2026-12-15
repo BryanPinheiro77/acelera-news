@@ -71,7 +71,7 @@ func parseDiscoveryQuery(values url.Values) (discoveryQuery, string) {
 	result := discoveryQuery{limit: 20}
 	var err error
 	for key, entries := range values {
-		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" {
+		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" && key != "q" {
 			return result, "invalid_query"
 		}
 		if key != "topic" && (len(entries) != 1 || entries[0] == "") {
@@ -88,6 +88,11 @@ func parseDiscoveryQuery(values url.Values) (discoveryQuery, string) {
 	result.filter, err = articles.AreaFilter(values.Get("area"), values["topic"])
 	if err != nil {
 		return result, "invalid_filter"
+	}
+	if values.Has("q") {
+		if result.filter, err = result.filter.WithSearch(values.Get("q")); err != nil {
+			return result, "invalid_search"
+		}
 	}
 	result.before, err = articles.DecodeCursor(result.filter, values.Get("cursor"))
 	if err != nil {

@@ -8,7 +8,17 @@ export const topicCatalog = [
 ] as const;
 export type TopicID = typeof topicCatalog[number]["id"];
 export type Area = "news" | "papers";
-export type DiscoverySelection = { area: Area; topics: TopicID[] };
+export type DiscoverySelection = { area: Area; topics: TopicID[]; query?: string };
+
+// Reader search text (issue #110). Go folds and validates the words.
+export const MAX_SEARCH_LENGTH = 100;
+export function searchQuery(value: string | string[] | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string") return null;
+  const query = value.trim().replace(/\s+/g, " ");
+  if (query === "") return undefined;
+  return Array.from(query).length > MAX_SEARCH_LENGTH ? null : query;
+}
 export type SearchValues = Record<string, string | string[] | undefined>;
 
 export function isTopic(value: string): value is TopicID {
@@ -22,14 +32,21 @@ export function routeSelection(area: Area, values: SearchValues, topic?: TopicID
   const topics = topic ? [topic, ...raw] : raw;
   const selectedArea = values.area ?? area;
   if ((selectedArea !== "news" && selectedArea !== "papers") || topics.length > topicCatalog.length || !topics.every(isTopic)) return null;
-  return { area: selectedArea, topics: [...new Set(topics)].sort() };
+  const query = searchQuery(values.q);
+  if (query === null) return null;
+  return { area: selectedArea, topics: [...new Set(topics)].sort(), ...(query ? { query } : {}) };
 }
 
-export function discoveryHref(area: Area, topics: readonly TopicID[]): string {
+export function discoveryHref(area: Area, topics: readonly TopicID[], search?: string): string {
   const selected = [...new Set(topics)].sort();
-  if (selected.length === 1) return `/topics/${selected[0]}${area === "papers" ? "?area=papers" : ""}`;
   const query = new URLSearchParams();
+  if (selected.length === 1) {
+    if (area === "papers") query.set("area", "papers");
+    if (search) query.set("q", search);
+    return `/topics/${selected[0]}${query.size ? `?${query}` : ""}`;
+  }
   for (const topic of selected) query.append("topic", topic);
+  if (search) query.set("q", search);
   return `${area === "papers" ? "/papers" : "/feed"}${query.size ? `?${query}` : ""}`;
 }
 
@@ -38,6 +55,7 @@ export function articleURL(selection?: DiscoverySelection, cursor?: string | nul
   if (selection) {
     query.set("area", selection.area);
     for (const topic of selection.topics) query.append("topic", topic);
+    if (selection.query) query.set("q", selection.query);
   }
   if (cursor) query.set(selection ? "cursor" : "before", cursor);
   return `/api/articles${query.size ? `?${query}` : ""}`;

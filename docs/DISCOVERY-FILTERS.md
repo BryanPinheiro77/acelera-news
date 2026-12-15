@@ -75,3 +75,22 @@ they cannot grant publication access or preserve historical membership. The
 legacy unfiltered numeric before query remains supported separately. See
 [ADR 0018](decisions/0018-discovery-routes-and-continuation.md) and
 [integration guide](DISCOVERY-INTEGRATION.md) for exact routes, checks and limits.
+
+## Reader search (issue #110)
+
+`GET /v1/articles?q=...` combines with `area` and `topic`.
+- **Words:** the query is split into words of letters and digits. Each word
+  must have at least 2 characters; a query may have at most 6 words and 100
+  characters.
+- **Folding:** case and common accents are folded the same way in Go and SQL,
+  so "seguranca" finds "Segurança".
+- **Matching:** every word must appear, as a substring, in the displayed title
+  or summary (`display_summary`, so text cut from a partial publication is
+  never matched) or in the ready translation for the reader's language.
+- **Scope:** only published items are searched, newest first.
+- **Cursors:** a cursor is bound to the query.
+- **Invalid queries:** answer `400 invalid_search`.
+
+Search runs in PostgreSQL with no provider calls, and it is subject to the
+public reading limit (ADR 0045). The site keeps the query in the URL (`q`), so
+results can be shared and survive a reload.
