@@ -1,5 +1,14 @@
 # SITE_ADDRESS is ":80" until a domain exists (HTTP by IP), then the domain
 # name, for which Caddy obtains and renews HTTPS certificates automatically.
+# While a release restarts Next.js, hold requests for up to 10 seconds
+# instead of answering 502.
+(web) {
+	reverse_proxy web:3000 {
+		lb_try_duration 10s
+		lb_try_interval 250ms
+	}
+}
+
 {$SITE_ADDRESS} {
 	encode zstd gzip
 	header {
@@ -8,5 +17,22 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
 	}
-	reverse_proxy web:3000
+	# Releases keep earlier build assets on disk (rollout.sh), so a tab still
+	# running an older release can load its lazy chunks (ADR 0046). Unknown
+	# files fall through to the current Next.js server.
+	@staticAsset path /_next/static/*
+	handle @staticAsset {
+		root * /srv/releases
+		@onDisk file
+		handle @onDisk {
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			import web
+		}
+	}
+	handle {
+		import web
+	}
 }

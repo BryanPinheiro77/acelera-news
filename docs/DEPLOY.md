@@ -101,14 +101,22 @@ start, then a check that Next.js answers. Only then is the SHA written to
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without
-building. Migrations are forward-only, so each release must still work with the
-previous schema.
+building. Migrations are forward-only and follow expand/contract
+([ADR 0046](decisions/0046-safe-releases-for-open-tabs.md)), so the previous
+release always works with the newer schema.
+
+**Readers with the site open** see no error page during a release. Caddy holds
+requests while Next.js restarts, and earlier releases' assets stay in
+`/opt/acelera-news/static` for 14 days. A hidden tab moves to the new release
+by itself and returns to the same reading position.
 
 ## 5. Domain (later)
 
 Point an `A` record at the VPS IP, then set `SITE_ADDRESS=noticias.example.com`
 and `SITE_URL=https://noticias.example.com` in `.env` and run a release. Caddy
-obtains and renews the certificate automatically.
+obtains and renews the certificate automatically. Search engines may index the
+site only from then on: `robots.txt` disallows everything while `SITE_URL` is an
+IP or plain HTTP.
 
 ## 6. Backups and restore (#21)
 

@@ -50,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t "$API_IMAGE:$GITHUB_SHA" apps/api
-          docker build -t "$WEB_IMAGE:$GITHUB_SHA" apps/web
+          docker build --build-arg RELEASE="$GITHUB_SHA" -t "$WEB_IMAGE:$GITHUB_SHA" apps/web
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
             docker push "$image:$GITHUB_SHA"
             # Only main may move the main tag.
