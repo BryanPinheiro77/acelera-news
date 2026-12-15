@@ -1,6 +1,6 @@
 # 0042 — Partial publication of verified sentences
 
-- Status: Accepted and implemented. Publication remains disabled in production until the activation decision for #82.
+- Status: Accepted and implemented. Live behind the worker variables of [ADR 0043](0043-production-verification.md).
 - Date: 2026-12-15
 - Tracking: [#82](https://github.com/BryanPinheiro77/acelera-news/issues/82)
 

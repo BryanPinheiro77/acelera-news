@@ -15,6 +15,12 @@ const (
 	PriceVersion             = "deepseek-flash-2026-12-14-peak-v1"
 	MaxInputTokens     int64 = 32_768
 	MaxOutputTokens    int64 = 4_096
+	// ProductionPriceValidity bounds a human price review used by the worker
+	// (ADR 0043). Qualification reviews stay valid for at most 24 hours.
+	ProductionPriceValidity = 30 * 24 * time.Hour
+	// ExperimentRunPrefix marks qualification runs; only they count toward
+	// the cumulative experiment allowance.
+	ExperimentRunPrefix = "qualify-"
 )
 
 var (
@@ -25,24 +31,30 @@ var (
 
 // PriceBook must be explicitly supplied after reviewing the official prices.
 // A constructor or environment value never performs that review automatically.
-// The current offline baseline expires after at most 24 hours. No live activation
-// path exists, even with a price book. A future live experiment must confirm the
-// tokenizer/input-envelope bound as well as rates before using these estimates.
+// A qualification review expires after at most 24 hours; the worker's production
+// review (ADR 0043) after at most ProductionPriceValidity.
 type PriceBook struct {
 	Version    string
 	ReviewedAt time.Time
 	ValidUntil time.Time
+	// Production allows a review to stay valid up to ProductionPriceValidity.
+	Production bool
 }
 
 type Quote struct {
 	operation, model, version                            string
 	input, output, inputRate, outputRate, fixed, maximum int64
 	reviewed, expires                                    time.Time
+	production                                           bool
 }
 
 func (b PriceBook) Quote(operation, model string, input, output int64) (Quote, error) {
-	q := Quote{operation: operation, model: model, version: b.Version, reviewed: b.ReviewedAt, expires: b.ValidUntil, input: input, output: output}
-	if b.Version != PriceVersion || b.ReviewedAt.IsZero() || !b.ValidUntil.After(b.ReviewedAt) || b.ValidUntil.Sub(b.ReviewedAt) > 24*time.Hour {
+	q := Quote{operation: operation, model: model, version: b.Version, reviewed: b.ReviewedAt, expires: b.ValidUntil, input: input, output: output, production: b.Production}
+	validity := 24 * time.Hour
+	if b.Production {
+		validity = ProductionPriceValidity
+	}
+	if b.Version != PriceVersion || b.ReviewedAt.IsZero() || !b.ValidUntil.After(b.ReviewedAt) || b.ValidUntil.Sub(b.ReviewedAt) > validity {
 		return Quote{}, ErrPricing
 	}
 	switch operation {
@@ -68,6 +80,6 @@ func (q Quote) valid(operation string, now time.Time) bool {
 		return false
 	}
 	// Recompute instead of trusting a caller-provided currency estimate.
-	want, err := (PriceBook{Version: q.version, ReviewedAt: q.reviewed, ValidUntil: q.expires}).Quote(operation, q.model, q.input, q.output)
+	want, err := (PriceBook{Version: q.version, ReviewedAt: q.reviewed, ValidUntil: q.expires, Production: q.production}).Quote(operation, q.model, q.input, q.output)
 	return err == nil && want == q
 }

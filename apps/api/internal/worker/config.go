@@ -4,6 +4,9 @@ package worker
 import (
 	"errors"
 	"strings"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
@@ -16,10 +19,16 @@ type Config struct {
 	Collection   CollectionConfig
 	Verification StageConfig
 	Translation  StageConfig
-	// ProviderKey is required by provider-backed stages. Provider calls and
-	// publication still need the reviewed code activation tracked in #82; the
-	// key alone never authorizes spending.
+	// ProviderKey is required by provider-backed stages. The key alone never
+	// authorizes spending: verification also needs PricesReviewedAt (ADR 0043).
 	ProviderKey string
+	// PricesReviewedAt is when a human last checked DeepSeek's official
+	// prices against providerbudget.PriceVersion (ADR 0043). Required for
+	// verification; the review stays valid for ProductionPriceValidity.
+	PricesReviewedAt time.Time
+	// Warnings name stages turned off at startup for a reason the operator
+	// must fix, such as an expired price review. The worker logs them as errors.
+	Warnings []string
 }
 
 type StageConfig struct{ Enabled bool }
@@ -68,6 +77,21 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 			return Config{}, errors.New("DEEPSEEK_API_KEY is required when verification or translation is enabled")
 		}
 	}
+	if cfg.Verification.Enabled {
+		raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
+		reviewed, err := time.Parse(time.RFC3339, raw)
+		if err != nil {
+			return Config{}, errors.New("DEEPSEEK_PRICES_REVIEWED_AT must be the RFC3339 time of a human price review when verification is enabled")
+		}
+		// An expired or future review turns verification off but keeps the
+		// unpaid stages running, so a restart never takes collection down.
+		if age := now().Sub(reviewed); age < 0 || age >= providerbudget.ProductionPriceValidity {
+			cfg.Verification.Enabled = false
+			cfg.Warnings = append(cfg.Warnings, "verification disabled: DEEPSEEK_PRICES_REVIEWED_AT is in the future or older than 30 days; review the prices again")
+		} else {
+			cfg.PricesReviewedAt = reviewed.UTC()
+		}
+	}
 	for _, stage := range unavailableStages {
 		name := "WORKER_" + stage + "_ENABLED"
 		on, err := gate(lookup, name)
@@ -80,6 +104,9 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	}
 	return cfg, nil
 }
+
+// now is replaceable in tests.
+var now = time.Now
 
 func value(lookup func(string) (string, bool), name string) string {
 	raw, _ := lookup(name)

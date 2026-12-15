@@ -108,7 +108,11 @@ func TestTranslationExecutorWithPostgresBudgetAndLocalTLS(t *testing.T) {
 				}
 			}
 			if scenario == "dollar_refusal" {
-				if _, err := ledger.Pool.Exec(ctx, `UPDATE provider_budget_experiment SET usd_nanos=$1 WHERE id=1`, providerbudget.ExperimentUSDNanos); err != nil {
+				// The monthly limit binds every run; the experiment allowance only
+				// binds qualification runs (ADR 0043).
+				if _, err := ledger.Pool.Exec(ctx, `INSERT INTO provider_budget_months(month,usd_nanos)
+					VALUES(date_trunc('month', clock_timestamp() AT TIME ZONE 'UTC')::date,$1)
+					ON CONFLICT (month) DO UPDATE SET usd_nanos=EXCLUDED.usd_nanos`, providerbudget.MonthUSDNanos); err != nil {
 					t.Fatal(err)
 				}
 			}

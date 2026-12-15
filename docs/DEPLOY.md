@@ -63,6 +63,32 @@ to `http://VPS_IP`. Set `BACKUP_UID` to `id -u deploy`. Leave `RELEASE`
 empty: the first release fills it. Every worker stage stays `false` until it
 is approved.
 
+To turn on verification ([ADR 0043](decisions/0043-production-verification.md)),
+compare DeepSeek's official price page with the rates in
+`apps/api/internal/providerbudget/pricing.go`. Then set:
+
+- `DEEPSEEK_API_KEY`;
+- `DEEPSEEK_PRICES_REVIEWED_AT` to the time of that review (for example
+  `2026-12-15T18:00:00Z`);
+- `WORKER_VERIFICATION_ENABLED=true`.
+
+Then run `docker compose up -d worker`. Verified stories are published
+automatically. Spending stops at USD 0.25 per round, USD 2 per day and USD 30
+per month. After 30 days the review expires and verification stops by itself,
+while collection keeps running. To resume, review the prices again, update
+`DEEPSEEK_PRICES_REVIEWED_AT` and restart the worker.
+
+To take a published article down:
+
+```sh
+docker compose run --rm --entrypoint /usr/local/bin/withdraw worker \
+  -article 123 -version 1 -reason correction_pending -operation manual-20261215-1
+```
+
+The reasons are `source_withdrawn`, `correction_pending` and
+`source_not_admitted`. The reader's article URL shows the article ID, and the
+database shows the content version.
+
 ## 4. Release
 
 GitHub → Actions → Release → **Run workflow** on `main` with **deploy**

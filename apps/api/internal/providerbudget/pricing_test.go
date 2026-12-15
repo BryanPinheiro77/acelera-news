@@ -52,3 +52,20 @@ func TestTranslationQuoteUsesModelBoundsAndSameRates(t *testing.T) {
 		t.Fatal("unbounded translation input priced")
 	}
 }
+
+func TestProductionPriceReviewLastsThirtyDays(t *testing.T) {
+	reviewed := time.Now().UTC()
+	month := PriceBook{Version: PriceVersion, ReviewedAt: reviewed, ValidUntil: reviewed.Add(ProductionPriceValidity)}
+	if _, err := month.Quote("extract", "deepseek-flash", 100, 100); err == nil {
+		t.Fatal("a 30-day review was accepted outside production")
+	}
+	month.Production = true
+	q, err := month.Quote("extract", "deepseek-flash", 100, 100)
+	if err != nil || !q.valid("extract", reviewed.Add(29*24*time.Hour)) || q.valid("extract", reviewed.Add(31*24*time.Hour)) {
+		t.Fatal("production review validity", err)
+	}
+	month.ValidUntil = reviewed.Add(ProductionPriceValidity + time.Hour)
+	if _, err := month.Quote("extract", "deepseek-flash", 100, 100); err == nil {
+		t.Fatal("a review longer than 30 days was accepted")
+	}
+}

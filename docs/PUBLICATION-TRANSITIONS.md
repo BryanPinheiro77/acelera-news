@@ -2,11 +2,15 @@
 
 ## Execution boundary
 
-`internal/publication.New(pool)` always returns a disabled store. Apply,
+`internal/publication.New(pool)` always returns a disabled store: Apply,
 ApplyObserved and Withdraw return ErrDisabled before touching the database.
-No environment switch, exported
-activation method, API endpoint or runtime command enables transitions. Same-package
-tests enable only a random isolated schema with authored synthetic history.
+`NewProduction(pool)` returns an enabled store, and only two commands use it
+([ADR 0043](decisions/0043-production-verification.md)):
+
+- the worker's verification stage, behind its three activation keys;
+- `cmd/withdraw`, the operator's command for taking an article down.
+
+No API endpoint enables transitions.
 
 The offline evaluator's eligibility is not production publication authority. This
 increment completes the transaction/audit mechanics of #4 using offline fixtures;
@@ -111,7 +115,7 @@ and assessment, verifies the extraction snapshot, and revalidates evidence
 before sending it to assessment. After the permission checks it samples the
 database clock again and bounds the assessment context by the earliest expiry.
 The final transition rechecks candidate and evidence rights under the article
-lock. Runtime constructors keep this method disabled.
+lock. Only the production store runs it.
 
 Only the invocation that committed the first history capture for an attempt ID
 may call the collaborators. A repeated invocation returns an already committed

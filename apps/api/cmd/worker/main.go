@@ -59,6 +59,9 @@ func run() error {
 	}
 	defer pool.Close()
 
+	for _, warning := range cfg.Warnings {
+		slog.Error(warning)
+	}
 	var stages []worker.Stage
 	if cfg.Collection.Enabled {
 		schedule := collection.NewSchedule(pool, collection.Fetcher{})
@@ -75,11 +78,14 @@ func run() error {
 	if cfg.Verification.Enabled {
 		extract, assess, model := deepseek.PromptVersions()
 		versions := verificationhistory.Versions{ExtractionPrompt: extract, AssessmentPrompt: assess, Model: model}
-		// Both the publication store and the provider client stay disabled in
-		// code until the reviewed activation in #82; this stage then stops each
-		// round at the publication gate without capturing or calling anything.
-		check := checking.Checker(publication.New(pool), versions, func(runID string) checking.Provider {
-			return deepseek.NewBudgeted(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID)
+		// ADR 0043: verification and automatic publication are live behind
+		// WORKER_VERIFICATION_ENABLED, the provider key and a human price
+		// review. Once the review expires the provider client reports itself
+		// disabled and each round stops before capturing anything.
+		prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
+			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
+		check := checking.Checker(publication.NewProduction(pool), versions, func(runID string) checking.Provider {
+			return deepseek.NewProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID, prices)
 		})
 		round := checking.Round{
 			Select: func(ctx context.Context, limit int) ([]checking.Candidate, error) {
