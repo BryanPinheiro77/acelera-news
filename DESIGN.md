@@ -294,7 +294,11 @@ per-letter article effect or floating loop.
 
 Re-entry requires a genuine full exit beyond an 80px outer margin. It does not
 hide previously read blocks offscreen. Entrances use a symmetric 128px viewport
-inset, so upward motion also begins after enough content is visible. Tiny
+inset at normal heights (512px and above), so upward motion also begins after
+enough content is visible. Smaller heights reduce the inset to preserve 256px of
+usable viewport; at 256px or below it is zero. When resizing changes this inset,
+the observer is rebuilt and already-visible content is released without replay
+or re-hiding. There is no new scroll loop. Tiny
 reversals and theme changes do not re-arm; focused content is never concealed.
 Hidden/reduced/removal/unmount release pending content and cancel owned effects.
 The cover composes again only after a full exit and return, never while it stays

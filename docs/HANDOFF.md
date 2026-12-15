@@ -30,13 +30,20 @@ and reading explanation has a green wash. The demo remains labeled and isolated.
 Wide/fit viewports use centered scroll-following steps with click/keyboard
 override. Short/narrow/no-JS use native manual selection. Cover masking now runs
 inside the tilted outer wrapper with positive local insets. Re-entry requires a
-full 80px exit and uses 128px entrance insets in both directions. Heading, anchored
+full 80px exit and uses adaptive symmetric insets: 128px at height>=512,
+shrinking to preserve 256px of usable space (zero at height<=256). Resize releases
+already-visible pending content without re-hiding/replaying it. Heading, anchored
 text, editorial stagger and demo-state motion have separate roles. Shared theme
 snapshots suppress UA geometry/resampling and cancel safely on interruption.
 The exact detached-strip/zoom symptoms in physical Safari were not reproduced
 on this host; updated Chromium/WebKit rendered frames and geometry were checked.
 
-Lint/types/32 Node tests and production builds passed. The full 38-case Chromium/
+The adaptive-inset correction fixes a reproduced initial 1195x220 and resize
+readability regression; both new tests failed before the fix in both engines.
+Lint/types/32 Node tests and its production build passed. Its clean landing run
+passed 28 cases (14 per Chromium/WebKit), including tiny/shrink/restore, replay,
+focus/reduction/hidden and tour fallback; fixture expiration interrupted an
+earlier attempt and the coordinator renewed it before this run. Historical results follow: The full 38-case Chromium/
 WebKit run passed before the final one-line symmetric-top-inset change; the exact
 changed source passed 30 affected landing/theme cases, then 6 strengthened theme cases.
 Do not describe the earlier full run as an unchanged-head full-suite result.

@@ -8,6 +8,50 @@ declare global {
 
 const newsURL = "**/api/articles?area=news&limit=3";
 
+test("initial tiny viewport reveals on-screen text instead of retaining pending opacity", async ({ page }) => {
+  await page.setViewportSize({ width: 1195, height: 220 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route(newsURL, (route) => route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } }));
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  const text = page.locator(".project-premise");
+  await text.evaluate((node) => { document.documentElement.style.scrollBehavior = "auto"; node.scrollIntoView(); });
+  await expect(text).not.toHaveAttribute("data-reveal-pending");
+  await expect.poll(() => text.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  const rect = await text.boundingBox();
+  // scrollIntoView rounds scroll offsets while line boxes remain fractional.
+  expect(rect!.y).toBeGreaterThanOrEqual(-1);
+  expect(rect!.y + rect!.height).toBeLessThanOrEqual(221);
+});
+
+test("shrinking pending content to a tiny viewport releases it and restores normal inset behavior", async ({ page }) => {
+  await page.setViewportSize({ width: 1195, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.route(newsURL, (route) => route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } }));
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  const text = page.locator(".project-premise");
+  await expect(text).toHaveAttribute("data-reveal-pending", "");
+  await text.evaluate((node) => { document.documentElement.style.scrollBehavior = "auto"; node.scrollIntoView(); });
+  await page.setViewportSize({ width: 1195, height: 220 });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(text).not.toHaveAttribute("data-reveal-pending");
+  await expect.poll(() => text.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  await page.setViewportSize({ width: 1195, height: 800 });
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(text).not.toHaveAttribute("data-reveal-pending");
+  expect(await text.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  const next = page.locator(".reading-principles > div").last();
+  await expect(next).toHaveAttribute("data-reveal-pending", "");
+  await next.evaluate(async (node) => {
+    scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 80);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
+  await expect(next).toHaveAttribute("data-reveal-pending", "");
+  await next.evaluate((node) => scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 200));
+  await expect(next).not.toHaveAttribute("data-reveal-pending");
+});
+
 test("slow scroll changes tour state near the centered panel in both directions", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });

@@ -104,7 +104,10 @@ Surface roles are mint illustration, neutral editorial News and green-wash
 reading explanation. Semantic chapter separation and spacing are accepted;
 decorative rules above each format heading and random topic/card colors remain
 rejected. Full-exit re-entry uses 80px hysteresis and symmetric 128px arrival
-insets, preserves focused/readable content, and varies by heading, anchored body,
+insets at heights>=512px, with smaller adaptive insets preserving usable space
+in short viewports (zero at 256px or below). Resize must release on-screen
+pending content and never re-hide it. It preserves focused/readable content
+and varies by heading, anchored body,
 editorial stagger and walkthrough state.
 
 Cover masking belongs to the local paper inside the outer tilt/hover wrapper,

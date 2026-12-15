@@ -13,6 +13,9 @@ export function LandingMotion() {
     const observed = new Set<HTMLElement>();
     const appeared = new WeakSet<HTMLElement>();
     const armed = new WeakSet<HTMLElement>();
+    // Keep at least 256px usable, or the entire viewport when it is shorter.
+    function viewportInset() { return Math.min(128, Math.max(0, (window.innerHeight - 256) / 2)); }
+    let inset = viewportInset();
     function milliseconds(token: string) {
       const value = styles.getPropertyValue(token).trim();
       const number = Number.parseFloat(value);
@@ -53,7 +56,7 @@ export function LandingMotion() {
         : [{ opacity: 0.3 }, { opacity: 1 }];
       play(element, element, frames, milliseconds(hero ? "--dur-reveal" : "--dur-landing"), delay);
     }
-    const observer = new IntersectionObserver((entries) => {
+    function createObserver() { return new IntersectionObserver((entries) => {
       let editorialIndex = 0;
       for (const entry of entries) {
         const element = entry.target;
@@ -64,7 +67,8 @@ export function LandingMotion() {
           enter(element, editorial ? Math.min(editorialIndex++, 2) * milliseconds("--dur-stagger") : 0);
         }
       }
-    }, { threshold: 0, rootMargin: "-128px 0px -128px 0px" });
+    }, { threshold: 0, rootMargin: `-${inset}px 0px -${inset}px 0px` }); }
+    let observer = createObserver();
     // Re-arm only after a genuine full exit, far from the entrance threshold.
     // Content remains readable outside its first deferred entrance.
     const exits = new IntersectionObserver((entries) => {
@@ -83,7 +87,7 @@ export function LandingMotion() {
       armed.add(element);
       // Only below-fold blocks wait. Initially visible content never depends on
       // an observer callback, and reduced motion always keeps content visible.
-      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - 128 && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - inset && !preference.matches) element.setAttribute("data-reveal-pending", "");
       observer.observe(element);
       if (element.hasAttribute("data-landing-reveal")) exits.observe(element);
     }
@@ -125,12 +129,29 @@ export function LandingMotion() {
       }
       for (const [animation, target] of animations) if (target.contains(event.target)) { animation.cancel(); animations.delete(animation); }
     }
+    function resized() {
+      const nextInset = viewportInset();
+      if (nextInset === inset) return;
+      cancel();
+      // Resizing must neither retain a visible placeholder nor replay the
+      // content the reader already has on screen. Never re-hide released text.
+      for (const element of observed) {
+        const box = element.getBoundingClientRect();
+        if (box.bottom > 0 && box.top < window.innerHeight) {
+          element.removeAttribute("data-reveal-pending");
+          appeared.add(element); armed.delete(element);
+        }
+      }
+      observer.disconnect(); inset = nextInset; observer = createObserver();
+      for (const element of observed) observer.observe(element);
+    }
     visibilityChanged();
     root.setAttribute("data-landing-motion", "ready");
     preference.addEventListener("change", preferenceChanged);
     document.addEventListener("visibilitychange", visibilityChanged);
     root.addEventListener("focusin", focusChanged);
     window.addEventListener("acelera-theme-reveal-start", showPending);
+    window.addEventListener("resize", resized);
     return () => {
       additions.disconnect(); observer.disconnect(); exits.disconnect(); showPending();
       root.removeAttribute("data-page-hidden"); root.removeAttribute("data-landing-motion");
@@ -139,6 +160,7 @@ export function LandingMotion() {
       document.removeEventListener("visibilitychange", visibilityChanged);
       root.removeEventListener("focusin", focusChanged);
       window.removeEventListener("acelera-theme-reveal-start", showPending);
+      window.removeEventListener("resize", resized);
     };
   }, []);
   return null;

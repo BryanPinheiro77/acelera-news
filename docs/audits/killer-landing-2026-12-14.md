@@ -46,7 +46,7 @@ was copied.
 | Theme appears to zoom | Stable baselines showed a running UA root-group size animation with identity transform and unchanged1440x950 dimensions in both engines. Exact visual zoom was not reproduced. | Disable group/image-pair geometry animation, keep snapshots at 1:1 with object-fit:none, and retain the circular new-color reveal. Resize/hidden/reduction/navigation cancel or skip snapshots without losing preference. |
 | Steps not centered / change too subtle | The frame was stuck at 2rem while selection used viewport center; panel contents mostly replaced prose. | Center the measured fit frame; align first/last runway; choose when label centers cross actual frame center. Add 01/03–03/03 cue, distinct selection/paper-reading/context layouts and 300ms content arrival. |
 | Project text pops / motion too uniform | Initial pending opacity0 was removed before a heading animation that had full opacity and only 220ms travel. Other blocks shared the same 32px fade/up. | Heading 18px/600ms fade/lift, anchored supporting text 600ms, editorial 20px/600ms with bounded sibling stagger, separate demo-state motion and cover composition. No letter effects. |
-| Upward replay not perceptible | WeakSet originally allowed one entrance. Normal upward inspection later showed the top-edge trigger played while most heading text was still clipped. | Re-arm only after a full 80px outer exit; use symmetric 128px entry insets. No hiding of already-read offscreen content; focused blocks, theme and tiny reversals do not re-arm. |
+| Upward replay not perceptible | WeakSet originally allowed one entrance. Normal upward inspection later showed the top-edge trigger played while most heading text was still clipped. | Re-arm only after a full 80px outer exit; use symmetric adaptive entry insets (128px at normal heights). No hiding of already-read offscreen content; focused blocks, theme and tiny reversals do not re-arm. |
 | Chapters and surfaces merge | Proposition, two entry formats, shared topics and mechanism were one flat run; demo looked like actual article cards. | One related formats/topics tonal group, major mechanism separator and measured chapter spacing; mint demo, neutral editorial paper and green reading wash. No decorative rule above each format heading or random card coloring. |
 | New inner sample text contrast | Initial validation found4:1 muted text on the darkened illustrative sample background. | Use the stronger cover-ink foreground there; all-locale main-region Axe passed after correction. |
 
@@ -93,14 +93,48 @@ All owned layers cancel into readable content for hidden/reduced/focus/removal/
 unmount. Ordinary feed rows keep their original behavior. The existing pulse
 specificity fix and actual frozen-time/resume test remain unchanged.
 
+## Adaptive-inset readability correction
+
+The coordinator found a concrete regression at 1195x220: fixed 128px top/bottom
+margins left no usable observer root, and .project-premise remained pending and
+opacity0 after settling despite a visible box. The initial-tiny and shrink/
+restore regressions both failed at bd2f5ef in Chromium/WebKit (4 expected failures).
+
+The controller now computes min(128, max(0, (innerHeight -256)/2)). Normal
+heights >=512 retain 128px; intermediate heights retain 256px usable, and very
+short viewports use zero inset. Registration and observer margins share the
+same value. On an inset change, resize rebuilds the observer, cancels active
+effects and releases already-visible pending content without replay or re-hiding.
+Offscreen blocks retain ordinary observation and the existing 80px full-exit
+hysteresis. No new scroll loop, UI or data contract change.
+
+Rendered 1195x220 probes showed pending:false and opacity:1 in both engines;
+the paragraph was about 61.6px tall at the viewport top. Subpixel scroll rounding
+(-0.16/-0.22px) is allowed within 1px in the test. Resize tests await actual frame/
+resize delivery, then check 220px and restored 800px readability plus unchanged
+normal 80px-pending/200px-enter semantics. Evidence:
+.impeccable/review/tiny-220-{chromium,webkit}.png.
+
+Lint/types, 32 Node tests and the adaptive production build passed. The clean
+isolated landing run passed all 28 cases (14 each in Chromium/WebKit), including
+the two new regressions, all-chapter replay, focus/reduction/hidden guards and
+tour fallback. The four new engine/test combinations also passed separately.
+An initial run shared an output directory with a parallel targeted run, causing
+artifact-write failures; another run encountered expiration of the bounded
+synthetic fixture. Neither is counted as a successful suite. The coordinator
+renewed that fixture before the clean run; frontend/proxy stayed unchanged.
+Theme/reader results below predate this correction and are not represented as
+fresh full-suite results.
+
 ## Verification and provenance of results
 
 | Check | Result / exact scope |
 |---|---|
 | ESLint / installed Next 16.5.1 type generation/TypeScript | Passed on final implementation. |
-| Node tests / production build | 32 passed / final symmetric-trigger build passed after coordinator stop/restart. |
-| Earlier complete browser run | 38 passed before the last one-line top inset changed from 0 to 128px. Reader tests from this run are not described as re-run on the changed line. |
-| Exact changed-source browser run | 30 passed: all 12 landing and 3 theme cases in each Chromium/WebKit. Covers all data states, width/theme/locales, slow up/down alignment, all 14 chapter targets, hysteresis, focus/reduction/hidden and short/no-JS behavior. |
+| Node tests / production build | 32 passed / adaptive-inset production build passed after coordinator stop/restart. |
+| Adaptive-inset exact-source landing run | 28 passed: 14 landing cases each in Chromium/WebKit, including initial 220px, shrink/restore and normal inset regressions. |
+| Historical complete browser run (before adaptive correction) | 38 passed before the last one-line top inset changed from 0 to 128px. Reader tests from this run are not described as re-run on the changed line. |
+| Historical symmetric-inset source run (before adaptive correction) | 30 passed: all 12 landing and 3 theme cases in each Chromium/WebKit. Covers all data states, width/theme/locales, slow up/down alignment, all 14 chapter targets, hysteresis, focus/reduction/hidden and short/no-JS behavior. |
 | Additional final theme assertions | Device-change and simulated rapid client navigation coverage: 6 cases passed in a final targeted theme rerun; no application source changed. |
 | Visual / motion evidence | Normal cover frames/video; both-engine slow crossings; normal full-page down/up role frames/records/video; full desktop/mobile light/dark captures. Video was recorded; inspected frames and timing records support the visual conclusions. |
 | Cover raster check |32 intermediate frames across two engines/two themes/rest/hover;8 early-sheet connectivity checks each had one substantial mint component. Later title/rule frames inspected separately. Not a proof against every compositor defect. |

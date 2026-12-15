@@ -78,7 +78,7 @@ detached strip/seam observed; see the audit for reproduction limits.
 Headings lift 18px over 600ms, supporting text remains anchored with opacity,
 editorial entries lift 20px with a bounded sibling stagger, and the demo changes
 through its separate 300ms panel transition. Re-entry is armed only after a full
-exit beyond 80px and uses symmetric 128px entrance insets. Previously read content
+exit beyond 80px and uses symmetric adaptive entrance insets (128px at normal heights). Previously read content
 is not hidden offscreen; tiny reversals, theme changes and focused descendants
 do not cause replay. Hidden/reduced/removal/unmount release pending text and
 cancel owner effects. The ordinary feed does not opt into these entrances.
@@ -90,9 +90,30 @@ preference. Same-resolved-theme, system/media and storage behavior is preserved.
 Chromium/WebKit stable baselines had identity geometry; exact physical Safari
 zoom and detached-strip symptoms were not reproduced and are not claimed proven.
 
+## Very short viewport correction
+
+A symmetric fixed 128px inset collapsed the observer root at 1195x220, leaving
+.project-premise pending/opacity0 although its box was on screen. Both new
+regressions failed on bd2f5ef in Chromium/WebKit: initial 220px height, and
+shrinking pending content before restoring normal height.
+
+The inset is now min(128, max(0, (height -256)/2)). Heights >=512 retain 128px;
+intermediate heights keep 256px usable, and heights<=256 use the full viewport.
+The same inset governs initial deferral and intersection observation. Only an
+inset change rebuilds the observer on resize. Active effects are canceled;
+on-screen pending elements are released/marked already seen, so restoring normal
+height never re-hides or replays them. Existing80px exit hysteresis, focus,
+reduction/hidden cleanup and tour short-screen fallback remain. No new scroll
+listener or permanent loop.
+
+Rendered1195x220 captures in both engines show pending:false, opacity:1 and
+approximately 61.6px-tall text at the viewport top (subpixel scroll rounding under
+one pixel). New tests also restore800px height and verify the existing80px-pending/
+200px-enter behavior. Captures: .impeccable/review/tiny-220-{chromium,webkit}.png.
+
 ## Verification and evidence
 
-Lint, installed Next 16.5.1 type generation/TypeScript,32Node tests and production
+Lint, installed Next 16.5.1 type generation/TypeScript,32 Node tests and production
 builds passed. A full 38-case Chromium/WebKit run passed before the final top-inset
 line changed from 0 to 128px. The exact changed source has a separate 30-case
 landing/theme run, covering up/down center crossings, every chapter's full-exit
@@ -127,3 +148,8 @@ Safari/physical-device/Firefox session, human screen reader, production INP,
 hosted CI, paid/live provider use or public deployment is claimed. Preview delay
 and fictional fixture remain external to production code under coordinator
 ownership.
+
+The adaptive-inset correction passed 28 landing cases (14 each in Chromium/
+WebKit), separate from the prior 38/30/6 results above. This clean run followed
+coordinator renewal of an expired synthetic fixture; see the author audit for
+scope and interrupted-run limitations.
