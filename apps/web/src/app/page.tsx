@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 
 import { LandingRecentNews } from "@/components/landing-recent-news";
 import { LandingMotion } from "@/components/landing-motion";
+import { LandingWalkthrough } from "@/components/landing-walkthrough";
 
 const coverage = [
   { name: "coverageAI", detail: "coverageAIDetail" },
@@ -34,9 +35,13 @@ export default async function Home() {
           </div>
           <div data-landing-reveal className="cover-stage">
           <div className="editorial-cover" aria-label={m.coverLabel}>
-            <div className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
-            <div className="cover-title" aria-hidden="true">TECH<br /><span>{m.coverMiddle}</span><br />{m.coverLast}</div>
-            <div className="cover-bottom"><span>{m.coverFirstLine}</span><span>{m.coverSecondLine}</span></div>
+            <div data-cover-part="masthead" className="cover-top"><span>{m.coverRegion}</span><span>ACELERA NEWS</span></div>
+            <div className="cover-title" aria-hidden="true">
+              <span className="cover-line"><span data-cover-part="title">TECH</span></span>
+              <span className="cover-line"><span data-cover-part="title" className="cover-word-middle">{m.coverMiddle}</span></span>
+              <span className="cover-line"><span data-cover-part="title">{m.coverLast}</span></span>
+            </div>
+            <div data-cover-part="footer" className="cover-bottom"><span>{m.coverFirstLine}</span><span>{m.coverSecondLine}</span></div>
           </div>
           </div>
         </section>
@@ -48,6 +53,7 @@ export default async function Home() {
               {m.projectDescription}
             </p>
           </div>
+          <p data-landing-reveal className="project-premise">{m.landingPremise}</p>
           <div className="landing-editions">
             <article data-landing-reveal>
               <h3><Link className="edition-link" href="/feed">{m.news} <Arrow /></Link></h3>
@@ -68,6 +74,7 @@ export default async function Home() {
               ))}
             </ul>
           </div>
+          <LandingWalkthrough messages={m} />
         </section>
 
         <LandingRecentNews />
@@ -85,6 +92,18 @@ export default async function Home() {
               <div data-landing-reveal><dt>{m.landingLanguagesTitle}</dt><dd>{m.landingLanguagesDetail}</dd></div>
             </dl>
           </div>
+          <div className="reading-controls" data-landing-reveal>
+            <div><h3>{m.landingControlTitle}</h3><p>{m.landingControlDetail}</p></div>
+            <div className="reading-control-example"><small>{m.landingUpdateLabel}</small><span>{m.landingUpdateExample}</span><strong>{m.landingUpdateAction}</strong></div>
+          </div>
+        </section>
+
+        <section className="landing-direction" aria-labelledby="direction-title">
+          <div data-landing-reveal><h2 id="direction-title">{m.landingDirectionTitle}</h2><p>{m.landingDirectionIntro}</p></div>
+          <dl>
+            <div data-landing-reveal><dt>{m.landingAvailableTitle}</dt><dd>{m.landingAvailableDetail}</dd></div>
+            <div data-landing-reveal><dt>{m.landingPlannedTitle}</dt><dd>{m.landingPlannedDetail}</dd></div>
+          </dl>
         </section>
 
         <section className="landing-questions" aria-labelledby="questions-title">

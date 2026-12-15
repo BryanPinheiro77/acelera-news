@@ -18,22 +18,30 @@ export function LandingMotion() {
       return Number.isFinite(number) ? number * (value.endsWith("ms") ? 1 : 1000) : 0;
     }
     function cancel() { for (const animation of animations.keys()) animation.cancel(); animations.clear(); }
+    function play(element: HTMLElement, owner: HTMLElement, frames: Keyframe[], duration: number, delay = 0) {
+      const animation = element.animate(frames, { duration, delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
+      animations.set(animation, owner);
+      animation.onfinish = () => animations.delete(animation);
+    }
     function enter(element: HTMLElement, delay = 0) {
       element.removeAttribute("data-reveal-pending");
       revealed.add(element);
       if (preference.matches || document.visibilityState !== "visible") return;
-      // The solid cover settles independently; never erase its already-painted
-      // surface at hydration or take ownership of the inner cover's hover tilt.
-      const cover = element.classList.contains("cover-stage");
-      const animation = element.animate(cover ? [
-        { transform: "translateX(12px)" },
-        { transform: "translateX(0)" },
-      ] : [
+      if (element.classList.contains("cover-stage")) {
+        // One editorial composition: reveal the sheet, set its masthead, then
+        // typeset whole title lines. The inner cover still owns its hover tilt.
+        const stagger = milliseconds("--dur-stagger");
+        play(element, element, [{ clipPath: "inset(-8% 108% -8% -8%)" }, { clipPath: "inset(-8% -8% -8% -8%)" }], milliseconds("--dur-landing"));
+        element.querySelectorAll<HTMLElement>("[data-cover-part]").forEach((part, index) => {
+          const title = part.dataset.coverPart === "title";
+          play(part, element, title ? [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }] : [{ opacity: 0 }, { opacity: 1 }], milliseconds(title ? "--dur-landing" : "--dur-base"), (index + 1) * stagger);
+        });
+        return;
+      }
+      play(element, element, [
         { transform: "translateY(32px)", opacity: 0 },
         { transform: "translateY(0)", opacity: 1 },
-      ], { duration: milliseconds(cover ? "--dur-landing" : "--dur-reveal"), delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
-      animations.set(animation, element);
-      animation.onfinish = () => animations.delete(animation);
+      ], milliseconds("--dur-reveal"), delay);
     }
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {

@@ -47,16 +47,15 @@ test("pending pulse pauses in hidden tabs and resumes only while visible", async
   await expect(section).toHaveCount(0);
 });
 
-test("cover entrance keeps its surface visible and its vertical anchor stable", async ({ page }) => {
+test("cover composes its sheet and whole title lines in a finite sequence", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
       const animation = original.call(this, frames, options);
-      if (this.matches(".cover-stage")) {
-        // Hold the real effect before load/CI latency can finish its entrance.
+      if (this.matches(".cover-stage, [data-cover-part]")) {
+        // Capture the real sequence before load/CI latency can finish it.
         animation.pause();
-        Element.prototype.animate = original;
       }
       return animation;
     };
@@ -64,21 +63,52 @@ test("cover entrance keeps its surface visible and its vertical anchor stable", 
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   const samples = await page.locator(".cover-stage").evaluate((node) => {
-    const animation = node.getAnimations()[0];
-    if (!animation?.effect || animation.playState !== "paused") throw new Error("Expected the captured cover entrance to be paused");
-    const duration = Number(animation.effect.getTiming().duration);
-    const frames = [0, duration / 2, duration].map((time) => {
-      animation.currentTime = time;
-      const rect = node.getBoundingClientRect();
-      return { top: rect.top, left: rect.left, opacity: getComputedStyle(node).opacity };
+    const animations = node.getAnimations({ subtree: true });
+    if (!animations.length || animations.some((animation) => animation.playState !== "paused")) throw new Error("Expected the captured cover sequence to be paused");
+    const end = Math.max(...animations.map((animation) => Number(animation.effect?.getComputedTiming().endTime)));
+    const frames = [0, end / 2, end].map((time) => {
+      for (const animation of animations) animation.currentTime = time;
+      return {
+        clip: getComputedStyle(node).clipPath,
+        titleOffsets: Array.from(node.querySelectorAll('[data-cover-part="title"]')).map((part) => new DOMMatrixReadOnly(getComputedStyle(part).transform).m42),
+      };
     });
-    animation.cancel();
-    return frames;
+    for (const animation of animations) animation.currentTime = 0;
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const afterHidden = { remaining: node.getAnimations({ subtree: true }).length, clip: getComputedStyle(node).clipPath,
+      titleOffsets: Array.from(node.querySelectorAll('[data-cover-part="title"]')).map((part) => new DOMMatrixReadOnly(getComputedStyle(part).transform).m42) };
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+    return { frames, end, afterHidden };
   });
-  expect(samples.every((frame) => frame.opacity === "1")).toBe(true);
-  expect(new Set(samples.map((frame) => frame.top)).size).toBe(1);
-  expect(samples[0].left - samples[2].left).toBeGreaterThan(0);
-  expect(samples[0].left - samples[2].left).toBeLessThanOrEqual(16);
+  expect(samples.end).toBeLessThanOrEqual(1200);
+  expect(samples.frames[0].clip).not.toBe(samples.frames[1].clip);
+  expect(samples.frames[0].titleOffsets.every((offset) => offset > 0)).toBe(true);
+  expect(new Set(samples.frames[1].titleOffsets).size).toBe(3);
+  expect(samples.frames[2].titleOffsets).toEqual([0, 0, 0]);
+  expect(samples.afterHidden).toEqual({ remaining: 0, clip: "none", titleOffsets: [0, 0, 0] });
+});
+
+test("walkthrough uses native keyboard selection and stays separate from publications", async ({ page }) => {
+  let calls = 0;
+  await page.route(newsURL, async (route) => {
+    calls++;
+    await route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } });
+  });
+  await page.goto("/");
+  await expect(page.locator(".demo-choose")).toBeVisible();
+  await expect(page.locator(".walkthrough-screen figcaption")).toHaveText("Demonstração da interface. Conteúdo apenas ilustrativo.");
+  await page.locator("#demo-Choose").focus();
+  expect(await page.locator('label[for="demo-Choose"]').evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("solid");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#demo-Read")).toBeChecked();
+  await expect(page.locator(".demo-read")).toBeVisible();
+  await expect(page.locator(".demo-choose")).toBeHidden();
+  await page.locator('label[for="demo-Context"]').click();
+  await expect(page.locator(".demo-context")).toBeVisible();
+  await expect(page.locator("#latest-news")).toHaveCount(0);
+  expect(calls).toBe(1);
 });
 
 test("landing shows three published News items after the project without polling", async ({ page }) => {
@@ -170,6 +200,10 @@ test("landing preserves language, attribution and bounded layout in all locales"
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await section.scrollIntoViewIfNeeded();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        for (const step of ["Read", "Context", "Choose"]) {
+          await page.locator(`label[for="demo-${step}"]`).click();
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        }
         const columns = await section.locator(".article-list").evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length);
         expect(columns).toBe(width >= 1150 ? 3 : width >= 900 ? 2 : 1);
         for (const selector of ["h3 a", ".article-summary"]) {
@@ -268,6 +302,10 @@ test("landing stays readable without JavaScript", async ({ browser, baseURL }) =
   await expect(page.locator(".landing-editions").getByRole("link", { name: "Notícias" })).toHaveAttribute("href", "/feed");
   await expect(page.locator(".landing-editions").getByRole("link", { name: "Papers" })).toHaveAttribute("href", "/papers");
   await expect(page.locator(".closing-section").getByRole("link", { name: "Começar a ler" })).toHaveAttribute("href", "/feed");
+  await page.locator('label[for="demo-Read"]').click();
+  await expect(page.locator(".demo-read")).toBeVisible();
+  await page.locator('label[for="demo-Context"]').click();
+  await expect(page.locator(".demo-context")).toBeVisible();
   await page.locator(".landing-questions details").first().locator("summary").click();
   await expect(page.locator(".landing-questions details").first().locator("p")).toBeVisible();
   expect(await page.locator("[data-reveal-pending]").count()).toBe(0);

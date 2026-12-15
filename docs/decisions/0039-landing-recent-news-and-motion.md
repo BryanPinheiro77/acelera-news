@@ -83,31 +83,29 @@ Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
 
-The final preview refinement uses a fully opaque 12px horizontal cover settle,
-separate from the upward text reveals, and keeps the inner static tilt/hover.
-This supersedes the earlier upward/fade cover entrance: the already-painted
-mint surface must not disappear at hydration. Scroll triggers remain 128px
-within the viewport, and only the final hero headline line has a period.
-Reduced-motion/static-reading boundaries remain.
+## Reference-led presentation refinement (2026-12-15)
 
-## Product-presentation feedback (2026-12-15)
+Bryan requested a materially fuller landing informed by Octo, Pulso, LockIn and
+NUX, and explicitly rejected the small 12 px lateral settle. This supersedes the
+earlier cover entrance variants and sparse presentation, while keeping the
+accepted brand, public-reading/data contracts and disabled provider boundaries.
 
-Bryan clarified that both News and Papers cover the supported topics and that
-internal reading must be presented as the main path. The landing now explicitly
-connects both formats to the same topics, with dedicated entry links and one
-full-width topic grid. It removes decorative rules above the format headings and
-the vacant left coverage column. Reading principles form a row below their
-introduction, and practical questions follow their heading across the available
-width, avoiding another vacant title column. Mobile stacks the same groups.
+The project presentation now explains the proposition, two format entry points
+with shared topics, and a three-step code-native interface demonstration. It uses
+native radios and scoped CSS, is explicitly illustrative, contains no news facts
+or actual source/date/count and performs no API read. It is separate from the
+real News sample and never replaces an empty/failing API result. A reader-control
+chapter explains theme choice and reader-applied feed updates with a labeled
+notice example; available reading and planned capabilities remain distinct.
 
-Copy now leads with reading inside Acelera News. Source links remain available,
-and summaries/abstracts and source reproduction permissions are stated honestly.
-This does not enable full-text mirroring, collection, publication or translation
-execution. Existing motion, rounded ready/loading cards, empty/error behavior and
-bounded public reads retain their contracts. The earlier sparse two-column
-presentation is superseded. Full cumulative independent review must use the new
-head; the prior timing review was suspended after this feedback. A subsequent
-copy pass combines each format heading with its entry link, states shared topics
-once and invites open reading with a concrete closing CTA. Hidden-tab skeleton
-pause now has sufficient specificity to override the active pulse shorthand;
-browser regression checks elapsed pause time, resume, offscreen and removal.
+The cover uses a finite editorial composition: sheet mask, masthead, whole title
+lines and footer, ending within 960 ms through existing timing/easing tokens.
+The stage owns the mask and cancellation; the inner cover owns static tilt/hover.
+No entrance rotation/scale, perpetual float, blur or per-letter article effect.
+Static/no-JS/reduced-motion content remains visible. Hidden tabs, reduction,
+focus, removal and unmount release all layers. The hidden-pulse specificity fix
+and actual frozen-time/resume regression remain required.
+
+Independent PR Reviewer assessment must cover the new cumulative head, including
+revalidation of the prior P2 fix. This presentation work authorizes no Go policy
+change, provider activation, deployment or push.

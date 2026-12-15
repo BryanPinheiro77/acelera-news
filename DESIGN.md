@@ -32,7 +32,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.75
 rounded:
-  control: "12px"
+  control: "12 px"
   panel: "20px"
 spacing:
   compact: "8px"
@@ -249,44 +249,45 @@ keyboard choices. Reader failures use article-specific copy; missing routes use
 the shared themed shell and translated recovery text.
 
 
-## Landing news and motion (#58)
+## Landing presentation, news and motion (#58)
 
-The recent News section follows the full project presentation and precedes the
-reading panel. It inherits the feed's three/two-column cards and mobile editorial
-list, with four-line visual title/summary previews, H3 card titles under the H2
-section heading, source/date/language attribution and separate original links.
-Empty success omits the section; loading uses an editorial skeleton with the
-same container, padding, rules and text hierarchy as ready cards. Failure offers
-retry. The hero and mint TECH EM PAUTA composition retain the brand.
+The landing tells one reading story: the project proposition, News/Papers as two
+ways into shared topics, a three-step interface walkthrough, the current News
+sample, reading controls and provenance, current/planned capabilities, practical
+questions and a concrete open-reading CTA. The selected identity, electric N,
+Tektur/Archivo/Inter, mint TECH EM PAUTA cover and theme controls remain.
 
-Hero lines, description and introduction link enter in a short sequence. The
-cover stays fully opaque and settles 12px horizontally into place; its static
-inclination and hover remain on the inner element. This avoids erasing an
-already-painted mint surface at hydration or competing with the upward text
-entrances. Below-fold
-headings, topic rows, reading principles and FAQ rows reveal individually near
-the viewport edge, once per mount. Whole-section triggers are deliberately avoided.
-Static/server content remains visible without scripts; only an attached controller
-can mark below-fold blocks pending. Keyboard focus, reduced motion, hidden tabs,
-removal and unmount release pending text and cancel active motion.
+The walkthrough is server-rendered and uses native radios plus scoped CSS. It
+shows format/topic selection, admitted internal reading and source/language
+context. A persistent caption identifies the interface demonstration; the text
+is schematic and contains no news claim, actual source, date, metrics or sample
+publication. It calls no API and stays separate from the real News section.
+Keyboard selection and no-JavaScript reading work. The feed-update example also
+labels itself as an example, rather than claiming new content exists.
 
-The presentation links to News and Papers separately, explains source attribution,
-topic filters and language/original states, and answers account/content/status
-questions with native disclosures. No sample metrics or active-publication claims.
-News cards use quiet newspaper rules and stronger headlines. Mobile retains its
-editorial list. Timing/easing use existing CSS tokens without a dependency.
-See [the surface brief](docs/LANDING-RECENT-NEWS.md) and
-[the scoped Visant audit](docs/audits/killer-landing-2026-12-14.md).
+The News section remains after the entire project presentation and before
+#reading, with up to 3 publications, existing Go filtering/localization and one
+bounded read. Rounded desktop ready/loading geometry, mobile editorial list,
+four-line preview bounds, attribution, internal titles, separate original links
+and pending/failure/retry/empty semantics remain unchanged.
 
-Bryan subsequently selected rounded desktop News cards. Ready cards and loading
-skeletons now share the existing panel-radius token; mobile retains the editorial
-list. Headline/source hierarchy and the matching geometry remain unchanged.
+The cover now has a finite editorial composition, superseding the rejected
+12 px settle: a sheet mask opens, the masthead appears, then whole title lines
+rise inside individual line masks. Existing 600/220/90 ms timing tokens and
+ease-out produce a 960 ms maximum sequence. The stage owns masking; the inner
+cover owns static tilt and hover. No animated rotation/scale, floating, blur or
+letter-level article effects. Hero text and discrete scroll reveals keep their
+existing behavior and 128 px observer inset.
 
-Formats explicitly share supported topics. Coverage uses a compact two-column
-topic grid (one on narrow mobile), without a vacant explanatory column. Format
-headings are the two entry links, without duplicate link labels or decorative
-rules. One heading connects both formats to the topic grid. The closing invitation
-names the next reading action, without claiming community contributions.
-Reading principles form three columns below
-the introduction; FAQ rows span the available width below their heading. Internal
-reading is the primary path, with original links and reproduction limits clear.
+Default server/no-JS/reduced-motion content is visible. Hidden tabs, preference
+changes, focus, removal and unmount cancel all layers through the owning cover
+stage and release pending content. Busy/visible skeleton pulse pauses with a
+specificity-matched hidden rule; it stops offscreen, after pending or in reduced
+motion. The existing regression checks actual frozen time and resume.
+
+Reference principles were adapted from Octo, Pulso, LockIn and NUX: explain the
+mechanism with a product frame, connect each feature to an action, show the
+sequence of use, and keep capability limits and the next step concrete. No
+external code, assets, commercial claims, pricing or visual identity is copied.
+See [surface record](docs/LANDING-RECENT-NEWS.md) and
+[author audit](docs/audits/killer-landing-2026-12-14.md) for evidence and limits.

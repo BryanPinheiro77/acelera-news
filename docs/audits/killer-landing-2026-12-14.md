@@ -1,118 +1,135 @@
-# Landing refinement audit (#58, 2026-12-15)
+# Reference-led landing audit (#58, 2026-12-15)
 
-**Author disposition:** focused implementation verified locally; cumulative independent
-PR Reviewer assessment pending. **Mechanical gates:** 4/4 ran with no findings.
-No overall numerical design score is assigned from detector counts.
+**Author disposition:** materially fuller presentation implemented and locally
+verified; cumulative existing PR Reviewer assessment pending. This is a T2
+acquisition surface. Detector results are scoped checks, not an overall quality
+score or independent review.
 
-This T2 acquisition-surface pass uses Impeccable craft/animate, Senior Frontend,
-Visant Motion, Visant Copy and Visant Killer with its frontend judgment. It is
-the implementing author's pass, with no specialists or replacement review agents.
-The existing PR Reviewer reported the hidden-pulse P2; the coordinator owns the
-independent review request and its final reviewed-head record.
+Skills applied: Impeccable craft/animate, Senior Frontend, Visant Motion,
+Visant Copy and user-invoked Visant Killer/frontend judgment. No helper agents,
+specialists or replacement reviewers were used. The existing PR Reviewer's
+prior certification at 6d2f5d7 is suspended; the coordinator owns the new request.
 
 ## Surfaces
 
 | File | Surface (A/B/C) | Business variable it moves | Notes |
 |---|---|---|---|
-| apps/web/src/app/page.tsx | A | Progression into open reading | Format headings are entry links; topics stay shared. |
-| apps/web/src/components/landing-recent-news.tsx | A | Trust in reading samples and recovery | Existing Go-owned bounded read; no lifecycle changes. |
-| apps/web/src/components/landing-motion.tsx | A | Readable arrival without hiding the cover | Separate opaque cover settle; existing cancellation guards. |
+| apps/web/src/app/page.tsx | A | Understanding the project and entering open reading | Proposition, formats, shared topics, product tour, reader controls and next step. |
+| apps/web/src/components/landing-walkthrough.tsx | A | Understanding the actual reading path | Native illustrative controls, no publication data or request. |
+| apps/web/src/components/landing-recent-news.tsx | A | Trust in publications and recovery | Existing Go-owned bounded read and actual API states retained. |
+| apps/web/src/components/landing-motion.tsx | A | Perceptible editorial arrival with readable interruption | Sheet/masthead/title-line composition and bounded owner cleanup. |
+
+## References actually inspected
+
+All four user URLs were opened in Orca, scrolled below their heroes and read
+through browser snapshots/captures. Running animation clocks/effects and actual
+keyframes were inspected. Some hero effects had finished in the pre-existing
+background tabs; this is not a claim of exhaustive normal-speed/device auditing
+of those sites.
+
+| Reference | Observed principle | Adapted here |
+|---|---|---|
+| [Octo](https://octo.marujo.dev/) | Labeled simulated app and mechanism diagram, then product/category chapters | Explicitly labeled interface tour, followed by separate actual News sample. |
+| [Pulso](https://pulso.marujo.dev/) | Specific feature chapters attached to product screens; practical how-to | Each tour step changes a framed view that explains the corresponding reader action. |
+| [LockIn](https://uselockin.io/) | Concrete problem, staged mechanism, use scenarios and honest limits | Topic/format to internal reading to source/language context; reproduction limits stay explicit. |
+| [NUX](https://nux.marujo.dev/) | Cohesive identity and one sequence from idea to use and next step | Retain our mint/editorial world and tie the cover's finite composition to reading. |
+
+No external code, assets, brand marks, pricing, paid plans, store buttons, badges,
+metrics, testimonials, fake scientific facts or activity claims were imported.
 
 ## Screen seen
 
 | Route | Width | Data state | Observation |
 |---|---|---|---|
-| / | 1195 Orca desktop; 390 mobile | Fictional ready/pending | Opened the production preview in a separate background tab; hydrated marker, 3 rows and zero document overflow confirmed at390. |
-| / | 1440,390; light and dark | Fictional long/short/missing fields | Inspected full-page production captures from hero through footer; clear format links, compact topic group, readable cards, reading panel, FAQs and closing CTA. |
-| / | 390,1000,1440; all locales | Fictional translated/escaped text | Browser checks cover responsive columns, bounds, locale/provenance and main-region Axe. |
-| / | 1440 production renderer | Normal cover entrance | Compared rendered 0/150/350/end effect frames before and after; original starts blank, revised cover stays opaque and vertically anchored. |
-| / | Desktop/mobile | Pending/error/retry/empty; no JavaScript | Existing state journeys and matching ready/loading geometry checked; native FAQ and both format links work without scripts. |
+| / | 1440,390; light/dark | Fictional ready, long/short/missing fields | Inspected full-page production captures from hero to footer. The project now has a tangible reading sequence before the real sample. |
+| / | 390,1000,1440; all locales | Illustrative tour and fictional translated sample | Switched all tour steps; no horizontal overflow; existing three/two/one columns and source escaping retained. |
+| / | Orca 1440 desktop and 390 mobile | Tour selection, reader and context | Native radio selection changes the schematic screen; persistent demonstration caption; zero document overflow and controller ready. |
+| / | 1440 production Chromium | Normal-speed cover arrival | Captured 0/200/450/750/1100ms frames and local video; sampled real requestAnimationFrame progress without pausing or changing production timing. |
+| / | Desktop/mobile | Pending/error/retry/empty and no scripts | Existing state journeys, matching ready/loading geometry, native tour, FAQ and open-reading links checked. |
 
-Captures are local, synthetic and ignored: .impeccable/review/landing-{390,1440}-{light,dark}.png,
-killer-loading-{desktop,mobile}.png and acelera58-{before,after}-{0,150,350,650}.png.
-The cover frames seek the real production Web Animation at known times; they are
-rendered evidence, not a claim that still images alone establish perceived quality.
-Actual browser tests also exercise effect timing, hover transforms, cancellation,
-scroll arrival and reduced-motion behavior. No Firefox or real Safari session is claimed.
+Current ignored artifacts under .impeccable/review:
+landing-{390,1440}-{light,dark}.png, killer-loading-{desktop,mobile}.png,
+editorial-normal-{0,200,450,750,1100}.png, editorial-hover.png,
+editorial-motion-video/*.webm and editorial-tour-{read,context}-orca.png.
 
-The cover-frame regression captures and pauses the real cover animation at
-creation through a test-only init hook, then immediately restores animate. It
-does not depend on the 600ms effect surviving page load or CI rendering latency.
-The separate real-motion/hover journey does not use this pause hook. After this
-test-only correction, both cases passed in Chromium/WebKit (4 cases), along with
-lint and installed Next type generation/TypeScript; no rebuild was needed.
+## Implemented composition and rationale
 
-## Confirmed findings and implemented changes
+The earlier small refinement left the project's mechanism mostly in prose and
+the 12 px cover shift was perceived as vibration. The new presentation changes
+the narrative and the actual visual behavior:
 
-| Finding | Evidence and consequence | Final treatment |
-|---|---|---|
-| Vague closing promise | messages.ts closingFirst/Second claimed community origin and a future idea without explaining the action | Invite the next reading and label the feed action directly. |
-| Repeated formats and topic explanation | page.tsx project introduction, two headings, separate links and shared coverage paragraph repeated the same distinction | Each format heading is its link; shorter descriptions; one shared-topic heading above the existing four topics. |
-| Repeated reading lead | Lead and first reading principle both explained attribution/original access | Lead simply invites reading and identifies language/source; details remain in principles and practical FAQ. |
-| Cover disappears after enhancement | Original controller applies opacity0 and translateY32 to the already-painted cover, alongside hero text; rendered frame0 is blank and frame150 tints the mint/ink | Fully opaque horizontal 12px settle on the outer stage, with existing 600ms landing/ease tokens; no animated rotation/scale or inner-hover transform ownership. |
-| Hidden-tab pulse keeps running (independent P2) | globals.css active shorthand specificity0,4,0 beat hidden pause0,3,0; reproduced in Chromium and WebKit | Add landing-recent to pause selector, making it equally specific and later; test actual frozen time and resume rather than only attributes. |
+1. Hero identifies Acelera News as technology news/research organized by subject.
+2. Project purpose connects following developments with making room for research.
+3. News/Papers remain separate entry links into the same supported topic set.
+4. A three-step native interface tour demonstrates selecting, reading internally,
+   then inspecting source/language/original context.
+5. The real News sample follows the complete project presentation before #reading.
+6. Reading controls explain source permissions, topics, languages, theme choice
+   and reader-applied feed updates, with a labeled example notice.
+7. A compact available/planned chapter and practical FAQ retain honest boundaries.
+8. The closing invitation leads directly to open reading.
 
-The new pulse and cover regressions both failed against the unchanged be61752
-production preview in both engines, then passed after the fix. The pulse test
-holds the list request, scrolls it visible, synthesizes hidden/visible lifecycle,
-checks computed pause, real playState and unchanged elapsed time, then resumed
-time, offscreen animation removal and empty-response removal. The existing
-reduced-motion test remains. No production delay was introduced.
+The tour uses native radios and CSS :has, no client component, animation loop,
+dependency, article object, data read or invented source/date/headline. Its text
+is schematic UI explanation. It never fills the real News section on empty/
+failure. Keyboard focus/arrow selection and no-JavaScript operation are tested.
+The notice example cannot be confused with actual unread content because its
+caption identifies it as an example and it has no fake update action.
 
-## Copy before and after (pt-BR; en/es updated consistently)
+The cover now reveals a sheet mask over 600 ms, masthead opacity at 90 ms for 220 ms,
+whole title lines at180/270/360ms for 600 ms, then footer at450ms for 220 ms.
+The last effect ends at 960 ms. Existing CSS tokens/ease-out are the source of
+timing. The mask lives on the outer stage; the inner cover retains static
+inclination and hover. No entrance rotation/scale, forever-floating, heavy blur,
+scroll-jacking or per-character article effects.
 
-| Before | After |
+Normal-speed runtime samples showed the initial title offsets near 100px,
+different line positions at 415ms, cleared masking after 600 ms, all offsets0 by
+about 1082ms, and zero remaining cover animations. Rendered intermediate/end
+frames were visually inspected; this evidence goes beyond animate-call spying.
+The deterministic test separately captures/pauses real effects at creation,
+seeks their real keyframes, verifies staggered line positions and finite ending,
+then dispatches hidden lifecycle and requires every layer to cancel into readable
+final content. Real-motion/hover/reduction remains a separate unpaused journey.
+
+## Product truth and code judgment
+
+| Question | Conclusion / evidence |
 |---|---|
-| Da comunidade. Para a sua próxima ideia. / Ir para o feed | Sua próxima leitura começa aqui. / Começar a ler |
-| Notícias e papers reunidos por assunto, com leitura no próprio site. Você acompanha as novidades e encontra pesquisas para entender o que está por trás delas. | Acompanhe os acontecimentos e explore pesquisas, com leitura no próprio site. |
-| Notícias / Abrir notícias; Papers / Explorar papers | Notícias → /feed; Papers → /papers, as the two heading links |
-| Notícias e papers sobre os mesmos temas + a second explanation | Os mesmos temas, nos dois formatos |
-| Long lead repeating original access and attribution | Escolha uma publicação e continue a leitura aqui, com o idioma e a origem identificados. |
+| What does the visitor understand? | The project purpose and a concrete choose/read/context sequence, rather than only an abstract coverage list. |
+| Does the product tour represent available behavior? | It shows format/topic filtering, admitted source-summary/abstract reading and provenance, with translation generation explicitly in preparation. |
+| Are topics confused with formats? | One shared four-topic group applies to both News/Papers; step1 explicitly allows multiple topics. |
+| Is reading open and internal? | Both entries, internal titles and final CTA point into existing public routes; source links stay separate. |
+| Are data boundaries preserved? | Max3 actual published News, one localized bounded read, no polling/pagination and no demonstration fallback; Go rules unchanged. |
+| Are planned claims honest? | Evidence checking/publication/translation generation and accounts/interests/notifications/assistant are labeled preparation/plans. |
+| Does reuse fit the identity? | Existing electric N, Tektur/Archivo/Inter, mint palette, rounded tokens, Arrow and feed components; no new design system. |
+| Is the interaction accessible? | Native radio focus/arrow selection, no-JS tour/FAQ, main-region Axe and existing retry/focus/reduction behavior pass. Human screen-reader use is untested. |
+| Does motion have clear ownership? | Stage owns sheet composition and owner cancellation; inner cover owns hover; article text never gets character-level effects. |
+| Is the resource budget proportionate? | Server-rendered tour adds no data read or client controller. Cover has6 finite effects, no new loop; default feed motion remains unchanged. No production performance claim. |
+| Is mobile composition measured? | Full-page 390 captures inspected, widths 390/1000/1440 and all tour states/locales checked for document overflow; no sparse explanatory side column on mobile. |
+| What is still a separate decision? | Production sitemap/robots, real activation, analytics/conversion and production performance evidence remain scoped future work. |
 
-One optional copy alternative, not implemented: “Abra o feed e escolha o que ler.”
-
-## General landing inspection and judgment
-
-| Question | Conclusion and evidence |
-|---|---|
-| Who is this for? | A visitor choosing open reading; page.tsx keeps News/Papers entries before the recent sample. |
-| Does each block add information? | Intro gives purpose, formats give destinations, topic grid gives coverage, reading panel gives controls/rights, FAQ answers practical objections. Removed duplicated links and explanations. |
-| Are format/topic dimensions separate? | Both linked formats precede one shared four-topic grid; reading principle explicitly allows multiple topics per study. |
-| Are claims credible? | Hero status and future-feature FAQ distinguish available reading from dormant publication/translation/accounts. No community contribution claim, metrics or full-text promise added. |
-| Is the next action obvious? | Linked format headings, View all, internal article titles and the final Start reading CTA each have established destinations. |
-| Can the source be reached? | Existing source/date/language/original link remain on samples and the reader; title navigation stays on-site. |
-| Does reuse fit the system? | Existing Arrow, Link, typography, palette, radius and timing tokens; no new component system/dependency. |
-| Is composition responsive? | Inspected390/1440 captures in both themes; tests also check1000, three/two/one columns and zero document overflow. No empty two-column explanatory layout restored. |
-| Are controls accessible? | No-JS headings/links/FAQ, keyboard retry/focus outline, main-region Axe and existing reduced-motion tests pass. Human screen-reader use remains untested. |
-| Does motion own the correct element? | Outer stage owns the one-time settle; inner cover retains tilt/hover. Text and scrolling retain existing discrete block reveals. |
-| Is resource use proportionate? | No request/lifecycle change or dependency; one bounded three-item read and existing subtree observers. No speculative performance optimization or production-performance claim. |
-| What should remain separate? | Production SEO discovery, actual activation and conversion/performance measurement require their own scoped decisions/evidence. |
-
-The pass found no additional concrete defect requiring a broader redesign.
-It deliberately retains the accepted identity, full-width groups, readable mobile
-editorial list and truthful permission/future-feature disclosures. That is a bounded
-author finding, not a guarantee that every accessibility or performance issue is absent.
+No further concrete defect found in this bounded author pass requires a broader
+identity/backend change. Subjective motion acceptance still benefits from Bryan's
+direct preview feedback; passing tests cannot settle his visual preference.
 
 ## Verification
 
 | Check | Result / scope |
 |---|---|
-| ESLint, Next16.5.1 type generation/TypeScript | Passed. |
-| Node tests / production build | 32 passed / passed, with preview stopped by the coordinator before build. |
-| Browser | 24 passed: 8 landing and4 existing reader cases per Chromium/WebKit. |
-| Main-region accessibility / layout | Axe in all locales; width390/1000/1440, both themes, escaped and long/missing content. |
-| Aggregate Killer | 4/4 ran: Impeccable, token fallback, visible-copy and chrome noise; zero findings. Repo has no dedicated design/token script. |
-| Standalone Impeccable / dictionary copy / motion / refine | Zero scoped findings; dictionary checked separately because dynamic messages are not fully extracted by aggregate scan. |
-| Distribution | Existing metadata/OG retained; scanner flags missing sitemap and robots. These are proposals for production SEO work, not silently added scope. |
-| Diff hygiene | git diff --check; final committed files inspected. |
+| ESLint / installed Next16.5.1 type generation/TypeScript | Passed. |
+| Node tests / production build | 32 passed / passed; coordinator stopped/restarted the preview before/after build. |
+| Full browser suite | 26 passed: 9 landing + 4 reader cases in each Chromium/WebKit. |
+| Strengthened final test assertions | Cover hidden-layer cancellation and native-radio focus:4 affected cases passed afterward; application code unchanged. |
+| Layout / accessibility | All locales;390/1000/1440; light/dark; long/short/missing/escaped data; main-region Axe. |
+| State / lifecycle | Empty hidden, real pending delay, failure/retry, restoration/localized single read, no polling, no-JS, focus/hover, reduced motion and scroll inset. |
+| Hidden-pulse P2 | Existing specificity fix retained; actual frozen-time/resume/offscreen/removal regression passed in both engines. Independent revalidation still pending. |
+| Impeccable / dictionary copy / scoped motion | No findings. |
+| Aggregate Killer | 4/4 ran with zero findings: Impeccable, token fallback, visible-copy and noise; not an independent review. |
+| Hygiene | git diff --check; coherent local commit; preview preserved. |
 
-The first API-dependent attempt was stopped after the synthetic fixture expired;
-the coordinator restored the authorized disposable fixture and the complete clean
-rerun passed. The implementation did not change to mask that environment failure.
-
-Remaining limits: synthetic loopback data, no Firefox runtime, no human assistive
-technology session, no production INP or conversion evidence, no hosted CI or
-public deployment. Motion acceptability still benefits from Bryan's direct preview
-feedback. No paid/live calls, Go/SQL/provider or source-policy changes were made.
-Independent cumulative PR Reviewer assessment and any push authorization remain
-the coordinator's next gates.
+Remaining limits: synthetic loopback data, no Firefox runtime, human assistive
+technology session, production INP/conversion, hosted CI, paid/live provider use
+or public deployment. Original/source permissions and no universal full-text
+mirroring remain explicit. The coordinator owns cumulative PR Reviewer assessment
+on the exact final head and any later push authorization.

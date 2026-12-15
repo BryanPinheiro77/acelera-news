@@ -103,7 +103,9 @@ a:hover > .arrow { transform: translateX(3px); }
 .editorial-cover { min-width: 0; min-height: 480px; padding: 1.5rem; background: var(--cover-background); color: var(--cover-ink); border-radius: var(--radius-panel); display: flex; flex-direction: column; justify-content: space-between; transform: rotate(2deg); container-type: inline-size; }
 .cover-top { display: flex; gap: 1rem; justify-content: space-between; font-size: 0.72rem; letter-spacing: 0.02em; font-weight: 600; border-bottom: 1px solid currentColor; padding-bottom: 0.8rem; }
 .cover-title { font-family: var(--display-font); font-weight: 800; font-size: clamp(3rem, 20cqi, 6rem); letter-spacing: -0.04em; line-height: 1.08; padding-block: 0.05em; margin: 1.5rem 0; }
-.cover-title > span { font-weight: 500; }
+.cover-line { display: block; overflow: hidden; }
+.cover-line > span { display: block; }
+.cover-title .cover-word-middle { font-weight: 500; }
 .cover-bottom { display: flex; flex-direction: column; border-top: 1px solid currentColor; padding-top: 0.8rem; font-size: 0.7rem; line-height: 1.7; }
 .project-section { padding: 5rem 0; border-top: 1px solid var(--line); }
 .section-intro { display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: start; margin-bottom: 4rem; }
@@ -379,7 +381,7 @@ html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
 /* Waiting is enabled only after the controller attaches; static HTML is visible. */
 @media (prefers-reduced-motion: no-preference) {
   .landing-page[data-landing-motion="ready"] [data-reveal-pending] { opacity: 0; transform: translateY(32px); }
-  .landing-page[data-landing-motion="ready"] .cover-stage[data-reveal-pending] { opacity: 1; transform: none; }
+  .landing-page[data-landing-motion="ready"] .cover-stage[data-reveal-pending] { opacity: 1; transform: none; clip-path: inset(-8% 108% -8% -8%); }
 }
 .landing-editions { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
 .landing-editions article { padding: 0; }
@@ -422,3 +424,78 @@ html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
   .editorial-skeleton .skeleton-row { min-height: 28rem; }
 }
 @media (max-width: 599px) { .coverage-list { grid-template-columns: 1fr; gap: 1.5rem; } }
+
+/* The project story leads into a native, explicitly illustrative reading tour. */
+.landing-page .section-intro { gap: 2.5rem; margin-bottom: 1.5rem; }
+.project-premise { max-width: 70ch; color: var(--muted); margin-bottom: 3.5rem; font-size: 1.1rem; }
+.landing-page .coverage-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
+.landing-walkthrough { padding-top: 4.5rem; }
+.walkthrough-intro h3 { font-size: clamp(1.8rem, 3vw, 2.6rem); letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+.walkthrough-intro p { color: var(--muted); max-width: 65ch; margin-bottom: 2rem; }
+.walkthrough-layout { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 3rem; align-items: center; }
+.walkthrough-steps { min-width: 0; padding: 0; margin: 0; border: 0; }
+.walkthrough-steps legend { font-size: 0.8rem; color: var(--muted); padding: 0; margin-bottom: 1rem; }
+.walkthrough-steps label { position: relative; display: grid; grid-template-columns: 2rem 1fr; gap: 1rem; padding: 1.25rem 1rem; border-radius: var(--radius-control); cursor: pointer; }
+.walkthrough-steps input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.walkthrough-steps label:has(input:checked) { background: var(--surface); }
+.walkthrough-steps label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 3px; }
+.walkthrough-step-number { color: var(--muted); font-size: 0.85rem; padding-top: 0.2rem; }
+.walkthrough-steps label:has(input:checked) .walkthrough-step-number { color: var(--accent); }
+.walkthrough-steps strong { display: block; font-family: var(--display-font); font-size: 1.2rem; line-height: 1.4; margin-bottom: 0.5rem; }
+.walkthrough-step-detail { display: block; color: var(--muted); font-size: 0.9rem; line-height: 1.7; }
+.walkthrough-screen { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; background: var(--surface); }
+.walkthrough-screen figcaption { padding: 0.8rem 1.5rem; font-size: 0.75rem; line-height: 1.6; color: var(--muted); border-bottom: 1px solid var(--line); }
+.demo-screen-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; align-items: center; padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--line); }
+.demo-brand { font: 600 1rem var(--brand-font); color: var(--accent); }
+.demo-screen-header > span:last-child { color: var(--muted); font-size: 0.75rem; }
+.demo-panel { display: none; padding: 1.5rem; min-height: 25rem; }
+.demo-choose { display: block; }
+.walkthrough-layout:has(#demo-Read:checked, #demo-Context:checked) .demo-choose { display: none; }
+.walkthrough-layout:has(#demo-Read:checked) .demo-read,
+.walkthrough-layout:has(#demo-Context:checked) .demo-context { display: block; }
+.demo-areas { display: flex; gap: 1.5rem; margin-bottom: 1.5rem; font-size: 0.95rem; }
+.demo-areas strong { color: var(--accent); text-decoration: underline; text-underline-offset: 8px; }
+.demo-caption, .demo-attribution { color: var(--muted); font-size: 0.8rem; line-height: 1.7; }
+.demo-topics { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
+.demo-topics span { font-size: 0.75rem; padding: 0.35rem 0.6rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.demo-publication { border-top: 3px double var(--line); padding-top: 1rem; }
+.demo-publication > span:first-child { font-size: 0.75rem; color: var(--muted); }
+.demo-panel h4 { font-family: var(--display-font); font-size: 1.7rem; line-height: 1.2; letter-spacing: -0.025em; margin: 0.75rem 0 1rem; }
+.demo-panel p { font-size: 0.9rem; color: var(--muted); }
+.demo-reading-cue { display: inline-flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; color: var(--accent); }
+.demo-prose { border-top: 1px solid var(--line); padding-top: 1rem; }
+.demo-prose p { color: var(--ink); font-size: 1rem; line-height: 1.8; }
+.demo-context dl { margin: 1.5rem 0; }
+.demo-context dl > div { margin-bottom: 1.25rem; }
+.demo-context dt { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+.demo-context dd { font-size: 0.9rem; margin: 0; line-height: 1.6; }
+.reading-controls { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; border-top: 1px solid var(--line); padding-top: 2rem; }
+.reading-controls h3 { font-size: 1.3rem; line-height: 1.3; }
+.reading-controls p { color: var(--muted); font-size: 0.9rem; margin-bottom: 0; }
+.reading-control-example { align-self: center; padding: 1.5rem; border-radius: var(--radius-control); background: var(--background); display: grid; gap: 0.75rem; }
+.reading-control-example small { color: var(--muted); font-size: 0.75rem; }
+.reading-control-example span { font-size: 0.95rem; line-height: 1.6; }
+.reading-control-example strong { font-size: 0.85rem; color: var(--accent); font-weight: 500; line-height: 1.6; }
+.landing-direction { padding-top: 5rem; }
+.landing-direction > div { max-width: 70ch; }
+.landing-direction h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); }
+.landing-direction p { color: var(--muted); }
+.landing-direction > dl { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 2rem; }
+.landing-direction dt { font: 600 1.2rem var(--display-font); margin-bottom: 0.75rem; }
+.landing-direction dd { color: var(--muted); font-size: 0.95rem; line-height: 1.8; margin: 0; max-width: 55ch; }
+@media (max-width: 1000px) {
+  .landing-page .coverage-list { grid-template-columns: 1fr 1fr; }
+  .walkthrough-layout { gap: 1.5rem; grid-template-columns: 1fr 1.1fr; }
+}
+@media (max-width: 899px) {
+  .walkthrough-layout, .reading-controls { grid-template-columns: 1fr; }
+  .walkthrough-screen { max-width: 640px; width: 100%; }
+  .walkthrough-steps label { padding: 1rem; }
+}
+@media (max-width: 599px) {
+  .landing-page .coverage-list, .landing-direction > dl { grid-template-columns: 1fr; }
+  .landing-walkthrough { padding-top: 3rem; }
+  .demo-panel { padding: 1.25rem; min-height: 27rem; }
+  .demo-screen-header, .walkthrough-screen figcaption { padding-inline: 1.25rem; }
+  .landing-direction { padding-top: 3.5rem; }
+}

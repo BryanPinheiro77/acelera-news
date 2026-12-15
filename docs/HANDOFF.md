@@ -22,21 +22,28 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 ## Current #58 presentation (local, 2026-12-15)
 
-The compact full-width presentation keeps on-site reading primary. News/Papers
-headings are now their entry links, shared topics are stated once, and the closing
-CTA invites the next reading action. The fully opaque mint cover settles 12px
-horizontally, preserving its inner static tilt/hover and all cancellation guards.
-Hidden-tab skeleton pause overrides the active pulse shorthand; the regression
-checks frozen animation time, resume, offscreen and successful removal.
+Bryan requested a materially fuller presentation informed by Octo, Pulso, LockIn
+and NUX, and rejected the 12 px cover settle. The landing now explains the project,
+the two formats and shared topics, a native three-step interface demonstration,
+open reading, provenance/language and reader-controlled updates, then separates
+available reading from planned publication/translation/accounts capabilities.
+The demo is explicitly illustrative, contains no news facts and makes no API read.
 
-The current author pass examines the complete landing, not only the three copy/
-motion complaints. See [surface/check record](LANDING-RECENT-NEWS.md) and
-[author audit](audits/killer-landing-2026-12-14.md) for exact verification and limits.
-The earlier independent review at 359289c and later assessments are historical;
-the coordinator must request cumulative PR Reviewer assessment of the final head.
-No push, hosted CI, deployment, source/provider or backend activation in this pass.
-Preview3158 remains synthetic with a temporary demonstration-only delayed proxy;
-the coordinator owns the frontend and bounded fixture processes.
+The cover composes its sheet, masthead and whole title lines over a finite 960 ms
+sequence, preserving independent hover and all existing cancellation guards.
+The hidden-pulse P2 fix and frozen-time/resume regression remain intact.
+Lint/types/32 Node tests/production build and 26 Chromium/WebKit cases passed;
+the two strengthened sequence/focus cases then passed again in both engines.
+Desktop/mobile/light/dark full-page captures and actual normal-speed cover
+samples were inspected; a local video was recorded. Firefox, human assistive technology, production
+performance/conversion and hosted CI remain unverified.
+
+See [surface record](LANDING-RECENT-NEWS.md) and
+[author audit](audits/killer-landing-2026-12-14.md). The coordinator must request
+the existing PR Reviewer's cumulative assessment of the final head, including
+independent revalidation of the hidden-pulse fix. No push, deployment, source/
+provider or backend activation occurred. Preview 3158 and its explicitly fictional,
+bounded fixture/proxy remain coordinator-owned and running.
 
 ## VPS deployment — 2026-12-14 (#20, #21)
 
@@ -1240,7 +1247,7 @@ list. Headline/source hierarchy and the matching geometry remain unchanged.
 
 The hero keeps only its final period. The mint cover now has a simple upward/fade
 entrance without animated rotation/scale, while its hover stays independent.
-Scroll triggers use a 128px bottom inset, and News/loading cards register
+Scroll triggers use a 128 px bottom inset, and News/loading cards register
 individually so lower mobile cards cannot finish before arriving. Existing
 reduction, keyboard, no-JS and cleanup contracts remain. Review target 592edf4
 was superseded; request a fresh cumulative assessment for this new head.
