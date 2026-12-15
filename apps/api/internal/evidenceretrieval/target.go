@@ -14,10 +14,21 @@ import (
 // 0036) instead of the release-document rules. Their DocumentType is the tier.
 const WebProject = "web"
 
+// StoryProject marks the candidate article itself, fetched only to read the
+// links it cites. It is never evidence: Capture refuses it.
+const StoryProject = "story"
+
 // targetFor resolves a location under the rules of its project. Capture,
 // Revalidate and the direct fetcher all use it, so a web target is rechecked
 // against the current registry exactly like a release document.
 func targetFor(project, raw string) (sources.EvidenceTarget, error) {
+	if project == StoryProject {
+		canonical, err := canonicalWebURL(raw)
+		if err != nil {
+			return sources.EvidenceTarget{}, err
+		}
+		return sources.EvidenceTarget{Project: StoryProject, URL: canonical, DocumentType: "story"}, nil
+	}
 	if project != WebProject {
 		return sources.EvidenceFor(project, raw)
 	}
