@@ -1,6 +1,6 @@
 # 0036 — Broad technology verification policy and model-led evidence search
 
-- Status: Accepted. Supersedes the initial eligibility scope of ADR 0022 (`official-release-evidence-v1`) and the trusted per-document excerpt approval as the runtime retrieval path. Not implemented.
+- Status: Accepted. Supersedes the initial eligibility scope of ADR 0022 (`official-release-evidence-v1`) and the trusted per-document excerpt approval as the runtime retrieval path. Implemented offline in PRs #90–#93 (claim kinds, trusted registry, web retrieval and the gated checking stage); the round cadence and size were later changed by ADR 0037. Not qualified live or activated (#82).
 - Date: 2026-12-14
 - Tracking: [#81](https://github.com/BryanPinheiro77/acelera-news/issues/81), [#82](https://github.com/BryanPinheiro77/acelera-news/issues/82)
 

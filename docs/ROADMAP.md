@@ -72,8 +72,8 @@ republication rights are inferred from a feed or locale preference.
 Bryan rejected routine manual article review. Source/content checks and publication
 must run automatically, with traceable outcomes. ADR 0007 proposes a conservative
 policy that excludes failed/inconclusive candidates without creating a manual queue.
-The actual evidence rules and AI involvement remain open; no truth guarantee is
-claimed. Source admission is separate from recurring per-article processing.
+ADR 0036 later accepted the broad verification policy; it is implemented offline
+and not yet qualified live (#82). No truth guarantee is claimed. Source admission is separate from recurring per-article processing.
 
 ## Releases while a page is open
 
@@ -106,8 +106,11 @@ contracts compatible with older open clients while a release rolls out.
   the actual login flow. Do not put authentication credentials in localStorage.
 - Open reading remains available. Optional accounts, account recovery, notification
   consent and delivery are separate product decisions.
-- Cookie sessions do not by themselves decide opaque server-side sessions versus
-  signed tokens, an identity provider, or a login method. These choices remain open.
+- Agreed in #17 (recorded in ADR 0023 by open PR #69; ADR 0023 is still Proposed
+  on main and nothing is implemented): email/password sign-in, opaque
+  PostgreSQL-backed sessions, Argon2id password hashes, email verification and
+  reset, and Origin-based CSRF checks. Final Argon2id parameters, retention for
+  deleted accounts and edge rate limits remain open.
 
 ## Explicit interests and personalized reading
 
@@ -117,8 +120,10 @@ far-right header action, replacing the signed-out sign-in/register controls.
 Theme controls precede account access. Only the signed-out ordering is implemented.
 
 Recommendation, not a selected backend design: call the topic action "Seguir"
-rather than conflating topic preferences with article likes. Exact terminology,
-guest behavior and persistence need agreement when implementing #11/#17/#18.
+rather than conflating topic preferences with article likes. Exact terminology
+and persistence need agreement when implementing #17/#18. Accepted on 2026-12-14:
+following topics requires a signed-in account; guests use the existing public
+topic filters, without device-only interests or a guest-to-account merge.
 Use explicit saved topic interests for the initial personalized experience; do
 not infer engagement tracking, an AI recommender or a ranking formula from this
 requirement. Those mechanisms have not been selected. Content must still pass
@@ -136,7 +141,7 @@ After the basic content path works, agree on stronger CI, required pull requests
 required checks, review policy and main-branch protections. Public contributions
 do not confer write/merge rights. Account for Bryan being the sole maintainer
 when selecting reviewer requirements, rather than accidentally blocking all of
-his own changes. Concrete GitHub settings remain unconfigured and pending discussion.
+his own changes. Main protection settings were agreed and applied in #57 (PR #78).
 
 Keep coherent local commits, but ask Bryan before each push. Prepare a reviewable
 batch and wait for explicit approval; earlier source-publication permission does
