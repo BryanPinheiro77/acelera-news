@@ -88,6 +88,9 @@ func Capture(policy Policy, project string, observed Observation, excerpt string
 	if observed.Origin != DirectOrigin || observed.FinalURL == "" {
 		return Snapshot{}, ErrOrigin
 	}
+	if project == StoryProject {
+		return Snapshot{}, ErrLocation // The article itself never counts as evidence.
+	}
 	if observed.Redirects != 0 {
 		return Snapshot{}, ErrRedirect
 	}

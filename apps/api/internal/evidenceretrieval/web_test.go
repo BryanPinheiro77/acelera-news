@@ -29,7 +29,7 @@ func webFixture(t *testing.T, pages map[string]string, search func(string) []Sea
 
 func webFixtureWithDNS(t *testing.T, pages map[string]string, search func(string) []SearchResult, address string) (WebRetriever, *[]string) {
 	t.Helper()
-	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid"}
+	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid", "www.infoq.com"}
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +72,7 @@ func webFixtureWithDNS(t *testing.T, pages map[string]string, search func(string
 	r.fetcher.dial = func(ctx context.Context, network, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
 	}
+	r.story.tlsConfig, r.story.lookup, r.story.dial = r.fetcher.tlsConfig, r.fetcher.lookup, r.fetcher.dial
 	return r, &fetched
 }
 
@@ -173,7 +174,7 @@ func TestSearchQueriesAreBoundedAndDerivedFromDisplayedText(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 	directed := searchQueries("Golang releases Go 1.27", "Summary.", webClaims)
-	if len(directed) != 2 || directed[0] != "site:go.dev Golang releases Go 1.27" || directed[1] != "Golang releases Go 1.27" {
+	if len(directed) != 3 || directed[0] != "site:go.dev Golang releases Go 1.27" || directed[1] != "Golang releases Go 1.27" || directed[2] != "Summary." {
 		t.Fatalf("%q", directed)
 	}
 	unknown := []verification.Claim{{ID: "c", Field: "title", End: 5, Kind: verification.KindSubjectFact, Subject: "Unknown Vendor"}}
@@ -276,5 +277,57 @@ func TestPassagesFollowTheFactsNotTheFirstMention(t *testing.T) {
 	got := selectPassages(text, []string{"Golang"}, keywords("Golang ships new JSON package", "Faster builds."))
 	if !strings.Contains(got, "new JSON package") {
 		t.Fatalf("passage missed the facts: %q", got)
+	}
+}
+
+func TestArticleScoreDropsListingsAndRanksStorySlugs(t *testing.T) {
+	words := keywords("Cloudflare Cuts DNS Build Delay with Targeted Zone Builds", "")
+	for _, raw := range []string{
+		"https://blog.cloudflare.com/tag/kafka/",
+		"https://blog.cloudflare.com/author/alex-fattouche/",
+		"https://aws.amazon.com/cn/blogs/china/",
+		"https://aws.amazon.com/blogs/networking-and-content-delivery/",
+	} {
+		if _, listing := articleScore(raw, words); !listing {
+			t.Fatalf("%s should be a listing", raw)
+		}
+	}
+	story, listing := articleScore("https://blog.cloudflare.com/dns-targeted-zone-builds/", words)
+	other, _ := articleScore("https://blog.cloudflare.com/some-other-post/", words)
+	if listing || story <= other {
+		t.Fatalf("story slug not preferred: %d vs %d", story, other)
+	}
+	if _, listing := articleScore("https://go.dev/doc/go1.27", keywords("Go 1.27", "")); listing {
+		t.Fatal("short article path without trailing slash is not a listing")
+	}
+}
+
+func TestWebRetrieverFollowsTheStorysOwnLinks(t *testing.T) {
+	story := `<html><body><nav><a href="/news/other/">Other</a></nav><article><p>The Golang team shipped Go 1.27,
+<a href="https://go.dev/doc/go1.27">according to the release notes</a> and <a href="https://unlisted.invalid/blog">a blog</a>.</p></article></body></html>`
+	r, fetched := webFixture(t, map[string]string{
+		"https://www.infoq.com/news/go127/": story,
+		"https://go.dev/doc/go1.27":         releasePage,
+	}, func(string) []SearchResult { return nil })
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+	for _, url := range *fetched {
+		if strings.Contains(url, "unlisted.invalid") {
+			t.Fatal("followed a link outside the registry")
+		}
+	}
+	// The story itself can never become evidence.
+	if _, err := Capture(webPolicy(), StoryProject, Observation{Origin: DirectOrigin, RequestedURL: "https://www.infoq.com/news/go127/",
+		FinalURL: "https://www.infoq.com/news/go127/", ObservedAt: time.Now().UTC()}, "x"); err == nil {
+		t.Fatal("story snapshot accepted as evidence")
+	}
+}
+
+func TestPageTextSurvivesHiddenVoidElements(t *testing.T) {
+	got := pageText("text/html", `<p>Before</p><img aria-hidden="true" src="x"><input hidden><p>The release shipped.</p>`)
+	if got != "Before The release shipped." {
+		t.Fatalf("%q", got)
 	}
 }

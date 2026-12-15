@@ -57,6 +57,9 @@ type Result struct {
 	Claims   []verification.Claim `json:"claims,omitempty"`
 	Sources  []string             `json:"sources,omitempty"`
 	Verdicts []string             `json:"verdicts,omitempty"`
+	// Debug holds evidence excerpts and assessment rationales for local
+	// diagnosis only (-debug-evidence); reports stay on the operator's machine.
+	Debug []string `json:"debug,omitempty"`
 	// Partial is the title plus only the fully supported summary sentences,
 	// set when the strict policy withholds but partial publication allows it.
 	Partial *string `json:"partial_summary,omitempty"`
@@ -92,6 +95,7 @@ func run() error {
 	mode := flag.String("mode", "", "authored (supplied evidence) or real (provider search and Go fetch)")
 	out := flag.String("out", "", "report path")
 	confirm := flag.Bool("confirm-spend", false, "confirm paid provider calls within the ADR 0037 limits")
+	debug := flag.Bool("debug-evidence", false, "include claim kinds, subjects and evidence excerpts in the local report")
 	reviewed := flag.String("prices-reviewed-at", "", "RFC 3339 time when a person confirmed the official DeepSeek prices match providerbudget.PriceVersion")
 	flag.Parse()
 	if !*confirm {
@@ -133,7 +137,7 @@ func run() error {
 		runID := "qualify-" + now.Format("20060102") + "-" + strings.ToLower(rand.Text()[:8])
 		runIDs = append(runIDs, runID)
 		client := deepseek.NewQualification(key, store, runID, prices)
-		result := check(ctx, *mode, int64(i+1), c, client, runID)
+		result := check(ctx, *mode, int64(i+1), c, client, runID, *debug)
 		report.Results = append(report.Results, result)
 		if c.Expected == "publish" {
 			report.ExpectedPublish++
@@ -172,7 +176,7 @@ func run() error {
 	return nil
 }
 
-func check(ctx context.Context, mode string, articleID int64, c Case, client *deepseek.Client, runID string) Result {
+func check(ctx context.Context, mode string, articleID int64, c Case, client *deepseek.Client, runID string, debug bool) Result {
 	result := Result{ID: c.ID, Expected: c.Expected, RunID: runID, Outcome: "withheld"}
 	fail := func(stage string, err error) Result {
 		result.Error = stage + ": " + controlled(err)
@@ -242,6 +246,21 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 	}
 	for _, claim := range assessment.Claims {
 		result.Verdicts = append(result.Verdicts, claim.ClaimID+":"+claim.Verdict)
+		if debug {
+			result.Debug = append(result.Debug, "verdict "+claim.ClaimID+": "+claim.Verdict+" — "+claim.Rationale)
+		}
+	}
+	if debug {
+		for _, cl := range request.Claims {
+			text := request.Title
+			if cl.Field == "summary" {
+				text = request.Summary
+			}
+			result.Debug = append(result.Debug, "claim "+cl.ID+" ["+cl.Kind+" / "+cl.Subject+"] "+text[cl.Start:cl.End])
+		}
+		for _, e := range request.Evidence {
+			result.Debug = append(result.Debug, "evidence "+e.ID+" ["+e.Tier+" / "+e.Subject+"] "+e.URL+" :: "+e.Text)
+		}
 	}
 	decision := verification.Evaluate(request, assessment)
 	result.Outcome, result.Reason = decision.Outcome, decision.Reason

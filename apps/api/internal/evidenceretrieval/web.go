@@ -3,6 +3,7 @@ package evidenceretrieval
 import (
 	"context"
 	"errors"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -20,7 +21,7 @@ import (
 // Bounds from the evidence excerpt policy: at most three excerpts of 600 code
 // points per document and 1,800 per document overall.
 const (
-	maxWebQueries      = 2
+	maxWebQueries      = 3
 	maxWebResults      = 5
 	maxWebFetches      = 6
 	maxPassages        = 3
@@ -61,11 +62,13 @@ type WebDocument struct {
 type WebRetriever struct {
 	Search  func(ctx context.Context, query string, count int) ([]SearchResult, error)
 	fetcher directFetcher
+	story   directFetcher
 }
 
 func NewWebRetriever(search func(context.Context, string, int) ([]SearchResult, error)) WebRetriever {
-	return WebRetriever{Search: search, fetcher: newDirectFetcher(10*time.Second, 2<<20,
-		func(target sources.EvidenceTarget) bool { return target.Project == WebProject })}
+	return WebRetriever{Search: search,
+		fetcher: newDirectFetcher(10*time.Second, 2<<20, func(target sources.EvidenceTarget) bool { return target.Project == WebProject }),
+		story:   newDirectFetcher(10*time.Second, 2<<20, func(target sources.EvidenceTarget) bool { return target.Project == StoryProject })}
 }
 
 // WebExcerptAllowed is the rights rule for registry documents (ADR 0035/0036):
@@ -91,6 +94,21 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	}
 	var candidates []candidate
 	seen := map[string]bool{}
+	// A story usually links the official sources it reports on. Those links
+	// are the strongest candidates; the article text itself is never evidence.
+	for _, link := range r.storyLinks(ctx, originalURL) {
+		canonical, err := canonicalWebURL(link)
+		if err != nil || seen[strings.TrimSuffix(canonical, "/")] {
+			continue
+		}
+		class, ok := trustedevidence.Lookup(canonical)
+		if !ok || (ownDomain != "" && class.Domain == ownDomain) {
+			continue
+		}
+		seen[strings.TrimSuffix(canonical, "/")] = true
+		candidates = append(candidates, candidate{canonical, "", class})
+	}
+	linked := len(candidates)
 	for _, query := range searchQueries(title, summary, claims) {
 		results, err := r.Search(ctx, query, maxWebResults)
 		if err != nil {
@@ -111,6 +129,25 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	}
 	anchors, _ := passageTerms(title, summary, claims)
 	words := keywords(title, summary)
+	// Prefer article pages whose address names the story; drop tag, author,
+	// category and section listings, which only carry teasers.
+	scored := candidates[:0]
+	scores := map[string]int{}
+	for _, c := range candidates {
+		score, listing := articleScore(c.url, words)
+		if listing {
+			continue
+		}
+		scores[c.url] = score
+		scored = append(scored, c)
+	}
+	candidates = scored
+	// Linked sources keep their lead; search results follow, best slugs first.
+	if linked > len(candidates) {
+		linked = len(candidates)
+	}
+	rest := candidates[linked:]
+	sort.SliceStable(rest, func(i, j int) bool { return scores[rest[i].url] > scores[rest[j].url] })
 	var documents []WebDocument
 	for _, c := range candidates {
 		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
@@ -155,6 +192,84 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 		return nil, ErrNoEvidence
 	}
 	return documents, nil
+}
+
+const maxStoryLinks = 200
+
+// storyLinks returns absolute HTTPS links cited by the candidate article. A
+// failure only means no linked candidates; search still runs.
+func (r WebRetriever) storyLinks(ctx context.Context, originalURL string) []string {
+	if originalURL == "" {
+		return nil
+	}
+	doc, err := r.story.fetch(ctx, StoryProject, originalURL)
+	if err != nil || doc.mediaType != "text/html" {
+		return nil
+	}
+	base, err := url.Parse(doc.observation.FinalURL)
+	if err != nil {
+		return nil
+	}
+	tokenizer := html.NewTokenizer(strings.NewReader(doc.body))
+	var links []string
+	for len(links) < maxStoryLinks {
+		token := tokenizer.Next()
+		if token == html.ErrorToken {
+			break
+		}
+		if token != html.StartTagToken && token != html.SelfClosingTagToken {
+			continue
+		}
+		name, hasAttributes := tokenizer.TagName()
+		if string(name) != "a" || !hasAttributes {
+			continue
+		}
+		for {
+			key, value, more := tokenizer.TagAttr()
+			if string(key) == "href" {
+				if ref, err := base.Parse(strings.TrimSpace(string(value))); err == nil && ref.Scheme == "https" {
+					links = append(links, ref.String())
+				}
+			}
+			if !more {
+				break
+			}
+		}
+	}
+	return links
+}
+
+var listingSegments = map[string]bool{"tag": true, "tags": true, "author": true, "authors": true, "category": true,
+	"categories": true, "page": true, "topics": true, "topic": true, "archive": true, "archives": true, "search": true}
+
+// articleScore counts story keywords in a URL path and reports listing pages:
+// paths with a listing segment, or short section paths that name nothing
+// from the story (for example /blogs/networking-and-content-delivery/).
+func articleScore(raw string, words []string) (score int, listing bool) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return 0, true
+	}
+	path := strings.ToLower(u.Path)
+	var segments []string
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "" {
+			continue
+		}
+		if listingSegments[segment] {
+			return 0, true
+		}
+		segments = append(segments, segment)
+	}
+	for _, word := range words {
+		if strings.Contains(path, word) {
+			score++
+		}
+	}
+	if len(segments) > 0 && len(segments[0]) <= 5 && strings.Count(segments[0], "-") <= 1 && len(segments[0]) >= 2 && len(segments) > 1 {
+		segments = segments[1:] // Ignore a locale prefix such as cn or pt-br.
+	}
+	return score, score == 0 && len(segments) <= 2 && strings.HasSuffix(path, "/")
 }
 
 // searchQueries uses the displayed text itself, so no extra model call is
@@ -224,6 +339,9 @@ func snippetTerm(snippet string) []string {
 	return []string{snippet}
 }
 
+var voidElements = map[string]bool{"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true,
+	"img": true, "input": true, "link": true, "meta": true, "source": true, "track": true, "wbr": true}
+
 var skippedElements = map[string]bool{"script": true, "style": true, "noscript": true, "nav": true, "header": true,
 	"footer": true, "aside": true, "form": true, "svg": true, "template": true, "iframe": true, "title": true,
 	"noembed": true, "noframes": true, "xmp": true, "head": true, "select": true, "button": true}
@@ -248,7 +366,9 @@ func pageText(mediaType, body string) string {
 			if tag == "plaintext" {
 				return strings.Join(strings.Fields(b.String()), " ")
 			}
-			if skippedElements[tag] || (hasAttributes && hiddenByAttributes(tokenizer)) {
+			// Void elements have no end tag and no content; hiding one must not
+			// hide the rest of the page.
+			if !voidElements[tag] && (skippedElements[tag] || (hasAttributes && hiddenByAttributes(tokenizer))) {
 				hidden = append(hidden, tag)
 			}
 		case html.EndTagToken:

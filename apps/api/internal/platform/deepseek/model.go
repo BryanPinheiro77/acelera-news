@@ -20,7 +20,7 @@ var extractionPrompt string
 var assessmentPrompt string
 
 const extractionPromptVersion = "extract-baseline-v5"
-const assessmentPromptVersion = "assess-baseline-v4"
+const assessmentPromptVersion = "assess-baseline-v5"
 const candidateModel = "deepseek-flash"
 
 // PromptVersions identifies the extraction prompt, assessment prompt and model
