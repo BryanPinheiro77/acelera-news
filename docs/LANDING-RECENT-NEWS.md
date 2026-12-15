@@ -7,7 +7,7 @@
 - Placement: after the full project presentation and before the reading section.
   Up to three News entries; no Papers block, pagination or landing filters.
 - Outcome: View all opens `/feed`; titles open `/articles/{id}` in the same tab;
-  a separate original-source link opens a new tab. The hero remains unchanged.
+  a separate original-source link opens a new tab. The hero headline and composition retain the established identity.
 - Content: only the current public Go API, with source, supplied dates, language
   and honest translation states. No fictional production fallback.
 - States: loading skeletons for slow pending work, explicit failure/retry,
@@ -42,27 +42,35 @@ interval, visibility-based refresh or automatic retry. Displayed cards are a
 request-time sample; withdrawal is applied on the next read, and the internal
 reader always enforces current visibility.
 
-## Motion and interaction
+## Motion and product presentation
 
-After the local preview, Bryan requested stronger scroll entrances, cover hover,
-news-themed cards and animated loading. The stage owns the cover entrance; its
-inner poster owns the hover tilt/lift, preventing transform ownership conflicts.
-An IntersectionObserver registers the main sections and reveals each once. A
-MutationObserver watches only main's direct child list for optional News mounting
-and unobserves removed sections. No scroll handler or per-frame JavaScript is used.
-Default/server static content stays visible without scripts; only the optional
-news sample requires hydration. Whole sections animate together.
+The hero copy enters as six readable blocks: three headline lines, description,
+introduction link and availability note, with a shared stagger token. The mint
+cover keeps its static pose and hover but no scripted entrance. Scroll reveals
+target individual content blocks rather than tall sections: section introduction,
+News/Papers entry points, coverage note/topic rows, News heading/list, reading
+overview/principles and FAQ rows. A zero-threshold observer with a 64px bottom
+inset reveals each block once when its edge enters the usable viewport.
 
-A single pending skeleton-group pulse runs only for an actually pending, visible
-News section when reduced motion is not requested; it pauses in hidden tabs and
-ends on offscreen/removal or response. Ready News has a short opacity handoff.
-There is no artificial minimum wait or production network delay. Media/visibility
-changes cancel WAAPI motion, and unmount removes all observers/listeners/state.
+Default/server content stays visible. The controller only marks below-fold blocks
+pending after feature detection, and CSS only applies that pending state when the
+controller is ready and motion is allowed. No-JavaScript reading and native FAQ
+disclosures still work. Keyboard focus, reduction changes and hidden tabs release
+pending content and cancel active animations. Removal cancels attached effects;
+unmount disconnects both observers/listeners and clears attributes. Mutation work
+visits only added/removed reveal subtrees; there is no scroll handler or React
+state update for scroll position.
 
-Landing cards use editorial rules, source mastheads, headline weight and restrained
-corners in the established palette, retaining all data and accessible links.
-Hover/focus/press feedback does not alter document layout. Existing feed cards and
-theme motion keep their behavior. No dependency, font or source policy changes.
+The pending skeleton is a parameter of the existing FeedSkeleton, with the same
+container border/radius/padding as landing cards and source/date, headline,
+summary, topic/language/link placeholders. A single group pulse runs only while
+busy, visible and allowed; it pauses in hidden tabs and ends offscreen or on
+response/removal. Actual content varies in height, so this is not zero layout shift.
+
+New server-rendered copy distinguishes News/Papers, source rights, topic filters,
+language labels, open reading and planned account/publication/translation features.
+Portuguese, English and Spanish have matching dictionaries. No inactive capability
+is described as a running service.
 
 ## Initial local verification (before preview feedback)
 
@@ -112,5 +120,21 @@ cards. A follow-up independent review is pending before any publication approval
 
 For Bryan's local demonstration only, a disposable loopback proxy adds 2.5 seconds
 to the synthetic News read so the pending animation can be seen. That proxy lives
-outside the repository and is not shipped, deployed or used by application tests.
+outside the repository and is not shipped or deployed.
 All preview articles are fictional. Production reads remain unchanged.
+
+## Second preview revision: layout-matched loading and stronger entrances
+
+Bryan rejected the mismatch between rounded loading cards and editorial results,
+the cover entrance, and the nearly imperceptible whole-section reveals. He
+explicitly requested the Visant Killer audit and a more developed product story.
+This revision implements those requests; the author audit is recorded in
+[a separate report](audits/killer-landing-2026-12-14.md). Earlier independent
+assessments do not certify this revision; the new cumulative review is pending.
+
+The previous paragraph saying the demonstration proxy was not used by application
+tests applies to the first revision only. This revision's browser run uses the
+same production preview with synthetic API fixtures through that loopback proxy.
+The proxy is external to the repository, fixed to loopback, and never shipped.
+
+Author checks for the second revision: lint/types, 32 Node tests and production build passed. The final application build completed 17 of 18 Chromium/WebKit journeys; the remaining Chromium motion assertion read the preference before its asynchronous change event. The corrected test now checks an actual cancellation call before the zero-active assertion, and both browser motion cases passed on rerun. All other cases retain their passing result. Main-region Axe and no-JavaScript reading are included. No Firefox run is claimed. Ten final ready/loading captures were preserved under `.impeccable/review/killer-*.png`. Two tiny local normal/reduced Chromium anchor samples had no LoAF entries or reduction leaks; INP was disabled. These are not production performance measurements.

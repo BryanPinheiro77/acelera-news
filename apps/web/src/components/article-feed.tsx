@@ -256,6 +256,12 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   );
 }
 
-export function FeedSkeleton() {
+export function FeedSkeleton({ variant = "default" }: { variant?: "default" | "editorial" }) {
+  if (variant === "editorial") return <div className="feed-skeleton editorial-skeleton" aria-hidden="true">{[0, 1, 2].map((key) => <div className="skeleton-row" key={key}>
+    <div className="skeleton-masthead"><span className="skeleton-meta" /><span className="skeleton-date" /></div>
+    <div className="skeleton-headline"><span /><span /><span /></div>
+    <div className="skeleton-summary"><span /><span /><span /></div>
+    <span className="skeleton-topic" /><span className="skeleton-language" /><span className="skeleton-link" />
+  </div>)}</div>;
   return <div className="feed-skeleton" aria-hidden="true">{[0, 1, 2].map((key) => <div className="skeleton-row" key={key}><span className="skeleton-meta" /><span className="skeleton-title" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div>)}</div>;
 }

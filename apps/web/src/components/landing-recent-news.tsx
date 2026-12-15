@@ -63,16 +63,16 @@ function RecentNewsRequest() {
   }, [state]);
 
   if (state.status === "ready" && state.items.length === 0 || state.status === "loading" && !showLoading) return null;
-  return <section data-landing-reveal id="latest-news" className="landing-recent" aria-labelledby="latest-news-title" aria-busy={state.status === "loading"}>
-    <div className="landing-recent-header">
+  return <section data-landing-watch id="latest-news" className="landing-recent" aria-labelledby="latest-news-title" aria-busy={state.status === "loading"}>
+    <div data-landing-reveal className="landing-recent-header">
       <h2 id="latest-news-title" ref={heading} tabIndex={-1}>{m.landingRecentNews}</h2>
       <Link href="/feed" className="text-link accent-link">{m.landingViewAll} <Arrow /></Link>
     </div>
-    {state.status === "loading" ? <div role="status"><span className="sr-only">{m.loading}</span><FeedSkeleton /></div>
+    {state.status === "loading" ? <div data-landing-reveal role="status"><span className="sr-only">{m.loading}</span><FeedSkeleton variant="editorial" /></div>
       : state.status === "failed" ? <div className="feed-empty" role="status">
         <p>{m.landingNewsFailure}</p>
         <button className="feed-button" onClick={() => { retried.current = true; setShowLoading(true); setState({ status: "loading" }); setAttempt((value) => value + 1); }}>{m.retry}</button>
       </div>
-        : <ul className="article-list">{state.items.map((article) => <ArticleRow key={article.id} article={article} headingLevel={3} />)}</ul>}
+        : <ul data-landing-reveal className="article-list">{state.items.map((article) => <ArticleRow key={article.id} article={article} headingLevel={3} />)}</ul>}
   </section>;
 }

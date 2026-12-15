@@ -20,6 +20,21 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Landing #58 — second preview revision (local)
+
+Bryan reported that the rounded skeleton promised a different shape from the
+editorial cards, scroll reveals were imperceptible, hero copy had no entrance,
+and the cover entrance felt wrong. He requested a fuller product presentation
+and Visant Killer audit. The revision matches skeleton/container geometry,
+animates hero copy and individual scroll blocks, keeps only cover hover, adds
+News/Papers entry points, reading principles and native practical FAQs in all
+three locales. No live publication, paid activation or data-policy change.
+The prior whole-section-motion implementation is historical; independent review
+must use the new complete diff. Preview remains on loopback3158 with explicitly
+fictional data and the demonstration-only delayed proxy. See
+[audit](audits/killer-landing-2026-12-14.md) and
+[surface record](LANDING-RECENT-NEWS.md). Push/CI remain pending.
+
 ## Landing #58 — preview feedback revision (local)
 
 After reviewing the running preview, Bryan requested visible scroll entrances,

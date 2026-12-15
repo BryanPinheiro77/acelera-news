@@ -255,18 +255,22 @@ The recent News section follows the full project presentation and precedes the
 reading panel. It inherits the feed's three/two-column cards and mobile editorial
 list, with four-line visual title/summary previews, H3 card titles under the H2
 section heading, source/date/language attribution and separate original links.
-Empty success omits the section; loading uses static skeletons and failure offers
-retry. The hero and mint TECH EM PAUTA composition remain intact.
+Empty success omits the section; loading uses an editorial skeleton with the
+same container, padding, rules and text hierarchy as ready cards. Failure offers
+retry. The hero and mint TECH EM PAUTA composition retain the brand.
 
-The poster has an optional settling entrance on its stage, while its own hover
-pose tilts/lifts independently. Main landing sections enter once as they appear
-while scrolling; optional News is registered when it mounts. Default static content
-is visible without scripts. Whole sections move together; no letter-by-letter
-news effect or hidden initial text. Reduced motion, hidden tabs and unmount cancel
-active movement. Pending News uses a single group pulse only while visible, then a
-short ready-state opacity handoff. No production wait is added just for animation.
+Hero lines, description and introduction link enter in a short sequence. The
+cover has no scripted entrance; its hover remains independent. Below-fold
+headings, topic rows, reading principles and FAQ rows reveal individually near
+the viewport edge, once per mount. Whole-section triggers are deliberately avoided.
+Static/server content remains visible without scripts; only an attached controller
+can mark below-fold blocks pending. Keyboard focus, reduced motion, hidden tabs,
+removal and unmount release pending text and cancel active motion.
 
-News cards take an editorial treatment within the same palette: headline weight,
-source masthead, newspaper rules and restrained corners; mobile retains its list.
-Hover/focus states preserve links and layout. Shared CSS tokens remain the source
-of timing/easing. See [the surface brief and checks](docs/LANDING-RECENT-NEWS.md).
+The presentation links to News and Papers separately, explains source attribution,
+topic filters and language/original states, and answers account/content/status
+questions with native disclosures. No sample metrics or active-publication claims.
+News cards use quiet newspaper rules and stronger headlines. Mobile retains its
+editorial list. Timing/easing use existing CSS tokens without a dependency.
+See [the surface brief](docs/LANDING-RECENT-NEWS.md) and
+[the scoped Visant audit](docs/audits/killer-landing-2026-12-14.md).

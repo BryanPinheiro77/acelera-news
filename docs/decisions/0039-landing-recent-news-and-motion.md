@@ -49,15 +49,20 @@ skeleton and poster/coverage-only motion treatment.
 - Use pending skeletons with one subtle group pulse only while visible and motion
   is allowed, an explicit recoverable
   failure, and no section on an empty success. Never substitute fictional cards.
-- Keep the cover as the focal moment: its entrance and hover use different
-  elements so each remains responsive. Reveal each main section once as it enters
-  the viewport, including asynchronously mounted News. Content is visible in the
-  default/server state; no script or animation is required to read static content.
-  Whole sections move together; no character-by-character article animation.
-  Reduced motion, tab visibility, removal and unmount stop or suppress effects.
-  Reuse timing/easing tokens and no new motion dependency. Loading loops stop
-  offscreen, hidden, after success/failure or under reduced motion; a short opacity
-  handoff marks ready content. No artificial production loading delay is added.
+- The latest explicit preview feedback supersedes the cover entrance and tall
+  section reveals: keep cover hover, animate hero text in readable groups, and
+  reveal individual content blocks as they enter the viewport. Pending content
+  may be visually deferred only after controller feature detection; static/no-JS,
+  reduced-motion and keyboard reading remain accessible. Hidden tabs, removal and
+  unmount cancel active motion. No scroll-position React updates or dependency.
+- The loading skeleton must match the editorial cards' container geometry and
+  text hierarchy. A visible-only pending pulse stops on response/removal,
+  offscreen, hidden tabs or reduced motion. No production loading delay.
+- Expand the presentation with working News/Papers entry points, source/original
+  attribution, topic filtering, language behavior and practical questions.
+  State publication/translation generation and accounts as preparation/plans,
+  without invented activity counts or live-provider claims.
+
 
 
 ## Consequences

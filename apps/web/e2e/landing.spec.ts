@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 declare global {
-  interface Window { landingMotionRecords: { target: string; duration: string }[] }
+  interface Window { landingMotionRecords: { target: string; duration: string }[]; landingMotionCanceled: number }
 }
 
 const newsURL = "**/api/articles?area=news&limit=3";
@@ -47,9 +47,14 @@ test("landing separates pending, failed and empty results and supports keyboard 
   const section = page.locator("#latest-news");
   await expect(section.locator(".feed-skeleton")).toBeVisible();
   await section.scrollIntoViewIfNeeded();
+  const skeletonGeometry = await section.locator(".skeleton-row").first().evaluate((node) => { const style = getComputedStyle(node); return [style.borderRadius, style.padding, style.borderTopStyle]; });
   await expect.poll(() => section.locator(".feed-skeleton").evaluate((node) => getComputedStyle(node).animationName)).toBe("landing-loading");
   await page.emulateMedia({ reducedMotion: "reduce" });
   expect(await section.locator(".feed-skeleton").evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  await section.screenshot({ path: "../../.impeccable/review/killer-loading-desktop.png", animations: "disabled" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await section.screenshot({ path: "../../.impeccable/review/killer-loading-mobile.png", animations: "disabled" });
+  await page.setViewportSize({ width: 1280, height: 720 });
   release?.();
   const retry = section.getByRole("button", { name: "Tentar novamente" });
   await expect(retry).toBeVisible();
@@ -57,6 +62,7 @@ test("landing separates pending, failed and empty results and supports keyboard 
   await page.keyboard.press("Enter");
   await expect(section.locator(".article-row")).toHaveCount(3);
   await expect(section.getByRole("heading", { level: 2 })).toBeFocused();
+  expect(await section.locator(".article-row").first().evaluate((node) => { const style = getComputedStyle(node); return [style.borderRadius, style.padding, style.borderTopStyle]; })).toEqual(skeletonGeometry);
   await page.unroute(newsURL);
   await page.route(newsURL, async (route) => route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } }));
   // A restored page must reread instead of keeping a now-withdrawn sample.
@@ -66,6 +72,7 @@ test("landing separates pending, failed and empty results and supports keyboard 
 });
 
 test("landing preserves language, attribution and bounded layout in all locales", async ({ context, page, baseURL }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [locale, label] of [["pt-BR", "Últimas notícias"], ["en", "Latest news"], ["es", "Últimas noticias"]]) {
     await context.addCookies([{ name: languageCookie, value: locale, url: baseURL! }]);
     await page.route(newsURL, async (route) => {
@@ -102,7 +109,7 @@ test("landing preserves language, attribution and bounded layout in all locales"
         }
       }
     }
-    const results = await new AxeBuilder({ page }).include("#latest-news").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    const results = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
     expect(results.violations).toEqual([]);
     await page.unroute(newsURL);
   }
@@ -112,23 +119,31 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
+    const cancel = Animation.prototype.cancel;
+    window.landingMotionCanceled = 0;
+    Animation.prototype.cancel = function () { window.landingMotionCanceled++; return cancel.call(this); };
     const records: { target: string; duration: string }[] = [];
     Object.defineProperty(window, "landingMotionRecords", { value: records });
     Element.prototype.animate = function (frames, options) {
-      records.push({ target: this.className, duration: String(typeof options === "number" ? options : options?.duration) });
+      records.push({ target: this.matches("[data-hero-reveal]") ? "hero-copy" : this.closest("#reading") ? "reading-content" : this.className, duration: String(typeof options === "number" ? options : options?.duration) });
       return original.call(this, frames, options);
     };
   });
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(true);
+  expect(await page.evaluate(() => window.landingMotionRecords.filter((record) => record.target === "hero-copy").length)).toBe(6);
+  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-stage"))).toBe(false);
+  await expect(page.locator(".reading-principles > div").last()).toHaveAttribute("data-reveal-pending", "");
   const poster = page.locator(".editorial-cover");
   await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
   await poster.hover();
   await expect.poll(() => poster.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42)).toBeLessThan(-6);
   await page.locator(".reading-section").scrollIntoViewIfNeeded();
-  await expect.poll(() => page.evaluate(() => window.landingMotionRecords.some((record) => record.target.includes("reading-section")))).toBe(true);
+  await expect.poll(() => page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "reading-content"))).toBe(true);
+  const canceledBefore = await page.evaluate(() => window.landingMotionCanceled);
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(() => page.evaluate(() => window.landingMotionCanceled)).toBeGreaterThan(canceledBefore);
+  expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
   await page.reload();
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   await page.locator(".coverage-list").scrollIntoViewIfNeeded();
@@ -141,4 +156,16 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await link.hover();
   expect(await link.evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
   expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
+});
+
+ test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(baseURL!);
+  await expect(page.locator("#hero-title")).toBeVisible();
+  await expect(page.locator(".landing-editions")).toBeVisible();
+  await page.locator(".landing-questions details").first().locator("summary").click();
+  await expect(page.locator(".landing-questions details").first().locator("p")).toBeVisible();
+  expect(await page.locator("[data-reveal-pending]").count()).toBe(0);
+  await context.close();
 });

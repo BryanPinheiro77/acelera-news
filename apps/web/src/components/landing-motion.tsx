@@ -2,73 +2,101 @@
 
 import { useEffect } from "react";
 
-// Progressive enhancement: static content stays visible if scripts cannot run.
+// Progressive enhancement: server content needs no animation to remain readable.
 export function LandingMotion() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".landing-page");
-    if (!root || typeof root.animate !== "function") return;
+    if (!root || typeof root.animate !== "function" || typeof IntersectionObserver === "undefined") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const animations = new Set<Animation>();
     const styles = getComputedStyle(root);
+    const animations = new Map<Animation, HTMLElement>();
+    const observed = new Set<HTMLElement>();
+    const revealed = new WeakSet<HTMLElement>();
     function milliseconds(token: string) {
       const value = styles.getPropertyValue(token).trim();
       const number = Number.parseFloat(value);
       return Number.isFinite(number) ? number * (value.endsWith("ms") ? 1 : 1000) : 0;
     }
-    function cancel() { for (const animation of animations) animation.cancel(); animations.clear(); }
-    function animate(element: HTMLElement, frames: Keyframe[], token: string) {
+    function cancel() { for (const animation of animations.keys()) animation.cancel(); animations.clear(); }
+    function enter(element: HTMLElement, delay = 0) {
+      element.removeAttribute("data-reveal-pending");
+      revealed.add(element);
       if (preference.matches || document.visibilityState !== "visible") return;
-      const animation = element.animate(frames, { duration: milliseconds(token), easing: styles.getPropertyValue("--ease-out").trim() });
-      animations.add(animation);
+      const animation = element.animate([
+        { transform: "translateY(32px)", opacity: 0 },
+        { transform: "translateY(0)", opacity: 1 },
+      ], { duration: milliseconds("--dur-reveal"), delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
+      animations.set(animation, element);
       animation.onfinish = () => animations.delete(animation);
     }
-    const poster = root.querySelector<HTMLElement>(".cover-stage");
-    if (poster) {
-      const box = poster.getBoundingClientRect();
-      if (box.bottom > 0 && box.top < window.innerHeight) {
-        animate(poster, [{ transform: "translateY(18px) rotate(-2deg) scale(0.98)" }, { transform: "none" }], "--dur-landing");
-      }
-    }
-    const observed = new WeakSet<Element>();
-    const revealed = new WeakSet<Element>();
-    const observer = typeof IntersectionObserver === "undefined" ? null : new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
-        if (!(entry.target instanceof HTMLElement)) continue;
-        entry.target.toggleAttribute("data-landing-visible", entry.isIntersecting);
-        if (!entry.isIntersecting || revealed.has(entry.target)) continue;
-        revealed.add(entry.target);
-        animate(entry.target, [{ transform: "translateY(28px)", opacity: 0.7 }, { transform: "none", opacity: 1 }], "--dur-reveal");
+        const element = entry.target;
+        if (!(element instanceof HTMLElement)) continue;
+        element.toggleAttribute("data-landing-visible", entry.isIntersecting);
+        if (entry.isIntersecting && element.hasAttribute("data-landing-reveal") && !revealed.has(element)) enter(element);
       }
-    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
-    function register() {
-      root?.querySelectorAll<HTMLElement>("[data-landing-reveal]").forEach((section) => {
-        if (!observed.has(section)) { observed.add(section); observer?.observe(section); }
-      });
+    }, { threshold: 0, rootMargin: "0px 0px -64px 0px" });
+    const selector = "[data-landing-reveal], [data-landing-watch]";
+    function register(element: HTMLElement) {
+      if (observed.has(element)) return;
+      observed.add(element);
+      // Only below-fold blocks wait. Initially visible content never depends on
+      // an observer callback, and reduced motion always keeps content visible.
+      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - 64 && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      observer.observe(element);
     }
-    register();
-    // News may mount after the initial public read. Watch only main's direct
-    // children, not article text or an unbounded subtree.
-    const main = root.querySelector("main");
-    const additions = typeof MutationObserver === "undefined" ? null : new MutationObserver((records) => {
-      for (const record of records) for (const node of record.removedNodes) {
-        if (node instanceof HTMLElement && observed.has(node)) {
-          observer?.unobserve(node);
-          observed.delete(node);
-          node.removeAttribute("data-landing-visible");
-        }
+    function visit(node: HTMLElement, action: (element: HTMLElement) => void) {
+      if (node.matches(selector)) action(node);
+      node.querySelectorAll<HTMLElement>(selector).forEach(action);
+    }
+    visit(root, register);
+    root.querySelectorAll<HTMLElement>("[data-hero-reveal]").forEach((element, index) => enter(element, index * milliseconds("--dur-stagger")));
+    // News replaces its pending subtree after the request. Only added/removed
+    // reveal roots are registered; existing text is never rescanned.
+    const additions = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.removedNodes) if (node instanceof HTMLElement) visit(node, (element) => {
+          observer.unobserve(element); observed.delete(element);
+          for (const [animation, target] of animations) if (target === element) { animation.cancel(); animations.delete(animation); }
+          element.removeAttribute("data-reveal-pending"); element.removeAttribute("data-landing-visible");
+        });
+        for (const node of record.addedNodes) if (node instanceof HTMLElement) visit(node, register);
       }
-      register();
     });
-    if (main) additions?.observe(main, { childList: true });
+    const main = root.querySelector("main");
+    if (main) additions.observe(main, { childList: true, subtree: true });
+    function showPending() {
+      for (const element of observed) element.removeAttribute("data-reveal-pending");
+      cancel();
+    }
+    function preferenceChanged() { if (preference.matches) showPending(); }
     function visibilityChanged() {
       const hidden = document.visibilityState !== "visible";
       root?.toggleAttribute("data-page-hidden", hidden);
-      if (hidden) cancel();
+      if (hidden) showPending();
+    }
+    // Keyboard navigation reveals its destination immediately.
+    function focusChanged(event: FocusEvent) {
+      if (!(event.target instanceof Element)) return;
+      for (const element of observed) if (element.contains(event.target)) {
+        element.removeAttribute("data-reveal-pending"); revealed.add(element);
+      }
+      for (const [animation, target] of animations) if (target.contains(event.target)) { animation.cancel(); animations.delete(animation); }
     }
     visibilityChanged();
-    preference.addEventListener("change", cancel);
+    root.setAttribute("data-landing-motion", "ready");
+    preference.addEventListener("change", preferenceChanged);
     document.addEventListener("visibilitychange", visibilityChanged);
-    return () => { additions?.disconnect(); observer?.disconnect(); cancel(); root.removeAttribute("data-page-hidden"); root.querySelectorAll("[data-landing-visible]").forEach((section) => section.removeAttribute("data-landing-visible")); preference.removeEventListener("change", cancel); document.removeEventListener("visibilitychange", visibilityChanged); };
+    root.addEventListener("focusin", focusChanged);
+    return () => {
+      additions.disconnect(); observer.disconnect(); showPending();
+      root.removeAttribute("data-page-hidden"); root.removeAttribute("data-landing-motion");
+      for (const element of observed) element.removeAttribute("data-landing-visible");
+      preference.removeEventListener("change", preferenceChanged);
+      document.removeEventListener("visibilitychange", visibilityChanged);
+      root.removeEventListener("focusin", focusChanged);
+    };
   }, []);
   return null;
 }
