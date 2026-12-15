@@ -1,6 +1,9 @@
 package verification
 
-import "strings"
+import (
+	"strings"
+	"unicode"
+)
 
 // PolicyVersion is the broad technology policy from ADR 0036. The eligible
 // reason keeps its historical name, offline_policy_satisfied, because stored
@@ -20,23 +23,30 @@ type Decision struct {
 // documents, then applies the evidence rule for each claim kind. Quote
 // existence proves traceability, not that the quote entails the claim.
 func Evaluate(request Request, assessment Assessment) Decision {
+	decision, _ := evaluateClaims(request, assessment)
+	return decision
+}
+
+// evaluateClaims applies the policy and also reports, per claim ID, whether
+// that claim is supported under its kind's rule.
+func evaluateClaims(request Request, assessment Assessment) (Decision, map[string]bool) {
 	decision := Decision{PolicyVersion: PolicyVersion, Outcome: "withheld", Reason: "invalid_request"}
 	snapshot, err := SnapshotID(request)
 	if err != nil {
-		return decision
+		return decision, nil
 	}
 	decision.SnapshotID = snapshot
 	if err := assessment.validateShape(); err != nil {
 		decision.Reason = "invalid_assessment"
-		return decision
+		return decision, nil
 	}
 	if assessment.SnapshotID != snapshot {
 		decision.Reason = "snapshot_mismatch"
-		return decision
+		return decision, nil
 	}
 	if len(assessment.Claims) != len(request.Claims) {
 		decision.Reason = "incomplete_claims"
-		return decision
+		return decision, nil
 	}
 	claims := map[string]bool{}
 	kinds := map[string]Claim{}
@@ -48,21 +58,24 @@ func Evaluate(request Request, assessment Assessment) Decision {
 	for _, item := range request.Evidence {
 		evidence[item.ID] = item
 	}
-	seen := map[string]bool{}
+	supported := map[string]bool{}
 	contradiction, insufficient := false, false
 	for _, claim := range assessment.Claims {
-		if !claims[claim.ClaimID] || seen[claim.ClaimID] {
+		if !claims[claim.ClaimID] {
 			decision.Reason = "invalid_claim_reference"
-			return decision
+			return decision, nil
 		}
-		seen[claim.ClaimID] = true
+		if _, dup := supported[claim.ClaimID]; dup {
+			decision.Reason = "invalid_claim_reference"
+			return decision, nil
+		}
 		var support []Evidence
 		hasContradiction := false
 		for _, citation := range claim.Citations {
 			document, ok := evidence[citation.EvidenceID]
 			if !ok || !strings.Contains(document.Text, citation.Quote) {
 				decision.Reason = "invalid_evidence_reference"
-				return decision
+				return decision, nil
 			}
 			if citation.Relation == "contradicts" {
 				hasContradiction = true
@@ -74,7 +87,9 @@ func Evaluate(request Request, assessment Assessment) Decision {
 		if claim.Verdict == "contradicted" || hasContradiction {
 			contradiction = true
 		}
-		if claim.Verdict != "supported" || !satisfied(kinds[claim.ClaimID], claimText(request, kinds[claim.ClaimID]), support) {
+		ok := claim.Verdict == "supported" && !hasContradiction && satisfied(kinds[claim.ClaimID], claimText(request, kinds[claim.ClaimID]), support)
+		supported[claim.ClaimID] = ok
+		if !ok {
 			insufficient = true
 		}
 	}
@@ -87,7 +102,60 @@ func Evaluate(request Request, assessment Assessment) Decision {
 		decision.Outcome = "eligible"
 		decision.Reason = "offline_policy_satisfied"
 	}
-	return decision
+	return decision, supported
+}
+
+// VerifiedSummary implements partial publication: the title is published
+// with only the summary sentences whose every letter and digit belongs to
+// supported claims. It refuses (ok=false) when any title claim is unsupported,
+// when anything is contradicted, or when the assessment is invalid; a
+// contradiction suggests the story itself is unreliable.
+func VerifiedSummary(request Request, assessment Assessment) (summary string, ok bool) {
+	decision, supported := evaluateClaims(request, assessment)
+	if supported == nil || decision.Reason == "contradictory_evidence" {
+		return "", false
+	}
+	covered := make([]bool, len(request.Summary))
+	for _, claim := range request.Claims {
+		if claim.Field == "title" && !supported[claim.ID] {
+			return "", false
+		}
+		if claim.Field == "summary" && supported[claim.ID] {
+			for i := claim.Start; i < claim.End; i++ {
+				covered[i] = true
+			}
+		}
+	}
+	var kept []string
+	for _, sentence := range sentenceSpans(request.Summary) {
+		complete := true
+		for offset, char := range request.Summary[sentence[0]:sentence[1]] {
+			if (unicode.IsLetter(char) || unicode.IsDigit(char)) && !covered[sentence[0]+offset] {
+				complete = false
+				break
+			}
+		}
+		if complete {
+			kept = append(kept, strings.TrimSpace(request.Summary[sentence[0]:sentence[1]]))
+		}
+	}
+	return strings.Join(kept, " "), true
+}
+
+// sentenceSpans splits text after ". ", "! " or "? " (and at the end).
+func sentenceSpans(text string) [][2]int {
+	var spans [][2]int
+	start := 0
+	for i := 0; i < len(text); i++ {
+		if (text[i] == '.' || text[i] == '!' || text[i] == '?') && (i+1 == len(text) || text[i+1] == ' ') {
+			spans = append(spans, [2]int{start, i + 1})
+			start = i + 1
+		}
+	}
+	if strings.TrimSpace(text[start:]) != "" {
+		spans = append(spans, [2]int{start, len(text)})
+	}
+	return spans
 }
 
 // Kind-specific authorities only count when the claim text itself is about

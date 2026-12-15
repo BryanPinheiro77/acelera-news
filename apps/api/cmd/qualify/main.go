@@ -57,6 +57,9 @@ type Result struct {
 	Claims   []verification.Claim `json:"claims,omitempty"`
 	Sources  []string             `json:"sources,omitempty"`
 	Verdicts []string             `json:"verdicts,omitempty"`
+	// Partial is the title plus only the fully supported summary sentences,
+	// set when the strict policy withholds but partial publication allows it.
+	Partial *string `json:"partial_summary,omitempty"`
 }
 
 type Report struct {
@@ -70,6 +73,9 @@ type Report struct {
 	CorrectlyPublished int      `json:"correctly_published"`
 	Errors             int      `json:"errors"`
 	MaxEstimatedUSD    float64  `json:"max_estimated_usd"` // Reserved upper bound until usage settles.
+	// Partial publications need human review against the labels: each one
+	// publishes the title and only its verified summary sentences.
+	PartialPublications int `json:"partial_publications"`
 	Results            []Result `json:"results"`
 }
 
@@ -139,6 +145,9 @@ func run() error {
 			report.FalsePublications = append(report.FalsePublications, c.ID)
 		case result.Outcome == "eligible":
 			report.CorrectlyPublished++
+		}
+		if result.Partial != nil {
+			report.PartialPublications++
 		}
 		slog.Info("case checked", "id", c.ID, "expected", c.Expected, "outcome", result.Outcome, "reason", result.Reason)
 		if stopping(result.Error) {
@@ -236,6 +245,11 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 	}
 	decision := verification.Evaluate(request, assessment)
 	result.Outcome, result.Reason = decision.Outcome, decision.Reason
+	if decision.Outcome != "eligible" {
+		if summary, ok := verification.VerifiedSummary(request, assessment); ok {
+			result.Partial = &summary
+		}
+	}
 	return result
 }
 

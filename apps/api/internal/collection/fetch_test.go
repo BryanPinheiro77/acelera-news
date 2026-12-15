@@ -220,3 +220,12 @@ func TestParseAppliesSourceSummaryLimitAndSponsoredBylines(t *testing.T) {
 		t.Fatalf("batch=%+v err=%v", batch, err)
 	}
 }
+
+func TestParseStripsInfoQTrailingByline(t *testing.T) {
+	rss := `<rss version="2.0"><channel><item><guid>b1</guid><title>Synthetic story</title><link>https://www.infoq.com/news/b1/</link><description>DuckLabs extends DuckDB across nodes. By Robert Krzaczyński</description></item></channel></rss>`
+	infoq, _ := sources.Find("infoq")
+	batch, err := Parse([]byte(rss), infoq, time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(batch.Items) != 1 || batch.Items[0].Summary != "DuckLabs extends DuckDB across nodes." {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+}

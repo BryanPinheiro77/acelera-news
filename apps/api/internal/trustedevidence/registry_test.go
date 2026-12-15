@@ -113,7 +113,6 @@ func TestLookupRejectsUserContentUnlistedAndUnsafeURLs(t *testing.T) {
 		"https://www.theregister.com/2026/12/01/sponsored_feature/",     // paid features share article paths
 		"https://www.technologyreview.com/2026/07/02/1138433/insights/", // paid Insights share article paths
 		"https://arstechnica.com/civis/threads/x/",                      // reader forum
-		"https://blog.cloudflare.com/guest-post/",                       // guest authors share paths
 		"https://go.dev.attacker.invalid/doc/x",                         // suffix tricks
 		"https://evilgo.dev/doc/x",                                      // not the host
 		"http://go.dev/doc/go1.27",                                      // not HTTPS

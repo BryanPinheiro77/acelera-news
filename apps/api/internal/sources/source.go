@@ -23,7 +23,8 @@ type Source struct {
 	ExcludePaths          []string
 	ExcludeCategories     []string // Lowercase substrings of feed item categories.
 	SkipTitlePrefixes     []string
-	SummaryLimit          int // Characters kept from the feed summary; 0 means the collector default.
+	SummaryLimit          int  // Characters kept from the feed summary; 0 means the collector default.
+	TrailingByline        bool // The feed appends "By <author>" to each summary; the author is stored separately.
 }
 
 // sponsoredAuthors marks paid posts that publishers place in ordinary news
@@ -34,7 +35,7 @@ var sponsoredAuthors = []string{"sponsored by", "patrocinado por", "apresentado 
 // ADR 0035: title, a bounded summary, attribution and a link back.
 var registry = []Source{
 	{ID: "infoq", PermissionURL: "https://www.infoq.com/guidelines/", Name: "InfoQ", FeedURL: "https://feed.infoq.com/",
-		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}},
+		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}, TrailingByline: true},
 	{ID: "techcrunch", PermissionURL: "https://techcrunch.com/rss-terms-of-use", Name: "TechCrunch", FeedURL: "https://techcrunch.com/feed/",
 		WebsiteURL: "https://techcrunch.com/", Language: "en", ArticleHosts: []string{"techcrunch.com"},
 		ExcludePaths:      []string{"/sponsor/", "/sponsored/", "/events/"},

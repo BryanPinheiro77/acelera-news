@@ -1,6 +1,10 @@
 package verification
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestOfflinePolicyCases(t *testing.T) {
 	cases := []struct {
@@ -216,5 +220,68 @@ func TestCoverageIgnoresPunctuationButNotWords(t *testing.T) {
 	r.Claims[0].End = len(r.Title) - 4
 	if r.Validate() == nil {
 		t.Fatal("an uncovered word was accepted")
+	}
+}
+
+func partialFixture(t *testing.T, verdicts map[string]string) (Request, Assessment) {
+	t.Helper()
+	title := "Synthetic vendor ships version 2."
+	summary := "The release adds export. It also adds import. Pricing is unchanged."
+	r := Request{ArticleID: 1, ContentVersion: 1, Title: title, Summary: summary,
+		Claims: []Claim{
+			{ID: "t", Field: "title", End: len(title), Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s1", Field: "summary", End: 24, Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s2", Field: "summary", Start: 25, End: 45, Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s3", Field: "summary", Start: 46, End: len(summary), Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+		},
+		Evidence: []Evidence{{ID: "e", URL: "https://vendor.invalid/release", Text: title + " " + summary, RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
+			Admitted: true, Primary: true, Tier: TierPrimary, Domain: "vendor.invalid", Subject: "Synthetic vendor"}}}
+	snapshot, err := SnapshotID(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Assessment{ContractVersion: ContractVersion, SnapshotID: snapshot}
+	for _, c := range r.Claims {
+		verdict := verdicts[c.ID]
+		if verdict == "" {
+			verdict = "supported"
+		}
+		citations := []Citation{}
+		if verdict == "supported" {
+			citations = []Citation{{EvidenceID: "e", Quote: "Synthetic vendor ships version 2.", Relation: "supports"}}
+		}
+		if verdict == "contradicted" {
+			citations = []Citation{{EvidenceID: "e", Quote: "Pricing is unchanged.", Relation: "contradicts"}}
+		}
+		a.Claims = append(a.Claims, ClaimAssessment{ClaimID: c.ID, Verdict: verdict, Rationale: "Synthetic.", Citations: citations})
+	}
+	return r, a
+}
+
+func TestVerifiedSummaryKeepsOnlySupportedSentences(t *testing.T) {
+	r, a := partialFixture(t, map[string]string{"s2": "insufficient"})
+	if Evaluate(r, a).Outcome == "eligible" {
+		t.Fatal("strict policy must withhold a partially supported story")
+	}
+	summary, ok := VerifiedSummary(r, a)
+	if !ok || summary != "The release adds export. Pricing is unchanged." {
+		t.Fatalf("got %q %v", summary, ok)
+	}
+	if summary, ok := VerifiedSummary(partialFixture(t, nil)); !ok || summary != r.Summary {
+		t.Fatalf("fully supported story lost text: %q %v", summary, ok)
+	}
+}
+
+func TestVerifiedSummaryRefusesUnsupportedTitlesAndContradictions(t *testing.T) {
+	if _, ok := VerifiedSummary(partialFixture(t, map[string]string{"t": "insufficient"})); ok {
+		t.Fatal("an unsupported title must not be published")
+	}
+	if _, ok := VerifiedSummary(partialFixture(t, map[string]string{"s3": "contradicted"})); ok {
+		t.Fatal("a contradiction anywhere must withhold the story")
+	}
+	r, a := partialFixture(t, nil)
+	a.SnapshotID = strings.Repeat("0", 64)
+	if _, ok := VerifiedSummary(r, a); ok {
+		t.Fatal("an invalid assessment must not publish")
 	}
 }

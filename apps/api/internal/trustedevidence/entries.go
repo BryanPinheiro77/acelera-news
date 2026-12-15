@@ -191,6 +191,9 @@ var entries = []Entry{
 	{Host: "github.com", Paths: []string{"/ClickHouse/ClickHouse/releases/"}, Tier: primary, Subject: "ClickHouse"},
 	{Host: "cloudflare.com", Paths: []string{"/careers/"}, Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudflare.com", Paths: []string{"/press-releases/", "/press/press-releases/"}, Tier: primary, Subject: "Cloudflare"},
+	// Occasional customer guest posts are accepted (ADR 0041): they must still match the
+	// story and pass assessment, and this is the official channel for Cloudflare news.
+	{Host: "blog.cloudflare.com", Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudflarestatus.com", Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudsmith.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Cloudsmith"},
 	{Host: "cncf.io", Paths: []string{"/announcements/"}, Tier: primary, Subject: "CNCF", Aliases: []string{"Cloud Native Computing Foundation"}},
