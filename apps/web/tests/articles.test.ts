@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { once } from "node:events";
 import { test } from "node:test";
 import { parseArticlePage } from "../src/lib/article-contract.ts";
-import { forwardArticles, forwardReading } from "../src/lib/article-upstream.ts";
+import { clientAddress, forwardArticles, forwardReading } from "../src/lib/article-upstream.ts";
 
 // Isolated transport fixtures, never loaded by the product or development database.
 const article = {
@@ -148,21 +148,45 @@ test("article and reading proxies forward only bounded retry delays on 503", asy
     { send: () => forwardReading(request, origin, "1", "pt-BR"), error: "reading_unavailable" },
   ];
   for (const { send, error } of forwarders) {
-    for (const [upstreamStatus, value, expected] of [
-      [503, "1", "1"],
-      [503, "60", "60"],
-      [503, "61", null],
-      [503, "Wed, 21 Oct 2026 07:28:00 GMT", null],
-      [502, "1", null],
+    for (const [upstreamStatus, value, expected, downstream] of [
+      [503, "1", "1", 503],
+      [503, "60", "60", 503],
+      [503, "61", null, 503],
+      [503, "Wed, 21 Oct 2026 07:28:00 GMT", null, 503],
+      [502, "1", null, 503],
+      [429, "3", "3", 429],
+      [429, "999", null, 429],
     ] as const) {
       retry = value;
       status = upstreamStatus;
       const response = await send();
-      assert.equal(response.status, 503);
+      assert.equal(response.status, downstream);
       assert.equal(response.headers.get("retry-after"), expected);
       assert.equal(response.headers.get("cache-control"), "no-store");
       assert.equal(response.headers.get("x-internal"), null);
-      assert.deepEqual(await response.json(), { error });
+      assert.deepEqual(await response.json(), { error: downstream === 429 ? "rate_limited" : error });
     }
   }
+});
+
+test("forwards only a plain client address from the edge proxy", async (t) => {
+  const seen: (string | undefined)[] = [];
+  const server = createServer((request, response) => {
+    seen.push(request.headers["x-acelera-client"] as string | undefined);
+    response.writeHead(503);
+    response.end();
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  const origin = `http://127.0.0.1:${address.port}`;
+  const withForwarded = (value?: string) => new Request("http://web.invalid/api/articles", value ? { headers: { "x-forwarded-for": value } } : {});
+  await forwardArticles(withForwarded("198.51.100.7"), origin);
+  await forwardReading(withForwarded("10.0.0.1, 2001:db8::5"), origin, "1", "pt-BR");
+  await forwardArticles(withForwarded("<script>"), origin);
+  await forwardArticles(withForwarded(), origin);
+  assert.deepEqual(seen, ["198.51.100.7", "2001:db8::5", undefined, undefined]);
+  assert.equal(clientAddress(withForwarded("not an address")), null);
 });
