@@ -28,6 +28,18 @@ func NewBudgeted(apiKey string, store providerbudget.Store, runID string, prices
 	return c
 }
 
+// NewQualification returns an ENABLED budgeted client for the qualification
+// experiment (#82, ADR 0037). Only cmd/qualify may call it: that command never
+// writes articles or publication state, refuses to run without an explicit
+// spend confirmation, and every call still passes the persistent run, day,
+// month and experiment dollar limits. The worker and API keep using the
+// disabled clients until publication is approved separately.
+func NewQualification(apiKey string, store providerbudget.Store, runID string, prices providerbudget.PriceBook) *Client {
+	c := NewBudgeted(apiKey, store, runID, prices)
+	c.enabled = true
+	return c
+}
+
 func budgetFailure(err error) error {
 	code := "budget_unavailable"
 	switch {
