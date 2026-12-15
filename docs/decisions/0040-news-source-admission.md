@@ -19,15 +19,15 @@ Bryan admitted twelve sources alongside InfoQ:
 
 | Source | Topics | Language | Editorial filter |
 |---|---|---|---|
-| TechCrunch | business, funding, layoffs, AI | en | excludes `/sponsor/`, `/sponsored/`, `/events/` |
-| LWN.net | Linux, open source, development | en | `/Articles/` only; skips subscriber-only `[$]` items |
+| TechCrunch | business, funding, layoffs, AI | en | excludes `/sponsor/`, `/sponsored/`, `/events/` and event-promotion categories |
+| LWN.net | Linux, open source, development | en | `/Articles/` only; skips subscriber-only `[$]` and "Security updates for" items; summaries capped at 400 characters because the feed carries whole briefs |
 | CISA | security advisories and guidance | en | `/news-events/` only (title-only feed) |
 | The Record | security incidents, policy | en | none needed |
 | SecurityWeek | security | en | skips sponsor, webinar and virtual-event categories |
 | BleepingComputer | security incidents | en | `/news/` only, excluding deals and sponsored |
 | The New Stack | development, cloud, AI | en | skips `sponsor*` categories |
 | Tecnoblog | Brazilian technology | pt-BR | `/noticias/` only (no offers, guides or advertorials) |
-| Convergência Digital | Brazilian IT market and regulation | pt-BR | excludes special and sponsored sections |
+| Convergência Digital | Brazilian IT market and regulation | pt-BR | excludes special sections and opinion; skips sponsored categories |
 | Mobile Time | mobile, AI, fintech in Brazil | pt-BR | `/noticias/` only |
 | Baguete | executives, hiring, M&A in Brazil | pt-BR | `/noticias/` only |
 | NeoFeed | Brazilian venture capital and business | pt-BR | excludes `/brand-stories/` and branded categories |
@@ -35,6 +35,11 @@ Bryan admitted twelve sources alongside InfoQ:
 - The collector reads only the RSS `description` or Atom `summary`, never
   full-content fields, and keeps at most 1,000 characters.
 - Filtered items are counted (`filtered_by_source`) but never stored.
+- Every source also skips items whose byline marks them as paid ("Sponsored by",
+  "Patrocinado por", "Apresentado por"): BleepingComputer publishes sponsored
+  posts in ordinary news paths flagged only that way.
+- The feed size limit is 4 MB because some feeds embed full content that the
+  collector never reads.
 - Some publishers' terms restrict reuse (BleepingComputer, for example). Bryan
   accepted applying ADR 0035's aggregator practice to all of them: title,
   bounded summary, attribution and link, never the article itself.

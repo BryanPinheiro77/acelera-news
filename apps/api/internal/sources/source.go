@@ -23,7 +23,12 @@ type Source struct {
 	ExcludePaths          []string
 	ExcludeCategories     []string // Lowercase substrings of feed item categories.
 	SkipTitlePrefixes     []string
+	SummaryLimit          int // Characters kept from the feed summary; 0 means the collector default.
 }
+
+// sponsoredAuthors marks paid posts that publishers place in ordinary news
+// paths and flag only in the byline ("Sponsored by Kaseya"). Applies to every source.
+var sponsoredAuthors = []string{"sponsored by", "patrocinado por", "apresentado por", "brand studio", "partner content"}
 
 // registry holds every admitted news source (docs/SOURCES.md). Reuse follows
 // ADR 0035: title, a bounded summary, attribution and a link back.
@@ -32,10 +37,11 @@ var registry = []Source{
 		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}},
 	{ID: "techcrunch", PermissionURL: "https://techcrunch.com/rss-terms-of-use", Name: "TechCrunch", FeedURL: "https://techcrunch.com/feed/",
 		WebsiteURL: "https://techcrunch.com/", Language: "en", ArticleHosts: []string{"techcrunch.com"},
-		ExcludePaths: []string{"/sponsor/", "/sponsored/", "/events/"}},
+		ExcludePaths: []string{"/sponsor/", "/sponsored/", "/events/"},
+		ExcludeCategories: []string{"techcrunch events", "tc sessions", "disrupt 20", "sponsored"}},
 	{ID: "lwn", PermissionURL: "https://lwn.net/op/FAQ.lwn", Name: "LWN.net", FeedURL: "https://lwn.net/headlines/rss",
 		WebsiteURL: "https://lwn.net/", Language: "en", ArticleHosts: []string{"lwn.net"},
-		IncludePaths: []string{"/Articles/"}, SkipTitlePrefixes: []string{"[$]"}},
+		IncludePaths: []string{"/Articles/"}, SkipTitlePrefixes: []string{"[$]", "Security updates for"}, SummaryLimit: 400},
 	{ID: "cisa-news", PermissionURL: "https://www.cisa.gov/notification", Name: "CISA", FeedURL: "https://www.cisa.gov/news.xml",
 		WebsiteURL: "https://www.cisa.gov/", Language: "en", ArticleHosts: []string{"www.cisa.gov", "cisa.gov"},
 		IncludePaths: []string{"/news-events/"}},
@@ -57,7 +63,7 @@ var registry = []Source{
 	{ID: "convergenciadigital", PermissionURL: "https://convergenciadigital.com.br/politica-de-privacidade-2/", Name: "Convergência Digital",
 		FeedURL: "https://convergenciadigital.com.br/feed/", WebsiteURL: "https://convergenciadigital.com.br/", Language: "pt-BR",
 		ArticleHosts: []string{"convergenciadigital.com.br", "www.convergenciadigital.com.br"},
-		ExcludePaths: []string{"/especiais/", "/patrocinado/"}, ExcludeCategories: []string{"patrocin", "publieditorial"}},
+		ExcludePaths: []string{"/especiais/", "/opiniao/"}, ExcludeCategories: []string{"patrocin", "publieditorial", "opinião"}},
 	{ID: "mobiletime", PermissionURL: "https://www.mobiletime.com.br/politica-de-ia/", Name: "Mobile Time", FeedURL: "https://www.mobiletime.com.br/feed/",
 		WebsiteURL: "https://www.mobiletime.com.br/", Language: "pt-BR", ArticleHosts: []string{"www.mobiletime.com.br", "mobiletime.com.br"},
 		IncludePaths: []string{"/noticias/"}},
@@ -88,9 +94,15 @@ func Find(id string) (Source, error) {
 	return Source{}, errors.New("source is not admitted")
 }
 
-// AdmitsItem applies the source's path, category and title filters to an
-// article URL already accepted by ArticleURL.
-func (s Source) AdmitsItem(canonicalURL, title string, categories []string) bool {
+// AdmitsItem applies the source's path, category, title and byline filters to
+// an article URL already accepted by ArticleURL.
+func (s Source) AdmitsItem(canonicalURL, title, author string, categories []string) bool {
+	lowerAuthor := strings.ToLower(author)
+	for _, marker := range sponsoredAuthors {
+		if strings.Contains(lowerAuthor, marker) {
+			return false
+		}
+	}
 	u, err := url.Parse(canonicalURL)
 	if err != nil {
 		return false

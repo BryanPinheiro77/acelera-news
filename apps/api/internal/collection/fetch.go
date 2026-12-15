@@ -18,7 +18,7 @@ import (
 	"golang.org/x/net/html"
 )
 
-const maxFeedBytes = 2 << 20
+const maxFeedBytes = 4 << 20 // Some feeds embed full content we never read (Tecnoblog is ~1.2 MB).
 const maxFeedEntries = 2000
 
 type Batch struct {
@@ -258,7 +258,7 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 			batch.Rejected++
 			continue
 		}
-		if !source.AdmitsItem(canonical, item.Title, parsed.categories) {
+		if !source.AdmitsItem(canonical, item.Title, item.Author, parsed.categories) {
 			batch.Filtered++
 			continue
 		}
@@ -267,8 +267,12 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 			item.ExternalID = canonical
 		}
 		// Retain only a bounded discovery excerpt, not feed-provided full content.
-		if text := []rune(item.Summary); len(text) > 1000 {
-			item.Summary = string(text[:1000])
+		limit := 1000
+		if source.SummaryLimit > 0 && source.SummaryLimit < limit {
+			limit = source.SummaryLimit
+		}
+		if text := []rune(item.Summary); len(text) > limit {
+			item.Summary = string(text[:limit])
 		}
 		if seenURLs[canonical] || seenIDs[item.ExternalID] {
 			batch.Duplicates++
@@ -291,7 +295,7 @@ func parseDate(value string) *time.Time {
 	}
 	// Go otherwise accepts unknown timezone abbreviations with an invented zero offset.
 	if strings.HasSuffix(value, " GMT") || strings.HasSuffix(value, " UTC") {
-		for _, layout := range []string{time.RFC1123, time.RFC822} {
+		for _, layout := range []string{time.RFC1123, time.RFC822, "Mon, 02 Jan 06 15:04:05 MST"} {
 			if parsed, err := time.ParseInLocation(layout, value, time.UTC); err == nil {
 				utc := parsed.UTC()
 				return &utc

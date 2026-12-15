@@ -79,27 +79,33 @@ func TestAdmitsItemAppliesEditorialFilters(t *testing.T) {
 		source, url, title string
 		categories         []string
 		admit              bool
+		author             string
 	}{
-		{"tecnoblog", "https://tecnoblog.net/noticias/x/", "Notícia", nil, true},
-		{"tecnoblog", "https://tecnoblog.net/achados/oferta/", "Oferta", nil, false},
-		{"tecnoblog", "https://tecnoblog.net/publieditoriais/x/", "Publi", nil, false},
-		{"lwn", "https://lwn.net/Articles/1000/", "[$] Subscriber feature", nil, false},
-		{"lwn", "https://lwn.net/Articles/1001/", "Security updates for Monday", nil, true},
-		{"thenewstack", "https://thenewstack.io/x/", "Story", []string{"AI", "sponsor-vendor"}, false},
-		{"thenewstack", "https://thenewstack.io/y/", "Story", []string{"AI"}, true},
-		{"neofeed", "https://neofeed.com.br/negocios/x/", "Story", []string{"Branded Content"}, false},
-		{"neofeed", "https://neofeed.com.br/brand-stories/x/", "Story", nil, false},
-		{"techcrunch", "https://techcrunch.com/sponsored/x/", "Story", nil, false},
-		{"techcrunch", "https://techcrunch.com/2026/12/15/x/", "Story", nil, true},
-		{"mobiletime", "https://www.mobiletime.com.br/colunistas/x/", "Coluna", nil, false},
-		{"infoq", "https://www.infoq.com/news/x/", "Story", []string{"Sponsored by nobody"}, true},
+		{"tecnoblog", "https://tecnoblog.net/noticias/x/", "Notícia", nil, true, ""},
+		{"tecnoblog", "https://tecnoblog.net/achados/oferta/", "Oferta", nil, false, ""},
+		{"tecnoblog", "https://tecnoblog.net/publieditoriais/x/", "Publi", nil, false, ""},
+		{"lwn", "https://lwn.net/Articles/1000/", "[$] Subscriber feature", nil, false, ""},
+		{"lwn", "https://lwn.net/Articles/1001/", "OpenWrt changes its security policy", nil, true, ""},
+		{"thenewstack", "https://thenewstack.io/x/", "Story", []string{"AI", "sponsor-vendor"}, false, ""},
+		{"thenewstack", "https://thenewstack.io/y/", "Story", []string{"AI"}, true, ""},
+		{"neofeed", "https://neofeed.com.br/negocios/x/", "Story", []string{"Branded Content"}, false, ""},
+		{"neofeed", "https://neofeed.com.br/brand-stories/x/", "Story", nil, false, ""},
+		{"techcrunch", "https://techcrunch.com/sponsored/x/", "Story", nil, false, ""},
+		{"techcrunch", "https://techcrunch.com/2026/12/15/x/", "Story", nil, true, ""},
+		{"mobiletime", "https://www.mobiletime.com.br/colunistas/x/", "Coluna", nil, false, ""},
+		{"infoq", "https://www.infoq.com/news/x/", "Story", []string{"Sponsored by nobody"}, true, ""},
+		{"bleepingcomputer", "https://www.bleepingcomputer.com/news/security/backup-msp-stack/", "Backup is a security control", []string{"Security"}, false, "Sponsored by Kaseya"},
+		{"bleepingcomputer", "https://www.bleepingcomputer.com/news/security/real-incident/", "Real incident", []string{"Security"}, true, "Bill Toulas"},
+		{"lwn", "https://lwn.net/Articles/1002/", "Security updates for Monday", nil, false, ""},
+		{"convergenciadigital", "https://convergenciadigital.com.br/opiniao/x/", "Coluna", []string{"Opinião"}, false, ""},
+		{"convergenciadigital", "https://convergenciadigital.com.br/governo/x/", "Notícia", []string{"Governo"}, true, ""},
 	}
 	for _, tc := range cases {
 		source, err := Find(tc.source)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := source.AdmitsItem(tc.url, tc.title, tc.categories); got != tc.admit {
+		if got := source.AdmitsItem(tc.url, tc.title, tc.author, tc.categories); got != tc.admit {
 			t.Fatalf("%s %s: got %v", tc.source, tc.url, got)
 		}
 	}

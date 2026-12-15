@@ -207,3 +207,16 @@ func TestParseDateAcceptsRFC822TwoDigitYears(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestParseAppliesSourceSummaryLimitAndSponsoredBylines(t *testing.T) {
+	long := strings.Repeat("palavra ", 200)
+	rss := `<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel>
+<item><guid>l1</guid><title>Kernel release</title><link>https://lwn.net/Articles/1/</link><description>` + long + `</description></item>
+<item><guid>l2</guid><title>Paid post</title><link>https://lwn.net/Articles/2/</link><description>Paid.</description><dc:creator>Sponsored by Vendor</dc:creator></item>
+</channel></rss>`
+	lwn, _ := sources.Find("lwn")
+	batch, err := Parse([]byte(rss), lwn, time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC))
+	if err != nil || len(batch.Items) != 1 || batch.Filtered != 1 || len([]rune(batch.Items[0].Summary)) > 400 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+}
