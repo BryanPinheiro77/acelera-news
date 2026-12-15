@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 )
 
-const ExtractionVersion = "extraction-v3"
+const ExtractionVersion = "extraction-v4"
 
 //go:embed extraction.schema.json
 var ExtractionSchema string
@@ -27,10 +27,21 @@ type ExtractionInput struct {
 }
 
 type Extraction struct {
-	ContractVersion string  `json:"contract_version"`
-	ContentSnapshot string  `json:"content_snapshot"`
-	Claims          []Claim `json:"claims"`
+	ContractVersion string         `json:"contract_version"`
+	ContentSnapshot string         `json:"content_snapshot"`
+	Claims          []Claim        `json:"claims"`
+	Classification  Classification `json:"classification"`
 }
+
+// Classification is the model's reading of what the story is and which topics
+// it covers. Go checks only its shape here; the articles package validates the
+// vocabulary before storing it. It never affects verification or publication.
+type Classification struct {
+	Type   string   `json:"type"`
+	Topics []string `json:"topics"`
+}
+
+const maxClassificationTopics = 3
 
 func (input ExtractionInput) SnapshotID() (string, error) {
 	if input.ArticleID < 1 || input.ContentVersion < 1 || !textWithin(input.Title, 500, true) || !textWithin(input.Summary, 1000, false) {
@@ -66,16 +77,30 @@ func DecodeExtraction(reader io.Reader, input ExtractionInput) (Extraction, erro
 	if _, err := decoder.Token(); err != io.EOF {
 		return Extraction{}, errors.New("extraction has trailing JSON")
 	}
-	if err := exactKeys(body, "contract_version", "content_snapshot", "claims"); err != nil {
+	if err := exactKeys(body, "contract_version", "content_snapshot", "claims", "classification"); err != nil {
 		return Extraction{}, err
 	}
 	var wire struct {
-		Version  string            `json:"contract_version"`
-		Snapshot string            `json:"content_snapshot"`
-		Claims   []json.RawMessage `json:"claims"`
+		Version        string            `json:"contract_version"`
+		Snapshot       string            `json:"content_snapshot"`
+		Claims         []json.RawMessage `json:"claims"`
+		Classification json.RawMessage   `json:"classification"`
 	}
 	if err := json.Unmarshal(body, &wire); err != nil || wire.Version != ExtractionVersion || wire.Snapshot != snapshot || len(wire.Claims) < 1 || len(wire.Claims) > 12 {
 		return Extraction{}, errors.New("invalid extraction version, snapshot or claims")
+	}
+	if err := exactKeys(wire.Classification, "type", "topics"); err != nil {
+		return Extraction{}, errors.New("invalid extraction classification")
+	}
+	var classification Classification
+	if err := json.Unmarshal(wire.Classification, &classification); err != nil || (classification.Type != "news" && classification.Type != "security-advisory") ||
+		classification.Topics == nil || len(classification.Topics) > maxClassificationTopics {
+		return Extraction{}, errors.New("invalid extraction classification")
+	}
+	for _, topic := range classification.Topics {
+		if topic == "" || len(topic) > 32 {
+			return Extraction{}, errors.New("invalid extraction classification")
+		}
 	}
 	claims := make([]Claim, 0, len(wire.Claims))
 	// Models copy text reliably but miscount UTF-8 byte offsets, so the
@@ -113,7 +138,7 @@ func DecodeExtraction(reader io.Reader, input ExtractionInput) (Extraction, erro
 	if err := request.Validate(); err != nil {
 		return Extraction{}, err
 	}
-	return Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: claims}, nil
+	return Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: claims, Classification: classification}, nil
 }
 
 // Exact key spelling avoids encoding/json's case-insensitive field matching;
@@ -150,9 +175,18 @@ func EncodeExtraction(e Extraction, input ExtractionInput) ([]byte, error) {
 		}
 		claims = append(claims, wireClaim{c.ID, c.Field, text[c.Start:c.End], c.Kind, c.Subject})
 	}
+	// Test fixtures that predate classification encode a plain news story.
+	classification := e.Classification
+	if classification.Type == "" {
+		classification.Type = "news"
+	}
+	if classification.Topics == nil {
+		classification.Topics = []string{}
+	}
 	return json.Marshal(struct {
-		Version  string      `json:"contract_version"`
-		Snapshot string      `json:"content_snapshot"`
-		Claims   []wireClaim `json:"claims"`
-	}{e.ContractVersion, e.ContentSnapshot, claims})
+		Version        string         `json:"contract_version"`
+		Snapshot       string         `json:"content_snapshot"`
+		Claims         []wireClaim    `json:"claims"`
+		Classification Classification `json:"classification"`
+	}{e.ContractVersion, e.ContentSnapshot, claims, classification})
 }

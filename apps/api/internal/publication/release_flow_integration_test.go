@@ -106,6 +106,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			if test.expiresDuringRights {
 				policy.MaxAge = time.Second
 			}
+			var classified []string
 			services := CheckServices{
 				AllowsArticle: func(capture verificationhistory.Capture) bool {
 					return !test.denyArticle && capture.SourceID == sourceID && capture.OriginalURL == candidate.URL &&
@@ -185,12 +186,22 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					}
 					return verification.DecodeAssessment(bytes.NewReader(body))
 				},
+				Classify: func(_ context.Context, capture verificationhistory.Capture, c verification.Classification) {
+					classified = append(classified, c.Type)
+					if capture.Input.ArticleID != id {
+						t.Fatal("classification for another article")
+					}
+				},
 			}
 			versions := verificationhistory.Versions{
 				ExtractionPrompt: "synthetic-extract-v1", AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1",
 			}
 			result, err := s.RunObservedCheck(ctx, attemptID, id, versions, policy, services)
 			want(t, err, test.applyErr)
+			// Every check that got a valid extraction passes its classification on.
+			if extracted := test.calls >= 1 && !test.blockBudget && !test.denyArticle; extracted != (len(classified) == 1) || (extracted && classified[0] != "news") {
+				t.Fatalf("classification calls: %v", classified)
+			}
 			if test.applyErr != nil {
 				assertNoObservedApply(t, s, ctx, id)
 				var completion string

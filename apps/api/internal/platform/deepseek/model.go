@@ -19,7 +19,7 @@ var extractionPrompt string
 //go:embed prompts/assessment.txt
 var assessmentPrompt string
 
-const extractionPromptVersion = "extract-baseline-v5"
+const extractionPromptVersion = "extract-baseline-v6"
 const assessmentPromptVersion = "assess-baseline-v5"
 const candidateModel = "deepseek-flash"
 
