@@ -20,6 +20,54 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Current #58 presentation (local, 2026-12-15)
+
+The fuller reference-led narrative remains, with clear proposition, combined
+formats/topics and mechanism chapters. The demo has a mint canvas, numbered
+state cue and distinct compositions; actual News stays on neutral paper cards
+and reading explanation has a green wash. The demo remains labeled and isolated.
+
+Wide/fit viewports use centered scroll-following steps with click/keyboard
+override. Short/narrow/no-JS use native manual selection. Cover masking now runs
+inside the tilted outer wrapper with positive local insets. Re-entry requires a
+full 80px exit and uses adaptive symmetric insets: 128px at height>=512,
+shrinking to preserve 256px of usable space (zero at height<=256). Resize releases
+already-visible pending content without re-hiding/replaying it. Heading, anchored
+text, editorial stagger and demo-state motion have separate roles. Shared theme
+snapshots suppress UA geometry/resampling and cancel safely on interruption.
+The exact detached-strip/zoom symptoms in physical Safari were not reproduced
+on this host; updated Chromium/WebKit rendered frames and geometry were checked.
+
+The adaptive-inset correction fixes a reproduced initial 1195x220 and resize
+readability regression; both new tests failed before the fix in both engines.
+Lint/types/32 Node tests and its production build passed. Its clean landing run
+passed 28 cases (14 per Chromium/WebKit), including tiny/shrink/restore, replay,
+focus/reduction/hidden and tour fallback; fixture expiration interrupted an
+earlier attempt and the coordinator renewed it before this run. Historical results follow: The full 38-case Chromium/
+WebKit run passed before the final one-line symmetric-top-inset change; the exact
+changed source passed 30 affected landing/theme cases, then 6 strengthened theme cases.
+Do not describe the earlier full run as an unchanged-head full-suite result.
+Normal-speed recordings/frames, center-crossing measurements and all-chapter
+re-entry checks are recorded in [author audit](audits/killer-landing-2026-12-14.md)
+and [surface record](LANDING-RECENT-NEWS.md).
+
+The existing PR Reviewer accepted all 22 cumulative files at c5077f9 without
+blockers, independently revalidated the hidden-pulse P2 and passed 48 Chromium/
+WebKit executions plus Node/lint/types/build. See the [review record](reviews/0058-landing-recent-news.md)
+for request/session, independent scope and limits. Prior intermediate targets,
+including 6d2f5d7, were superseded without final certification. The physical-Safari
+reproduction limit remains. Bryan approved publishing a9b4010 and the subsequent
+81f2459 integration batch; PR #101 is open at 81f2459. PR Reviewer confirmed that
+integration under msg_b4213cad63b2 / assessment msg_81b2a601503e. Main then
+advanced to 68ef632 (news source admission, PR #100), requiring another local
+documentation merge. Source admission retains ADR 0040; the landing now uses
+ADR 0041, preserving registry ADR 0039 and both handoff sections. Frontend
+code/tests retain their reviewed bytes; API retains the latest main bytes.
+This second integration awaits independent confirmation and separate push
+approval; hosted exact-head CI remains pending. No deployment, collection or
+provider activation was performed by this landing increment.
+Preview3158, fixture and proxy remain coordinator-owned.
+
 ## News sources — 2026-12-15 (#1, #85)
 
 [ADR 0040](decisions/0040-news-source-admission.md) admits twelve sources
@@ -1234,3 +1282,16 @@ gate used its built-in fallback), with browser geometry checks at 390px. Papers
 filters a fictional paper by a separate previewContentType, preserving its IA and
 Ciência topics. Filter transitions reuse CSS tokens and skip reduced-motion users.
 No real paper ingestion, production taxonomy or AI processing was activated.
+
+Bryan subsequently selected rounded desktop News cards. Ready cards and loading
+skeletons now share the existing panel-radius token; mobile retains the editorial
+list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+## Latest #58 timing feedback
+
+The hero keeps only its final period. The mint cover now has a simple upward/fade
+entrance without animated rotation/scale, while its hover stays independent.
+Scroll triggers use a 128 px bottom inset, and News/loading cards register
+individually so lower mobile cards cannot finish before arriving. Existing
+reduction, keyboard, no-JS and cleanup contracts remain. Review target 592edf4
+was superseded; request a fresh cumulative assessment for this new head.

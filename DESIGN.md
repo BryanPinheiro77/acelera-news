@@ -32,7 +32,7 @@ typography:
     fontWeight: 400
     lineHeight: 1.75
 rounded:
-  control: "12px"
+  control: "12 px"
   panel: "20px"
 spacing:
   compact: "8px"
@@ -247,3 +247,74 @@ mechanics behind a native disclosure. Card language provenance is also a native
 disclosure, with library chevrons, preserved original-language details and working
 keyboard choices. Reader failures use article-specific copy; missing routes use
 the shared themed shell and translated recovery text.
+
+
+## Landing presentation, news and motion (#58)
+
+The project proposition, combined formats/shared-topics group and walkthrough are
+three visual chapters. The formats and topics share one quiet paper surface;
+a major-section rule and spacing introduce the mechanism chapter, without rules
+above each format heading. The explicitly illustrative demo uses a fixed mint
+canvas, actual News uses neutral paper cards, and reading explanation uses a
+green wash. Rounded matching ready/loading geometry and the mobile editorial
+list remain. No random per-card colors or topic-color claims.
+
+The native radio walkthrough remains server-rendered, labeled as demonstration,
+and separate from actual News. On wide screens where its measured height fits
+with 96px clearance, a small client enhancement centers the sticky frame and
+advances when a label center crosses its center. First/last runway keeps the
+anchors aligned through the sticky range. The state cue01/03 through03/03,
+distinct selection/reading/context compositions and 300ms panel transition make
+the change visible. Panels share a CSS grid area, reserving the largest intrinsic
+height so switching does not move the frame or the article section.
+
+Automatic following never writes page scroll or focus. A visibility observer
+gates one scheduled animation-frame read of three labels per scroll event; no
+React scroll state or perpetual loop. Manual choices survive small scrolls
+(max 160px or 35% of viewport before resuming), and keyboard-focused controls
+retain their choice. Narrow/short screens and no-JS use native manual selection;
+scrolling from controls to the frame cannot replace the chosen step. Hidden tabs,
+reduction, theme transitions, resize and unmount have explicit cancellation.
+
+The cover's mask belongs to .cover-paper inside the tilted/hovering outer cover.
+It uses only local positive insets, avoiding the prior negative stage mask across
+a rotated, rounded, container-query surface. Sheet 600ms, masthead 90ms/220ms,
+whole title lines180/270/360ms for 600ms, footer 450ms/220ms:960ms finite total.
+Static/no-JS/reduced content remains visible. No animated rotation/scale, blur,
+per-letter article effect or floating loop.
+
+| Role | Motion |
+|---|---|
+| Hero | Existing six readable text groups with stagger. |
+| Cover | Local paper reveal, masthead and whole-line composition; independent outer hover. |
+| Section headings | 18px lift and opacity over 600ms, preserving the complete text group. |
+| Supporting text/topics/FAQ | Anchored opacity transition over 600ms. |
+| Format entries/News/loading rows | 20px lift over 600ms; up to 180ms sibling stagger only when they arrive together. Mobile rows still await their own arrival. |
+| Walkthrough state | Clear numbered state cue plus 24px/300ms panel arrival, no frame-height animation. |
+
+Re-entry requires a genuine full exit beyond an 80px outer margin. It does not
+hide previously read blocks offscreen. Entrances use a symmetric 128px viewport
+inset at normal heights (512px and above), so upward motion also begins after
+enough content is visible. Smaller heights reduce the inset to preserve 256px of
+usable viewport; at 256px or below it is zero. When resizing changes this inset,
+the observer is rebuilt and already-visible content is released without replay
+or re-hiding. There is no new scroll loop. Tiny
+reversals and theme changes do not re-arm; focused content is never concealed.
+Hidden/reduced/removal/unmount release pending content and cancel owned effects.
+The cover composes again only after a full exit and return, never while it stays
+visible. Default feed rows do not opt into landing motion.
+
+Theme switching retains the 650ms circle from the selected button. Its group and
+image-pair have no geometry animation; snapshots use object-fit:none, preventing
+resampling. Resize, hidden tabs, reduction and unmount skip/cancel snapshots while
+preserving the selected preference. Same-resolved-theme, device and storage
+changes retain their existing immediate behavior. Stable-viewport Chromium/
+WebKit baselines had an unnecessary UA geometry animation but identity transforms;
+the exact reported Safari zoom was not reproduced on this host.
+
+The News data contract is unchanged: up to3 published News after the entire
+project and before #reading, one bounded localized read, no polling/pagination,
+truthful attribution/translations/original links and pending/error/retry/empty
+states. Demo data never fills the actual News section. See
+[surface record](docs/LANDING-RECENT-NEWS.md) and
+[author audit](docs/audits/killer-landing-2026-12-14.md).
