@@ -47,7 +47,7 @@ func (s Store) localizedFeed(ctx context.Context, limit int, before int64, filte
 		defer cancel()
 		_ = tx.Rollback(cleanup)
 	}()
-	items, err := discover(ctx, tx, limit, before, filter)
+	items, err := discover(ctx, tx, limit, before, filter, string(locale))
 	if err != nil {
 		return nil, err
 	}

@@ -185,8 +185,8 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       {page?.items.length === 0 ? (
         <div className="feed-empty">
           <div className="empty-mark" aria-hidden="true"><span /><span /><span /></div>
-          <h2>{selection ? m.discoveryEmptyTitle : m.emptyTitle}</h2>
-          <p>{selection ? m.discoveryEmptyDetail : m.emptyDetail}</p>
+          <h2>{selection?.query ? m.searchEmptyTitle : selection ? m.discoveryEmptyTitle : m.emptyTitle}</h2>
+          <p>{selection?.query ? m.searchEmptyDetail : selection ? m.discoveryEmptyDetail : m.emptyDetail}</p>
         </div>
       ) : null}
       {page && page.items.length > 0 ? (

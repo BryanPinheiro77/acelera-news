@@ -54,9 +54,25 @@ func (s Store) Discover(ctx context.Context, limit int, before int64, filter Fil
 	return discover(ctx, s.Pool, limit, before, filter)
 }
 
+// searchText folds the displayed title and summary, plus the ready translation
+// in the reader's language ($6, empty for none), the same way Go folds terms.
+const searchText = `translate(lower(a.title || ' ' || a.display_summary || ' ' || COALESCE((
+	SELECT t.title || ' ' || t.summary FROM translation_reading_current t
+	WHERE t.article_id=a.id AND t.content_version=a.content_version AND t.content_hash=a.content_hash
+	AND t.content_scope='title_summary' AND t.target_language=$6 AND t.status='ready' LIMIT 1), '')),
+	'` + foldFrom + `', '` + foldTo + `')`
+
 func discover(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
-}, limit int, before int64, filter Filter) ([]Article, error) {
+}, limit int, before int64, filter Filter, locale ...string) ([]Article, error) {
+	target := ""
+	if len(locale) == 1 {
+		target = locale[0]
+	}
+	terms := filter.terms
+	if terms == nil {
+		terms = []string{}
+	}
 	topics := make([]string, len(filter.topics))
 	for i, topic := range filter.topics {
 		topics[i] = string(topic)
@@ -73,7 +89,9 @@ func discover(ctx context.Context, db interface {
 	AND ($2::bigint=0 OR a.id<$2)
 	AND (cardinality($3::text[])=0 OR d.topics && $3::text[])
 	AND (cardinality($4::text[])=0 OR COALESCE(d.content_type,'unknown')=ANY($4::text[]))
-	ORDER BY a.id DESC LIMIT $1`, limit, before, topics, types)
+	AND (cardinality($5::text[])=0 OR NOT EXISTS (
+		SELECT 1 FROM unnest($5::text[]) term WHERE strpos(`+searchText+`, term)=0))
+	ORDER BY a.id DESC LIMIT $1`, limit, before, topics, types, terms, target)
 	if err != nil {
 		return nil, errors.New("articles unavailable")
 	}

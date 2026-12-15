@@ -49,10 +49,12 @@ type continuation struct {
 }
 
 func filterBinding(filter Filter) string {
-	body, _ := json.Marshal(struct {
+	value := struct {
 		Topics []Topic
 		Types  []ContentType
-	}{filter.topics, filter.types})
+		Terms  []string `json:",omitempty"`
+	}{filter.topics, filter.types, filter.terms}
+	body, _ := json.Marshal(value)
 	hash := sha256.Sum256(body)
 	return hex.EncodeToString(hash[:])
 }

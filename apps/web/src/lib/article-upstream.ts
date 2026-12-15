@@ -68,7 +68,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
     }
     const target = new URL("/v1/articles", base);
     const input = new URL(request.url).searchParams;
-    for (const key of ["limit", "before", "area", "topic", "cursor"]) {
+    for (const key of ["limit", "before", "area", "topic", "cursor", "q"]) {
       for (const value of input.getAll(key)) target.searchParams.append(key, value);
     }
     if (locale) target.searchParams.set("language", locale);

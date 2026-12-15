@@ -61,3 +61,15 @@ test("an emptied loaded window retains its previous bound cursor without loading
   assert.deepEqual(result.items,[]);
   assert.equal(result.next_cursor,"previous_boundary_5");
 });
+
+test("search text travels in the URL and the API request (issue #110)", () => {
+  assert.deepEqual(routeSelection("news", { q: "  Kubernetes   sidecars " }), { area: "news", topics: [], query: "Kubernetes sidecars" });
+  assert.deepEqual(routeSelection("news", { q: "" }), { area: "news", topics: [] });
+  assert.equal(routeSelection("news", { q: ["a", "b"] }), null);
+  assert.equal(routeSelection("news", { q: "x".repeat(101) }), null);
+  assert.equal(discoveryHref("news", [], "vazamento de dados"), "/feed?q=vazamento+de+dados");
+  assert.equal(discoveryHref("papers", ["ai"], "llm"), "/topics/ai?area=papers&q=llm");
+  assert.equal(discoveryHref("news", ["ai", "security"], "breach"), "/feed?topic=ai&topic=security&q=breach");
+  assert.equal(discoveryHref("news", ["ai"]), "/topics/ai");
+  assert.equal(articleURL({ area: "news", topics: ["security"], query: "ransomware" }, "c1"), "/api/articles?area=news&topic=security&q=ransomware&cursor=c1");
+});

@@ -97,3 +97,34 @@ func TestFeedLanguageIsOptInAndIndependentOfDiscoveryCursor(t *testing.T) {
 		t.Fatal("invalid or legacy request reached localized store", calls)
 	}
 }
+
+// Issue #110: q narrows discovery, binds the cursor and is validated in Go.
+func TestSearchQueryRoutesToDiscoveryAndIsBounded(t *testing.T) {
+	var got []articles.Filter
+	find := func(_ context.Context, _ int, _ int64, filter articles.Filter) ([]articles.Article, error) {
+		got = append(got, filter)
+		return []articles.Article{{ID: 9}}, nil
+	}
+	handler := NewLocalizedHandler(nil, nil, nil, find, nil, 0)
+	get := func(query string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "/v1/articles"+query, nil))
+		return response
+	}
+	response := get("?q=Seguran%C3%A7a+vazamento&area=news")
+	if response.Code != 200 || len(got) != 1 || strings.Join(got[0].SearchTerms(), ",") != "seguranca,vazamento" {
+		t.Fatal("search not applied", response.Code, response.Body.String(), got)
+	}
+	plain, _ := articles.AreaFilter("news", nil)
+	if strings.Contains(response.Body.String(), articles.EncodeCursor(plain, 9)) {
+		t.Fatal("search cursor not bound to the query")
+	}
+	for _, query := range []string{"?q=a", "?q=%2B%2B", "?q=" + strings.Repeat("x", 101), "?q=um+dois+tres+quatro+cinco+seis+sete", "?q=go&q=pg"} {
+		if response := get(query); response.Code != 400 {
+			t.Fatal("invalid search accepted", query, response.Code)
+		}
+	}
+	if len(got) != 1 {
+		t.Fatal("invalid search reached storage")
+	}
+}

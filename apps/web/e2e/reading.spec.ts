@@ -130,3 +130,20 @@ test("reads a complete abstract with separate attribution and preserves the orig
     }
   }
 });
+
+test("searches published stories from the feed and keeps the query in the URL", async ({ page }) => {
+  await page.goto("/feed");
+  const search = page.getByRole("search");
+  await search.getByRole("searchbox", { name: "Pesquisar notícias e papers" }).fill("publication 07");
+  await search.getByRole("button", { name: "Pesquisar" }).click();
+  await expect(page).toHaveURL(/\/feed\?q=publication\+07$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("publication 07");
+  const titles = page.getByRole("main").getByRole("link", { name: fictionalTitle });
+  await expect(titles).toHaveCount(1);
+  await expect(titles.first()).toHaveText(/^Synthetic publication 07 —/);
+  await page.goto("/feed?q=nonexistentword");
+  await expect(page.getByRole("heading", { name: "Nada encontrado." })).toBeVisible();
+  await page.getByRole("link", { name: "Limpar pesquisa" }).click();
+  await expect(page).toHaveURL(/\/feed$/);
+  await expect(titles).toHaveCount(20);
+});

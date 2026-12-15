@@ -44,6 +44,7 @@ type Classification struct {
 type Filter struct {
 	topics []Topic
 	types  []ContentType
+	terms  []string // Folded search words (issue #110).
 }
 
 func knownTopic(topic Topic) bool {
