@@ -35,6 +35,13 @@ rendered evidence, not a claim that still images alone establish perceived quali
 Actual browser tests also exercise effect timing, hover transforms, cancellation,
 scroll arrival and reduced-motion behavior. No Firefox or real Safari session is claimed.
 
+The cover-frame regression captures and pauses the real cover animation at
+creation through a test-only init hook, then immediately restores animate. It
+does not depend on the 600ms effect surviving page load or CI rendering latency.
+The separate real-motion/hover journey does not use this pause hook. After this
+test-only correction, both cases passed in Chromium/WebKit (4 cases), along with
+lint and installed Next type generation/TypeScript; no rebuild was needed.
+
 ## Confirmed findings and implemented changes
 
 | Finding | Evidence and consequence | Final treatment |

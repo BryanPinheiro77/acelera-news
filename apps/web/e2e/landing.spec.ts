@@ -49,12 +49,23 @@ test("pending pulse pauses in hidden tabs and resumes only while visible", async
 
 test("cover entrance keeps its surface visible and its vertical anchor stable", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = original.call(this, frames, options);
+      if (this.matches(".cover-stage")) {
+        // Hold the real effect before load/CI latency can finish its entrance.
+        animation.pause();
+        Element.prototype.animate = original;
+      }
+      return animation;
+    };
+  });
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   const samples = await page.locator(".cover-stage").evaluate((node) => {
     const animation = node.getAnimations()[0];
-    if (!animation?.effect) throw new Error("Expected an active cover entrance");
-    animation.pause();
+    if (!animation?.effect || animation.playState !== "paused") throw new Error("Expected the captured cover entrance to be paused");
     const duration = Number(animation.effect.getTiming().duration);
     const frames = [0, duration / 2, duration].map((time) => {
       animation.currentTime = time;
