@@ -23,7 +23,7 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 ## Trusted evidence registry v3 — 2026-12-15 (#82)
 
 [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md) expands
-the registry to 443 path-reviewed entries after pre-labeling 20 real InfoQ items
+the registry to 432 path-reviewed entries after pre-labeling 20 real InfoQ items
 (12 publish, 8 withhold, approved by Bryan) showed most correct stories cite
 official sources that were missing. Security incidents may now rest on two
 independent outlets; subjects match whole words. SEC EDGAR is deferred until

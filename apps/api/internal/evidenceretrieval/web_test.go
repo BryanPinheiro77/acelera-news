@@ -29,7 +29,7 @@ func webFixture(t *testing.T, pages map[string]string, search func(string) []Sea
 
 func webFixtureWithDNS(t *testing.T, pages map[string]string, search func(string) []SearchResult, address string) (WebRetriever, *[]string) {
 	t.Helper()
-	hosts := []string{"go.dev", "arstechnica.com", "theregister.com", "unlisted.invalid"}
+	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid"}
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -90,10 +90,10 @@ const releasePage = `<html><head><script>var injected = "Go 1.27 deletes your fi
 
 func TestWebRetrieverKeepsOnlyRegistryPagesAndBindsExcerpts(t *testing.T) {
 	r, fetched := webFixture(t, map[string]string{
-		"https://go.dev/doc/go1.27":          releasePage,
-		"https://arstechnica.com/go-127":     `<p>Google ago shipped phones 1.27 years later.</p>`,
-		"https://unlisted.invalid/go-1.27":   `<p>Go 1.27 was released.</p>`,
-		"https://theregister.com/2026/go127": `<article><p>Google shipped Golang 1.27 this week.</p></article>`,
+		"https://go.dev/doc/go1.27":                        releasePage,
+		"https://arstechnica.com/go-127":                   `<p>Google ago shipped phones 1.27 years later.</p>`,
+		"https://unlisted.invalid/go-1.27":                 `<p>Go 1.27 was released.</p>`,
+		"https://bleepingcomputer.com/news/security/go127": `<article><p>Google shipped Golang 1.27 this week.</p></article>`,
 	}, func(string) []SearchResult {
 		return []SearchResult{
 			{URL: "https://unlisted.invalid/go-1.27"},
@@ -101,7 +101,7 @@ func TestWebRetrieverKeepsOnlyRegistryPagesAndBindsExcerpts(t *testing.T) {
 			{URL: "https://go.dev/doc/go1.27?utm=x"},
 			{URL: "https://go.dev/doc/go1.27/"},
 			{URL: "https://arstechnica.com/go-127"},
-			{URL: "https://theregister.com/2026/go127"},
+			{URL: "https://bleepingcomputer.com/news/security/go127"},
 		}
 	})
 	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", webClaims)
@@ -124,7 +124,7 @@ func TestWebRetrieverKeepsOnlyRegistryPagesAndBindsExcerpts(t *testing.T) {
 		strings.Contains(first.Text, "aria claim") || strings.Contains(first.Text, "styled claim") || !strings.Contains(first.Text, "released Go 1.27") {
 		t.Fatalf("excerpt kept page chrome or missed the claim: %q", first.Text)
 	}
-	if docs[1].Tier != verification.TierTrustedOutlet || docs[1].Subject != "" || docs[1].Domain != "theregister.com" {
+	if docs[1].Tier != verification.TierTrustedOutlet || docs[1].Subject != "" || docs[1].Domain != "bleepingcomputer.com" {
 		t.Fatalf("unexpected outlet %+v", docs[1])
 	}
 	policy := webPolicy()

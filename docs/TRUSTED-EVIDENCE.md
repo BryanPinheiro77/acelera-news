@@ -9,10 +9,10 @@ can count as support. The registry lives in `apps/api/internal/trustedevidence`
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `primary` (332 entries, 190 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
-| `security_authority` (30) | Official vulnerability records | CISA, NVD, CVE, CERT.br, CERT-FR, NCSC, GitHub Advisories, OSV |
+| `primary` (328 entries, 190 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
+| `security_authority` (29) | Official vulnerability records | CISA, NVD, CVE, CERT.br, CERT-FR, NCSC, GitHub Advisories, OSV |
 | `research` (26) | Research archives and venues; supports what a study reports | arXiv, ACM DL, IEEE Xplore, OpenReview PDFs, Nature |
-| `trusted_outlet` (55) | Established technology or news outlets; two independent ones support a general fact or a security incident | InfoQ, Ars Technica, The Register, Reuters, BleepingComputer, Tecnoblog, Folha |
+| `trusted_outlet` (49) | Established technology or news outlets; two independent ones support a general fact or a security incident | InfoQ, Ars Technica, Reuters, BleepingComputer, The Record, Tecnoblog, Folha |
 
 Not admitted by rule: guest or community blogs without a separating path,
 forums, issues and pull requests, Q&A, package and model pages, Medium profiles,

@@ -15,18 +15,20 @@ labor market from the start.
 
 ## Decision
 
-- **Broad registry, reviewed per path.** The registry grows from 87 to 443
-  entries: 332 primary entries for 190 subjects (big tech, cloud, AI labs,
+- **Broad registry, reviewed per path.** The registry grows from 87 to 432
+  entries: 328 primary entries for 190 subjects (big tech, cloud, AI labs,
   developer tools, databases, open-source projects and foundations, company
   engineering blogs, statistics agencies, regulators, labor-market research and
-  employer careers pages), 30 security authorities, 26 research venues and 55
+  employer careers pages), 29 security authorities, 26 research venues and 49
   outlets (25 entries on `.br` hosts). Each entry was checked on 2026-12-14 to be
   published only by its subject, or by an editorial outlet for outlet entries.
 - **Excluded by rule:** blogs that accept guest or community posts when no path
   separates them, forums, issues, pull requests, Q&A, package and model pages,
   user namespaces, Medium profile paths, crowd-sourced trackers (layoffs.fyi),
-  and outlets whose paid posts share article paths (Canaltech, Foundry sites,
-  Dark Reading, DevClass, SD Times). The Kubernetes blog was narrowed to docs
+  and outlets whose paid posts share article paths (Canaltech, The Register,
+  MIT Technology Review, IEEE Spectrum, The New Stack, SecurityWeek, Exame,
+  Foundry sites, Dark Reading, DevClass, SD Times). The Cloudflare blog is out
+  because it carries guest authors, and the Kubernetes blog was narrowed to docs
   and release pages because it accepts community posts.
 - **Shared hosts** (GitHub, Hugging Face, LinkedIn, job boards) are admitted only
   on owner-controlled paths ending at a full segment.
