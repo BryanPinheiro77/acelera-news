@@ -260,7 +260,10 @@ same container, padding, rules and text hierarchy as ready cards. Failure offers
 retry. The hero and mint TECH EM PAUTA composition retain the brand.
 
 Hero lines, description and introduction link enter in a short sequence. The
-cover enters with a straight upward fade; its hover remains independent. Below-fold
+cover stays fully opaque and settles 12px horizontally into place; its static
+inclination and hover remain on the inner element. This avoids erasing an
+already-painted mint surface at hydration or competing with the upward text
+entrances. Below-fold
 headings, topic rows, reading principles and FAQ rows reveal individually near
 the viewport edge, once per mount. Whole-section triggers are deliberately avoided.
 Static/server content remains visible without scripts; only an attached controller
@@ -281,6 +284,9 @@ list. Headline/source hierarchy and the matching geometry remain unchanged.
 
 Formats explicitly share supported topics. Coverage uses a compact two-column
 topic grid (one on narrow mobile), without a vacant explanatory column. Format
-headings have no decorative rules. Reading principles form three columns below
+headings are the two entry links, without duplicate link labels or decorative
+rules. One heading connects both formats to the topic grid. The closing invitation
+names the next reading action, without claiming community contributions.
+Reading principles form three columns below
 the introduction; FAQ rows span the available width below their heading. Internal
 reading is the primary path, with original links and reproduction limits clear.

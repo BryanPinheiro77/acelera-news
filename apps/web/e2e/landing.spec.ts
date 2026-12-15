@@ -8,6 +8,68 @@ declare global {
 
 const newsURL = "**/api/articles?area=news&limit=3";
 
+test("pending pulse pauses in hidden tabs and resumes only while visible", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(newsURL, async (route) => {
+    await held;
+    await route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } });
+  });
+  await page.goto("/");
+  const section = page.locator("#latest-news");
+  const skeleton = section.locator(".feed-skeleton");
+  await expect(skeleton).toBeVisible();
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toHaveAttribute("data-landing-visible", "");
+  await expect.poll(() => skeleton.evaluate((node) => getComputedStyle(node).animationName)).toBe("landing-loading");
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-page-hidden", "");
+  await expect.poll(() => skeleton.evaluate((node) => getComputedStyle(node).animationPlayState)).toBe("paused");
+  await expect.poll(() => skeleton.evaluate((node) => node.getAnimations()[0]?.playState)).toBe("paused");
+  const pausedAt = await skeleton.evaluate((node) => Number(node.getAnimations()[0].currentTime));
+  // Check elapsed animation time too: a paused-looking rule must stop the effect.
+  await page.waitForTimeout(120);
+  expect(await skeleton.evaluate((node) => Number(node.getAnimations()[0].currentTime))).toBe(pausedAt);
+  await page.evaluate(() => {
+    Reflect.deleteProperty(document, "visibilityState");
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(() => skeleton.evaluate((node) => getComputedStyle(node).animationPlayState)).toBe("running");
+  await expect.poll(() => skeleton.evaluate((node) => Number(node.getAnimations()[0].currentTime))).toBeGreaterThan(pausedAt);
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = "auto"; window.scrollTo(0, 0); });
+  await expect(section).not.toHaveAttribute("data-landing-visible");
+  await expect.poll(() => skeleton.evaluate((node) => node.getAnimations().length)).toBe(0);
+  release?.();
+  await expect(section).toHaveCount(0);
+});
+
+test("cover entrance keeps its surface visible and its vertical anchor stable", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  const samples = await page.locator(".cover-stage").evaluate((node) => {
+    const animation = node.getAnimations()[0];
+    if (!animation?.effect) throw new Error("Expected an active cover entrance");
+    animation.pause();
+    const duration = Number(animation.effect.getTiming().duration);
+    const frames = [0, duration / 2, duration].map((time) => {
+      animation.currentTime = time;
+      const rect = node.getBoundingClientRect();
+      return { top: rect.top, left: rect.left, opacity: getComputedStyle(node).opacity };
+    });
+    animation.cancel();
+    return frames;
+  });
+  expect(samples.every((frame) => frame.opacity === "1")).toBe(true);
+  expect(new Set(samples.map((frame) => frame.top)).size).toBe(1);
+  expect(samples[0].left - samples[2].left).toBeGreaterThan(0);
+  expect(samples[0].left - samples[2].left).toBeLessThanOrEqual(16);
+});
+
 test("landing shows three published News items after the project without polling", async ({ page }) => {
   await page.clock.install();
   let calls = 0;
@@ -191,6 +253,10 @@ test("landing stays readable without JavaScript", async ({ browser, baseURL }) =
   await page.goto(baseURL!);
   await expect(page.locator("#hero-title")).toBeVisible();
   await expect(page.locator(".landing-editions")).toBeVisible();
+  await expect(page.locator(".editorial-cover")).toBeVisible();
+  await expect(page.locator(".landing-editions").getByRole("link", { name: "Notícias" })).toHaveAttribute("href", "/feed");
+  await expect(page.locator(".landing-editions").getByRole("link", { name: "Papers" })).toHaveAttribute("href", "/papers");
+  await expect(page.locator(".closing-section").getByRole("link", { name: "Começar a ler" })).toHaveAttribute("href", "/feed");
   await page.locator(".landing-questions details").first().locator("summary").click();
   await expect(page.locator(".landing-questions details").first().locator("p")).toBeVisible();
   expect(await page.locator("[data-reveal-pending]").count()).toBe(0);

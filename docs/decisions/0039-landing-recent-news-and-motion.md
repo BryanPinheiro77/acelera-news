@@ -83,10 +83,12 @@ Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
 
-The latest preview feedback restores a simple cover entrance (translation and
-opacity only), delays scroll triggers to 128px within the viewport and keeps only
-the final period in the hero headline. This supersedes the earlier choice to
-omit the cover entrance. Reduced-motion/static-reading boundaries remain.
+The final preview refinement uses a fully opaque 12px horizontal cover settle,
+separate from the upward text reveals, and keeps the inner static tilt/hover.
+This supersedes the earlier upward/fade cover entrance: the already-painted
+mint surface must not disappear at hydration. Scroll triggers remain 128px
+within the viewport, and only the final hero headline line has a period.
+Reduced-motion/static-reading boundaries remain.
 
 ## Product-presentation feedback (2026-12-15)
 
@@ -104,4 +106,8 @@ This does not enable full-text mirroring, collection, publication or translation
 execution. Existing motion, rounded ready/loading cards, empty/error behavior and
 bounded public reads retain their contracts. The earlier sparse two-column
 presentation is superseded. Full cumulative independent review must use the new
-head; the prior timing review was suspended after this feedback.
+head; the prior timing review was suspended after this feedback. A subsequent
+copy pass combines each format heading with its entry link, states shared topics
+once and invites open reading with a concrete closing CTA. Hidden-tab skeleton
+pause now has sufficient specificity to override the active pulse shorthand;
+browser regression checks elapsed pause time, resume, offscreen and removal.

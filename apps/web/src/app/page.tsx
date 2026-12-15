@@ -50,20 +50,17 @@ export default async function Home() {
           </div>
           <div className="landing-editions">
             <article data-landing-reveal>
-              <h3>{m.news}</h3>
+              <h3><Link className="edition-link" href="/feed">{m.news} <Arrow /></Link></h3>
               <p>{m.landingNewsDescription}</p>
-              <Link className="text-link accent-link" href="/feed">{m.landingReadNews} <Arrow /></Link>
             </article>
             <article data-landing-reveal>
-              <h3>{m.papers}</h3>
+              <h3><Link className="edition-link" href="/papers">{m.papers} <Arrow /></Link></h3>
               <p>{m.landingPapersDescription}</p>
-              <Link className="text-link accent-link" href="/papers">{m.landingExplorePapers} <Arrow /></Link>
             </article>
           </div>
           <div className="coverage-layout">
             <div data-landing-reveal className="coverage-note">
               <h3>{m.landingCoverageTitle}</h3>
-              <p>{m.coverageNote}</p>
             </div>
             <ul className="coverage-list">
               {coverage.map((topic) => (

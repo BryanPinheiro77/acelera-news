@@ -20,57 +20,23 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
-## Current #58 presentation (2026-12-15)
+## Current #58 presentation (local, 2026-12-15)
 
-Latest user feedback supersedes the sparse layout: News/Papers explicitly share
-topics, internal reading leads the copy, decorative heading rules are removed,
-and topic/reading/FAQ groups use the full available width. Permissions and
-summary/abstract scope remain truthful. Preview 3158 remains synthetic; current
-frontend/browser validation and independent review must match this new head.
-See [surface record](LANDING-RECENT-NEWS.md) for current behavior and checks.
+The compact full-width presentation keeps on-site reading primary. News/Papers
+headings are now their entry links, shared topics are stated once, and the closing
+CTA invites the next reading action. The fully opaque mint cover settles 12px
+horizontally, preserving its inner static tilt/hover and all cancellation guards.
+Hidden-tab skeleton pause overrides the active pulse shorthand; the regression
+checks frozen animation time, resume, offscreen and successful removal.
 
-
-## Landing #58 — second preview revision (local)
-
-Bryan reported that the rounded skeleton promised a different shape from the
-editorial cards, scroll reveals were imperceptible, hero copy had no entrance,
-and the cover entrance felt wrong. He requested a fuller product presentation
-and Visant Killer audit. The revision matches skeleton/container geometry,
-animates hero copy and individual scroll blocks, keeps only cover hover, adds
-News/Papers entry points, reading principles and native practical FAQs in all
-three locales. No live publication, paid activation or data-policy change.
-The prior whole-section-motion implementation is historical; independent review
-must use the new complete diff. Preview remains on loopback3158 with explicitly
-fictional data and the demonstration-only delayed proxy. See
-[audit](audits/killer-landing-2026-12-14.md) and
-[surface record](LANDING-RECENT-NEWS.md). Push/CI remain pending.
-
-## Landing #58 — preview feedback revision (local)
-
-After reviewing the running preview, Bryan requested visible scroll entrances,
-hover on the TECH EM PAUTA cover, editorial news cards and an animated loading
-state. The revision adds once-per-section reveal, independent cover entrance/hover,
-newspaper-style source/headline/rules, visible-only pending pulse and a ready
-handoff. Reduced-motion, hidden-tab, offscreen and cleanup guards remain. Frontend
-checks and 16 Chromium/WebKit journeys passed; the earlier independent assessment
-covers the previous implementation and a follow-up is required for this revision.
-The running local preview uses synthetic data and a temporary 2.5-second demo proxy;
-no production delay, backend rule, provider call or push was added.
-
-## Landing recent news — #58 (initial local increment, 2026-12-14)
-
-Bryan selected three News entries after the project presentation and hiding the
-section when the public API returns empty, then requested landing animations and
-hovers. [ADR 0039](decisions/0039-landing-recent-news-and-motion.md) and the
-[surface/check record](LANDING-RECENT-NEWS.md) describe the accepted scope. The
-local feature reuses the bounded localized public API/cards, static loading,
-explicit failure/retry, no polling, original attribution and keyboard/reduced-motion
-feedback. Frontend checks/32 unit tests and 16 Chromium/WebKit E2E runs passed;
-Firefox and hosted CI remain unverified for this batch. No backend, source/provider
-or deployment activation. The existing Orca PR Reviewer accepted the full diff at 359289c
-(request msg_c6ef975717d2, assessment msg_b8bee69dc0d0; no specialists). Independent
-checks and limits are in the [review record](reviews/0058-landing-recent-news.md).
-Approval before any push and exact-head hosted CI remain pending.
+The current author pass examines the complete landing, not only the three copy/
+motion complaints. See [surface/check record](LANDING-RECENT-NEWS.md) and
+[author audit](audits/killer-landing-2026-12-14.md) for exact verification and limits.
+The earlier independent review at 359289c and later assessments are historical;
+the coordinator must request cumulative PR Reviewer assessment of the final head.
+No push, hosted CI, deployment, source/provider or backend activation in this pass.
+Preview3158 remains synthetic with a temporary demonstration-only delayed proxy;
+the coordinator owns the frontend and bounded fixture processes.
 
 ## VPS deployment — 2026-12-14 (#20, #21)
 

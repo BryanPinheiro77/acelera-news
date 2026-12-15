@@ -22,10 +22,16 @@ export function LandingMotion() {
       element.removeAttribute("data-reveal-pending");
       revealed.add(element);
       if (preference.matches || document.visibilityState !== "visible") return;
-      const animation = element.animate([
+      // The solid cover settles independently; never erase its already-painted
+      // surface at hydration or take ownership of the inner cover's hover tilt.
+      const cover = element.classList.contains("cover-stage");
+      const animation = element.animate(cover ? [
+        { transform: "translateX(12px)" },
+        { transform: "translateX(0)" },
+      ] : [
         { transform: "translateY(32px)", opacity: 0 },
         { transform: "translateY(0)", opacity: 1 },
-      ], { duration: milliseconds("--dur-reveal"), delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
+      ], { duration: milliseconds(cover ? "--dur-landing" : "--dur-reveal"), delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
       animations.set(animation, element);
       animation.onfinish = () => animations.delete(animation);
     }
