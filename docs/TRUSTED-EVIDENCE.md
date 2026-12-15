@@ -3,16 +3,22 @@
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) lets DeepSeek
 search the web for evidence, but only documents classified by this registry
 can count as support. The registry lives in `apps/api/internal/trustedevidence`
-(version `trusted-evidence-v2`). A model never assigns a tier.
+(version `trusted-evidence-v3`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md)). A model never assigns a tier.
 
 ## Tiers
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `primary` | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, github.com/kubernetes for Kubernetes |
-| `security_authority` | Official vulnerability records | CISA, NVD, CVE, CERT.br, GitHub Advisories |
-| `research` | Research archives and venues; supports what a study reports | arXiv, ACM DL, IEEE Xplore, OpenReview |
-| `trusted_outlet` | Established technology or news outlets; two independent ones support a general fact | InfoQ, Ars Technica, The Register, Reuters, Tecnoblog |
+| `primary` (328 entries, 190 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
+| `security_authority` (29) | Official vulnerability records | CISA, NVD, CVE, CERT.br, CERT-FR, NCSC, GitHub Advisories, OSV |
+| `research` (26) | Research archives and venues; supports what a study reports | arXiv, ACM DL, IEEE Xplore, OpenReview PDFs, Nature |
+| `trusted_outlet` (49) | Established technology or news outlets; two independent ones support a general fact or a security incident | InfoQ, Ars Technica, Reuters, BleepingComputer, The Record, Tecnoblog, Folha |
+
+Not admitted by rule: guest or community blogs without a separating path,
+forums, issues and pull requests, Q&A, package and model pages, Medium profiles,
+crowd-sourced trackers such as layoffs.fyi, outlets whose paid posts share
+article paths, and filing archives that host every company (SEC EDGAR) until
+the filer can be resolved from the URL.
 
 ## Matching
 
@@ -30,6 +36,8 @@ can count as support. The registry lives in `apps/api/internal/trustedevidence`
   never issues, pull requests or discussions. One primary document can be
   enough to publish a claim, so a page anyone can write must never qualify.
 - Only HTTPS URLs without credentials, ports or trailing-dot hosts are classified.
+- A host that is itself a public suffix (`gov.br`) is listed without `www.` and
+  matched as `www.gov.br`; its paths scope each agency.
 - `Domain` is the registrable domain (eTLD+1) and is what independence counting
   uses: `spectrum.ieee.org` and `ieeexplore.ieee.org` share `ieee.org`.
 - Primary entries carry unambiguous aliases (`Golang` for Go); non-primary

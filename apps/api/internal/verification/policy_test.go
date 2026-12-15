@@ -78,6 +78,8 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 		{"attributed statement from outlets", KindAttributed, "Synthetic vendor", "", twoOutlets, false},
 		{"security advisory", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
 		{"security from one outlet", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"security incident from two outlets", KindSecurity, "", "Synthetic vendor confirms a breach of customer data.", twoOutlets, true},
+		{"security incident from two outlets without a security term", KindSecurity, "", "", twoOutlets, false},
 		{"security from the vendor", KindSecurity, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"research from the paper", KindResearch, "", "A synthetic study reports a faster export.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, true},
 		{"research relabels an ordinary claim", KindResearch, "", "", func(e Evidence) []Evidence { return []Evidence{tier(e, TierResearch, "papers.invalid")} }, false},
@@ -182,4 +184,22 @@ func twoOutlets(e Evidence) []Evidence {
 	second := outlet(e, "second-outlet.invalid")
 	second.ID, second.Text = "second", e.Text+" Independent wording."
 	return []Evidence{outlet(e, "outlet.invalid"), second}
+}
+
+func TestSubjectMustAppearAsWholeWords(t *testing.T) {
+	for _, tc := range []struct {
+		text, subject string
+		ok            bool
+	}{
+		{"Arm launches a new core.", "Arm", true},
+		{"An alarm system ships.", "Arm", false},
+		{"Google ships Go 1.27.", "Go", true},
+		{"Google ships a phone.", "Go", false},
+		{"A  versão   sintética chega.", "versão sintética", true},
+		{"Synthetic Labs, Inc. reports.", "Synthetic Labs", true},
+	} {
+		if mentions(tc.text, tc.subject) != tc.ok {
+			t.Fatalf("mentions(%q, %q) != %v", tc.text, tc.subject, tc.ok)
+		}
+	}
 }
