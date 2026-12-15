@@ -28,4 +28,7 @@ type Article struct {
 	LanguageEvidence string       `json:"language_evidence"`
 	Validation       string       `json:"technical_validation"`
 	EvidenceStatus   string       `json:"evidence_status"`
+	// PartialSummary means the summary was reduced to its verified sentences
+	// (ADR 0042); readers should say so.
+	PartialSummary bool `json:"partial_summary,omitempty"`
 }

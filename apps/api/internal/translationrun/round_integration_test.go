@@ -93,7 +93,7 @@ func publish(t *testing.T, r Round, ctx context.Context, from, to int) {
 	if _, err := store.Save(ctx, source.ID, items, time.Now().UTC(), 0, 0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := r.Pool.Exec(ctx, `UPDATE articles SET publication_status='published', evidence_status='passed', withheld_reason=''
+	if _, err := r.Pool.Exec(ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary), evidence_status='passed', withheld_reason=''
 		WHERE publication_status='withheld'`); err != nil {
 		t.Fatal(err)
 	}

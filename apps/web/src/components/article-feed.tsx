@@ -247,6 +247,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
         }}>{shown?.title ?? article.title}</Link></Heading>
         {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{shown?.summary ?? article.summary}</p> : null}
+        {article.partial_summary ? <p className="article-partial-note">{m.partialSummary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
         <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>

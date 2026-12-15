@@ -119,6 +119,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
         {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
         <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+        {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
           <h2>arXiv:{doc.research.id}v{doc.research.version}</h2>
           <p>{doc.research.authors.length ? doc.research.authors.join(", ") : doc.research.creator || m.unknown}</p>

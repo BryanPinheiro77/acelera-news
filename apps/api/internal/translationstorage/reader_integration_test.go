@@ -176,7 +176,7 @@ func TestReaderHTTPProductionAdmissionIgnoresStoredReady(t *testing.T) {
 	}
 	// The real correction trigger withholds changed source metadata. Restore
 	// visibility only for this isolated synthetic fixture, never real candidates.
-	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason='' WHERE id=$1`, f.articleID); err != nil {
+	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason='' WHERE id=$1`, f.articleID); err != nil {
 		t.Fatal(err)
 	}
 	item, err := store.ReadPublished(f.ctx, f.articleID)

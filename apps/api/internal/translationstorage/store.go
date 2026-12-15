@@ -70,7 +70,7 @@ func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (currentArticle, erro
 	var hash []byte
 	a.key.ArticleID = id
 	a.key.Scope = readinglanguage.TitleSummary
-	err := tx.QueryRow(ctx, `SELECT a.content_version,a.content_hash,a.original_language,a.source_id,s.content_scope,a.publication_status,a.evidence_status,a.title,a.summary
+	err := tx.QueryRow(ctx, `SELECT a.content_version,a.content_hash,a.original_language,a.source_id,s.content_scope,a.publication_status,a.evidence_status,a.title,COALESCE(a.display_summary,'')
         FROM articles a JOIN sources s ON s.id=a.source_id WHERE a.id=$1 FOR UPDATE OF a FOR SHARE OF s`, id).
 		Scan(&a.key.ContentVersion, &hash, &a.key.OriginalLanguage, &a.source, &a.scope, &a.status, &a.evidence, &a.original.Title, &a.original.Summary)
 	if errors.Is(err, pgx.ErrNoRows) {

@@ -45,8 +45,8 @@ func TestOfflinePassSkipsLockedAndDeniedCandidates(t *testing.T) {
 	addArticle := func(source, name string) fixture {
 		t.Helper()
 		articleFixture := f
-		err := f.pool.QueryRow(f.ctx, `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,collected_at,last_seen_at,content_hash,evidence_status,publication_status)
-			VALUES($1,$2,'https://preview.invalid/'||$2,'Synthetic title','Synthetic summary','','en',now(),now(),$3,'passed','published') RETURNING id`,
+		err := f.pool.QueryRow(f.ctx, `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,collected_at,last_seen_at,content_hash,evidence_status,publication_status,display_summary)
+			VALUES($1,$2,'https://preview.invalid/'||$2,'Synthetic title','Synthetic summary','','en',now(),now(),$3,'passed','published','Synthetic summary') RETURNING id`,
 			source, name, f.hash[:]).Scan(&articleFixture.articleID)
 		if err != nil {
 			t.Fatal(err)

@@ -57,6 +57,7 @@
 | [0038 — Single VPS hosting](0038-single-vps-hosting.md) | Hostinger VPS with Compose and Caddy, GHCR images from Actions, manual releases, daily dumps plus provider snapshots |
 | [0039 — Registry expansion and incident evidence](0039-registry-expansion-and-incident-evidence.md) | 432 reviewed entries (190 primary subjects, BR outlets, regulators, statistics, careers); incidents may rest on two security outlets; subjects match whole words |
 | [0041 — Landing recent news and motion](0041-landing-recent-news-and-motion.md) | Accepted three News entries after the project, hide empty results, explicit retry and bounded accessible landing motion/hover |
+| [0042 — Partial publication](0042-partial-publication.md) | Publish the title plus only fully verified summary sentences; one fixed displayed text per content version |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 
