@@ -25,6 +25,9 @@ type Source struct {
 	SkipTitlePrefixes     []string
 	SummaryLimit          int  // Characters kept from the feed summary; 0 means the collector default.
 	TrailingByline        bool // The feed appends "By <author>" to each summary; the author is stored separately.
+	// DefaultTopics classify a story until verification classifies it
+	// (issue: feed classification). IDs from the articles topic catalog.
+	DefaultTopics []string
 }
 
 // sponsoredAuthors marks paid posts that publishers place in ordinary news
@@ -34,28 +37,28 @@ var sponsoredAuthors = []string{"sponsored by", "patrocinado por", "apresentado 
 // registry holds every admitted news source (docs/SOURCES.md). Reuse follows
 // ADR 0035: title, a bounded summary, attribution and a link back.
 var registry = []Source{
-	{ID: "infoq", PermissionURL: "https://www.infoq.com/guidelines/", Name: "InfoQ", FeedURL: "https://feed.infoq.com/",
+	{ID: "infoq", DefaultTopics: []string{"development"}, PermissionURL: "https://www.infoq.com/guidelines/", Name: "InfoQ", FeedURL: "https://feed.infoq.com/",
 		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}, TrailingByline: true},
 	{ID: "techcrunch", PermissionURL: "https://techcrunch.com/rss-terms-of-use", Name: "TechCrunch", FeedURL: "https://techcrunch.com/feed/",
 		WebsiteURL: "https://techcrunch.com/", Language: "en", ArticleHosts: []string{"techcrunch.com"},
 		ExcludePaths:      []string{"/sponsor/", "/sponsored/", "/events/"},
 		ExcludeCategories: []string{"techcrunch events", "tc sessions", "disrupt 20", "sponsored"}},
-	{ID: "lwn", PermissionURL: "https://lwn.net/op/FAQ.lwn", Name: "LWN.net", FeedURL: "https://lwn.net/headlines/rss",
+	{ID: "lwn", DefaultTopics: []string{"open-source"}, PermissionURL: "https://lwn.net/op/FAQ.lwn", Name: "LWN.net", FeedURL: "https://lwn.net/headlines/rss",
 		WebsiteURL: "https://lwn.net/", Language: "en", ArticleHosts: []string{"lwn.net"},
 		IncludePaths: []string{"/Articles/"}, SkipTitlePrefixes: []string{"[$]", "Security updates for"}, SummaryLimit: 400},
-	{ID: "cisa-news", PermissionURL: "https://www.cisa.gov/notification", Name: "CISA", FeedURL: "https://www.cisa.gov/news.xml",
+	{ID: "cisa-news", DefaultTopics: []string{"security"}, PermissionURL: "https://www.cisa.gov/notification", Name: "CISA", FeedURL: "https://www.cisa.gov/news.xml",
 		WebsiteURL: "https://www.cisa.gov/", Language: "en", ArticleHosts: []string{"www.cisa.gov", "cisa.gov"},
 		IncludePaths: []string{"/news-events/"}},
-	{ID: "therecord", PermissionURL: "https://www.recordedfuture.com/legal/terms-of-use", Name: "The Record", FeedURL: "https://therecord.media/feed",
+	{ID: "therecord", DefaultTopics: []string{"security"}, PermissionURL: "https://www.recordedfuture.com/legal/terms-of-use", Name: "The Record", FeedURL: "https://therecord.media/feed",
 		WebsiteURL: "https://therecord.media/", Language: "en", ArticleHosts: []string{"therecord.media"}},
-	{ID: "securityweek", PermissionURL: "https://www.securityweek.com/", Name: "SecurityWeek", FeedURL: "https://www.securityweek.com/feed/",
+	{ID: "securityweek", DefaultTopics: []string{"security"}, PermissionURL: "https://www.securityweek.com/", Name: "SecurityWeek", FeedURL: "https://www.securityweek.com/feed/",
 		WebsiteURL: "https://www.securityweek.com/", Language: "en", ArticleHosts: []string{"www.securityweek.com", "securityweek.com"},
 		ExcludeCategories: []string{"sponsor", "webinar", "virtual event"}},
-	{ID: "bleepingcomputer", PermissionURL: "https://www.bleepingcomputer.com/user-agreement/", Name: "BleepingComputer",
+	{ID: "bleepingcomputer", DefaultTopics: []string{"security"}, PermissionURL: "https://www.bleepingcomputer.com/user-agreement/", Name: "BleepingComputer",
 		FeedURL: "https://www.bleepingcomputer.com/feed/", WebsiteURL: "https://www.bleepingcomputer.com/", Language: "en",
 		ArticleHosts: []string{"www.bleepingcomputer.com", "bleepingcomputer.com"}, IncludePaths: []string{"/news/"},
 		ExcludePaths: []string{"/news/deals/", "/news/sponsored/"}},
-	{ID: "thenewstack", PermissionURL: "https://thenewstack.io/terms-of-use/", Name: "The New Stack", FeedURL: "https://thenewstack.io/feed/",
+	{ID: "thenewstack", DefaultTopics: []string{"development"}, PermissionURL: "https://thenewstack.io/terms-of-use/", Name: "The New Stack", FeedURL: "https://thenewstack.io/feed/",
 		WebsiteURL: "https://thenewstack.io/", Language: "en", ArticleHosts: []string{"thenewstack.io"},
 		ExcludeCategories: []string{"sponsor"}},
 	{ID: "tecnoblog", PermissionURL: "https://tecnoblog.net/sobre-o-tb/", Name: "Tecnoblog", FeedURL: "https://tecnoblog.net/feed/",

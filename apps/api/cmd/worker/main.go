@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/checking"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
@@ -86,7 +87,7 @@ func run() error {
 			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
 		check := checking.Checker(publication.NewProduction(pool), versions, func(runID string) checking.Provider {
 			return deepseek.NewProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID, prices)
-		})
+		}, articles.Store{Pool: pool}.SetClassification)
 		round := checking.Round{
 			Select: func(ctx context.Context, limit int) ([]checking.Candidate, error) {
 				return checking.SelectCandidates(ctx, pool, limit)

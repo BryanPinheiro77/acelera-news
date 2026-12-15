@@ -38,6 +38,9 @@ type CheckServices struct {
 	Extract       func(context.Context, verification.ExtractionInput) (verification.Extraction, error)
 	Retrieve      func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error)
 	Assess        func(context.Context, verification.Request) (verification.Assessment, error)
+	// Classify stores the extraction's story type and topics for discovery.
+	// Optional; a failure never affects verification or publication.
+	Classify func(context.Context, verificationhistory.Capture, verification.Classification)
 }
 
 // RunObservedCheck joins the offline stores for one explicit attempt. A
@@ -107,6 +110,9 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		Title: capture.Input.Title, Summary: capture.Input.Summary, Claims: extracted.Claims}
 	if extracted.ContractVersion != verification.ExtractionVersion || extracted.ContentSnapshot != capture.InputSnapshot || request.Validate() != nil {
 		return fail("invalid_extraction_output")
+	}
+	if services.Classify != nil {
+		services.Classify(ctx, capture, extracted.Classification)
 	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
