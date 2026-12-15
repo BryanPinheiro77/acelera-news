@@ -17,7 +17,7 @@ func TestEntriesAreConsistent(t *testing.T) {
 		}
 		seen[key] = true
 		if e.Host != strings.ToLower(e.Host) || strings.HasPrefix(e.Host, "www.") || strings.Contains(e.Host, "/") ||
-			verification.RegistrableDomain("https://"+e.Host+"/") == "" {
+			verification.RegistrableDomain(siteURL(e.Host, "/")) == "" {
 			t.Fatalf("invalid host %q", e.Host)
 		}
 		for _, p := range append(append([]string{}, e.Paths...), e.Exclude...) {
@@ -40,11 +40,24 @@ func TestEntriesAreConsistent(t *testing.T) {
 	}
 }
 
-// Hosts where outsiders publish must only be admitted on owner-controlled paths.
+// Hosts where outsiders publish must only be admitted on owner-controlled
+// paths that end at a full segment, so /openai/ cannot match /openai-fake.
+// GitHub's own advisory IDs are the one deliberate partial segment.
 func TestSharedHostsAreScoped(t *testing.T) {
+	shared := map[string]bool{"github.com": true, "gitlab.com": true, "huggingface.co": true, "linkedin.com": true,
+		"medium.com": true, "youtube.com": true, "x.com": true, "reddit.com": true, "substack.com": true,
+		"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true}
 	for _, e := range entries {
-		if e.Host == "github.com" && len(e.Paths) == 0 {
-			t.Fatal("github.com must never be admitted without paths")
+		if !shared[e.Host] {
+			continue
+		}
+		if len(e.Paths) == 0 {
+			t.Fatalf("%s must never be admitted without paths", e.Host)
+		}
+		for _, p := range e.Paths {
+			if !strings.HasSuffix(p, "/") && p != "/advisories/GHSA-" {
+				t.Fatalf("%s path %q must end at a full segment", e.Host, p)
+			}
 		}
 	}
 }
@@ -60,11 +73,13 @@ func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 		{"https://www.postgresql.org/docs/release/18.1/", primary, "postgresql.org", "PostgreSQL"},
 		{"https://NVD.nist.gov/vuln/detail/CVE-2026-0001", authority, "nist.gov", ""},
 		{"https://arxiv.org/abs/2612.00001", research, "arxiv.org", ""},
-		{"https://spectrum.ieee.org/some-story", outlet, "ieee.org", ""},
+		{"https://lwn.net/Articles/1000000/", outlet, "lwn.net", ""},
 		{"https://ieeexplore.ieee.org/document/1", research, "ieee.org", ""},
 		{"https://tecnoblog.net/noticias/x/", outlet, "tecnoblog.net", ""},
 		{"https://devblogs.microsoft.com/typescript/announcing-typescript-6/", primary, "microsoft.com", "TypeScript"},
-		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", "Microsoft"},
+		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", ".NET"},
+		{"https://devblogs.microsoft.com/visualstudio/release/", primary, "microsoft.com", "Microsoft"},
+		{"https://www.gov.br/anpd/pt-br/assuntos/noticias/x", primary, "www.gov.br", "ANPD"},
 		{"https://apnews.com/article/tech-x", outlet, "apnews.com", ""},
 	}
 	for _, tc := range cases {
@@ -77,27 +92,37 @@ func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 
 func TestLookupRejectsUserContentUnlistedAndUnsafeURLs(t *testing.T) {
 	for _, raw := range []string{
-		"https://pkg.go.dev/example.com/fake",                        // anyone can publish a module
-		"https://github.com/golang/go/issues/1",                      // anyone can write issues
-		"https://github.com/kubernetes/kubernetes/pull/1",            // anyone can open pull requests
-		"https://github.com/kubernetes/kubernetes/discussions/1",     // community discussions
-		"https://github.com/someone/fork-of-go",                      // shared host without an entry
-		"https://huggingface.co/blog/someone/post",                   // community blog posts
-		"https://answers.microsoft.com/en-us/x",                      // forum on a subject's domain
-		"https://discussions.apple.com/thread/1",                     // forum on a subject's domain
-		"https://community.openai.com/t/x",                           // forum on a subject's domain
-		"https://www.postgresql.org/about/news/third-party-release/", // third-party news
-		"https://www.postgresql.org/message-id/x",                    // mailing list archive
-		"https://apnews.com/press-release/x",                         // paid wire release
-		"https://www.bloomberg.com/press-releases/x",                 // paid wire release
-		"https://news.tecnoblog.net/x",                               // subdomains do not inherit
-		"https://go.dev.attacker.invalid/doc/x",                      // suffix tricks
-		"https://evilgo.dev/doc/x",                                   // not the host
-		"http://go.dev/doc/go1.27",                                   // not HTTPS
-		"https://user@go.dev/doc/x",                                  // credentials
-		"https://go.dev:8443/doc/x",                                  // explicit port
-		"https://go.dev./doc/x",                                      // trailing dot
-		"https://unlisted-blog.invalid/go-1-27",                      // never admitted
+		"https://pkg.go.dev/example.com/fake",                           // anyone can publish a module
+		"https://github.com/golang/go/issues/1",                         // anyone can write issues
+		"https://github.com/kubernetes/kubernetes/pull/1",               // anyone can open pull requests
+		"https://github.com/kubernetes/kubernetes/discussions/1",        // community discussions
+		"https://github.com/someone/fork-of-go",                         // shared host without an entry
+		"https://huggingface.co/blog/someone/post",                      // community blog posts
+		"https://answers.microsoft.com/en-us/x",                         // forum on a subject's domain
+		"https://discussions.apple.com/thread/1",                        // forum on a subject's domain
+		"https://community.openai.com/t/x",                              // forum on a subject's domain
+		"https://www.postgresql.org/about/news/third-party-release/",    // third-party news
+		"https://www.postgresql.org/message-id/x",                       // mailing list archive
+		"https://apnews.com/press-release/x",                            // paid wire release
+		"https://www.bloomberg.com/press-releases/x",                    // paid wire release
+		"https://news.tecnoblog.net/x",                                  // subdomains do not inherit
+		"https://huggingface.co/changelog-fake/model",                   // look-alike user namespace
+		"https://github.com/kubernetes/kubernetes/issues/1",             // trackers stay out
+		"https://kubernetes.io/blog/2026/12/01/community-post/",         // community-written blog
+		"https://canaltech.com.br/apps/publieditorial/",                 // paid posts in normal paths
+		"https://www.sec.gov/Archives/edgar/data/1/x.htm",               // filer-resolved sources deferred
+		"https://layoffs.fyi/",                                          // crowd-sourced tracker
+		"https://www.theregister.com/2026/12/01/sponsored_feature/",     // paid features share article paths
+		"https://www.technologyreview.com/2026/07/02/1138433/insights/", // paid Insights share article paths
+		"https://arstechnica.com/civis/threads/x/",                      // reader forum
+		"https://blog.cloudflare.com/guest-post/",                       // guest authors share paths
+		"https://go.dev.attacker.invalid/doc/x",                         // suffix tricks
+		"https://evilgo.dev/doc/x",                                      // not the host
+		"http://go.dev/doc/go1.27",                                      // not HTTPS
+		"https://user@go.dev/doc/x",                                     // credentials
+		"https://go.dev:8443/doc/x",                                     // explicit port
+		"https://go.dev./doc/x",                                         // trailing dot
+		"https://unlisted-blog.invalid/go-1-27",                         // never admitted
 	} {
 		if got, ok := Lookup(raw); ok {
 			t.Fatalf("%s admitted as %+v", raw, got)
@@ -128,7 +153,7 @@ func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
 		if len(e.Paths) > 0 {
 			prefix = e.Paths[0]
 		}
-		raw := "https://" + e.Host + prefix + "document"
+		raw := siteURL(e.Host, prefix+"document")
 		c, ok := Lookup(raw)
 		if !ok {
 			t.Fatalf("entry %s%s does not match itself", e.Host, prefix)
@@ -150,3 +175,12 @@ func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
 }
 
 var fixedTime = time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+
+// siteURL builds an HTTPS URL for an entry host. A host that is itself a
+// public suffix (gov.br) is only reachable as www.<host>.
+func siteURL(host, path string) string {
+	if verification.RegistrableDomain("https://"+host+"/") == "" {
+		host = "www." + host
+	}
+	return "https://" + host + path
+}

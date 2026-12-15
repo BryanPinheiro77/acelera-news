@@ -258,12 +258,32 @@ func RegistrableDomain(raw string) string {
 	return domain
 }
 
-// mentions requires a model-named subject to appear in the displayed text,
-// ignoring case and spacing, so a claim cannot borrow an unrelated subject.
+// mentions requires a model-named subject to appear in the displayed text as
+// whole words, ignoring case and spacing, so a claim cannot borrow an
+// unrelated subject and "Arm" does not match "alarm".
 func mentions(text, subject string) bool {
 	normalize := func(v string) string { return strings.ToLower(strings.Join(strings.Fields(v), " ")) }
-	return normalize(subject) != "" && strings.Contains(normalize(text), normalize(subject))
+	text, subject = normalize(text), normalize(subject)
+	if subject == "" {
+		return false
+	}
+	for offset := 0; offset < len(text); {
+		i := strings.Index(text[offset:], subject)
+		if i < 0 {
+			return false
+		}
+		start, end := offset+i, offset+i+len(subject)
+		before, _ := utf8.DecodeLastRuneInString(text[:start])
+		after, _ := utf8.DecodeRuneInString(text[end:])
+		if (start == 0 || !wordRune(before)) && (end == len(text) || !wordRune(after)) {
+			return true
+		}
+		offset = start + 1
+	}
+	return false
 }
+
+func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 // SameSubject compares model-named and registry subjects without case or
 // spacing differences. It is identity matching, not entity resolution.

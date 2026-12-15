@@ -46,3 +46,14 @@ changed the design; they are not additional final approvals.
 The c5077f9 assessment above is the current complete application review. The
 following documentation-only commit records it without changing runtime code or
 tests; its exact-head confirmation is tracked separately before publication.
+
+## Publication integration with main
+
+Bryan approved publishing a9b4010 and merging after exact-head CI. PR #101 was
+opened, but main had advanced to 3ae7bb3 (registry expansion, PR #99), creating a
+handoff conflict and an ADR-number collision. The local merge preserves both
+handoff sections, keeps registry ADR 0039 and renumbers the landing decision to
+0040 with updated links. Frontend code/tests are byte-identical to the reviewed
+implementation; API files are byte-identical to the new main. No source change
+was made to resolve the merge. Independent integration confirmation, approval
+for the additional push and the PR's exact-head CI remain pending.

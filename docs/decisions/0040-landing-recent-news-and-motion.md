@@ -1,4 +1,4 @@
-# 0039 — Recent news on the landing and bounded motion
+# 0040 — Recent news on the landing and bounded motion
 
 - Status: Accepted; implementation independently reviewed, push and exact-head CI pending
 - Date: 2026-12-14

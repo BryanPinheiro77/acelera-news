@@ -56,9 +56,24 @@ blockers, independently revalidated the hidden-pulse P2 and passed 48 Chromium/
 WebKit executions plus Node/lint/types/build. See the [review record](reviews/0058-landing-recent-news.md)
 for request/session, independent scope and limits. Prior intermediate targets,
 including 6d2f5d7, were superseded without final certification. The physical-Safari
-reproduction limit remains. Push approval and hosted exact-head CI are pending.
-No push, hosted CI, deployment, backend/provider activation or external data
-change. Preview3158, fixture and proxy remain coordinator-owned and running.
+reproduction limit remains. Bryan approved the a9b4010 publication batch; PR #101
+is open. Main advanced with PR #99 while publication was prepared, requiring a
+local handoff merge and landing ADR renumbering to 0040, preserving registry
+ADR 0039. Frontend code/tests retain their reviewed bytes; API retains main's
+bytes. Integration confirmation, approval for the additional push and hosted
+exact-head CI remain pending. No deployment or provider activation occurred.
+Preview3158, fixture and proxy remain coordinator-owned.
+
+## Trusted evidence registry v3 — 2026-12-15 (#82)
+
+[ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md) expands
+the registry to 432 path-reviewed entries after pre-labeling 20 real InfoQ items
+(12 publish, 8 withhold, approved by Bryan) showed most correct stories cite
+official sources that were missing. Security incidents may now rest on two
+independent outlets; subjects match whole words. SEC EDGAR is deferred until
+filer resolution. Research files and labels are kept outside the repo in
+`~/orca/workspaces/acelera-news/registry-research/`. Next: admit more news
+sources (only InfoQ today), then the #82 experiment.
 
 ## VPS deployment — 2026-12-14 (#20, #21)
 
