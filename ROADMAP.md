@@ -44,8 +44,8 @@ activation and deployment, not more features.
 
 - [x] [#81 — Gated runtime worker](https://github.com/BryanPinheiro77/acelera-news/issues/81) — [separate `cmd/worker`, off-by-default gates and per-stage advisory locks](docs/decisions/0031-gated-runtime-worker.md) with collection, hourly checking rounds ([trusted web evidence](docs/TRUSTED-EVIDENCE.md)) and translation rounds (durable reconciliation cursor, expired-attempt recovery, gated consumption). Provider and publication activation is #82; discovery stays outside the worker.
 - [ ] [#82 — Bounded live qualification experiment](https://github.com/BryanPinheiro77/acelera-news/issues/82) — beta content scope, separate sample, current DeepSeek prices and a spending cap; requires Bryan's explicit approval before any paid call. Depends on #81.
-- [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — for the beta: host, images, secrets, migrations on deploy and health checks
-- [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — at least one automatic backup and one tested restore before real data
+- [ ] [#20 — Hosting and safe releases](https://github.com/BryanPinheiro77/acelera-news/issues/20) — [Hostinger VPS with Compose and manual releases](docs/decisions/0038-single-vps-hosting.md); images, stack and [deploy runbook](docs/DEPLOY.md) ready, VPS and domain pending
+- [ ] [#21 — Backup and restore](https://github.com/BryanPinheiro77/acelera-news/issues/21) — daily `pg_dump` kept 7 days plus Hostinger snapshots; restore procedure tested locally, to repeat on the VPS
 - [ ] [#56 — Hosting-level request limits](https://github.com/BryanPinheiro77/acelera-news/issues/56) — process-local cap done; the edge limit follows #20
 - [ ] [#23 — Reading accessibility and responsiveness](https://github.com/BryanPinheiro77/acelera-news/issues/23) — the [2026-12-10 audit corrections](docs/audits/ux-ui-fixes-2026-12-10.md) (light contrast, feed position on return) merged in PR #36; real-content, assistive-technology and production-performance validation remain
 
@@ -131,8 +131,8 @@ and grouping still need discussion; analysis must respect shared provider limits
 - [x] [#57 — Effective main protection](https://github.com/BryanPinheiro77/acelera-news/issues/57) — follow-up to #7; agreed settings applied and documented (PR #78)
 - [ ] [#56 — Public API abuse/resource protection](https://github.com/BryanPinheiro77/acelera-news/issues/56) — [process-local reading cap implemented and measured locally](docs/decisions/0030-public-reading-resource-limits.md); hosting-level limits remain separate
 - [x] [#19 — Pipeline observability and cost reporting](https://github.com/BryanPinheiro77/acelera-news/issues/19) — [structured logs and local report](docs/decisions/0028-pipeline-observability.md) merged in PR #77; Prometheus and Grafana deferred
-- [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21)
-- [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20)
+- [ ] [#21 — Backup, restore and migration recovery](https://github.com/BryanPinheiro77/acelera-news/issues/21) — see Beta 1 above and [deploy runbook](docs/DEPLOY.md)
+- [ ] [#20 — Hosting and safe releases for open tabs](https://github.com/BryanPinheiro77/acelera-news/issues/20) — [ADR 0038](docs/decisions/0038-single-vps-hosting.md); see Beta 1 above
 
 Contribution documentation can start now. Stronger CI and concrete branch rules
 follow the basic content path and agreement on settings. Hosting, recovery goals,

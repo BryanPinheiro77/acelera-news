@@ -54,6 +54,7 @@
 | [0035 — Provider submission follows display rights](0035-provider-submission-follows-display-rights.md) | Displayable fields may be sent to the provider for checking; supersedes per-source submission permission from ADR 0022 |
 | [0036 — Broad technology verification policy](0036-broad-tech-verification-policy.md) | All tech topics with claim kinds, model-led search and Go validation against a trusted domain registry; supersedes the release-only scope; not implemented |
 | [0037 — Provider terms, spending limits and checking cadence](0037-provider-terms-budget-and-cadence.md) | DeepSeek terms accepted for public text (no opt-out needed); USD 5 experiment, 2/day, 30/month; checks every 15 min, 3 per round |
+| [0038 — Single VPS hosting](0038-single-vps-hosting.md) | Hostinger VPS with Compose and Caddy, GHCR images from Actions, manual releases, daily dumps plus provider snapshots |
 
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
