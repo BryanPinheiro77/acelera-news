@@ -16,6 +16,9 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-fast: 180ms;
   --dur-base: 220ms;
+  --dur-press: 140ms;
+  --dur-landing: 600ms;
+  --dur-stagger: 35ms;
   --dur-theme: 650ms;
   --ease-theme: cubic-bezier(0.22, 1, 0.36, 1);
   --radius-control: 12px;
@@ -143,10 +146,10 @@ a:hover > .arrow { transform: translateX(3px); }
 .article-list { list-style: none; padding: 0; margin: 0; }
 .article-row { padding: 1.5rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .article-row article { max-width: 75ch; }
-.article-row h2 { font-size: clamp(1.35rem, 2.5vw, 1.8rem); line-height: 1.3; letter-spacing: -0.02em; margin: 0.75rem 0; text-wrap: pretty; }
-.article-row h2 a { text-decoration: none; text-underline-offset: 4px; }
-.article-row h2 a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
-.article-row h2 svg { display: inline; width: 18px; height: 18px; margin-inline-start: 0.5rem; color: var(--accent); }
+.article-row :is(h2, h3) { font-size: clamp(1.35rem, 2.5vw, 1.8rem); line-height: 1.3; letter-spacing: -0.02em; margin: 0.75rem 0; text-wrap: pretty; }
+.article-row :is(h2, h3) a { text-decoration: none; text-underline-offset: 4px; }
+.article-row :is(h2, h3) a:hover { text-decoration: underline; text-decoration-color: var(--accent); }
+.article-row :is(h2, h3) svg { display: inline; width: 18px; height: 18px; margin-inline-start: 0.5rem; color: var(--accent); }
 .article-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.85rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
 .article-summary { margin-bottom: 1rem; line-height: 1.75; }
 .feed-pagination { padding-block: 2rem; }
@@ -169,7 +172,7 @@ a:hover > .arrow { transform: translateX(3px); }
 @media (min-width: 900px) {
   .article-list, .feed-skeleton { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding-block: 1.5rem; }
   .article-row, .skeleton-row { padding: 1.5rem; border-bottom: 0; border-radius: var(--radius-panel); background: var(--surface); }
-  .article-row h2 { font-size: 1.5rem; }
+  .article-row :is(h2, h3) { font-size: 1.5rem; }
   .article-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 }
 @media (min-width: 1150px) {
@@ -318,3 +321,33 @@ html.theme-reveal-active::view-transition-new(root) { z-index: 2; }
 .account-menu-actions button { text-align: start; min-height: 44px; padding: 0.5rem 0.75rem; font: inherit; font-size: 0.875rem; color: var(--muted); background: transparent; border: 0; cursor: not-allowed; }
 
 .feed-recovery-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+
+/* The landing inherits feed cards; its section heading remains above card titles. */
+.landing-recent { border-top: 1px solid var(--line); padding: 3.5rem 0 5rem; }
+.landing-recent-header { display: flex; justify-content: space-between; align-items: baseline; gap: 1.5rem; margin-bottom: 1.5rem; }
+.landing-recent-header h2 { margin-bottom: 0; }
+.landing-recent-header .text-link { flex-shrink: 0; }
+.landing-recent .article-list, .landing-recent .feed-skeleton { padding-block: 0; }
+.landing-recent .feed-empty { min-height: 14rem; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; }
+.landing-recent .feed-empty p { margin: 0; }
+.landing-page .button-primary { transition: background var(--dur-fast) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+@media (prefers-reduced-motion: no-preference) {
+  .landing-page .button-primary:active { transform: scale(0.99); }
+}
+@media (max-width: 699px) {
+  .landing-recent { padding: 2.5rem 0 3.5rem; }
+  .landing-recent-header { align-items: flex-start; }
+  .landing-recent-header h2 { font-size: 2rem; }
+}
+.landing-recent .article-row { outline: 1px solid transparent; outline-offset: -1px; transition: background-color var(--dur-fast) var(--ease-out), outline-color var(--dur-fast) var(--ease-out); }
+.landing-recent .article-row:focus-within { outline-color: var(--accent); }
+.landing-page :is(.text-link, .article-source-link, .site-header nav a) { transition: color var(--dur-fast) var(--ease-out); }
+.landing-page a:focus-visible > .arrow { transform: translateX(3px); }
+@media (hover: hover) and (pointer: fine) {
+  .landing-recent .article-row:hover { outline-color: var(--line); background-color: color-mix(in srgb, var(--surface), var(--accent) 5%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-page a:is(:hover, :focus-visible) > .arrow { transform: none; }
+}
+.landing-recent .article-row h3 a,
+.landing-recent .article-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }

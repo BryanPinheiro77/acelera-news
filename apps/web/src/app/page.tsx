@@ -4,6 +4,9 @@ import { Arrow } from "@/components/arrow";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
+import { LandingRecentNews } from "@/components/landing-recent-news";
+import { LandingMotion } from "@/components/landing-motion";
+
 const coverage = [
   { name: "coverageAI", detail: "coverageAIDetail" },
   { name: "coverageDev", detail: "coverageDevDetail" },
@@ -14,7 +17,8 @@ const coverage = [
 export default async function Home() {
   const { messages: m } = await getI18n();
   return (
-    <div className="site-shell">
+    <div className="site-shell landing-page">
+      <LandingMotion />
       <SiteHeader active="project" />
       <main id="main-content">
         <section className="landing-hero" aria-labelledby="hero-title">
@@ -55,8 +59,10 @@ export default async function Home() {
           </div>
         </section>
 
+        <LandingRecentNews />
+
         <section id="reading" className="reading-section" aria-labelledby="reading-title">
-          <h2 id="reading-title">{m.readingFirst}<br />{m.readingSecond}</h2>
+          <h2 id="reading-title" tabIndex={-1}>{m.readingFirst}<br />{m.readingSecond}</h2>
           <div className="reading-details">
             <p>{m.readingFeed}</p>
             <p>{m.readingTranslation}</p>

@@ -1,0 +1,134 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import { languageCookie } from "../src/lib/i18n/locales";
+
+declare global {
+  interface Window { landingMotionRecords: { target: string; duration: string }[] }
+}
+
+const newsURL = "**/api/articles?area=news&limit=3";
+
+test("landing shows three published News items after the project without polling", async ({ page }) => {
+  await page.clock.install();
+  let calls = 0;
+  await page.route(newsURL, async (route) => { calls++; await route.continue(); });
+  await page.goto("/");
+  const section = page.locator("#latest-news");
+  await expect(section.locator(".article-row")).toHaveCount(3);
+  await expect(section.getByRole("heading", { level: 3 })).toHaveCount(3);
+  await expect(section.getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/feed");
+  await expect(section.getByText(/Synthetic publication 43/)).toHaveCount(0);
+  await expect(section.getByText("Papers", { exact: true })).toHaveCount(0);
+  const order = await page.locator("main > section").evaluateAll((nodes) => nodes.map((node) => node.id));
+  expect(order.indexOf("latest-news")).toBeGreaterThan(order.indexOf("project"));
+  expect(order.indexOf("latest-news")).toBeLessThan(order.indexOf("reading"));
+  const first = section.getByRole("heading", { level: 3 }).first().getByRole("link");
+  await expect(first).toHaveAttribute("href", /\/articles\/\d+$/);
+  await expect(section.locator(".article-source-link").first()).toHaveAttribute("target", "_blank");
+  await page.clock.runFor(61000);
+  expect(calls).toBe(1);
+  const title = await first.innerText();
+  await first.click();
+  await page.getByRole("button", { name: "Ler original aqui" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+});
+
+test("landing separates pending, failed and empty results and supports keyboard retry", async ({ page }) => {
+  let release: (() => void) | undefined;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let calls = 0;
+  await page.route(newsURL, async (route) => {
+    calls++;
+    if (calls === 1) { await held; await route.fulfill({ status: 503, json: { error: "synthetic_failure" } }); }
+    else await route.continue();
+  });
+  await page.goto("/");
+  const section = page.locator("#latest-news");
+  await expect(section.locator(".feed-skeleton")).toBeVisible();
+  expect(await section.locator(".skeleton-row").first().evaluate((node) => getComputedStyle(node).animationName)).toBe("none");
+  release?.();
+  const retry = section.getByRole("button", { name: "Tentar novamente" });
+  await expect(retry).toBeVisible();
+  await retry.focus();
+  await page.keyboard.press("Enter");
+  await expect(section.locator(".article-row")).toHaveCount(3);
+  await expect(section.getByRole("heading", { level: 2 })).toBeFocused();
+  await page.unroute(newsURL);
+  await page.route(newsURL, async (route) => route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } }));
+  // A restored page must reread instead of keeping a now-withdrawn sample.
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(section).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Explorar o feed" })).toBeVisible();
+});
+
+test("landing preserves language, attribution and bounded layout in all locales", async ({ context, page, baseURL }, testInfo) => {
+  for (const [locale, label] of [["pt-BR", "Últimas notícias"], ["en", "Latest news"], ["es", "Últimas noticias"]]) {
+    await context.addCookies([{ name: languageCookie, value: locale, url: baseURL! }]);
+    await page.route(newsURL, async (route) => {
+      const response = await route.fetch();
+      const document = await response.json();
+      expect(document.reading_language).toBe(locale);
+      const [first, ...others] = document.items;
+      await route.fulfill({ response, json: { ...document, items: [{ ...first, reading: {
+        status: "translated", display_language: locale, translation_kind: "machine",
+        content: { title: "Fictional translated headline — ".repeat(8), summary: "<script>fictional text only</script> " + "Long fictional summary. ".repeat(30) },
+      } }, { ...others[0], summary: "", published_at: null }, others[1]] } });
+    });
+    await page.goto("/");
+    const section = page.getByRole("region", { name: label });
+    await expect(section.locator(".article-row")).toHaveCount(3);
+    await expect(section.getByRole("heading", { level: 3 }).first()).toHaveAttribute("lang", locale);
+    await expect(section.locator(".article-row").first().getByText(/Tradução por IA|AI translation|Traducción por IA/)).toBeVisible();
+    await expect(section.locator("script")).toHaveCount(0);
+    for (const width of [390, 1000, 1440]) {
+      await page.setViewportSize({ width, height: 950 });
+      for (const colorScheme of ["light", "dark"] as const) {
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await section.scrollIntoViewIfNeeded();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        const columns = await section.locator(".article-list").evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length);
+        expect(columns).toBe(width >= 1150 ? 3 : width >= 900 ? 2 : 1);
+        for (const selector of ["h3 a", ".article-summary"]) {
+          const bounded = await section.locator(".article-row").first().locator(selector).evaluate((node) => node.getBoundingClientRect().height <= Number.parseFloat(getComputedStyle(node).lineHeight) * 4 + 1);
+          expect(bounded).toBe(true);
+        }
+        if (locale === "pt-BR" && width !== 1000 && testInfo.project.name === "chromium") {
+          await page.screenshot({ path: `../../.impeccable/review/landing-${width}-${colorScheme}.png`, fullPage: true, animations: "disabled" });
+          await section.screenshot({ path: `../../.impeccable/review/news-${width}-${colorScheme}.png`, animations: "disabled" });
+        }
+      }
+    }
+    const results = await new AxeBuilder({ page }).include("#latest-news").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(results.violations).toEqual([]);
+    await page.unroute(newsURL);
+  }
+});
+
+test("landing motion stays visible, stops on reduced motion and has focus/hover feedback", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    const records: { target: string; duration: string }[] = [];
+    Object.defineProperty(window, "landingMotionRecords", { value: records });
+    Element.prototype.animate = function (frames, options) {
+      records.push({ target: this.className, duration: String(typeof options === "number" ? options : options?.duration) });
+      return original.call(this, frames, options);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+  expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "editorial-cover"))).toBe(true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+  await page.locator(".coverage-list").scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => window.landingMotionRecords.length)).toBe(0);
+  const link = page.locator("#latest-news h3 a").first();
+  await link.focus();
+  await expect(link).toBeFocused();
+  const row = page.locator("#latest-news .article-row").first();
+  expect(await row.evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("solid");
+  await link.hover();
+  expect(await link.evaluate((node) => getComputedStyle(node).textDecorationLine)).toContain("underline");
+  expect(await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
+});

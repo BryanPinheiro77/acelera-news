@@ -2,6 +2,9 @@ import type { Locale } from "./locales.ts";
 
 // Each tuple is pt-BR, English, Spanish. All interface locales share the same keys.
 const entries = {
+  landingRecentNews: ["Últimas notícias", "Latest news", "Últimas noticias"],
+  landingViewAll: ["Ver todas", "View all", "Ver todas"],
+  landingNewsFailure: ["Não foi possível carregar as últimas notícias.", "Could not load the latest news.", "No se pudieron cargar las últimas noticias."],
   restoreFeedTitle: ["Não foi possível retomar o feed.", "Could not resume the feed.", "No se pudo retomar el feed."],
   restoreFeedFailure: ["Tente novamente ou abra as publicações mais recentes.", "Try again or open the latest publications.", "Inténtalo de nuevo o abre las publicaciones más recientes."],
   startLatest: ["Ver mais recentes", "View latest", "Ver más recientes"],

@@ -20,6 +20,19 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Landing recent news — #58 (local, 2026-12-14)
+
+Bryan selected three News entries after the project presentation and hiding the
+section when the public API returns empty, then requested landing animations and
+hovers. [ADR 0039](decisions/0039-landing-recent-news-and-motion.md) and the
+[surface/check record](LANDING-RECENT-NEWS.md) describe the accepted scope. The
+local feature reuses the bounded localized public API/cards, static loading,
+explicit failure/retry, no polling, original attribution and keyboard/reduced-motion
+feedback. Frontend checks/32 unit tests and 16 Chromium/WebKit E2E runs passed;
+Firefox and hosted CI remain unverified for this batch. No backend, source/provider
+or deployment activation. Independent Orca PR Reviewer assessment and approval
+before any push are pending.
+
 ## VPS deployment — 2026-12-14 (#20, #21)
 
 [ADR 0038](decisions/0038-single-vps-hosting.md): Hostinger KVM 1 VPS with

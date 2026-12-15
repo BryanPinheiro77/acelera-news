@@ -57,6 +57,10 @@
 - Independent project for the AceleraDev community, with no official endorsement.
 - Landing at `/` and open reading at `/feed`, on one domain with distinct navigation.
   Selected landing CTAs stay outside the hero.
+- The landing shows up to three current News entries after the project
+  presentation, hides the section on an empty successful response, distinguishes
+  loading/failure and links into the feed/internal reader. No polling or fictional
+  production fallback. Landing animation and hover feedback respect reduced motion.
 - System/light/dark themes; device preference applies until the reader chooses.
 - Observed AceleraDev typography (Archivo/Inter), a distinct related palette, and
   an original electric-N symbol (concept 3 selected by Bryan). Typography review remains open.

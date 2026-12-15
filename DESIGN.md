@@ -247,3 +247,20 @@ mechanics behind a native disclosure. Card language provenance is also a native
 disclosure, with library chevrons, preserved original-language details and working
 keyboard choices. Reader failures use article-specific copy; missing routes use
 the shared themed shell and translated recovery text.
+
+
+## Landing news and motion (#58)
+
+The recent News section follows the full project presentation and precedes the
+reading panel. It inherits the feed's three/two-column cards and mobile editorial
+list, with four-line visual title/summary previews, H3 card titles under the H2
+section heading, source/date/language attribution and separate original links.
+Empty success omits the section; loading uses static skeletons and failure offers
+retry. The hero and mint TECH EM PAUTA composition remain intact.
+
+The poster has one optional settling entrance and the coverage list one short
+group sequence, using shared CSS duration/easing tokens. SSR text is always visible,
+news text is static and reduced-motion/hidden-tab/unmount cancels active movement.
+Subtle card hover surfaces, focus outlines, established link/arrow feedback and
+small CTA press feedback acknowledge interaction without shifting layout.
+See [the surface brief and checks](docs/LANDING-RECENT-NEWS.md).

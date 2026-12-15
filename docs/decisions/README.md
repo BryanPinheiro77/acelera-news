@@ -56,6 +56,8 @@
 | [0037 — Provider terms, spending limits and checking cadence](0037-provider-terms-budget-and-cadence.md) | DeepSeek terms accepted for public text (no opt-out needed); USD 5 experiment, 2/day, 30/month; checks every 15 min, 3 per round |
 | [0038 — Single VPS hosting](0038-single-vps-hosting.md) | Hostinger VPS with Compose and Caddy, GHCR images from Actions, manual releases, daily dumps plus provider snapshots |
 
+| [0039 — Landing recent news and motion](0039-landing-recent-news-and-motion.md) | Accepted three News entries after the project, hide empty results, explicit retry and bounded accessible landing motion/hover |
+
 Copy TEMPLATE.md for meaningful decisions. Use Proposed during discussion and
 Accepted only after agreement with Bryan. Distinguish implemented behavior from
 plans and include consequences and concrete revisit criteria.

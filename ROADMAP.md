@@ -173,7 +173,7 @@ semantics, ranking and delivery channels still need agreement.
 
 ## 6. Product proposals — confirmation required
 
-- [ ] [#58 — Recent publications on the landing](https://github.com/BryanPinheiro77/acelera-news/issues/58) — agree placement/coverage/states before implementation; use only current public API results and preserve the accepted hero/navigation
+- [ ] [#58 — Recent publications on the landing](https://github.com/BryanPinheiro77/acelera-news/issues/58) — [accepted three News entries after the project](docs/decisions/0039-landing-recent-news-and-motion.md), hidden on empty success, bounded public reads and accessible motion/hover; local implementation/checks complete, independent review/publication pending
 - [ ] [#59 — Read-only administration and product metrics](https://github.com/BryanPinheiro77/acelera-news/issues/59) — evaluate scope/privacy/access and simpler alternatives; separate from #19 operational observability, without an editorial approval queue
 
 Recording these proposals does not accept their implementation or select tools,

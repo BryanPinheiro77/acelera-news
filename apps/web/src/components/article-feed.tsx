@@ -205,8 +205,9 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   );
 }
 
-export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href, onOpen }: {
+export function ArticleRow({ article, topics, contentType = article.content_type, area = "news", demonstration = false, display, children, href, onOpen, headingLevel = 2 }: {
   article: Article;
+  headingLevel?: 2 | 3;
   href?: string;
   onOpen?: () => void;
   topics?: readonly string[];
@@ -224,6 +225,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
     language = Intl.getCanonicalLocales(article.original_language)[0];
     languageName = new Intl.DisplayNames([locale], { type: "language" }).of(language);
   } catch { language = undefined; }
+  const Heading = headingLevel === 3 ? "h3" : "h2";
   const reading = article.reading;
   const shown = display ?? (reading?.status === "translated" ? { ...reading.content, language: reading.display_language } : undefined);
   const translationStates = {
@@ -240,9 +242,9 @@ export function ArticleRow({ article, topics, contentType = article.content_type
     <li className="article-row" id={`article-${article.id}`}>
       <article>
         <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span>{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
-        <h2 lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
+        <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
-        }}>{shown?.title ?? article.title}</Link></h2>
+        }}>{shown?.title ?? article.title}</Link></Heading>
         {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{shown?.summary ?? article.summary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
@@ -254,6 +256,6 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   );
 }
 
-function FeedSkeleton() {
+export function FeedSkeleton() {
   return <div className="feed-skeleton" aria-hidden="true">{[0, 1, 2].map((key) => <div className="skeleton-row" key={key}><span className="skeleton-meta" /><span className="skeleton-title" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div>)}</div>;
 }
