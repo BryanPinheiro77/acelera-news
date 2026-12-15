@@ -75,8 +75,8 @@ type Report struct {
 	MaxEstimatedUSD    float64  `json:"max_estimated_usd"` // Reserved upper bound until usage settles.
 	// Partial publications need human review against the labels: each one
 	// publishes the title and only its verified summary sentences.
-	PartialPublications int `json:"partial_publications"`
-	Results            []Result `json:"results"`
+	PartialPublications int      `json:"partial_publications"`
+	Results             []Result `json:"results"`
 }
 
 func main() {
