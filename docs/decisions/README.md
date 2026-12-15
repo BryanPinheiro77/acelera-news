@@ -60,6 +60,7 @@
 | [0042 — Partial publication](0042-partial-publication.md) | Publish the title plus only fully verified summary sentences; one fixed displayed text per content version |
 | [0043 — Production verification](0043-production-verification.md) | Automatic publication of verified stories behind three keys; USD 2/day, 30/month; 30-day price review; experiment cap only for qualification runs |
 | [0044 — Translated display and activation](0044-translation-display-and-activation.md) | Machine-translated title and summary for admitted sources, labelled; translation live behind the price review |
+| [0045 — Public reading limits](0045-public-reading-limits.md) | 120 requests/min per client (burst 60), IPv6 by /64, address via Caddy → Next → Go, 429 with Retry-After |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 

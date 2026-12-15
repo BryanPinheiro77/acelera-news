@@ -23,11 +23,15 @@ func NewHandler(check databaseCheck, list articleList, read articleRead, discove
 
 func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead, find articleDiscovery, localized articleLocalization, maxConcurrentReads int) http.Handler {
 	var slots readSlots
+	var clients *clientLimiter
+	// A configured server (maxConcurrentReads > 0) also limits each client
+	// (issue #56); handler fixtures keep neither gate.
 	if maxConcurrentReads > 0 {
 		slots = make(readSlots, maxConcurrentReads)
+		clients = newClientLimiter(time.Now)
 	}
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /v1/articles", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /v1/articles", clients.limit(func(w http.ResponseWriter, r *http.Request) {
 		if len(r.URL.RawQuery) > maxReadQueryBytes {
 			respond(w, http.StatusBadRequest, "invalid_query")
 			return
@@ -78,8 +82,8 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 			}
 		}
 		articleHandler(load, locale, slots, query)(w, r)
-	})
-	mux.HandleFunc("GET /v1/articles/{id}/reading", readingHandler(read, slots))
+	}))
+	mux.HandleFunc("GET /v1/articles/{id}/reading", clients.limit(readingHandler(read, slots)))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		respond(w, http.StatusOK, "ok")
 	})
