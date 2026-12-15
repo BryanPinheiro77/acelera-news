@@ -17,7 +17,7 @@ func TestEntriesAreConsistent(t *testing.T) {
 		}
 		seen[key] = true
 		if e.Host != strings.ToLower(e.Host) || strings.HasPrefix(e.Host, "www.") || strings.Contains(e.Host, "/") ||
-			verification.RegistrableDomain("https://"+e.Host+"/") == "" {
+			verification.RegistrableDomain(siteURL(e.Host, "/")) == "" {
 			t.Fatalf("invalid host %q", e.Host)
 		}
 		for _, p := range append(append([]string{}, e.Paths...), e.Exclude...) {
@@ -40,11 +40,24 @@ func TestEntriesAreConsistent(t *testing.T) {
 	}
 }
 
-// Hosts where outsiders publish must only be admitted on owner-controlled paths.
+// Hosts where outsiders publish must only be admitted on owner-controlled
+// paths that end at a full segment, so /openai/ cannot match /openai-fake.
+// GitHub's own advisory IDs are the one deliberate partial segment.
 func TestSharedHostsAreScoped(t *testing.T) {
+	shared := map[string]bool{"github.com": true, "gitlab.com": true, "huggingface.co": true, "linkedin.com": true,
+		"medium.com": true, "youtube.com": true, "x.com": true, "reddit.com": true, "substack.com": true,
+		"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true}
 	for _, e := range entries {
-		if e.Host == "github.com" && len(e.Paths) == 0 {
-			t.Fatal("github.com must never be admitted without paths")
+		if !shared[e.Host] {
+			continue
+		}
+		if len(e.Paths) == 0 {
+			t.Fatalf("%s must never be admitted without paths", e.Host)
+		}
+		for _, p := range e.Paths {
+			if !strings.HasSuffix(p, "/") && p != "/advisories/GHSA-" {
+				t.Fatalf("%s path %q must end at a full segment", e.Host, p)
+			}
 		}
 	}
 }
@@ -64,7 +77,9 @@ func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 		{"https://ieeexplore.ieee.org/document/1", research, "ieee.org", ""},
 		{"https://tecnoblog.net/noticias/x/", outlet, "tecnoblog.net", ""},
 		{"https://devblogs.microsoft.com/typescript/announcing-typescript-6/", primary, "microsoft.com", "TypeScript"},
-		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", "Microsoft"},
+		{"https://devblogs.microsoft.com/dotnet/announcing-dotnet-11/", primary, "microsoft.com", ".NET"},
+		{"https://devblogs.microsoft.com/visualstudio/release/", primary, "microsoft.com", "Microsoft"},
+		{"https://www.gov.br/anpd/pt-br/assuntos/noticias/x", primary, "www.gov.br", "ANPD"},
 		{"https://apnews.com/article/tech-x", outlet, "apnews.com", ""},
 	}
 	for _, tc := range cases {
@@ -91,6 +106,12 @@ func TestLookupRejectsUserContentUnlistedAndUnsafeURLs(t *testing.T) {
 		"https://apnews.com/press-release/x",                         // paid wire release
 		"https://www.bloomberg.com/press-releases/x",                 // paid wire release
 		"https://news.tecnoblog.net/x",                               // subdomains do not inherit
+		"https://huggingface.co/changelog-fake/model",                // look-alike user namespace
+		"https://github.com/kubernetes/kubernetes/issues/1",          // trackers stay out
+		"https://kubernetes.io/blog/2026/12/01/community-post/",      // community-written blog
+		"https://canaltech.com.br/apps/publieditorial/",              // paid posts in normal paths
+		"https://www.sec.gov/Archives/edgar/data/1/x.htm",            // filer-resolved sources deferred
+		"https://layoffs.fyi/",                                       // crowd-sourced tracker
 		"https://go.dev.attacker.invalid/doc/x",                      // suffix tricks
 		"https://evilgo.dev/doc/x",                                   // not the host
 		"http://go.dev/doc/go1.27",                                   // not HTTPS
@@ -128,7 +149,7 @@ func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
 		if len(e.Paths) > 0 {
 			prefix = e.Paths[0]
 		}
-		raw := "https://" + e.Host + prefix + "document"
+		raw := siteURL(e.Host, prefix+"document")
 		c, ok := Lookup(raw)
 		if !ok {
 			t.Fatalf("entry %s%s does not match itself", e.Host, prefix)
@@ -150,3 +171,12 @@ func TestClassificationsSatisfyEvidenceContract(t *testing.T) {
 }
 
 var fixedTime = time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC)
+
+// siteURL builds an HTTPS URL for an entry host. A host that is itself a
+// public suffix (gov.br) is only reachable as www.<host>.
+func siteURL(host, path string) string {
+	if verification.RegistrableDomain("https://"+host+"/") == "" {
+		host = "www." + host
+	}
+	return "https://" + host + path
+}

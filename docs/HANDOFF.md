@@ -20,6 +20,17 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Trusted evidence registry v3 — 2026-12-15 (#82)
+
+[ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md) expands
+the registry to 443 path-reviewed entries after pre-labeling 20 real InfoQ items
+(12 publish, 8 withhold, approved by Bryan) showed most correct stories cite
+official sources that were missing. Security incidents may now rest on two
+independent outlets; subjects match whole words. SEC EDGAR is deferred until
+filer resolution. Research files and labels are kept outside the repo in
+`~/orca/workspaces/acelera-news/registry-research/`. Next: admit more news
+sources (only InfoQ today), then the #82 experiment.
+
 ## VPS deployment — 2026-12-14 (#20, #21)
 
 [ADR 0038](decisions/0038-single-vps-hosting.md): Hostinger KVM 1 VPS with

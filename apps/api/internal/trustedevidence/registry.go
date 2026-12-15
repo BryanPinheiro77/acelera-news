@@ -10,7 +10,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 )
 
-const RegistryVersion = "trusted-evidence-v2"
+const RegistryVersion = "trusted-evidence-v3"
 
 // Entry admits one exact host ("www." is ignored) and, when Paths is set, only
 // those path prefixes. Subdomains never inherit an entry: forums, trackers and

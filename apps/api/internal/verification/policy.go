@@ -122,7 +122,10 @@ func satisfied(claim Claim, text string, support []Evidence) bool {
 	case KindSubjectFact, KindAttributed:
 		return subjectPrimary
 	case KindSecurity:
-		return subjectPrimary || (tiers[TierSecurityAuthority] && cue(text, securityCues))
+		// Incidents are often reported before the company confirms them, so two
+		// independent outlets also count (ADR 0039), still gated on the cue.
+		return subjectPrimary || (cue(text, securityCues) &&
+			(tiers[TierSecurityAuthority] || (len(outletDomains) >= 2 && len(outletTexts) >= 2)))
 	case KindResearch:
 		return tiers[TierResearch] && cue(text, researchCues)
 	case KindGeneralFact:
