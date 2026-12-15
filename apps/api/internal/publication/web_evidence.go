@@ -13,7 +13,7 @@ import (
 // each snapshot is revalidated against it before assessment and publication.
 func WebEvidence(retriever evidenceretrieval.WebRetriever, policy evidenceretrieval.Policy) func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
 	return func(ctx context.Context, capture verificationhistory.Capture, claims []verification.Claim) ([]CheckEvidence, error) {
-		documents, err := retriever.Retrieve(ctx, policy, capture.Input.Title, capture.Input.Summary, claims)
+		documents, err := retriever.Retrieve(ctx, policy, capture.Input.Title, capture.Input.Summary, capture.OriginalURL, claims)
 		if err != nil {
 			return nil, err
 		}

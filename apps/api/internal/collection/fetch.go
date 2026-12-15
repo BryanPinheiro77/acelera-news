@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -252,6 +253,10 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 		canonical, err := source.ArticleURL(item.URL)
 		item.Title = plainText(item.Title)
 		item.Summary = plainText(item.Summary)
+		if source.TrailingByline {
+			// A byline is attribution, not a claim about the story.
+			item.Summary = trailingByline.ReplaceAllString(item.Summary, "")
+		}
 		item.Author = plainText(item.Author)
 		item.ExternalID = strings.TrimSpace(item.ExternalID)
 		if err != nil || parsed.invalidDate || item.Title == "" || utf8.RuneCountInString(item.Title) > 500 || utf8.RuneCountInString(item.Author) > 300 || len(item.ExternalID) > 2048 || len(canonical) > 4096 || (item.Published != nil && item.Published.After(now.Add(24*time.Hour))) || (item.Updated != nil && item.Updated.After(now.Add(24*time.Hour))) {
@@ -283,6 +288,9 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 	}
 	return batch, nil
 }
+
+// One to four capitalized name words after a final " By ", and nothing else.
+var trailingByline = regexp.MustCompile(`\s+By \p{Lu}[\p{L}\p{M}'’\-]*(?: \p{Lu}[\p{L}\p{M}'’\-]*){0,3}$`)
 
 func parseDate(value string) *time.Time {
 	value = strings.TrimSpace(value)

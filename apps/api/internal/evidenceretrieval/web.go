@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -25,7 +26,7 @@ const (
 	maxPassages        = 3
 	passageRunes       = 596 // Three passages plus separators stay within 1,800.
 	maxWebExcerptRunes = 1800
-	passageLead        = 200
+	passageStride      = 150
 	maxSnippetRunes    = 300
 	minSnippetRunes    = 20
 	// Observations are backdated by this tolerance because the publication
@@ -77,7 +78,10 @@ func WebExcerptAllowed(target sources.EvidenceTarget, excerpt string) bool {
 // Retrieve searches for the displayed title and summary, keeps only results in
 // the trusted registry, fetches each page directly and selects excerpts around
 // the claims' subjects, version numbers, CVE identifiers and the search snippet.
-func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summary string, claims []verification.Claim) ([]WebDocument, error) {
+// originalURL is the candidate article's own link: its domain never counts as
+// evidence, because a story cannot confirm itself.
+func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summary, originalURL string, claims []verification.Claim) ([]WebDocument, error) {
+	ownDomain := verification.RegistrableDomain(originalURL)
 	if r.Search == nil {
 		return nil, ErrPolicy
 	}
@@ -87,7 +91,7 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	}
 	var candidates []candidate
 	seen := map[string]bool{}
-	for _, query := range searchQueries(title, summary) {
+	for _, query := range searchQueries(title, summary, claims) {
 		results, err := r.Search(ctx, query, maxWebResults)
 		if err != nil {
 			return nil, err
@@ -98,14 +102,15 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 				continue
 			}
 			class, ok := trustedevidence.Lookup(canonical)
-			if !ok {
+			if !ok || (ownDomain != "" && class.Domain == ownDomain) {
 				continue
 			}
 			seen[strings.TrimSuffix(canonical, "/")] = true
 			candidates = append(candidates, candidate{canonical, result.Snippet, class})
 		}
 	}
-	anchors, versions := passageTerms(title, summary, claims)
+	anchors, _ := passageTerms(title, summary, claims)
+	words := keywords(title, summary)
 	var documents []WebDocument
 	for _, c := range candidates {
 		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
@@ -122,7 +127,7 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 			continue // One unreachable page does not fail the run.
 		}
 		text := pageText(doc.mediaType, doc.body)
-		excerpt := selectPassages(text, append(snippetTerm(c.snippet), anchors...), versions)
+		excerpt := selectPassages(text, append(snippetTerm(c.snippet), anchors...), words)
 		if excerpt == "" {
 			continue
 		}
@@ -153,22 +158,30 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 }
 
 // searchQueries uses the displayed text itself, so no extra model call is
-// needed to plan the search. Queries are bounded to the provider's 128 runes.
-func searchQueries(title, summary string) []string {
+// needed to plan the search. When a claim names a subject with an official
+// site in the registry, the first query is restricted to that site: general
+// web search otherwise favors mirrors and syndicated copies. Queries are
+// bounded to the provider's 128 runes.
+func searchQueries(title, summary string, claims []verification.Claim) []string {
 	var queries []string
-	for _, text := range []string{title, firstSentence(summary)} {
+	add := func(text string) {
 		text = strings.Join(strings.Fields(text), " ")
-		if text == "" {
-			continue
+		if text == "" || len(queries) == maxWebQueries {
+			return
 		}
 		if utf8.RuneCountInString(text) > 128 {
 			text = string([]rune(text)[:128])
 		}
 		queries = append(queries, text)
-		if len(queries) == maxWebQueries {
+	}
+	for _, claim := range claims {
+		if site, ok := trustedevidence.SiteFor(claim.Subject); claim.Subject != "" && ok {
+			add("site:" + site + " " + title)
 			break
 		}
 	}
+	add(title)
+	add(firstSentence(summary))
 	return queries
 }
 
@@ -269,46 +282,64 @@ func hiddenByAttributes(tokenizer *html.Tokenizer) bool {
 	}
 }
 
-// selectPassages returns up to three 596-rune windows around whole-word
-// matches, anchors first, joined by an ellipsis. It returns "" unless an anchor
-// occurs, so an unrelated page never becomes evidence.
-func selectPassages(text string, anchors, versions []string) string {
-	runes := []rune(text)
-	type window struct{ start, end int }
-	var windows []window
+// selectPassages returns up to three passages of passageRunes, joined by an
+// ellipsis. A page counts only if an anchor (claim subject, CVE identifier or a
+// specific snippet) occurs as a whole word. Passages are the windows sharing
+// the most keywords with the displayed text, so the excerpt shows the facts
+// being checked rather than the first mention of a company name.
+func selectPassages(text string, anchors, keywords []string) string {
 	matched := false
-	for i, term := range append(append([]string{}, anchors...), versions...) {
+	for _, term := range anchors {
+		if utf8.RuneCountInString(strings.TrimSpace(term)) >= 2 && wordPattern(term).MatchString(text) {
+			matched = true
+			break
+		}
+	}
+	if !matched {
+		return ""
+	}
+	runes := []rune(text)
+	lower := []rune(strings.ToLower(text))
+	terms := make([]string, 0, len(anchors)+len(keywords))
+	for _, term := range append(append([]string{}, anchors...), keywords...) {
+		if term = strings.ToLower(strings.TrimSpace(term)); utf8.RuneCountInString(term) >= 2 {
+			terms = append(terms, term)
+		}
+	}
+	type window struct{ start, end, score int }
+	var candidates []window
+	for start := 0; start < len(runes); start += passageStride {
+		end := min(len(runes), start+passageRunes)
+		chunk := string(lower[start:end])
+		score := 0
+		for _, term := range terms {
+			if strings.Contains(chunk, term) {
+				score++
+			}
+		}
+		if score > 0 {
+			candidates = append(candidates, window{start, end, score})
+		}
+		if end == len(runes) {
+			break
+		}
+	}
+	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].score > candidates[j].score })
+	var windows []window
+	for _, c := range candidates {
 		if len(windows) == maxPassages {
 			break
 		}
-		if utf8.RuneCountInString(strings.TrimSpace(term)) < 2 {
-			continue
-		}
-		loc := wordPattern(term).FindStringSubmatchIndex(text)
-		if loc == nil {
-			continue
-		}
-		if i < len(anchors) {
-			matched = true
-		} else if !matched {
-			break
-		}
-		at := utf8.RuneCountInString(text[:loc[2]])
-		start := max(0, at-passageLead)
-		end := min(len(runes), start+passageRunes)
 		overlaps := false
 		for _, w := range windows {
-			if start < w.end && w.start < end {
+			if c.start < w.end && w.start < c.end {
 				overlaps = true
 				break
 			}
 		}
 		if !overlaps {
-			windows = append(windows, window{start, end})
+			windows = append(windows, c)
 		}
-	}
-	if !matched {
-		return ""
 	}
 	sort.Slice(windows, func(i, j int) bool { return windows[i].start < windows[j].start })
 	parts := make([]string, 0, len(windows))
@@ -316,6 +347,29 @@ func selectPassages(text string, anchors, versions []string) string {
 		parts = append(parts, strings.TrimSpace(string(runes[w.start:w.end])))
 	}
 	return strings.Join(parts, " … ")
+}
+
+// stopwords are frequent words that carry no fact to look for.
+var stopwords = map[string]bool{"para": true, "como": true, "with": true, "from": true, "that": true, "this": true,
+	"have": true, "será": true, "pela": true, "pelo": true, "seus": true, "suas": true, "mais": true, "into": true,
+	"their": true, "about": true, "after": true, "também": true, "sobre": true, "entre": true, "while": true, "which": true}
+
+// keywords returns the distinctive words and numbers of the displayed text.
+func keywords(title, summary string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, field := range strings.FieldsFunc(title+" "+summary, func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r) && r != '.' && r != '-'
+	}) {
+		word := strings.ToLower(strings.Trim(field, ".-"))
+		hasDigit := strings.IndexFunc(word, unicode.IsDigit) >= 0
+		if (utf8.RuneCountInString(word) < 4 && !hasDigit) || stopwords[word] || seen[word] {
+			continue
+		}
+		seen[word] = true
+		out = append(out, word)
+	}
+	return out
 }
 
 // wordPattern matches term case-insensitively as a whole word: "Go" does not

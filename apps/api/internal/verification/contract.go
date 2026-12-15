@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/url"
 	"strings"
@@ -149,8 +150,11 @@ func (r Request) Validate() error {
 	}
 	for field, text := range map[string]string{"title": r.Title, "summary": r.Summary} {
 		for offset, char := range text {
-			if !unicode.IsSpace(char) && !covered[field][offset] {
-				return errors.New("claim manifest omits display text")
+			// Every letter and digit must belong to a claim; punctuation and
+			// symbols carry no proposition of their own.
+			if meaningful(char) && !covered[field][offset] {
+				// Position only, never text: callers may log this message.
+				return fmt.Errorf("claim manifest omits display text (%s byte %d of %d)", field, offset, len(text))
 			}
 		}
 	}
@@ -284,6 +288,13 @@ func mentions(text, subject string) bool {
 }
 
 func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+// meaningful runes must belong to a claim: letters, digits and symbols such as
+// %, $, € or + change a fact ("fell 50%" is not "fell 50"). Plain punctuation
+// and spaces carry no proposition.
+func meaningful(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSymbol(r) || r == '%' || r == '‰' || r == '−'
+}
 
 // SameSubject compares model-named and registry subjects without case or
 // spacing differences. It is identity matching, not entity resolution.

@@ -5,6 +5,7 @@ package trustedevidence
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
@@ -47,20 +48,83 @@ func Lookup(raw string) (Classification, bool) {
 	path := u.EscapedPath()
 	var best *Entry
 	bestLength := -1
-	for i := range entries {
-		e := &entries[i]
-		if e.Host != host || hasPrefix(path, e.Exclude) {
-			continue
-		}
-		length := matchLength(path, e.Paths)
-		if length > bestLength {
-			best, bestLength = e, length
+	// Company sites serve the same publication under locale prefixes such as
+	// /cn/blogs/ or /ja-jp/whats-new/; shared hosts never get this, because a
+	// short first segment there can be a user or organization namespace.
+	candidates := []string{path}
+	if stripped, ok := withoutLocale(path); ok && !SharedHosts[host] {
+		candidates = append(candidates, stripped)
+	}
+	for _, candidate := range candidates {
+		for i := range entries {
+			e := &entries[i]
+			if e.Host != host || hasPrefix(candidate, e.Exclude) {
+				continue
+			}
+			length := matchLength(candidate, e.Paths)
+			if length > bestLength {
+				best, bestLength = e, length
+			}
 		}
 	}
 	if best == nil {
 		return Classification{}, false
 	}
 	return Classification{Tier: best.Tier, Domain: domain, Subject: best.Subject, Aliases: best.Aliases}, true
+}
+
+// SharedHosts let outsiders publish under their own namespaces; entries on them
+// must name owner-controlled paths that end at a full segment.
+var SharedHosts = map[string]bool{"github.com": true, "gitlab.com": true, "huggingface.co": true, "linkedin.com": true,
+	"medium.com": true, "youtube.com": true, "x.com": true, "reddit.com": true, "substack.com": true,
+	"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true,
+	// gov.br hosts many agencies; two-letter agency paths must not read as locales.
+	"gov.br": true}
+
+var localeSegment = regexp.MustCompile(`^[A-Za-z]{2}(-[A-Za-z]{2})?$`)
+
+// withoutLocale drops a leading /xx/ or /xx-yy/ segment.
+func withoutLocale(path string) (string, bool) {
+	rest, ok := strings.CutPrefix(path, "/")
+	if !ok {
+		return "", false
+	}
+	segment, remainder, found := strings.Cut(rest, "/")
+	if !found || !localeSegment.MatchString(segment) {
+		return "", false
+	}
+	return "/" + remainder, true
+}
+
+// SiteFor returns a host that publishes as the named subject (or one of its
+// aliases), for directing a search at the subject's own channel. Shared hosts
+// are skipped because a site: search there is not owner-scoped.
+func SiteFor(subject string) (string, bool) {
+	for _, e := range entries {
+		if e.Tier != verification.TierPrimary || SharedHosts[e.Host] || careersEntry(e) {
+			continue
+		}
+		if verification.SameSubject(e.Subject, subject) {
+			return e.Host, true
+		}
+		for _, alias := range e.Aliases {
+			if verification.SameSubject(alias, subject) {
+				return e.Host, true
+			}
+		}
+	}
+	return "", false
+}
+
+// careersEntry marks job sites, which confirm openings but not news.
+func careersEntry(e Entry) bool {
+	text := strings.ToLower(e.Host + " " + strings.Join(e.Paths, " "))
+	for _, marker := range []string{"career", "carreira", "job", "vagas"} {
+		if strings.Contains(text, marker) {
+			return true
+		}
+	}
+	return false
 }
 
 // SubjectFor returns the registry subject name a claim uses, so "Golang" in a

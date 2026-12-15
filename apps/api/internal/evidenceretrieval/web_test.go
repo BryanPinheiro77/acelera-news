@@ -104,7 +104,7 @@ func TestWebRetrieverKeepsOnlyRegistryPagesAndBindsExcerpts(t *testing.T) {
 			{URL: "https://bleepingcomputer.com/news/security/go127"},
 		}
 	})
-	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", webClaims)
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestWebRetrieverRefusesPrivateDestinationsAndReportsNoEvidence(t *testing.T
 	r, _ := webFixtureWithDNS(t, map[string]string{"https://go.dev/doc/go1.27": releasePage}, func(string) []SearchResult {
 		return []SearchResult{{URL: "https://go.dev/doc/go1.27"}, {URL: "http://go.dev/doc/go1.27"}, {URL: "https://unlisted.invalid/x"}}
 	}, "10.0.0.7")
-	if _, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", webClaims); !errors.Is(err, ErrNoEvidence) {
+	if _, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims); !errors.Is(err, ErrNoEvidence) {
 		t.Fatal(err)
 	}
 }
@@ -151,7 +151,7 @@ func TestWebRetrieverRefusesPrivateDestinationsAndReportsNoEvidence(t *testing.T
 func TestWebRetrieverPropagatesSearchFailureAndCancellation(t *testing.T) {
 	failure := errors.New("synthetic search failure")
 	r := NewWebRetriever(func(context.Context, string, int) ([]SearchResult, error) { return nil, failure })
-	if _, err := r.Retrieve(t.Context(), webPolicy(), "Title", "", webClaims); !errors.Is(err, failure) {
+	if _, err := r.Retrieve(t.Context(), webPolicy(), "Title", "", "", webClaims); !errors.Is(err, failure) {
 		t.Fatal(err)
 	}
 	r, _ = webFixture(t, map[string]string{"https://go.dev/doc/go1.27": releasePage}, func(string) []SearchResult {
@@ -159,17 +159,25 @@ func TestWebRetrieverPropagatesSearchFailureAndCancellation(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := r.Retrieve(ctx, webPolicy(), "Golang releases Go 1.27", "", webClaims); !errors.Is(err, context.Canceled) {
+	if _, err := r.Retrieve(ctx, webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
 }
 
 func TestSearchQueriesAreBoundedAndDerivedFromDisplayedText(t *testing.T) {
-	queries := searchQueries(strings.Repeat("Título longo ", 20), "First sentence here. Second sentence ignored.")
+	queries := searchQueries(strings.Repeat("Título longo ", 20), "First sentence here. Second sentence ignored.", nil)
 	if len(queries) != 2 || utf8.RuneCountInString(queries[0]) != 128 || queries[1] != "First sentence here." {
 		t.Fatalf("%q", queries)
 	}
-	if got := searchQueries("Only title", ""); len(got) != 1 {
+	if got := searchQueries("Only title", "", nil); len(got) != 1 {
+		t.Fatalf("%q", got)
+	}
+	directed := searchQueries("Golang releases Go 1.27", "Summary.", webClaims)
+	if len(directed) != 2 || directed[0] != "site:go.dev Golang releases Go 1.27" || directed[1] != "Golang releases Go 1.27" {
+		t.Fatalf("%q", directed)
+	}
+	unknown := []verification.Claim{{ID: "c", Field: "title", End: 5, Kind: verification.KindSubjectFact, Subject: "Unknown Vendor"}}
+	if got := searchQueries("Title", "Summary.", unknown); len(got) != 2 || strings.HasPrefix(got[0], "site:") {
 		t.Fatalf("%q", got)
 	}
 }
@@ -207,7 +215,7 @@ func TestWebObservationsToleratesDatabaseClockLag(t *testing.T) {
 	r, _ := webFixture(t, map[string]string{"https://go.dev/doc/go1.27": releasePage}, func(string) []SearchResult {
 		return []SearchResult{{URL: "https://go.dev/doc/go1.27"}}
 	})
-	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", webClaims)
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,5 +238,43 @@ func TestWebTargetsRecheckTheRegistry(t *testing.T) {
 	}
 	if WebExcerptAllowed(sources.EvidenceTarget{Project: "go"}, "x") || WebExcerptAllowed(target, strings.Repeat("x", maxWebExcerptRunes+1)) {
 		t.Fatal("web excerpt rule accepted a non-web target or an oversized excerpt")
+	}
+}
+
+func TestTrackingParametersAreDroppedButContentQueriesRefused(t *testing.T) {
+	got, err := canonicalWebURL("https://docs.gitlab.com/releases/19/gitlab-19-6-released/?utm_source=tldrdevops&utm_campaign=a%20b")
+	if err != nil || got != "https://docs.gitlab.com/releases/19/gitlab-19-6-released/" {
+		t.Fatal(got, err)
+	}
+	for _, raw := range []string{"https://www.cve.org/CVERecord?id=CVE-2026-1", "https://go.dev/doc/?utm_source=x&page=2", "https://go.dev/doc/%2e%2e/"} {
+		if _, err := canonicalWebURL(raw); err == nil {
+			t.Fatalf("accepted %s", raw)
+		}
+	}
+}
+
+func TestWebRetrieverNeverUsesTheArticlesOwnSource(t *testing.T) {
+	r, fetched := webFixture(t, map[string]string{
+		"https://bleepingcomputer.com/news/security/go127": `<p>Golang 1.27 was released this week.</p>`,
+		"https://go.dev/doc/go1.27":                        releasePage,
+	}, func(string) []SearchResult {
+		return []SearchResult{{URL: "https://bleepingcomputer.com/news/security/go127"}, {URL: "https://go.dev/doc/go1.27"}}
+	})
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.bleepingcomputer.com/news/security/original/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+	for _, url := range *fetched {
+		if strings.Contains(url, "bleepingcomputer") {
+			t.Fatal("fetched the article's own source")
+		}
+	}
+}
+
+func TestPassagesFollowTheFactsNotTheFirstMention(t *testing.T) {
+	text := "Golang overview. " + strings.Repeat("navigation filler text ", 60) + "In this release the Golang team ships a new JSON package and faster builds."
+	got := selectPassages(text, []string{"Golang"}, keywords("Golang ships new JSON package", "Faster builds."))
+	if !strings.Contains(got, "new JSON package") {
+		t.Fatalf("passage missed the facts: %q", got)
 	}
 }

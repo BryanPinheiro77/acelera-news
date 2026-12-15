@@ -1,7 +1,6 @@
 package verification
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 )
@@ -17,7 +16,7 @@ func extractionFixture(t *testing.T) (ExtractionInput, string) {
 		{ID: "title-1", Field: "title", Start: 0, End: len(input.Title), Kind: KindSubjectFact, Subject: "Versão sintética"},
 		{ID: "summary-1", Field: "summary", Start: 0, End: len(input.Summary), Kind: KindGeneralFact},
 	}}
-	body, err := json.Marshal(response)
+	body, err := EncodeExtraction(response, input)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,16 +44,17 @@ func TestExtractionBindsTextVersionAndUTF8Spans(t *testing.T) {
 func TestExtractionRejectsInvalidOrPrivilegedResponses(t *testing.T) {
 	input, valid := extractionFixture(t)
 	for name, body := range map[string]string{
-		"missing start":      strings.Replace(valid, `"start":0,`, "", 1),
-		"null start":         strings.Replace(valid, `"start":0`, `"start":null`, 1),
+		"missing quote":      strings.Replace(valid, `"quote":"Versão sintética anunciada.",`, "", 1),
+		"null quote":         strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"quote":null`, 1),
 		"wrong field casing": strings.Replace(valid, `"field":`, `"FIELD":`, 1),
-		"unknown field":      strings.Replace(valid, `"start":0`, `"start":0,"publish":true`, 1),
-		"duplicate key":      strings.Replace(valid, `"start":0`, `"start":0,"start":1`, 1),
-		"split Unicode":      strings.Replace(valid, `"start":0`, `"start":5`, 1),
-		"uncovered title":    strings.Replace(valid, `"start":0`, `"start":8`, 1),
+		"unknown field":      strings.Replace(valid, `"kind":"subject_fact"`, `"kind":"subject_fact","publish":true`, 1),
+		"legacy offsets":     strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"start":0,"end":28`, 1),
+		"duplicate key":      strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"quote":"Versão sintética anunciada.","quote":"x"`, 1),
+		"paraphrased quote":  strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"quote":"Versao sintetica anunciada."`, 1),
+		"uncovered title":    strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"quote":"anunciada."`, 1),
+		"blank quote":        strings.Replace(valid, `"quote":"Versão sintética anunciada."`, `"quote":"  "`, 1),
 		"duplicate claim":    strings.Replace(valid, `"summary-1"`, `"title-1"`, 1),
-		"unsupported field":  strings.Replace(valid, `"summary"`, `"full_article"`, 1),
-		"negative span":      strings.Replace(valid, `"start":0`, `"start":-1`, 1),
+		"unsupported field":  strings.Replace(valid, `"field":"summary"`, `"field":"full_article"`, 1),
 		"invalid version":    strings.Replace(valid, ExtractionVersion, "future", 1),
 		"trailing JSON":      valid + " {}", "markdown": "```json\n" + valid + "\n```",
 		"oversized": strings.Repeat(" ", MaxResponseBytes+1), "null": "null",
@@ -75,7 +75,7 @@ func FuzzDecodeExtraction(f *testing.F) {
 	if err != nil {
 		f.Fatal(err)
 	}
-	seed, err := json.Marshal(Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(input.Title), Kind: KindGeneralFact}}})
+	seed, err := EncodeExtraction(Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{{ID: "title-1", Field: "title", Start: 0, End: len(input.Title), Kind: KindGeneralFact}}}, input)
 	if err != nil {
 		f.Fatal(err)
 	}
@@ -90,4 +90,26 @@ func FuzzDecodeExtraction(f *testing.F) {
 			}
 		}
 	})
+}
+
+func TestExtractionDerivesSpansFromQuotes(t *testing.T) {
+	input, body := extractionFixture(t)
+	result, err := DecodeExtraction(strings.NewReader(body), input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	title := result.Claims[0]
+	if title.Start != 0 || title.End != len(input.Title) || input.Title[title.Start:title.End] != "Versão sintética anunciada." {
+		t.Fatalf("span not derived from the quote: %+v", title)
+	}
+	// A repeated quote binds to its next occurrence.
+	repeated := ExtractionInput{ArticleID: 1, ContentVersion: 1, Title: "Go 1.27. Go 1.27."}
+	snapshot, _ := repeated.SnapshotID()
+	encoded, _ := EncodeExtraction(Extraction{ContractVersion: ExtractionVersion, ContentSnapshot: snapshot, Claims: []Claim{
+		{ID: "a", Field: "title", Start: 0, End: 8, Kind: KindGeneralFact}, {ID: "b", Field: "title", Start: 9, End: 17, Kind: KindGeneralFact},
+	}}, repeated)
+	got, err := DecodeExtraction(strings.NewReader(string(encoded)), repeated)
+	if err != nil || got.Claims[1].Start != 9 {
+		t.Fatalf("repeated quote: %+v %v", got, err)
+	}
 }

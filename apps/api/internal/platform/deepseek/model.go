@@ -5,6 +5,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
@@ -18,8 +19,8 @@ var extractionPrompt string
 //go:embed prompts/assessment.txt
 var assessmentPrompt string
 
-const extractionPromptVersion = "extract-baseline-v2"
-const assessmentPromptVersion = "assess-baseline-v2"
+const extractionPromptVersion = "extract-baseline-v5"
+const assessmentPromptVersion = "assess-baseline-v4"
 const candidateModel = "deepseek-flash"
 
 // PromptVersions identifies the extraction prompt, assessment prompt and model
@@ -80,7 +81,8 @@ func (c *Client) Extract(ctx context.Context, input verification.ExtractionInput
 	}
 	manifest, err := verification.DecodeExtraction(strings.NewReader(content), input)
 	if err != nil {
-		return verification.Extraction{}, call, &Failure{Code: "invalid_extraction_output"}
+		// Contract errors are fixed messages and never contain model text.
+		return verification.Extraction{}, call, &Failure{Code: "invalid_extraction_output", cause: err}
 	}
 	return manifest, call, nil
 }
@@ -103,14 +105,15 @@ func (c *Client) Assess(ctx context.Context, input verification.Request) (verifi
 	}
 	assessment, err := verification.DecodeAssessment(strings.NewReader(content))
 	if err != nil {
-		return verification.Assessment{}, call, &Failure{Code: "invalid_assessment_output"}
+		return verification.Assessment{}, call, &Failure{Code: "invalid_assessment_output", cause: err}
 	}
 	decision := verification.Evaluate(input, assessment)
 	switch decision.Reason {
 	case "offline_policy_satisfied", "insufficient_evidence", "contradictory_evidence":
 		return assessment, call, nil
 	default:
-		return verification.Assessment{}, call, &Failure{Code: "invalid_assessment_output"}
+		// The policy reason (for example an invented quote) names the defect.
+		return verification.Assessment{}, call, &Failure{Code: "invalid_assessment_output", cause: errors.New(decision.Reason)}
 	}
 }
 

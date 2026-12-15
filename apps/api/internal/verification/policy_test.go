@@ -1,6 +1,10 @@
 package verification
 
-import "testing"
+import (
+	"strings"
+	"testing"
+	"time"
+)
 
 func TestOfflinePolicyCases(t *testing.T) {
 	cases := []struct {
@@ -73,7 +77,8 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 		eligible bool
 	}{
 		{"subject fact from its primary source", KindSubjectFact, "synthetic  VENDOR", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"subject fact from outlets only", KindSubjectFact, "Synthetic vendor", "", twoOutlets, false},
+		{"subject fact from two independent outlets", KindSubjectFact, "Synthetic vendor", "", twoOutlets, true},
+		{"subject fact from one outlet", KindSubjectFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
 		{"attributed statement from the party", KindAttributed, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"attributed statement from outlets", KindAttributed, "Synthetic vendor", "", twoOutlets, false},
 		{"security advisory", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
@@ -201,5 +206,112 @@ func TestSubjectMustAppearAsWholeWords(t *testing.T) {
 		if mentions(tc.text, tc.subject) != tc.ok {
 			t.Fatalf("mentions(%q, %q) != %v", tc.text, tc.subject, tc.ok)
 		}
+	}
+}
+
+func TestCoverageIgnoresPunctuationButNotWords(t *testing.T) {
+	r, _ := fixture(t)
+	// Leave the final period uncovered: still valid.
+	r.Claims[0].End = len(r.Title) - 1
+	if err := r.Validate(); err != nil {
+		t.Fatal("trailing punctuation must not need a claim:", err)
+	}
+	// Leave a word uncovered: invalid.
+	r.Claims[0].End = len(r.Title) - 4
+	if r.Validate() == nil {
+		t.Fatal("an uncovered word was accepted")
+	}
+}
+
+func partialFixture(t *testing.T, verdicts map[string]string) (Request, Assessment) {
+	t.Helper()
+	title := "Synthetic vendor ships version 2."
+	summary := "The release adds export. It also adds import. Pricing is unchanged."
+	r := Request{ArticleID: 1, ContentVersion: 1, Title: title, Summary: summary,
+		Claims: []Claim{
+			{ID: "t", Field: "title", End: len(title), Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s1", Field: "summary", End: 24, Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s2", Field: "summary", Start: 25, End: 45, Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+			{ID: "s3", Field: "summary", Start: 46, End: len(summary), Kind: KindSubjectFact, Subject: "Synthetic vendor"},
+		},
+		Evidence: []Evidence{{ID: "e", URL: "https://vendor.invalid/release", Text: title + " " + summary, RetrievedAt: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC),
+			Admitted: true, Primary: true, Tier: TierPrimary, Domain: "vendor.invalid", Subject: "Synthetic vendor"}}}
+	snapshot, err := SnapshotID(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := Assessment{ContractVersion: ContractVersion, SnapshotID: snapshot}
+	for _, c := range r.Claims {
+		verdict := verdicts[c.ID]
+		if verdict == "" {
+			verdict = "supported"
+		}
+		citations := []Citation{}
+		if verdict == "supported" {
+			citations = []Citation{{EvidenceID: "e", Quote: "Synthetic vendor ships version 2.", Relation: "supports"}}
+		}
+		if verdict == "contradicted" {
+			citations = []Citation{{EvidenceID: "e", Quote: "Pricing is unchanged.", Relation: "contradicts"}}
+		}
+		a.Claims = append(a.Claims, ClaimAssessment{ClaimID: c.ID, Verdict: verdict, Rationale: "Synthetic.", Citations: citations})
+	}
+	return r, a
+}
+
+func TestVerifiedSummaryKeepsOnlySupportedSentences(t *testing.T) {
+	r, a := partialFixture(t, map[string]string{"s2": "insufficient"})
+	if Evaluate(r, a).Outcome == "eligible" {
+		t.Fatal("strict policy must withhold a partially supported story")
+	}
+	summary, ok := VerifiedSummary(r, a)
+	if !ok || summary != "The release adds export. Pricing is unchanged." {
+		t.Fatalf("got %q %v", summary, ok)
+	}
+	if summary, ok := VerifiedSummary(partialFixture(t, nil)); !ok || summary != r.Summary {
+		t.Fatalf("fully supported story lost text: %q %v", summary, ok)
+	}
+}
+
+func TestVerifiedSummaryRefusesUnsupportedTitlesAndContradictions(t *testing.T) {
+	if _, ok := VerifiedSummary(partialFixture(t, map[string]string{"t": "insufficient"})); ok {
+		t.Fatal("an unsupported title must not be published")
+	}
+	if _, ok := VerifiedSummary(partialFixture(t, map[string]string{"s3": "contradicted"})); ok {
+		t.Fatal("a contradiction anywhere must withhold the story")
+	}
+	r, a := partialFixture(t, nil)
+	a.SnapshotID = strings.Repeat("0", 64)
+	if _, ok := VerifiedSummary(r, a); ok {
+		t.Fatal("an invalid assessment must not publish")
+	}
+}
+
+func TestVerifiedSummaryDropsSentencesTouchedByUnsupportedClaims(t *testing.T) {
+	r, a := partialFixture(t, map[string]string{"s2": "insufficient"})
+	// s2 now overlaps the first sentence too: that sentence must go.
+	r.Claims[2].Start = 10
+	snapshot, _ := SnapshotID(r)
+	a.SnapshotID = snapshot
+	summary, ok := VerifiedSummary(r, a)
+	if !ok || summary != "Pricing is unchanged." {
+		t.Fatalf("got %q %v", summary, ok)
+	}
+}
+
+func TestSentencesNeverSplitInsideAClaim(t *testing.T) {
+	text := "U.S. regulators approved it. Other news."
+	claims := []Claim{{ID: "a", Field: "summary", Start: 0, End: 28}, {ID: "b", Field: "summary", Start: 29, End: len(text)}}
+	spans := sentenceSpans(text, claims)
+	if len(spans) != 2 || text[spans[0][0]:spans[0][1]] != "U.S. regulators approved it." {
+		t.Fatalf("%v", spans)
+	}
+}
+
+func TestSymbolsMustBeCovered(t *testing.T) {
+	r, _ := fixture(t)
+	r.Title = "Revenue fell 50%."
+	r.Claims[0].End = len("Revenue fell 50")
+	if r.Validate() == nil {
+		t.Fatal("an uncovered percent sign was accepted")
 	}
 }
