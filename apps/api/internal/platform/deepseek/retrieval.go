@@ -144,6 +144,14 @@ func (c *Client) checkEnabled() error {
 	if c == nil || !c.enabled {
 		return ErrDisabled
 	}
+	// A production client is usable only inside its human price review
+	// (ADR 0043), so the checker stops before capturing anything once the
+	// review expires instead of failing article after article.
+	if p := c.prices; p != nil && p.Production {
+		if now := time.Now(); now.Before(p.ReviewedAt) || !now.Before(p.ValidUntil) {
+			return ErrDisabled
+		}
+	}
 	return nil
 }
 

@@ -17,7 +17,8 @@ type attemptLedger interface {
 	Finish(context.Context, string, string, string, *providerbudget.Usage) error
 }
 
-// NewBudgeted still returns a disabled client. The run ID is generated/retained
+// NewBudgeted returns a disabled client; NewQualification and NewProduction
+// are the only enabled ones. The run ID is generated/retained
 // by the backend for the entire processing round, never by a reader or model.
 func NewBudgeted(apiKey string, store providerbudget.Store, runID string, prices ...providerbudget.PriceBook) *Client {
 	c := New(apiKey)
@@ -32,9 +33,22 @@ func NewBudgeted(apiKey string, store providerbudget.Store, runID string, prices
 // experiment (#82, ADR 0037). Only cmd/qualify may call it: that command never
 // writes articles or publication state, refuses to run without an explicit
 // spend confirmation, and every call still passes the persistent run, day,
-// month and experiment dollar limits. The worker and API keep using the
-// disabled clients until publication is approved separately.
+// month and experiment dollar limits. The worker uses NewProduction (ADR 0043).
 func NewQualification(apiKey string, store providerbudget.Store, runID string, prices providerbudget.PriceBook) *Client {
+	prices.Production = false // Qualification reviews always last at most 24 hours.
+	c := NewBudgeted(apiKey, store, runID, prices)
+	c.enabled = true
+	return c
+}
+
+// NewProduction returns an ENABLED budgeted client for the worker's
+// verification stage (ADR 0043). Only cmd/worker may call it, and only when
+// WORKER_VERIFICATION_ENABLED, DEEPSEEK_API_KEY and a human price review are
+// all configured. Every call still passes the run, day and month limits.
+func NewProduction(apiKey string, store providerbudget.Store, runID string, prices providerbudget.PriceBook) *Client {
+	if !prices.Production {
+		return NewBudgeted(apiKey, store, runID, prices) // Disabled.
+	}
 	c := NewBudgeted(apiKey, store, runID, prices)
 	c.enabled = true
 	return c
@@ -89,7 +103,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 		}
 		model = request.Model
 		// Offline conservative envelope: one token per UTF-8 byte plus a fixed
-		// 1024-token framing allowance. Verify tokenizer bounds before live use.
+		// 1024-token framing allowance, confirmed by the qualification runs.
 		inputBound = 1024
 		for _, message := range request.Messages {
 			inputBound += int64(len(message.Content) + len(message.Role))

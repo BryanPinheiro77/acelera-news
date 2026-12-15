@@ -58,6 +58,7 @@
 | [0039 — Registry expansion and incident evidence](0039-registry-expansion-and-incident-evidence.md) | 432 reviewed entries (190 primary subjects, BR outlets, regulators, statistics, careers); incidents may rest on two security outlets; subjects match whole words |
 | [0041 — Landing recent news and motion](0041-landing-recent-news-and-motion.md) | Accepted three News entries after the project, hide empty results, explicit retry and bounded accessible landing motion/hover |
 | [0042 — Partial publication](0042-partial-publication.md) | Publish the title plus only fully verified summary sentences; one fixed displayed text per content version |
+| [0043 — Production verification](0043-production-verification.md) | Automatic publication of verified stories behind three keys; USD 2/day, 30/month; 30-day price review; experiment cap only for qualification runs |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 

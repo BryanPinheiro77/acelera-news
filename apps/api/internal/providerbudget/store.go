@@ -1,5 +1,6 @@
 // Package providerbudget provides durable offline provider-attempt accounting.
-// It does not activate a provider, schedule work, or authorize paid execution.
+// It does not activate a provider or schedule work; paid execution needs an
+// enabled client (cmd/qualify, or cmd/worker under ADR 0043) and a price review.
 package providerbudget
 
 import (

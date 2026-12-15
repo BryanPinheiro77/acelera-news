@@ -31,9 +31,13 @@ type Store struct {
 	translationPermissions func(string, string, readinglanguage.Scope) readinglanguage.Permissions
 }
 
-// New never enables publication. There is no environment switch or exported
-// activation operation; a future production policy needs a reviewed code change.
+// New never enables publication; only NewProduction does (ADR 0043).
 func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// NewProduction returns an ENABLED store for the worker's verification stage
+// (ADR 0043): an eligible or partial result is published automatically. Only
+// cmd/worker may call it, behind WORKER_VERIFICATION_ENABLED.
+func NewProduction(pool *pgxpool.Pool) *Store { return &Store{pool: pool, enabled: true} }
 
 func (s *Store) gate() error {
 	if s == nil || !s.enabled {

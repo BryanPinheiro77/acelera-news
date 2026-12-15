@@ -7,9 +7,13 @@ No live API request, credential lookup or paid benchmark was performed.
 ## Execution boundary
 
 `New(apiKey)` creates a disabled client. All exported request operations return
-`ErrDisabled` before any request. There is no exported enable operation, production
-CLI or environment switch. A key alone never activates paid calls. The API,
-collector and verifier do not instantiate this adapter yet.
+`ErrDisabled` before any request. A key alone never activates paid calls. Two
+constructors return enabled clients:
+
+- `NewQualification` is used only by `cmd/qualify`, for the bounded experiment.
+- `NewProduction` is used only by the worker's verification stage
+  ([ADR 0043](decisions/0043-production-verification.md)). That client reports
+  itself disabled outside its human price review window.
 
 `NewBudgeted(apiKey, store, runID)` attaches the PostgreSQL budget and also returns
 a disabled client. The shared transport refuses to send without a confirmed

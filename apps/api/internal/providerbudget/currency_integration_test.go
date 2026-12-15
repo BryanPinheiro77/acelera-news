@@ -16,9 +16,14 @@ func TestConcurrentDollarFinalSlot(t *testing.T) {
 	for _, scope := range []string{"run", "day", "month", "experiment"} {
 		t.Run(scope, func(t *testing.T) {
 			s, ctx := isolatedStore(t)
+			// Only qualification runs count toward the experiment (ADR 0043).
+			run := "run"
+			if scope == "experiment" {
+				run = "qualify-run"
+			}
 			// Establish period rows through a canceled reservation. Preserve IDs
 			// and the experiment row; only synthetic counters are seeded below.
-			r, err := s.Reserve(ctx, "run", "setup", "search", fixtureQuote(t, "search"))
+			r, err := s.Reserve(ctx, run, "setup", "search", fixtureQuote(t, "search"))
 			must(t, err)
 			must(t, s.Cancel(ctx, r.ID, r.Owner))
 			const cost int64 = 750_000
@@ -42,7 +47,7 @@ func TestConcurrentDollarFinalSlot(t *testing.T) {
 			for i := range 12 {
 				q := fixtureQuote(t, "search")
 				wg.Go(func() {
-					r, err := s.Reserve(ctx, "run", fmt.Sprintf("currency-%d", i), "search", q)
+					r, err := s.Reserve(ctx, run, fmt.Sprintf("currency-%d", i), "search", q)
 					if err == nil {
 						err = s.Dispatch(ctx, r.ID, r.Owner)
 						if err == nil {
@@ -67,7 +72,7 @@ func TestConcurrentDollarFinalSlot(t *testing.T) {
 			if winners != 1 {
 				t.Fatalf("currency final slot had %d winners", winners)
 			}
-			_, err = s.Reserve(ctx, "run", "extra", "search", fixtureQuote(t, "search"))
+			_, err = s.Reserve(ctx, run, "extra", "search", fixtureQuote(t, "search"))
 			want(t, err, providerbudget.ErrDollars)
 			runs, days, attempts := counts(t, s, ctx)
 			if runs != 1 || days != 1 || attempts != 2 {
@@ -207,8 +212,17 @@ func TestRefundUsesOriginalMonthAndExperimentNeverResets(t *testing.T) {
 	// Recreating a store/run does not reset the experiment, even with all
 	// current period balances empty after the synthetic rollover/refund.
 	fresh := providerbudget.Store{Pool: s.Pool}
-	_, err = fresh.Reserve(ctx, "new-run", "later-month", "search", fixtureQuote(t, "search"))
+	_, err = fresh.Reserve(ctx, "qualify-new-run", "later-month", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrDollars)
+	// ADR 0043: production runs never count toward the experiment allowance.
+	production, err := fresh.Reserve(ctx, "check-new-run", "production", "search", fixtureQuote(t, "search"))
+	must(t, err)
+	var experiment int64
+	must(t, s.Pool.QueryRow(ctx, `SELECT usd_nanos FROM provider_budget_experiment`).Scan(&experiment))
+	if experiment != 5000000000 {
+		t.Fatal("a production run changed the experiment allowance", experiment)
+	}
+	must(t, fresh.Cancel(ctx, production.ID, production.Owner))
 }
 
 func TestReservationDeadlineCoversStatementsAfterGateAcquisition(t *testing.T) {

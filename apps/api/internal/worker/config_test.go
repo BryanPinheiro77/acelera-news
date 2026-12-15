@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func env(values map[string]string) func(string) (string, bool) {
@@ -85,7 +86,11 @@ func TestLoadConfigProviderStagesNeedAKey(t *testing.T) {
 		if _, err := LoadConfig(env(base)); err == nil {
 			t.Fatalf("%s without a provider key must fail", gate)
 		}
-		cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")))
+		keyed := withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")
+		if gate == "WORKER_VERIFICATION_ENABLED" {
+			keyed = withValues(keyed, "DEEPSEEK_PRICES_REVIEWED_AT", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339))
+		}
+		cfg, err := LoadConfig(env(keyed))
 		if err != nil || cfg.ProviderKey != "synthetic-key" || cfg.Verification.Enabled == cfg.Translation.Enabled {
 			t.Fatal(gate, cfg.Verification, cfg.Translation, err)
 		}
@@ -93,5 +98,29 @@ func TestLoadConfigProviderStagesNeedAKey(t *testing.T) {
 	off, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "DEEPSEEK_API_KEY": "synthetic-key"}))
 	if err != nil || off.Verification.Enabled || off.Translation.Enabled || off.ProviderKey != "" {
 		t.Fatal("a key alone must not enable a provider stage")
+	}
+}
+
+// ADR 0043: verification needs a human price review no older than 30 days.
+func TestLoadConfigVerificationNeedsARecentPriceReview(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_VERIFICATION_ENABLED": "true",
+		"DEEPSEEK_API_KEY": "synthetic-key"}
+	for _, reviewed := range []string{"", "yesterday"} {
+		if _, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", reviewed))); err == nil {
+			t.Fatalf("malformed price review %q accepted", reviewed)
+		}
+	}
+	// Expired or future reviews turn only verification off, with a warning.
+	for _, reviewed := range []string{time.Now().Add(-30 * 24 * time.Hour).Format(time.RFC3339), time.Now().Add(time.Minute).Format(time.RFC3339)} {
+		cfg, err := LoadConfig(env(withValues(withValues(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", reviewed),
+			"WORKER_COLLECTION_ENABLED", "true"), "WORKER_COLLECTION_SOURCES", "infoq")))
+		if err != nil || cfg.Verification.Enabled || !cfg.Collection.Enabled || len(cfg.Warnings) != 1 {
+			t.Fatalf("review %q: %+v %v", reviewed, cfg, err)
+		}
+	}
+	at := time.Now().UTC().Add(-29 * 24 * time.Hour).Truncate(time.Second)
+	cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", at.Format(time.RFC3339))))
+	if err != nil || !cfg.PricesReviewedAt.Equal(at) {
+		t.Fatal(cfg.PricesReviewedAt, err)
 	}
 }

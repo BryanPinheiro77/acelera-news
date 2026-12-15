@@ -16,8 +16,8 @@ import (
 )
 
 // Apply uses the immutable stored result, never caller/model visibility flags.
-// Offline eligibility is accepted here only by the private test activation gate.
-// Every real constructor stays disabled until a production policy is approved.
+// Only NewProduction (cmd/worker, cmd/withdraw; ADR 0043) and test fixtures
+// construct an enabled store.
 func (s *Store) Apply(ctx context.Context, attempt string) (Result, error) {
 	return s.apply(ctx, attempt, nil)
 }

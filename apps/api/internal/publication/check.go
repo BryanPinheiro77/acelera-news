@@ -203,8 +203,14 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 }
 
 func checkCallFailure(err error) string {
-	if errors.Is(err, providerbudget.ErrRunLimit) || errors.Is(err, providerbudget.ErrDayLimit) || errors.Is(err, providerbudget.ErrDollars) {
-		return "budget_exhausted"
+	// Any refusal by the budget ledger stops the round: spent limits, an
+	// expired price review, an accounting halt, an unresolved attempt or
+	// unavailable ledger storage. None of them says anything about the article.
+	for _, refusal := range []error{providerbudget.ErrRunLimit, providerbudget.ErrDayLimit, providerbudget.ErrDollars,
+		providerbudget.ErrPricing, providerbudget.ErrHalted, providerbudget.ErrBusy, providerbudget.ErrUnavailable} {
+		if errors.Is(err, refusal) {
+			return "budget_exhausted"
+		}
 	}
 	return "provider_failure"
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,6 +22,9 @@ func charge(ctx context.Context, tx pgx.Tx, run string, day, month time.Time, de
 		{`UPDATE provider_budget_days SET usd_nanos=usd_nanos+$2 WHERE day=$1 AND (NOT $3 OR usd_nanos+$2<=$4)`, day, DayUSDNanos},
 		{`UPDATE provider_budget_months SET usd_nanos=usd_nanos+$2 WHERE month=$1 AND (NOT $3 OR usd_nanos+$2<=$4)`, month, MonthUSDNanos},
 		{`UPDATE provider_budget_experiment SET usd_nanos=usd_nanos+$2 WHERE id=$1 AND (NOT $3 OR usd_nanos+$2<=$4)`, 1, ExperimentUSDNanos},
+	}
+	if !strings.HasPrefix(run, ExperimentRunPrefix) {
+		statements = statements[:3] // Production runs never touch the experiment allowance.
 	}
 	for _, statement := range statements {
 		r, err := tx.Exec(ctx, statement.sql, statement.key, delta, enforce, statement.limit)

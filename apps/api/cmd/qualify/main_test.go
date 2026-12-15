@@ -65,7 +65,9 @@ func TestQualificationCasesAreWellFormed(t *testing.T) {
 	}
 }
 
-// Only this command may construct an enabled provider client.
+// Only this command may construct the qualification client, and only
+// cmd/worker may construct the production provider client; cmd/withdraw may
+// also construct the production publication store, only to withdraw.
 func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 	err := filepath.WalkDir("../..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
@@ -80,6 +82,14 @@ func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 		}
 		if strings.Contains(string(body), "NewQualification(") {
 			t.Errorf("%s constructs an enabled provider client", path)
+		}
+		if !strings.HasPrefix(path, "../../cmd/worker/") && strings.Contains(string(body), "deepseek.NewProduction(") {
+			t.Errorf("%s constructs a production provider client outside cmd/worker", path)
+		}
+		// cmd/withdraw only withdraws; it needs the enabled store's gate.
+		if !strings.HasPrefix(path, "../../cmd/worker/") && !strings.HasPrefix(path, "../../cmd/withdraw/") &&
+			strings.Contains(string(body), "publication.NewProduction(") {
+			t.Errorf("%s constructs a production publication store outside cmd/worker", path)
 		}
 		return nil
 	})
