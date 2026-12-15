@@ -141,9 +141,13 @@ The bounded localized 3-News API, pending 300ms delay, empty omission, failure/
 retry, source/date/language/original/internal links, no polling/pagination and
 Go policy remain unchanged. The hidden-pulse specificity fix and frozen-time/
 resume regression remain required and passed author checks. Independent P2
-revalidation remains the existing PR Reviewer's responsibility.
+revalidation passed independently in both Chromium and WebKit at c5077f9.
 
-This is an author implementation/general pass, not independent review. No actual
+The verification above is the author implementation/general pass. A separate
+[independent review](reviews/0058-landing-recent-news.md) accepted all 22 cumulative
+files at c5077f9, with 48 browser executions and Node/lint/types/build; its scope,
+attribution and limits remain distinct. Push approval and hosted CI are pending.
+No actual
 Safari/physical-device/Firefox session, human screen reader, production INP,
 hosted CI, paid/live provider use or public deployment is claimed. Preview delay
 and fictional fixture remain external to production code under coordinator

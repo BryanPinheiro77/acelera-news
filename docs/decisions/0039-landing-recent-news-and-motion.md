@@ -1,6 +1,6 @@
 # 0039 — Recent news on the landing and bounded motion
 
-- Status: Accepted; preview feedback revision implemented, follow-up review pending
+- Status: Accepted; implementation independently reviewed, push and exact-head CI pending
 - Date: 2026-12-14
 - Tracking: [#58](https://github.com/BryanPinheiro77/acelera-news/issues/58)
 
@@ -118,7 +118,9 @@ cleanup and the hidden-pulse specificity/frozen-time regression remain required.
 
 The reported physical Safari artifacts are a material validation limit; this
 host's Chromium/WebKit frames/geometry do not establish exact Safari equivalence.
-The existing PR Reviewer must assess the new cumulative head and independently
-revalidate the P2 fix. Prior targets were superseded, not finally certified.
+The existing PR Reviewer accepted the complete cumulative application head
+c5077f9 and independently revalidated the P2 fix in Chromium and WebKit. See the
+[review record](../reviews/0058-landing-recent-news.md) for attribution and limits.
+Prior intermediate targets were superseded, not finally certified.
 This presentation work authorizes no backend/provider activation, deployment,
 repository-control change or push.

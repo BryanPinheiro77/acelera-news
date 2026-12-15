@@ -2,53 +2,47 @@
 
 - Reviewer: existing Orca PR Reviewer bot, session
   `orca_session_id:6dea1831-720c-4dbd-a461-006150f131a7`.
-- Request: `msg_c6ef975717d2`; assessment: `msg_b8bee69dc0d0`.
-- Reviewed head: `359289c50ea1a238edf49023454f423a2169edd7`.
+- Request: `msg_0cce465f1053`; assessment: `msg_3025fd4438b2`.
+- Reviewed application head: `c5077f90cd5484bfa1340a2e3dc0b48490167a9f`.
 - Base/merge-base: `201f9a485e884edd96732436cccf41e342268044`.
-- Scope: every hunk in all 16 changed files, affected callers/contracts/ADRs,
-  root/web instructions and all eight author screenshots.
-- Verdict: no material findings; visual disposition to proceed within inspected
-  states, subject to push approval and exact-head hosted CI. No specialists or
-  replacement agents were used.
+- Scope: the complete cumulative 22-file diff, surrounding callers, contracts,
+  accepted ADRs and representative visual evidence. The clean head was reconfirmed.
+- Verdict: no blockers or new material findings. Visual disposition permits
+  proceeding in examined states, subject to Bryan's push approval and hosted CI
+  on the exact published head.
+- Specialists/replacement reviewers: none. The implementation worker is an author,
+  distinct from this assessment and the coordinator's checks.
 
-The review confirmed accepted placement, News selection/publication owned by Go,
-bounded localized reads, no polling or write path, escaped source text, truthful
-original/translation/source/date labels, H2/H3 hierarchy, retry/focus handling,
-request cancellation and fresh reads on return. The poster and coverage motion
-retain visible static content, bounded tokens and interruption/cleanup behavior.
-Both palettes and inspected desktop/mobile captures fit the accepted identity.
+The reviewer independently confirmed resolution of the hidden-pulse P2 in
+both Chromium and WebKit. The pulse pauses while hidden; frozen time, resume,
+offscreen and response/removal behavior are covered. The native illustrative tour
+remains labeled and separate from actual publications. Go continues to own data
+and policy, with no source/provider activation or publication write path added.
 
-Independent execution used a disposable archive and existing installed dependencies,
-Node 24.24.0, Next 16.5.1 and only the authorized synthetic PostgreSQL 18 instance
-on port 55458 with random schemas. All 32 Node tests, ESLint, route type generation,
-strict TypeScript and production build passed. Chromium/WebKit passed 14 selected
-executions: four authored landing journeys and three reviewer probes per browser.
-Those probes checked actual history-back revalidation, focus after an empty retry,
-and switching to reduced motion on an active page. Independent scoped detection
-returned no findings; diff --check passed. A first launch lacked npm in the review
-PATH; correcting the review environment allowed the complete selected run to pass.
-The existing next-start/standalone warning did not prevent serving, and deployment
-composition was outside the review.
+In a disposable copy, 32 Node tests, ESLint over published source/tests/E2Es,
+installed route type generation/TypeScript and the production build passed.
+Forty-eight browser executions passed without retries: 28 landing, eight reader,
+six theme and six reviewer-authored probes across Chromium and WebKit.
+Checks included the pulse regression, 220px/shrink/restore readability, re-entry,
+native/scroll tour selection, focus and theme interruptions. These results are
+independent of the separately documented author runs.
 
-Static resource analysis confirmed one limited same-origin request per opening,
-locale, retry or restoration; the existing backend reads up to four candidates
-for a three-item page, with one discovery query and at most one batched translation
-projection, not per-card queries. Existing proxy/body/deadline limits apply.
-This is code-derived analysis rather than measured database throughput or latency.
+The visual/video inspection was representative and local. No Firefox, physical
+Safari, human screen-reader session, physical device, production INP/performance
+or hosted CI was certified. The exact Safari seam/zoom symptoms remain a
+reproduction limit; clean headless frames and geometry do not prove equivalence.
+No installation, GitHub write, push, paid/live source/provider request, activation
+or deployment occurred. The coordinator-owned preview/fixture/proxy were preserved.
 
-Limits: no independent Firefox, full Go race suite, unrelated reader E2Es, hosting
-validation, screen-reader session, manual touch device, hidden-tab timing probe,
-full accessibility audit, bundle delta, peak memory or production p75 performance.
-The author's 16 Chromium/WebKit runs and two tiny LoAF samples remain separate
-from independent evidence; null INP was not a measurement. No provider/source
-activation, deployment, real publisher/provider request or GitHub write occurred.
-The review grants no push/merge/spending authorization. The following documentation
-update records this assessment without changing application code or tests.
+## Earlier assessments
 
+The initial application head `359289c50ea1a238edf49023454f423a2169edd7` received
+request `msg_c6ef975717d2` / assessment `msg_b8bee69dc0d0`; documentation-only
+head `bbab1a534037c2495f07a341224388601cc05471` was confirmed in request
+`msg_fcf534e27928` / assessment `msg_308fa70a0170`. Later preview revisions
+superseded their scope. Intermediate review targets were suspended when Bryan
+changed the design; they are not additional final approvals.
 
-## Subsequent preview feedback
-
-Bryan subsequently requested scroll entrances, cover hover, more editorial News
-cards and animated pending feedback after viewing the local page. The original
-assessment above does not cover that application revision. A separate full-diff
-follow-up is required; no earlier verdict authorizes publishing changed code.
+The c5077f9 assessment above is the current complete application review. The
+following documentation-only commit records it without changing runtime code or
+tests; its exact-head confirmation is tracked separately before publication.

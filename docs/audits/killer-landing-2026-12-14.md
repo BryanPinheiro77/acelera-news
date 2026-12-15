@@ -1,10 +1,11 @@
 # Landing interaction and motion audit (#58, 2026-12-15)
 
-**Author disposition:** implementation ready for cumulative independent review.
+**Author disposition:** local implementation checks complete; the subsequent independent assessment is recorded separately.
 This is the implementing author's T2 acquisition-surface pass, with no helper
 agents or specialists. Prior review targets, including 6d2f5d7, were superseded;
 there was no final certification at that head. The coordinator owns the existing
-PR Reviewer's new cumulative request and independent hidden-pulse P2 revalidation.
+PR Reviewer's cumulative assessment. It subsequently accepted c5077f9 and
+independently revalidated the P2; see the separate [review record](../reviews/0058-landing-recent-news.md).
 
 ## Surfaces
 
@@ -162,6 +163,6 @@ The source/media/device/storage rules and all max 3-News/pending 300ms/empty-hid
 failure-retry/internal-original/provenance contracts remain intact.
 
 No outstanding confirmed author defect remains after the scoped checks.
-This is not independent acceptance: the coordinator must obtain the existing
-PR Reviewer's cumulative exact-head assessment and P2 revalidation, then any push
-authorization separately. Preview/fixture/proxy remain coordinator-owned.
+This author audit is distinct from the existing PR Reviewer's subsequent
+cumulative c5077f9 acceptance and independent P2 revalidation. Push authorization
+and hosted exact-head CI remain separate. Preview/fixture/proxy stay coordinator-owned.

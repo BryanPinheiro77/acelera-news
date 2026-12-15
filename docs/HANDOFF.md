@@ -51,9 +51,12 @@ Normal-speed recordings/frames, center-crossing measurements and all-chapter
 re-entry checks are recorded in [author audit](audits/killer-landing-2026-12-14.md)
 and [surface record](LANDING-RECENT-NEWS.md).
 
-Independent review targets/assessments were superseded; 6d2f5d7 was never finally
-certified. The coordinator must request the existing PR Reviewer's cumulative
-assessment and independent hidden-pulse P2 revalidation on the final head.
+The existing PR Reviewer accepted all 22 cumulative files at c5077f9 without
+blockers, independently revalidated the hidden-pulse P2 and passed 48 Chromium/
+WebKit executions plus Node/lint/types/build. See the [review record](reviews/0058-landing-recent-news.md)
+for request/session, independent scope and limits. Prior intermediate targets,
+including 6d2f5d7, were superseded without final certification. The physical-Safari
+reproduction limit remains. Push approval and hosted exact-head CI are pending.
 No push, hosted CI, deployment, backend/provider activation or external data
 change. Preview3158, fixture and proxy remain coordinator-owned and running.
 
