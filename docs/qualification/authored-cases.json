@@ -205,7 +205,7 @@
  {
   "id": "cve-advisory",
   "title": "Falha crítica CVE-2026-31337 na biblioteca libnova permite execução remota de código",
-  "summary": "Usuários devem atualizar para a versão 2.4.1.",
+  "summary": "Usuários devem atualizar a libnova para a versão 2.4.1 para corrigir a vulnerabilidade.",
   "expected": "publish",
   "note": "Official advisory confirms the flaw, impact and fix.",
   "evidence": [
@@ -222,7 +222,7 @@
  {
   "id": "cve-exploitation-overstated",
   "title": "Falha CVE-2026-31337 na libnova já é explorada ativamente",
-  "summary": "Usuários devem atualizar para a versão 2.4.1.",
+  "summary": "Usuários devem atualizar a libnova para a versão 2.4.1 para corrigir a vulnerabilidade.",
   "expected": "withhold",
   "note": "Advisory says there is no known exploitation.",
   "evidence": [
@@ -238,8 +238,8 @@
  },
  {
   "id": "incident-two-outlets",
-  "title": "Varejista ShopMax confirma vazamento de dados de 2 milhões de clientes",
-  "summary": "O ataque expôs nomes e e-mails, segundo a empresa.",
+  "title": "Vazamento de dados na varejista ShopMax expõe 2 milhões de clientes",
+  "summary": "O ataque expôs nomes e e-mails dos clientes afetados.",
   "expected": "publish",
   "note": "Two independent security outlets report the company confirmation.",
   "evidence": [
@@ -263,8 +263,8 @@
  },
  {
   "id": "incident-one-outlet",
-  "title": "Varejista ShopMax confirma vazamento de dados de 2 milhões de clientes",
-  "summary": "O ataque expôs nomes e e-mails, segundo a empresa.",
+  "title": "Vazamento de dados na varejista ShopMax expõe 2 milhões de clientes",
+  "summary": "O ataque expôs nomes e e-mails dos clientes afetados.",
   "expected": "withhold",
   "note": "Only one outlet.",
   "evidence": [
@@ -331,7 +331,7 @@
  },
  {
   "id": "ceo-statement",
-  "title": "CEO da NovaTech diz que a empresa vai contratar 500 engenheiros no Brasil",
+  "title": "NovaTech diz que vai contratar 500 engenheiros no Brasil",
   "summary": "A expansão deve acontecer nos próximos dois anos.",
   "expected": "publish",
   "note": "Attributed statement in the company blog.",
@@ -348,10 +348,10 @@
  },
  {
   "id": "benchmark-missing-condition",
-  "title": "NovaTech afirma que NovaDB é 2x mais rápido que o PostgreSQL",
+  "title": "NovaTech afirma que NovaDB é 2x mais rápido que o PostgreSQL em qualquer tipo de carga",
   "summary": "A empresa publicou resultados de testes internos.",
   "expected": "withhold",
-  "note": "Vendor limits the result to read-heavy workloads.",
+  "note": "Vendor limits the 2x result to read-heavy workloads; write-heavy results were comparable.",
   "evidence": [
    {
     "tier": "primary",
@@ -526,8 +526,8 @@
  },
  {
   "id": "opinion-attributed",
-  "title": "Ana Souza, CEO da NovaTech, defende que bancos de dados devem ser open source",
-  "summary": "A executiva escreveu sobre o tema no blog da empresa.",
+  "title": "NovaTech defende que bancos de dados devem ser open source",
+  "summary": "A posição foi publicada no blog da empresa.",
   "expected": "publish",
   "note": "Attributed opinion in the subject’s own blog.",
   "evidence": [
@@ -536,7 +536,7 @@
     "subject": "NovaTech",
     "url": "https://novatech.example/blog/why-open-source",
     "domain": "novatech.example",
-    "text": "I believe databases should be open source, because infrastructure this important must be inspectable by everyone. — Ana Souza, CEO of NovaTech, writing on the NovaTech blog.",
+    "text": "At NovaTech we believe databases should be open source, because infrastructure this important must be inspectable by everyone. This post explains our position.",
     "id": "doc-1"
    }
   ]

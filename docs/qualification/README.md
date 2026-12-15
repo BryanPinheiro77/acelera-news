@@ -25,11 +25,17 @@ and every call passes the persistent budget (USD 5 experiment, USD 2 per day).
 
 ```sh
 set -a; . ~/.config/acelera/deepseek.env; set +a     # DEEPSEEK_API_KEY
+# A person confirms the official prices still match providerbudget.PriceVersion
+# (api-docs.deepseek.com/quick_start/pricing) and passes when they checked.
+REVIEWED=2026-12-15T12:00:00Z
 export DATABASE_URL=postgres://...                   # local DB, migrated
 cd apps/api
-go run ./cmd/qualify -mode authored -cases ../../docs/qualification/authored-cases.json -out /tmp/authored.json -confirm-spend
-go run ./cmd/qualify -mode real -cases ../../docs/qualification/real-cases.json -out /tmp/real.json -confirm-spend
+go run ./cmd/qualify -mode authored -cases ../../docs/qualification/authored-cases.json -out /tmp/authored.json -prices-reviewed-at "$REVIEWED" -confirm-spend
+go run ./cmd/qualify -mode real -cases ../../docs/qualification/real-cases.json -out /tmp/real.json -prices-reviewed-at "$REVIEWED" -confirm-spend
 ```
 
 Each report lists every case's expected label, outcome, reason, claims and
-sources, the false publications, coverage and the ledger's estimated cost.
+sources, the false publications, coverage and the ledger's reserved cost
+(an upper bound). `pass` is true only with zero false publications **and**
+zero errors; an errored case is inconclusive, never a correct withhold. The run
+stops on budget, authentication, balance or access errors.

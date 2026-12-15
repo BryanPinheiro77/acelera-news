@@ -57,13 +57,16 @@ type Result struct {
 }
 
 type Report struct {
+	// Pass requires zero false publications and zero errors: an errored case
+	// is inconclusive, never a correct withhold.
+	Pass               bool     `json:"pass"`
 	Mode               string   `json:"mode"`
 	Cases              int      `json:"cases"`
 	FalsePublications  []string `json:"false_publications"`
 	ExpectedPublish    int      `json:"expected_publish"`
 	CorrectlyPublished int      `json:"correctly_published"`
 	Errors             int      `json:"errors"`
-	EstimatedUSD       float64  `json:"estimated_usd"`
+	MaxEstimatedUSD    float64  `json:"max_estimated_usd"` // Reserved upper bound until usage settles.
 	Results            []Result `json:"results"`
 }
 
@@ -80,12 +83,18 @@ func run() error {
 	mode := flag.String("mode", "", "authored (supplied evidence) or real (provider search and Go fetch)")
 	out := flag.String("out", "", "report path")
 	confirm := flag.Bool("confirm-spend", false, "confirm paid provider calls within the ADR 0037 limits")
+	reviewed := flag.String("prices-reviewed-at", "", "RFC 3339 time when a person confirmed the official DeepSeek prices match providerbudget.PriceVersion")
 	flag.Parse()
 	if !*confirm {
 		return errors.New("refusing to run: paid calls need -confirm-spend")
 	}
 	if (*mode != "authored" && *mode != "real") || *casesPath == "" || *out == "" {
 		return errors.New("usage: qualify -mode authored|real -cases FILE -out FILE -confirm-spend")
+	}
+	reviewedAt, err := time.Parse(time.RFC3339, *reviewed)
+	now := time.Now().UTC()
+	if err != nil || reviewedAt.After(now) || now.Sub(reviewedAt) > 24*time.Hour {
+		return errors.New("-prices-reviewed-at must be a price review by a person within the last 24 hours (ADR 0037)")
 	}
 	key, dsn := os.Getenv("DEEPSEEK_API_KEY"), os.Getenv("DATABASE_URL")
 	if key == "" || dsn == "" {
@@ -104,8 +113,8 @@ func run() error {
 	}
 	defer pool.Close()
 	store := providerbudget.Store{Pool: pool}
-	now := time.Now().UTC()
-	prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(23 * time.Hour)}
+	prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: reviewedAt.UTC(), ValidUntil: reviewedAt.UTC().Add(24 * time.Hour)}
+	var runIDs []string
 
 	report := Report{Mode: *mode, Cases: len(cases), FalsePublications: []string{}}
 	for i, c := range cases {
@@ -113,6 +122,7 @@ func run() error {
 			break
 		}
 		runID := "qualify-" + now.Format("20060102") + "-" + strings.ToLower(rand.Text()[:8])
+		runIDs = append(runIDs, runID)
 		client := deepseek.NewQualification(key, store, runID, prices)
 		result := check(ctx, *mode, int64(i+1), c, client, runID)
 		report.Results = append(report.Results, result)
@@ -128,20 +138,25 @@ func run() error {
 			report.CorrectlyPublished++
 		}
 		slog.Info("case checked", "id", c.ID, "expected", c.Expected, "outcome", result.Outcome, "reason", result.Reason)
-		if strings.Contains(result.Error, "budget_") {
-			slog.Warn("provider budget stopped the experiment", "after", c.ID)
+		if stopping(result.Error) {
+			slog.Warn("provider budget or account problem stopped the experiment", "after", c.ID, "error", result.Error)
 			break
 		}
 	}
 	var nanos int64
-	_ = pool.QueryRow(ctx, `SELECT COALESCE(sum(charged_nanos),0) FROM provider_attempts WHERE run_id LIKE 'qualify-%'`).Scan(&nanos)
-	report.EstimatedUSD = float64(nanos) / 1e9
+	costCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if err := pool.QueryRow(costCtx, `SELECT COALESCE(sum(charged_nanos),0) FROM provider_attempts WHERE run_id = ANY($1)`, runIDs).Scan(&nanos); err != nil {
+		return errors.New("cost could not be read from the budget ledger")
+	}
+	report.MaxEstimatedUSD = float64(nanos) / 1e9
+	report.Pass = len(report.FalsePublications) == 0 && report.Errors == 0 && len(report.Results) == len(cases)
 	encoded, _ := json.MarshalIndent(report, "", "  ")
 	if err := os.WriteFile(*out, encoded, 0o644); err != nil {
 		return errors.New("report could not be written")
 	}
-	fmt.Printf("cases=%d false_publications=%d correctly_published=%d/%d errors=%d estimated_usd=%.4f\n",
-		report.Cases, len(report.FalsePublications), report.CorrectlyPublished, report.ExpectedPublish, report.Errors, report.EstimatedUSD)
+	fmt.Printf("pass=%v cases=%d false_publications=%d correctly_published=%d/%d errors=%d max_estimated_usd=%.4f\n",
+		report.Pass, report.Cases, len(report.FalsePublications), report.CorrectlyPublished, report.ExpectedPublish, report.Errors, report.MaxEstimatedUSD)
 	return nil
 }
 
@@ -206,6 +221,16 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 	decision := verification.Evaluate(request, assessment)
 	result.Outcome, result.Reason = decision.Outcome, decision.Reason
 	return result
+}
+
+// stopping reports failures that would repeat for every remaining case.
+func stopping(failure string) bool {
+	for _, code := range []string{"budget_", "authentication", "balance", "access_denied", "missing_key"} {
+		if strings.Contains(failure, code) {
+			return true
+		}
+	}
+	return false
 }
 
 // controlled keeps provider failures to their code; it never prints bodies.

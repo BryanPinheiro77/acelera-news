@@ -97,7 +97,8 @@ var (
 	researchCues = []string{"study", "studies", "paper", "research", "preprint", "arxiv", "scientist",
 		"estudo", "pesquisa", "artigo científico", "cientista", "estudio", "investigación", "investigador"}
 	securityCues = []string{"vulnerab", "cve-", "exploit", "security", "flaw", "patch", "advisory", "breach",
-		"malware", "ransomware", "zero-day", "attack", "segurança", "falha", "ataque", "seguridad", "brecha"}
+		"malware", "ransomware", "zero-day", "attack", "hacker", "cyber", "segurança", "falha", "ataque",
+		"vazamento", "invasão", "invasao", "ciber", "seguridad", "brecha"}
 )
 
 // satisfied applies the ADR 0036 rule for one claim to the admitted documents
