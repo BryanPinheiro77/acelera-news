@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## News sources — 2026-12-15 (#1, #85)
+
+[ADR 0040](decisions/0040-news-source-admission.md) admits twelve sources
+alongside InfoQ (TechCrunch, LWN, CISA, The Record, SecurityWeek,
+BleepingComputer, The New Stack, Tecnoblog, Convergência Digital, Mobile Time,
+Baguete, NeoFeed). `sources.Source` gains path, category and title filters that
+drop sponsored, affiliate and subscriber-only items before storage. Dry-run
+collection from all thirteen live feeds succeeded (Tecnoblog: 24 news items,
+26 filtered). Collection runs only for IDs listed in `WORKER_COLLECTION_SOURCES`.
+
 ## Trusted evidence registry v3 — 2026-12-15 (#82)
 
 [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md) expands

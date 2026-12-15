@@ -1,5 +1,12 @@
 # Initial source research
 
+> **Admitted sources (2026-12-15):** InfoQ plus TechCrunch, LWN.net, CISA, The
+> Record, SecurityWeek, BleepingComputer, The New Stack, Tecnoblog, Convergência
+> Digital, Mobile Time, Baguete and NeoFeed. Feeds, filters and the reuse basis
+> are in [ADR 0040](decisions/0040-news-source-admission.md) and
+> `apps/api/internal/sources/source.go`. The research below is the original
+> 2026-12-09 candidate review.
+
 Reviewed 2026-12-09. This is a candidate list, not an enabled source registry.
 This research did not itself introduce collection. The subsequent local increment
 implements InfoQ collection/persistence with all candidates withheld; no schedule

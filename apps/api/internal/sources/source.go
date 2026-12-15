@@ -8,6 +8,8 @@ import (
 )
 
 // Source is an explicitly admitted publisher, not an arbitrary user-supplied URL.
+// The filters keep sponsored, affiliate and subscriber-only items out of the
+// candidate pipeline; they never widen what ArticleURL accepts.
 type Source struct {
 	ID                    string
 	PermissionURL         string
@@ -17,21 +19,111 @@ type Source struct {
 	Language              string
 	ArticleHosts          []string
 	MinCollectionInterval time.Duration
+	IncludePaths          []string // When set, article paths must start with one of these.
+	ExcludePaths          []string
+	ExcludeCategories     []string // Lowercase substrings of feed item categories.
+	SkipTitlePrefixes     []string
 }
 
-// AdmittedIDs lists the sources Find admits, for queries that must stay
-// within the registry. Keep it in sync with Find.
-func AdmittedIDs() []string { return []string{"infoq"} }
+// registry holds every admitted news source (docs/SOURCES.md). Reuse follows
+// ADR 0035: title, a bounded summary, attribution and a link back.
+var registry = []Source{
+	{ID: "infoq", PermissionURL: "https://www.infoq.com/guidelines/", Name: "InfoQ", FeedURL: "https://feed.infoq.com/",
+		WebsiteURL: "https://www.infoq.com/", Language: "en", ArticleHosts: []string{"www.infoq.com", "infoq.com"}},
+	{ID: "techcrunch", PermissionURL: "https://techcrunch.com/rss-terms-of-use", Name: "TechCrunch", FeedURL: "https://techcrunch.com/feed/",
+		WebsiteURL: "https://techcrunch.com/", Language: "en", ArticleHosts: []string{"techcrunch.com"},
+		ExcludePaths: []string{"/sponsor/", "/sponsored/", "/events/"}},
+	{ID: "lwn", PermissionURL: "https://lwn.net/op/FAQ.lwn", Name: "LWN.net", FeedURL: "https://lwn.net/headlines/rss",
+		WebsiteURL: "https://lwn.net/", Language: "en", ArticleHosts: []string{"lwn.net"},
+		IncludePaths: []string{"/Articles/"}, SkipTitlePrefixes: []string{"[$]"}},
+	{ID: "cisa-news", PermissionURL: "https://www.cisa.gov/notification", Name: "CISA", FeedURL: "https://www.cisa.gov/news.xml",
+		WebsiteURL: "https://www.cisa.gov/", Language: "en", ArticleHosts: []string{"www.cisa.gov", "cisa.gov"},
+		IncludePaths: []string{"/news-events/"}},
+	{ID: "therecord", PermissionURL: "https://www.recordedfuture.com/legal/terms-of-use", Name: "The Record", FeedURL: "https://therecord.media/feed",
+		WebsiteURL: "https://therecord.media/", Language: "en", ArticleHosts: []string{"therecord.media"}},
+	{ID: "securityweek", PermissionURL: "https://www.securityweek.com/", Name: "SecurityWeek", FeedURL: "https://www.securityweek.com/feed/",
+		WebsiteURL: "https://www.securityweek.com/", Language: "en", ArticleHosts: []string{"www.securityweek.com", "securityweek.com"},
+		ExcludeCategories: []string{"sponsor", "webinar", "virtual event"}},
+	{ID: "bleepingcomputer", PermissionURL: "https://www.bleepingcomputer.com/user-agreement/", Name: "BleepingComputer",
+		FeedURL: "https://www.bleepingcomputer.com/feed/", WebsiteURL: "https://www.bleepingcomputer.com/", Language: "en",
+		ArticleHosts: []string{"www.bleepingcomputer.com", "bleepingcomputer.com"}, IncludePaths: []string{"/news/"},
+		ExcludePaths: []string{"/news/deals/", "/news/sponsored/"}},
+	{ID: "thenewstack", PermissionURL: "https://thenewstack.io/terms-of-use/", Name: "The New Stack", FeedURL: "https://thenewstack.io/feed/",
+		WebsiteURL: "https://thenewstack.io/", Language: "en", ArticleHosts: []string{"thenewstack.io"},
+		ExcludeCategories: []string{"sponsor"}},
+	{ID: "tecnoblog", PermissionURL: "https://tecnoblog.net/sobre-o-tb/", Name: "Tecnoblog", FeedURL: "https://tecnoblog.net/feed/",
+		WebsiteURL: "https://tecnoblog.net/", Language: "pt-BR", ArticleHosts: []string{"tecnoblog.net"},
+		IncludePaths: []string{"/noticias/"}},
+	{ID: "convergenciadigital", PermissionURL: "https://convergenciadigital.com.br/politica-de-privacidade-2/", Name: "Convergência Digital",
+		FeedURL: "https://convergenciadigital.com.br/feed/", WebsiteURL: "https://convergenciadigital.com.br/", Language: "pt-BR",
+		ArticleHosts: []string{"convergenciadigital.com.br", "www.convergenciadigital.com.br"},
+		ExcludePaths: []string{"/especiais/", "/patrocinado/"}, ExcludeCategories: []string{"patrocin", "publieditorial"}},
+	{ID: "mobiletime", PermissionURL: "https://www.mobiletime.com.br/politica-de-ia/", Name: "Mobile Time", FeedURL: "https://www.mobiletime.com.br/feed/",
+		WebsiteURL: "https://www.mobiletime.com.br/", Language: "pt-BR", ArticleHosts: []string{"www.mobiletime.com.br", "mobiletime.com.br"},
+		IncludePaths: []string{"/noticias/"}},
+	{ID: "baguete", PermissionURL: "https://www.baguete.com.br/", Name: "Baguete", FeedURL: "https://www.baguete.com.br/rss/noticias/feed",
+		WebsiteURL: "https://www.baguete.com.br/", Language: "pt-BR", ArticleHosts: []string{"www.baguete.com.br", "baguete.com.br"},
+		IncludePaths: []string{"/noticias/"}},
+	{ID: "neofeed", PermissionURL: "https://neofeed.com.br/termos-de-uso/", Name: "NeoFeed", FeedURL: "https://neofeed.com.br/feed/",
+		WebsiteURL: "https://neofeed.com.br/", Language: "pt-BR", ArticleHosts: []string{"neofeed.com.br", "www.neofeed.com.br"},
+		ExcludePaths: []string{"/brand-stories/"}, ExcludeCategories: []string{"branded content", "apresentado por"}},
+}
+
+// AdmittedIDs lists every admitted news source, for queries that must stay
+// within the registry.
+func AdmittedIDs() []string {
+	ids := make([]string, 0, len(registry))
+	for _, source := range registry {
+		ids = append(ids, source.ID)
+	}
+	return ids
+}
 
 func Find(id string) (Source, error) {
-	if id != "infoq" {
-		return Source{}, errors.New("source is not admitted")
+	for _, source := range registry {
+		if source.ID == id {
+			return source, nil
+		}
 	}
-	return Source{
-		ID: "infoq", PermissionURL: "https://www.infoq.com/guidelines/", Name: "InfoQ", FeedURL: "https://feed.infoq.com/",
-		WebsiteURL: "https://www.infoq.com/", Language: "en",
-		ArticleHosts: []string{"www.infoq.com", "infoq.com"},
-	}, nil
+	return Source{}, errors.New("source is not admitted")
+}
+
+// AdmitsItem applies the source's path, category and title filters to an
+// article URL already accepted by ArticleURL.
+func (s Source) AdmitsItem(canonicalURL, title string, categories []string) bool {
+	u, err := url.Parse(canonicalURL)
+	if err != nil {
+		return false
+	}
+	if len(s.IncludePaths) > 0 && !hasPathPrefix(u.Path, s.IncludePaths) {
+		return false
+	}
+	if hasPathPrefix(u.Path, s.ExcludePaths) {
+		return false
+	}
+	for _, prefix := range s.SkipTitlePrefixes {
+		if strings.HasPrefix(strings.TrimSpace(title), prefix) {
+			return false
+		}
+	}
+	for _, category := range categories {
+		category = strings.ToLower(category)
+		for _, excluded := range s.ExcludeCategories {
+			if strings.Contains(category, excluded) {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func hasPathPrefix(path string, prefixes []string) bool {
+	for _, prefix := range prefixes {
+		if strings.HasPrefix(path, prefix) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s Source) ArticleURL(raw string) (string, error) {

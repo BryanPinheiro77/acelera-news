@@ -174,3 +174,36 @@ func TestRetryDateAcceptsDelaysAndDatesWithoutOverflow(t *testing.T) {
 		}
 	}
 }
+
+func TestParseAppliesSourceEditorialFilters(t *testing.T) {
+	now := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+	rss := `<rss version="2.0"><channel>
+<item><guid>n1</guid><title>Notícia sintética</title><link>https://tecnoblog.net/noticias/sintetica/</link><description>Resumo.</description><category>Mercado</category></item>
+<item><guid>a1</guid><title>Oferta sintética</title><link>https://tecnoblog.net/achados/oferta/</link><description>Oferta.</description></item>
+<item><guid>p1</guid><title>Publi sintética</title><link>https://tecnoblog.net/noticias/publi/</link><description>Publi.</description><category>Publieditorial</category></item>
+</channel></rss>`
+	tecnoblog, _ := sources.Find("tecnoblog")
+	batch, err := Parse([]byte(rss), tecnoblog, now)
+	if err != nil || len(batch.Items) != 2 || batch.Filtered != 1 || batch.Rejected != 0 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+	if batch.Items[0].Language != "pt-BR" {
+		t.Fatal("source language not applied")
+	}
+	atom := `<feed xmlns="http://www.w3.org/2005/Atom">
+<entry><id>s1</id><title>Sponsored story</title><link href="https://thenewstack.io/sponsored-story/"/><summary>Paid.</summary><category term="sponsor-vendor"/></entry>
+<entry><id>e1</id><title>Editorial story</title><link href="https://thenewstack.io/editorial-story/"/><summary>News.</summary><category term="AI"/></entry>
+</feed>`
+	newstack, _ := sources.Find("thenewstack")
+	batch, err = Parse([]byte(atom), newstack, now)
+	if err != nil || len(batch.Items) != 1 || batch.Filtered != 1 || batch.Items[0].Title != "Editorial story" {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+}
+
+func TestParseDateAcceptsRFC822TwoDigitYears(t *testing.T) {
+	got := parseDate("Wed, 02 Dec 26 12:00:00 +0000")
+	if got == nil || !got.Equal(time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)) {
+		t.Fatal(got)
+	}
+}
