@@ -77,7 +77,9 @@ func Lookup(raw string) (Classification, bool) {
 // must name owner-controlled paths that end at a full segment.
 var SharedHosts = map[string]bool{"github.com": true, "gitlab.com": true, "huggingface.co": true, "linkedin.com": true,
 	"medium.com": true, "youtube.com": true, "x.com": true, "reddit.com": true, "substack.com": true,
-	"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true}
+	"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true,
+	// gov.br hosts many agencies; two-letter agency paths must not read as locales.
+	"gov.br": true}
 
 var localeSegment = regexp.MustCompile(`^[A-Za-z]{2}(-[A-Za-z]{2})?$`)
 

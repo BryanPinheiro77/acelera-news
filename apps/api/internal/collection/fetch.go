@@ -289,7 +289,8 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 	return batch, nil
 }
 
-var trailingByline = regexp.MustCompile(`\s+By \p{Lu}[\p{L}\p{M}'’.\- ]{1,80}$`)
+// One to four capitalized name words after a final " By ", and nothing else.
+var trailingByline = regexp.MustCompile(`\s+By \p{Lu}[\p{L}\p{M}'’\-]*(?: \p{Lu}[\p{L}\p{M}'’\-]*){0,3}$`)
 
 func parseDate(value string) *time.Time {
 	value = strings.TrimSpace(value)

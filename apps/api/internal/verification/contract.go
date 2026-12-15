@@ -152,7 +152,7 @@ func (r Request) Validate() error {
 		for offset, char := range text {
 			// Every letter and digit must belong to a claim; punctuation and
 			// symbols carry no proposition of their own.
-			if (unicode.IsLetter(char) || unicode.IsDigit(char)) && !covered[field][offset] {
+			if meaningful(char) && !covered[field][offset] {
 				// Position only, never text: callers may log this message.
 				return fmt.Errorf("claim manifest omits display text (%s byte %d of %d)", field, offset, len(text))
 			}
@@ -288,6 +288,13 @@ func mentions(text, subject string) bool {
 }
 
 func wordRune(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
+
+// meaningful runes must belong to a claim: letters, digits and symbols such as
+// %, $, € or + change a fact ("fell 50%" is not "fell 50"). Plain punctuation
+// and spaces carry no proposition.
+func meaningful(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSymbol(r) || r == '%' || r == '‰' || r == '−'
+}
 
 // SameSubject compares model-named and registry subjects without case or
 // spacing differences. It is identity matching, not entity resolution.

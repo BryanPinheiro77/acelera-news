@@ -229,3 +229,15 @@ func TestParseStripsInfoQTrailingByline(t *testing.T) {
 		t.Fatalf("batch=%+v err=%v", batch, err)
 	}
 }
+
+func TestTrailingBylineKeepsOrdinaryText(t *testing.T) {
+	for in, want := range map[string]string{
+		"Feature X is Enabled By Default.":          "Feature X is Enabled By Default.",
+		"The team shipped it. By Steef-Jan Wiggers": "The team shipped it.",
+		"Release notes. By Ana":                     "Release notes.",
+	} {
+		if got := trailingByline.ReplaceAllString(in, ""); got != want {
+			t.Fatalf("%q -> %q", in, got)
+		}
+	}
+}

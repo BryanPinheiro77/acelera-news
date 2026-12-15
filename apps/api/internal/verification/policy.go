@@ -1,9 +1,6 @@
 package verification
 
-import (
-	"strings"
-	"unicode"
-)
+import "strings"
 
 // PolicyVersion is the broad technology policy from ADR 0036. The eligible
 // reason keeps its historical name, offline_policy_satisfied, because stored
@@ -116,21 +113,28 @@ func VerifiedSummary(request Request, assessment Assessment) (summary string, ok
 		return "", false
 	}
 	covered := make([]bool, len(request.Summary))
+	tainted := make([]bool, len(request.Summary)) // Touched by an unsupported claim.
 	for _, claim := range request.Claims {
 		if claim.Field == "title" && !supported[claim.ID] {
 			return "", false
 		}
-		if claim.Field == "summary" && supported[claim.ID] {
-			for i := claim.Start; i < claim.End; i++ {
+		if claim.Field != "summary" {
+			continue
+		}
+		for i := claim.Start; i < claim.End; i++ {
+			if supported[claim.ID] {
 				covered[i] = true
+			} else {
+				tainted[i] = true
 			}
 		}
 	}
 	var kept []string
-	for _, sentence := range sentenceSpans(request.Summary) {
+	for _, sentence := range sentenceSpans(request.Summary, request.Claims) {
 		complete := true
 		for offset, char := range request.Summary[sentence[0]:sentence[1]] {
-			if (unicode.IsLetter(char) || unicode.IsDigit(char)) && !covered[sentence[0]+offset] {
+			at := sentence[0] + offset
+			if tainted[at] || (meaningful(char) && !covered[at]) {
 				complete = false
 				break
 			}
@@ -142,12 +146,22 @@ func VerifiedSummary(request Request, assessment Assessment) (summary string, ok
 	return strings.Join(kept, " "), true
 }
 
-// sentenceSpans splits text after ". ", "! " or "? " (and at the end).
-func sentenceSpans(text string) [][2]int {
+// sentenceSpans splits the summary after ". ", "! " or "? " (and at the end),
+// but never inside a claim span, so abbreviations such as "U.S." or "e.g."
+// cannot isolate part of a claim.
+func sentenceSpans(text string, claims []Claim) [][2]int {
+	inside := func(boundary int) bool {
+		for _, c := range claims {
+			if c.Field == "summary" && c.Start < boundary && boundary < c.End {
+				return true
+			}
+		}
+		return false
+	}
 	var spans [][2]int
 	start := 0
 	for i := 0; i < len(text); i++ {
-		if (text[i] == '.' || text[i] == '!' || text[i] == '?') && (i+1 == len(text) || text[i+1] == ' ') {
+		if (text[i] == '.' || text[i] == '!' || text[i] == '?') && (i+1 == len(text) || text[i+1] == ' ') && !inside(i+1) {
 			spans = append(spans, [2]int{start, i + 1})
 			start = i + 1
 		}

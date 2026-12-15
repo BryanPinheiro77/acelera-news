@@ -285,3 +285,33 @@ func TestVerifiedSummaryRefusesUnsupportedTitlesAndContradictions(t *testing.T) 
 		t.Fatal("an invalid assessment must not publish")
 	}
 }
+
+func TestVerifiedSummaryDropsSentencesTouchedByUnsupportedClaims(t *testing.T) {
+	r, a := partialFixture(t, map[string]string{"s2": "insufficient"})
+	// s2 now overlaps the first sentence too: that sentence must go.
+	r.Claims[2].Start = 10
+	snapshot, _ := SnapshotID(r)
+	a.SnapshotID = snapshot
+	summary, ok := VerifiedSummary(r, a)
+	if !ok || summary != "Pricing is unchanged." {
+		t.Fatalf("got %q %v", summary, ok)
+	}
+}
+
+func TestSentencesNeverSplitInsideAClaim(t *testing.T) {
+	text := "U.S. regulators approved it. Other news."
+	claims := []Claim{{ID: "a", Field: "summary", Start: 0, End: 28}, {ID: "b", Field: "summary", Start: 29, End: len(text)}}
+	spans := sentenceSpans(text, claims)
+	if len(spans) != 2 || text[spans[0][0]:spans[0][1]] != "U.S. regulators approved it." {
+		t.Fatalf("%v", spans)
+	}
+}
+
+func TestSymbolsMustBeCovered(t *testing.T) {
+	r, _ := fixture(t)
+	r.Title = "Revenue fell 50%."
+	r.Claims[0].End = len("Revenue fell 50")
+	if r.Validate() == nil {
+		t.Fatal("an uncovered percent sign was accepted")
+	}
+}
