@@ -18,14 +18,17 @@ import (
 	"golang.org/x/net/html"
 )
 
-const maxFeedBytes = 2 << 20
+const maxFeedBytes = 4 << 20 // Some feeds embed full content we never read (Tecnoblog is ~1.2 MB).
 const maxFeedEntries = 2000
 
 type Batch struct {
 	Items      []articles.Candidate
 	Rejected   int
 	Duplicates int
-	FetchedAt  time.Time
+	// Filtered counts valid items the source's editorial filters skip
+	// (sponsored, affiliate or subscriber-only); they are not stored.
+	Filtered  int
+	FetchedAt time.Time
 }
 
 type Fetcher struct{ Client *http.Client }
@@ -39,13 +42,14 @@ type feed struct {
 }
 
 type rssItem struct {
-	ID          string `xml:"guid"`
-	Title       string `xml:"title"`
-	URL         string `xml:"link"`
-	Description string `xml:"description"`
-	Published   string `xml:"pubDate"`
-	Creator     string `xml:"http://purl.org/dc/elements/1.1/ creator"`
-	Author      string `xml:"author"`
+	ID          string   `xml:"guid"`
+	Title       string   `xml:"title"`
+	URL         string   `xml:"link"`
+	Description string   `xml:"description"`
+	Published   string   `xml:"pubDate"`
+	Creator     string   `xml:"http://purl.org/dc/elements/1.1/ creator"`
+	Author      string   `xml:"author"`
+	Categories  []string `xml:"category"`
 }
 
 type atomEntry struct {
@@ -61,6 +65,9 @@ type atomEntry struct {
 		Rel  string `xml:"rel,attr"`
 		Href string `xml:"href,attr"`
 	} `xml:"link"`
+	Categories []struct {
+		Term string `xml:"term,attr"`
+	} `xml:"category"`
 }
 
 type feedValidators struct{ etag, lastModified string }
@@ -197,6 +204,7 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 	type parsedItem struct {
 		articles.Candidate
 		invalidDate bool
+		categories  []string
 	}
 	items := make([]parsedItem, 0)
 	switch {
@@ -210,7 +218,7 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 			items = append(items, parsedItem{Candidate: articles.Candidate{
 				ExternalID: item.ID, URL: item.URL, Title: item.Title,
 				Summary: item.Description, Author: author, Published: published, Language: source.Language,
-			}, invalidDate: item.Published != "" && published == nil})
+			}, invalidDate: item.Published != "" && published == nil, categories: item.Categories})
 		}
 	case data.XMLName.Local == "feed" && data.XMLName.Space == "http://www.w3.org/2005/Atom":
 		for _, item := range data.Entries {
@@ -227,6 +235,9 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 				Summary: item.Summary, Author: item.Author.Name, Language: source.Language,
 				Published: published, Updated: updated,
 			}, invalidDate: (item.Published != "" && published == nil) || (item.Updated != "" && updated == nil)})
+			for _, category := range item.Categories {
+				items[len(items)-1].categories = append(items[len(items)-1].categories, category.Term)
+			}
 		}
 	default:
 		return Batch{}, errors.New("feed format must be RSS 2.0 or Atom 1.0")
@@ -247,13 +258,21 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 			batch.Rejected++
 			continue
 		}
+		if !source.AdmitsItem(canonical, item.Title, item.Author, parsed.categories) {
+			batch.Filtered++
+			continue
+		}
 		item.URL = canonical
 		if item.ExternalID == "" {
 			item.ExternalID = canonical
 		}
 		// Retain only a bounded discovery excerpt, not feed-provided full content.
-		if text := []rune(item.Summary); len(text) > 1000 {
-			item.Summary = string(text[:1000])
+		limit := 1000
+		if source.SummaryLimit > 0 && source.SummaryLimit < limit {
+			limit = source.SummaryLimit
+		}
+		if text := []rune(item.Summary); len(text) > limit {
+			item.Summary = string(text[:limit])
 		}
 		if seenURLs[canonical] || seenIDs[item.ExternalID] {
 			batch.Duplicates++
@@ -267,7 +286,8 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 
 func parseDate(value string) *time.Time {
 	value = strings.TrimSpace(value)
-	for _, layout := range []string{time.RFC3339Nano, time.RFC1123Z, time.RFC822Z} {
+	// RFC 822 also allows a weekday and two-digit years ("Wed, 02 Dec 26 ...").
+	for _, layout := range []string{time.RFC3339Nano, time.RFC1123Z, time.RFC822Z, "Mon, 02 Jan 06 15:04:05 -0700"} {
 		if parsed, err := time.Parse(layout, value); err == nil {
 			utc := parsed.UTC()
 			return &utc
@@ -275,7 +295,7 @@ func parseDate(value string) *time.Time {
 	}
 	// Go otherwise accepts unknown timezone abbreviations with an invented zero offset.
 	if strings.HasSuffix(value, " GMT") || strings.HasSuffix(value, " UTC") {
-		for _, layout := range []string{time.RFC1123, time.RFC822} {
+		for _, layout := range []string{time.RFC1123, time.RFC822, "Mon, 02 Jan 06 15:04:05 MST"} {
 			if parsed, err := time.ParseInLocation(layout, value, time.UTC); err == nil {
 				utc := parsed.UTC()
 				return &utc
