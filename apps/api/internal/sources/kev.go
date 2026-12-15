@@ -1,7 +1,7 @@
 package sources
 
-// KEV locations describe the accepted offline contract, not runtime admission.
-// Find deliberately does not return this source yet.
+// KEV locations of the official catalog mirror; the source is admitted as a
+// primary source (primary.go, ADR 0047).
 const KEVSourceID = "cisa-kev"
 const KEVFeedURL = "https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json"
 const KEVWebsiteURL = "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"

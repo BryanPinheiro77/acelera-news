@@ -23,8 +23,8 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := articles.Store{Pool: pool}
-	if _, err := sources.Find("arxiv"); err == nil {
-		t.Fatal("arXiv source admitted")
+	if _, err := sources.Find("arxiv"); err != nil {
+		t.Fatal("arXiv must be admitted as a primary source")
 	}
 	// Test-only source row and publication permission, never the runtime registry.
 	if err := store.AdmitSource(ctx, sources.Source{ID: "arxiv", Name: "Synthetic arXiv fixture", FeedURL: "https://example.test/atom", WebsiteURL: "https://example.test", PermissionURL: "https://example.test/terms"}); err != nil {
@@ -83,8 +83,10 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 	}
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions}
 	doc, err := reader.Read(ctx, id, "pt-BR", "original")
-	if err != nil || doc.Content != nil || doc.Research != nil {
-		t.Fatal("disabled admission leaked original abstract")
+	// ADR 0047: arXiv is admitted for its title and summary excerpt; the
+	// complete abstract still needs its separate permission.
+	if err != nil || doc.Content == nil || doc.Research != nil {
+		t.Fatal("real admission must show the summary excerpt without the full abstract", err)
 	}
 	reader.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
 		return readinglanguage.Permissions{ReadOriginal: true, ReadAbstract: true}

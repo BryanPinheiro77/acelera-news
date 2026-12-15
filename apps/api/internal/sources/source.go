@@ -92,6 +92,11 @@ func Find(id string) (Source, error) {
 			return source, nil
 		}
 	}
+	for _, source := range primary {
+		if source.ID == id {
+			return source, nil
+		}
+	}
 	return Source{}, errors.New("source is not admitted")
 }
 
