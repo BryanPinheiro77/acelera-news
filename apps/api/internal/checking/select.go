@@ -35,7 +35,9 @@ type Candidate struct {
 // assessment. Invalid model output is retried like a transient failure,
 // because qualification showed it varies between calls. An eligible result that was never applied
 // (for example, evidence expired first) is retried like a transient failure;
-// one that was applied left the article published. Transient failures and
+// one that was applied left the article published. A partial result (ADR 0042,
+// verified_summary set) is likewise retried until its apply event exists.
+// Transient failures and
 // attempts without any result count toward MaxAttempts. Ordering uses the
 // earlier of publication and collection time, so a future feed date cannot
 // jump the queue.
@@ -49,7 +51,9 @@ WHERE a.publication_status = 'withheld'
     SELECT 1 FROM verification_attempts va
     JOIN verification_results vr ON vr.attempt_id = va.id
     WHERE va.article_id = a.id AND va.content_version = a.content_version
-      AND vr.policy_outcome = 'withheld')
+      AND vr.policy_outcome = 'withheld'
+      AND (vr.verified_summary IS NULL
+           OR EXISTS (SELECT 1 FROM publication_events pe WHERE pe.action_key = 'apply:' || va.id)))
   AND (SELECT count(*) FROM verification_attempts va
        WHERE va.article_id = a.id AND va.content_version = a.content_version) < $3
 ORDER BY COALESCE(LEAST(a.published_at, a.collected_at), a.collected_at) DESC, a.id DESC

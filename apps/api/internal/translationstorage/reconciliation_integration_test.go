@@ -96,7 +96,7 @@ func TestReconcilePublishedRechecksRowsAfterSelection(t *testing.T) {
 	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET source_id='denied-fixture' WHERE id=$1`, denied); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason='' WHERE id=$1`, denied); err != nil {
+	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason='' WHERE id=$1`, denied); err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithTimeout(f.ctx, 4*time.Second)
@@ -172,10 +172,11 @@ func TestReconcilePublishedRejectsInvalidBounds(t *testing.T) {
 func addHistoricalArticle(t *testing.T, f fixture, name, status, language string) int64 {
 	t.Helper()
 	const insert = `INSERT INTO articles(source_id,source_entry_id,original_url,title,summary,author,original_language,
-		collected_at,last_seen_at,content_hash,publication_status,evidence_status,withheld_reason)
+		collected_at,last_seen_at,content_hash,publication_status,evidence_status,withheld_reason,display_summary)
 		VALUES('synthetic',$1,'https://synthetic.invalid/'||$1,'Synthetic historical title','Synthetic historical summary','',$3,
 			now(),now(),$4,$2,CASE WHEN $2='published' THEN 'passed' ELSE 'not_checked' END,
-			CASE WHEN $2='published' THEN '' ELSE 'synthetic' END) RETURNING id`
+			CASE WHEN $2='published' THEN '' ELSE 'synthetic' END,
+			CASE WHEN $2 IN ('published','withdrawn') THEN 'Synthetic historical summary' END) RETURNING id`
 	var id int64
 	if err := f.pool.QueryRow(f.ctx, insert, name, status, language, f.hash[:]).Scan(&id); err != nil {
 		t.Fatal(err)

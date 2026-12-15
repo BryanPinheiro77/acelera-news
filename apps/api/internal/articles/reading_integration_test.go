@@ -38,7 +38,7 @@ func TestPublishedReadingVisibilityAndSnapshot(t *testing.T) {
 		}
 	}
 	// Publish only synthetic fixtures in a random isolated test schema.
-	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',withheld_reason='' WHERE id=$1`, id); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary),withheld_reason='' WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
 	}
 	item, err := store.ReadPublished(ctx, id)
@@ -56,7 +56,7 @@ func TestPublishedReadingVisibilityAndSnapshot(t *testing.T) {
 	if _, err := store.ReadPublished(ctx, id); !errors.Is(err, articles.ErrNotFound) {
 		t.Fatal("withdrawn publication exposed")
 	}
-	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published',withheld_reason='' WHERE id=$1`, id); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),withheld_reason='' WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
 	}
 	fixture.Title = "Synthetic correction"

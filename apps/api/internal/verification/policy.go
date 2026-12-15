@@ -146,6 +146,18 @@ func VerifiedSummary(request Request, assessment Assessment) (summary string, ok
 	return strings.Join(kept, " "), true
 }
 
+// KeepsSentences reports whether every sentence of previous also appears in
+// current. A newer check that still supports all previously displayed
+// sentences may keep the displayed text unchanged (ADR 0042).
+func KeepsSentences(current, previous string) bool {
+	for _, span := range sentenceSpans(previous, nil) {
+		if sentence := strings.TrimSpace(previous[span[0]:span[1]]); sentence != "" && !strings.Contains(current, sentence) {
+			return false
+		}
+	}
+	return true
+}
+
 // sentenceSpans splits the summary after ". ", "! " or "? " (and at the end),
 // but never inside a claim span, so abbreviations such as "U.S." or "e.g."
 // cannot isolate part of a claim.

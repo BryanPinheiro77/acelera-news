@@ -101,12 +101,14 @@ type article struct {
 	status, evidence string
 	lastAttempt      *string
 	barrier          int64
+	display          *string
+	source           string
 }
 
 func lockArticle(ctx context.Context, tx pgx.Tx, id int64) (article, error) {
 	a := article{id: id}
-	err := tx.QueryRow(ctx, `SELECT content_version,content_hash,title,summary,original_language,publication_status,evidence_status,last_verification_attempt_id,publication_barrier_order
-        FROM articles WHERE id=$1 FOR UPDATE`, id).Scan(&a.version, &a.hash, &a.title, &a.summary, &a.originalLanguage, &a.status, &a.evidence, &a.lastAttempt, &a.barrier)
+	err := tx.QueryRow(ctx, `SELECT content_version,content_hash,title,summary,original_language,publication_status,evidence_status,last_verification_attempt_id,publication_barrier_order,display_summary,source_id
+        FROM articles WHERE id=$1 FOR UPDATE`, id).Scan(&a.version, &a.hash, &a.title, &a.summary, &a.originalLanguage, &a.status, &a.evidence, &a.lastAttempt, &a.barrier, &a.display, &a.source)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return article{}, ErrNotFound
 	}
@@ -211,14 +213,15 @@ type checked struct {
 	outcome, reason, applicability string
 	policy                         string
 	manifestVersion                string
+	verifiedSummary                *string
 }
 
 func loadCheck(ctx context.Context, tx pgx.Tx, id string) (checked, error) {
 	var c checked
 	err := tx.QueryRow(ctx, `SELECT a.article_id,a.content_version,a.content_hash,a.title,a.summary,a.capture_order,
-        r.policy_outcome,r.reason,r.applicability,a.policy_version,COALESCE(r.references_manifest->>'version','')
+        r.policy_outcome,r.reason,r.applicability,a.policy_version,COALESCE(r.references_manifest->>'version',''),r.verified_summary
         FROM verification_attempts a JOIN verification_results r ON r.attempt_id=a.id WHERE a.id=$1`, id).
-		Scan(&c.articleID, &c.version, &c.hash, &c.title, &c.summary, &c.order, &c.outcome, &c.reason, &c.applicability, &c.policy, &c.manifestVersion)
+		Scan(&c.articleID, &c.version, &c.hash, &c.title, &c.summary, &c.order, &c.outcome, &c.reason, &c.applicability, &c.policy, &c.manifestVersion, &c.verifiedSummary)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return checked{}, ErrNotFound
 	}

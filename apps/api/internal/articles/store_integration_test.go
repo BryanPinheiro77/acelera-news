@@ -97,11 +97,11 @@ func TestPostgresCollectionAndPublicationBoundary(t *testing.T) {
 	if published != nil || languageEvidence != "source_default" {
 		t.Fatal("unknown date or inferred language was misrepresented")
 	}
-	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published'`); err == nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary)`); err == nil {
 		t.Fatal("database allowed unchecked publication")
 	}
 	// Only isolated synthetic fixtures bypass the pending production evidence policy.
-	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',withheld_reason=''`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary),withheld_reason=''`); err != nil {
 		t.Fatal("synthetic publication setup failed")
 	}
 	items, err = store.ListPublished(ctx, 10, 0)

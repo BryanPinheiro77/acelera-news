@@ -10,6 +10,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/pipelinelog"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
 	"github.com/jackc/pgx/v5"
 )
@@ -105,19 +106,40 @@ func (s *Store) apply(ctx context.Context, attempt string, observed *observedApp
 			evidenceDeadline = &expires
 		}
 		status, evidence, reason := "withheld", "inconclusive", c.reason
+		var display *string // The summary readers and translation will see.
 		switch {
 		case c.outcome == "eligible" && c.reason == "offline_policy_satisfied":
-			status, evidence, reason = "published", "passed", ""
+			status, evidence, reason, display = "published", "passed", "", &c.summary
+		case c.outcome == "withheld" && c.reason == "insufficient_evidence" && c.verifiedSummary != nil:
+			// ADR 0042: title plus only the fully supported sentences. The
+			// displayed text passed verification; the rest is never shown. The
+			// reason marks the publication event as partial for the audit trail.
+			status, evidence, reason, display = "published", "passed", "partial_summary", c.verifiedSummary
 		case c.reason == "contradictory_evidence":
 			evidence = "failed"
+		}
+		// The first publication fixes the displayed text for this content
+		// version, so stored translations always match it. A later check that
+		// would show different text withdraws the article instead.
+		if display != nil && a.display != nil && *display != *a.display {
+			if verification.KeepsSentences(*display, *a.display) {
+				display = a.display // Still fully supported: keep what readers see.
+			} else {
+				status, evidence, reason, display = "withheld", "inconclusive", "display_changed", nil
+			}
+		}
+		// A research summary is an excerpt of an abstract the reader may show
+		// in full, so research items are never published partially.
+		if reason == "partial_summary" && a.source == "arxiv" {
+			status, evidence, reason, display = "withheld", "inconclusive", c.reason, nil
 		}
 		if status != "published" && (a.status == "published" || a.status == "withdrawn") {
 			status = "withdrawn"
 		}
 		updated, err := tx.Exec(ctx, `UPDATE articles SET publication_status=$2,evidence_status=$3,withheld_reason=$4,
-            last_verification_attempt_id=$5,publication_action_key=$6
+            last_verification_attempt_id=$5,publication_action_key=$6,display_summary=COALESCE(display_summary,$8)
 			WHERE id=$1 AND ($7::timestamptz IS NULL OR clock_timestamp() < $7)`,
-			a.id, status, evidence, reason, attempt, key, evidenceDeadline)
+			a.id, status, evidence, reason, attempt, key, evidenceDeadline, display)
 		if err != nil {
 			return ErrUnavailable
 		}

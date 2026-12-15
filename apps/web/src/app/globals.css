@@ -164,6 +164,7 @@ a:hover > .arrow { transform: translateX(3px); }
 .article-row :is(h2, h3) svg { display: inline; width: 18px; height: 18px; margin-inline-start: 0.5rem; color: var(--accent); }
 .article-meta { display: flex; flex-wrap: wrap; gap: 0.35rem 0.85rem; color: var(--muted); font-size: 0.8125rem; line-height: 1.6; }
 .article-summary { margin-bottom: 1rem; line-height: 1.75; }
+.article-partial-note { margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.85rem; }
 .feed-pagination { padding-block: 2rem; }
 .feed-button { font: inherit; font-weight: 600; font-size: 0.9rem; min-height: 44px; padding: 0.75rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); cursor: pointer; }
 .feed-button:hover:not(:disabled) { border-color: var(--accent); }

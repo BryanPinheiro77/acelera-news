@@ -42,7 +42,7 @@ func TestEnqueueBatchRollbackAndCorrectedVersion(t *testing.T) {
 	if _, err := store.Enqueue(f.ctx, key.Snapshot); !errors.Is(err, ErrNotAdmitted) || jobCount(t, f) != 2 {
 		t.Fatal("source correction bypassed renewed publication checks", err)
 	}
-	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`); err != nil {
+	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`); err != nil {
 		t.Fatal(err)
 	}
 	if counts, err := store.Enqueue(f.ctx, key.Snapshot); err != nil || counts.Created != 2 || jobCount(t, f) != 4 {

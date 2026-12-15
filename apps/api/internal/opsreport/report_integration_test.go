@@ -58,7 +58,7 @@ func TestReportReadsOnlyBoundedOperationalAggregates(t *testing.T) {
 	if _, err := history.RecordFailure(ctx, "synthetic-secret-assessed", "budget_exhausted"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`); err != nil {
 		t.Fatal(err)
 	}
 

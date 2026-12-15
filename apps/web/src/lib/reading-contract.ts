@@ -17,6 +17,7 @@ export type ReadingDocument = {
   original_available: boolean;
   translation_kind: "" | "machine" | "human";
   content: { title: string; summary: string } | null;
+  partial_summary?: boolean;
 };
 
 export type ResearchReading = {
@@ -94,5 +95,6 @@ export function parseReading(value: unknown): ReadingDocument {
     reason: d.reason as string, target_language: d.target_language as string, display_language: d.display_language as string,
     original_available: d.original_available, translation_kind: d.translation_kind as ReadingDocument["translation_kind"],
     content: ready ? { title: (d.content as ReadingDocument["content"])!.title, summary: (d.content as ReadingDocument["content"])!.summary } : null,
+    ...(d.partial_summary === true ? { partial_summary: true } : {}),
   };
 }

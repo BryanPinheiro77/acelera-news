@@ -127,7 +127,7 @@ func TestEnqueueAdmissionAndExactSnapshot(t *testing.T) {
 			if scenario == "unknown language" || scenario == "invalid text" {
 				// Source changes invalidate publication and bump the version. Re-admit
 				// only this synthetic fixture to reach input validation on a fresh key.
-				if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`); err != nil {
+				if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`); err != nil {
 					t.Fatal(err)
 				}
 				if err := f.pool.QueryRow(f.ctx, `SELECT content_version FROM articles WHERE id=$1`, key.ArticleID).Scan(&key.ContentVersion); err != nil {

@@ -315,3 +315,12 @@ func TestSymbolsMustBeCovered(t *testing.T) {
 		t.Fatal("an uncovered percent sign was accepted")
 	}
 }
+
+func TestKeepsSentences(t *testing.T) {
+	if !KeepsSentences("A ships. B is new. C costs more.", "A ships. C costs more.") {
+		t.Fatal("superset rejected")
+	}
+	if KeepsSentences("A ships.", "A ships. C costs more.") || !KeepsSentences("anything", "") {
+		t.Fatal("subset accepted or empty previous rejected")
+	}
+}

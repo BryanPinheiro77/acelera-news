@@ -40,7 +40,7 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	const publish = `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`
+	const publish = `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`
 	now := time.Now().UTC()
 	save(now)
 	exec(publish)

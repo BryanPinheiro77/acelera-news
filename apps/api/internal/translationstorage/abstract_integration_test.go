@@ -19,7 +19,7 @@ func abstractFixture(t *testing.T) (fixture, *Store, readinglanguage.Translation
 	f, s, key, allow := repositoryFixture(t)
 	_, err := f.pool.Exec(f.ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope)
  VALUES('arxiv','Synthetic research only','https://preview.invalid/arxiv','https://preview.invalid','https://preview.invalid/terms','metadata_and_summary');
- UPDATE articles SET source_id='arxiv'; UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`)
+ UPDATE articles SET source_id='arxiv'; UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +210,7 @@ func TestAbstractReadySnapshotChangesAndSQLScopeEnforcement(t *testing.T) {
 	_, err = f.pool.Exec(f.ctx, `UPDATE articles SET content_hash=decode(repeat('43',32),'hex');
  UPDATE paper_metadata SET content_version=3,content_hash=decode(repeat('43',32),'hex'),arxiv_version=2,
  metadata=jsonb_set(jsonb_set(metadata,'{abstract}',to_jsonb((metadata->>'abstract')||' A changed final conclusion.')),'{version}','2');
- UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`)
+ UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestAbstractFailureBudgetSizeAndUnknownAdmission(t *testing.T) {
 			f, s, key, _ := abstractFixture(t)
 			switch scenario {
 			case "unknown":
-				_, err := f.pool.Exec(f.ctx, `UPDATE articles SET original_language='und'; UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''; UPDATE paper_metadata SET content_version=3`)
+				_, err := f.pool.Exec(f.ctx, `UPDATE articles SET original_language='und'; UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''; UPDATE paper_metadata SET content_version=3`)
 				if err != nil {
 					t.Fatal(err)
 				}

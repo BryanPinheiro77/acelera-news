@@ -69,7 +69,7 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 	if len(query("", nil, 20, 0)) != 0 {
 		t.Fatal("withheld fixtures leaked")
 	}
-	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published'`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary)`); err != nil {
 		t.Fatal(err)
 	}
 	if items := query("news", []string{"ai", "security"}, 20, 0); len(items) != 2 || items[0].ID != ids[2] || items[1].ID != ids[0] {
@@ -137,7 +137,7 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 	}
 	// Re-publish this corrected synthetic row so this assertion cannot pass only
 	// because the existing publication trigger withheld the source correction.
-	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published' WHERE id=$1`, ids[0]); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, ids[0]); err != nil {
 		t.Fatal(err)
 	}
 	if len(query("news", []string{"ai"}, 20, 0)) != 0 {

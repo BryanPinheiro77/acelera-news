@@ -55,6 +55,8 @@ type Document struct {
 	OriginalAvailable bool                            `json:"original_available"`
 	TranslationKind   readinglanguage.TranslationKind `json:"translation_kind"`
 	Content           *Text                           `json:"content"`
+	// PartialSummary: the summary holds only verified sentences (ADR 0042).
+	PartialSummary bool `json:"partial_summary,omitempty"`
 }
 
 type Research struct {
@@ -121,7 +123,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL,
 		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
-		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable,
+		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,
 		TranslationKind: plan.TranslationKind}
 	if plan.OriginalAvailable {
 		document.OriginalTitle = item.Title

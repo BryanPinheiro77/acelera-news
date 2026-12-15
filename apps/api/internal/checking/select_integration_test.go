@@ -178,6 +178,11 @@ func TestSelectCandidatesRejectsUnboundedLimits(t *testing.T) {
 
 func eligibleAttempt(t *testing.T, pool *pgxpool.Pool, ctx context.Context, attemptID string, articleID int64) {
 	t.Helper()
+	recordAttempt(t, pool, ctx, attemptID, articleID, "supported", "eligible")
+}
+
+func recordAttempt(t *testing.T, pool *pgxpool.Pool, ctx context.Context, attemptID string, articleID int64, summaryVerdict, outcome string) {
+	t.Helper()
 	history := verificationhistory.Store{Pool: pool}
 	c, err := history.Begin(ctx, attemptID, articleID, verificationhistory.Versions{ExtractionPrompt: "synthetic-extract", AssessmentPrompt: "synthetic-assess", Model: "synthetic-model"})
 	must(t, err)
@@ -191,13 +196,17 @@ func eligibleAttempt(t *testing.T, pool *pgxpool.Pool, ctx context.Context, atte
 	must(t, err)
 	a := verification.Assessment{ContractVersion: verification.ContractVersion, SnapshotID: snapshot}
 	for _, claim := range r.Claims {
-		a.Claims = append(a.Claims, verification.ClaimAssessment{ClaimID: claim.ID, Verdict: "supported", Rationale: "Synthetic.",
-			Citations: []verification.Citation{{EvidenceID: "doc", Quote: r.Evidence[0].Text, Relation: "supports"}}})
+		assessed := verification.ClaimAssessment{ClaimID: claim.ID, Verdict: "supported", Rationale: "Synthetic.",
+			Citations: []verification.Citation{{EvidenceID: "doc", Quote: r.Evidence[0].Text, Relation: "supports"}}}
+		if claim.ID == "summary" && summaryVerdict != "supported" {
+			assessed = verification.ClaimAssessment{ClaimID: claim.ID, Verdict: summaryVerdict, Rationale: "Synthetic.", Citations: []verification.Citation{}}
+		}
+		a.Claims = append(a.Claims, assessed)
 	}
 	result, err := history.RecordAssessment(ctx, attemptID, r, a)
 	must(t, err)
-	if result.PolicyOutcome != "eligible" {
-		t.Fatal("fixture must record an eligible result", result.PolicyOutcome)
+	if result.PolicyOutcome != outcome {
+		t.Fatal("fixture recorded", result.PolicyOutcome, result.Reason)
 	}
 }
 
@@ -236,5 +245,24 @@ func TestSelectionRetriesUnappliedEligibleAndIgnoresFutureDatesAndOtherSources(t
 		if c.ArticleID != want[i] {
 			t.Fatalf("got %+v want %v", got, want)
 		}
+	}
+}
+
+// ADR 0042: a partial result (verified title, unsupported summary) that was
+// never applied stays checkable, unlike a plain withheld result.
+func TestSelectionRetriesUnappliedPartialResults(t *testing.T) {
+	pool, ctx := selectionFixture(t)
+	ids := seed(t, pool, ctx, 1)
+	recordAttempt(t, pool, ctx, "t-p1", ids["e1"], "insufficient", "withheld")
+	var verified *string
+	var reason string
+	must(t, pool.QueryRow(ctx, `SELECT verified_summary,reason FROM verification_results WHERE attempt_id='t-p1'`).Scan(&verified, &reason))
+	if verified == nil || *verified != "" {
+		t.Fatalf("verified summary %v reason %s", verified, reason)
+	}
+	got, err := SelectCandidates(ctx, pool, MaxPerRound)
+	must(t, err)
+	if len(got) != 1 || got[0].ArticleID != ids["e1"] {
+		t.Fatalf("unapplied partial result not retried: %+v", got)
 	}
 }

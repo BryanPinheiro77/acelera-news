@@ -15,7 +15,7 @@ func repositoryFixture(t *testing.T) (fixture, *Store, readinglanguage.Translati
 	t.Helper()
 	f := schemaFixture(t)
 	// Visibility/admission overrides exist only in random synthetic test schemas.
-	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=''`); err != nil {
+	if _, err := f.pool.Exec(f.ctx, `UPDATE articles SET publication_status='published',display_summary=COALESCE(display_summary,summary),evidence_status='passed',withheld_reason=''`); err != nil {
 		t.Fatal(err)
 	}
 	allow := &atomic.Bool{}

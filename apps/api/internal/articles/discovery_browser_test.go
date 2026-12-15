@@ -68,7 +68,7 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 		if !published {
 			return nil
 		}
-		_, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published' WHERE id=$1`, id)
+		_, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, id)
 		return err
 	}
 	topics := []articles.Topic{articles.TopicAI, articles.TopicSecurity, articles.TopicDevelopment, articles.TopicScience, articles.TopicOpenSource, articles.TopicWeb}

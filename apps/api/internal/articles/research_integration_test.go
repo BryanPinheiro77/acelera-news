@@ -65,7 +65,7 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 	meta.Version = 2
 	meta.FeedGeneratedAt = now
 	save(articles.Counts{Unchanged: 1})
-	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',withheld_reason=''`); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary),withheld_reason=''`); err != nil {
 		t.Fatal(err)
 	}
 	stored, err := store.ReadPublished(ctx, id)

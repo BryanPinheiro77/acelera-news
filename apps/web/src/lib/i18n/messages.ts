@@ -43,6 +43,7 @@ const entries = {
   readingFailed: ["Não foi possível preparar esta tradução.", "This translation could not be prepared.", "No se pudo preparar esta traducción."],
   originalUnavailable: ["Este conteúdo não está disponível para leitura aqui. Você pode acessar a fonte original.", "This content is not available to read here. You can visit the original source.", "Este contenido no está disponible para leer aquí. Puedes visitar la fuente original."],
   readOriginalHere: ["Ler original aqui", "Read original here", "Leer original aquí"],
+  partialSummary: ["Resumo reduzido às frases confirmadas em fontes confiáveis.", "Summary limited to sentences confirmed by trusted sources.", "Resumen limitado a las frases confirmadas por fuentes confiables."],
   machineTranslation: ["Tradução por IA", "AI translation", "Traducción por IA"],
   humanTranslation: ["Tradução humana", "Human translation", "Traducción humana"],
   originalReading: ["Texto no idioma original", "Text in its original language", "Texto en su idioma original"],

@@ -18,6 +18,7 @@ type completion struct {
 	fingerprint     [32]byte
 	outcome, reason string
 	references      []byte
+	verifiedSummary *string
 }
 
 // RecordAssessment evaluates the supplied response in Go and stores references
@@ -72,7 +73,15 @@ func (s Store) recordAssessment(ctx context.Context, id string, r verification.R
 	if err != nil {
 		return Result{}, ErrInvalid
 	}
-	return s.record(ctx, id, completion{input: &r, snapshot: &snapshot, fingerprint: sha256.Sum256(fingerprint), outcome: decision.Outcome, reason: decision.Reason, references: references})
+	// ADR 0042: Go reduces the summary to fully supported sentences; nil
+	// means no partial publication is possible.
+	var verified *string
+	if decision.Outcome == "withheld" && decision.Reason == "insufficient_evidence" {
+		if text, ok := verification.VerifiedSummary(r, a); ok {
+			verified = &text
+		}
+	}
+	return s.record(ctx, id, completion{input: &r, snapshot: &snapshot, fingerprint: sha256.Sum256(fingerprint), outcome: decision.Outcome, reason: decision.Reason, references: references, verifiedSummary: verified})
 }
 
 // RecordFailure accepts a closed reason vocabulary; never pass provider error
@@ -129,9 +138,9 @@ func (s Store) record(ctx context.Context, id string, c completion) (Result, err
 			result.Applicability = "current"
 		}
 		err = tx.QueryRow(ctx, `INSERT INTO verification_results(attempt_id,request_snapshot,completion_hash,policy_outcome,reason,applicability,
-            observed_content_version,observed_content_hash,references_manifest)
-            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb) RETURNING completed_at`, id, c.snapshot, c.fingerprint[:], c.outcome, c.reason,
-			result.Applicability, result.ObservedVersion, currentHash, string(c.references)).Scan(&result.CompletedAt)
+            observed_content_version,observed_content_hash,references_manifest,verified_summary)
+            VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10) RETURNING completed_at`, id, c.snapshot, c.fingerprint[:], c.outcome, c.reason,
+			result.Applicability, result.ObservedVersion, currentHash, string(c.references), c.verifiedSummary).Scan(&result.CompletedAt)
 		if err != nil {
 			return ErrUnavailable
 		}

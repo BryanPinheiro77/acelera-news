@@ -19,6 +19,7 @@ export type Article = {
   topics?: TopicID[];
   cursor_after?: string;
   reading?: FeedReading;
+  partial_summary?: boolean;
 };
 
 export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
@@ -106,6 +107,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       source_name: text(item.source_name),
       published_at: date(item.published_at),
       source_updated_at: date(item.source_updated_at),
+      ...(item.partial_summary === true ? { partial_summary: true } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

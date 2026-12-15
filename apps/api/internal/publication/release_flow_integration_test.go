@@ -42,7 +42,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		applyErr                               error
 	}{
 		{name: "supported", verdict: "supported", status: "published", reason: "offline_policy_satisfied", excerpt: releaseTitle + " " + releaseSummary, calls: 2},
-		{name: "insufficient", verdict: "insufficient", status: "withheld", reason: "insufficient_evidence", excerpt: releaseTitle, calls: 2},
+		// ADR 0042: the supported title is published alone; the unsupported
+		// summary sentence is never displayed.
+		{name: "insufficient", verdict: "insufficient", status: "published", reason: "partial_summary", excerpt: releaseTitle, calls: 2},
 		{name: "contradicted", verdict: "contradicted", status: "withheld", reason: "contradictory_evidence", excerpt: releaseTitle + " " + conflictingSummary, calls: 2},
 		{name: "budget denied", blockBudget: true, status: "withheld", reason: "budget_exhausted"},
 		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
@@ -201,6 +203,12 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 			}
 			if test.status == "published" {
 				assertReleaseFeed(t, handler, id)
+				var display string
+				var partial bool
+				must(t, s.pool.QueryRow(ctx, "SELECT display_summary, display_summary<>summary FROM articles WHERE id=$1", id).Scan(&display, &partial))
+				if (test.name == "insufficient") != partial || (partial && display != "") || (!partial && display != releaseSummary) {
+					t.Fatalf("displayed summary %q partial=%v", display, partial)
+				}
 			} else {
 				assertReleaseFeed(t, handler)
 			}
