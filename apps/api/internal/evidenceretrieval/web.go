@@ -3,6 +3,7 @@ package evidenceretrieval
 import (
 	"context"
 	"errors"
+	"net/url"
 	"regexp"
 	"sort"
 	"strconv"
@@ -20,7 +21,7 @@ import (
 // Bounds from the evidence excerpt policy: at most three excerpts of 600 code
 // points per document and 1,800 per document overall.
 const (
-	maxWebQueries      = 2
+	maxWebQueries      = 3
 	maxWebResults      = 5
 	maxWebFetches      = 6
 	maxPassages        = 3
@@ -111,6 +112,20 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	}
 	anchors, _ := passageTerms(title, summary, claims)
 	words := keywords(title, summary)
+	// Prefer article pages whose address names the story; drop tag, author,
+	// category and section listings, which only carry teasers.
+	scored := candidates[:0]
+	scores := map[string]int{}
+	for _, c := range candidates {
+		score, listing := articleScore(c.url, words)
+		if listing {
+			continue
+		}
+		scores[c.url] = score
+		scored = append(scored, c)
+	}
+	candidates = scored
+	sort.SliceStable(candidates, func(i, j int) bool { return scores[candidates[i].url] > scores[candidates[j].url] })
 	var documents []WebDocument
 	for _, c := range candidates {
 		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
@@ -155,6 +170,39 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 		return nil, ErrNoEvidence
 	}
 	return documents, nil
+}
+
+var listingSegments = map[string]bool{"tag": true, "tags": true, "author": true, "authors": true, "category": true,
+	"categories": true, "page": true, "topics": true, "topic": true, "archive": true, "archives": true, "search": true}
+
+// articleScore counts story keywords in a URL path and reports listing pages:
+// paths with a listing segment, or short section paths that name nothing
+// from the story (for example /blogs/networking-and-content-delivery/).
+func articleScore(raw string, words []string) (score int, listing bool) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return 0, true
+	}
+	path := strings.ToLower(u.Path)
+	var segments []string
+	for _, segment := range strings.Split(path, "/") {
+		if segment == "" {
+			continue
+		}
+		if listingSegments[segment] {
+			return 0, true
+		}
+		segments = append(segments, segment)
+	}
+	for _, word := range words {
+		if strings.Contains(path, word) {
+			score++
+		}
+	}
+	if len(segments) > 0 && len(segments[0]) <= 5 && strings.Count(segments[0], "-") <= 1 && len(segments[0]) >= 2 && len(segments) > 1 {
+		segments = segments[1:] // Ignore a locale prefix such as cn or pt-br.
+	}
+	return score, score == 0 && len(segments) <= 2 && strings.HasSuffix(path, "/")
 }
 
 // searchQueries uses the displayed text itself, so no extra model call is
