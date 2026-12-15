@@ -33,15 +33,34 @@ func targetFor(project, raw string) (sources.EvidenceTarget, error) {
 		RegistryVersion: trustedevidence.RegistryVersion}, nil
 }
 
+// trackingParams are query parameters that only record how a reader arrived;
+// they never select a different document.
+var trackingParams = map[string]bool{"ref": true, "source": true, "src": true, "fbclid": true, "gclid": true,
+	"mc_cid": true, "mc_eid": true, "topicpagesponsorship": true, "nav": true, "cmpid": true, "sc_channel": true}
+
 // canonicalWebURL applies the same strict shape as release documents: HTTPS,
-// no credentials, port, query or percent-encoding, and an unambiguous path.
+// no credentials, port or percent-encoded path, and an unambiguous path.
+// Tracking parameters are dropped; any other query string is refused.
 func canonicalWebURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
-	if err != nil || len(raw) > 4096 || strings.TrimSpace(raw) != raw || strings.Contains(raw, "%") {
+	if err != nil || len(raw) > 4096 || strings.TrimSpace(raw) != raw || strings.Contains(u.EscapedPath(), "%") {
 		return "", errors.New("invalid evidence URL")
 	}
-	if u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Opaque != "" || u.RawQuery != "" || u.ForceQuery || u.RawPath != "" {
+	if u.Scheme != "https" || u.User != nil || u.Port() != "" || u.Opaque != "" || u.ForceQuery || u.RawPath != "" {
 		return "", errors.New("invalid evidence URL")
+	}
+	if u.RawQuery != "" {
+		query, err := url.ParseQuery(u.RawQuery)
+		if err != nil {
+			return "", errors.New("invalid evidence URL")
+		}
+		for key := range query {
+			lower := strings.ToLower(key)
+			if !strings.HasPrefix(lower, "utm_") && !trackingParams[lower] {
+				return "", errors.New("evidence URL query selects content")
+			}
+		}
+		u.RawQuery = ""
 	}
 	if u.Path == "" {
 		u.Path = "/"

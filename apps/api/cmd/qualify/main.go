@@ -33,6 +33,7 @@ type Case struct {
 	Summary  string     `json:"summary"`
 	Expected string     `json:"expected"` // publish or withhold
 	Note     string     `json:"note"`
+	URL      string     `json:"url,omitempty"` // The article's own link, never evidence.
 	Evidence []Evidence `json:"evidence,omitempty"`
 }
 
@@ -51,9 +52,11 @@ type Result struct {
 	Outcome  string               `json:"outcome"`
 	Reason   string               `json:"reason"`
 	Error    string               `json:"error,omitempty"`
+	Retries  int                  `json:"retries,omitempty"`
 	RunID    string               `json:"run_id"`
 	Claims   []verification.Claim `json:"claims,omitempty"`
 	Sources  []string             `json:"sources,omitempty"`
+	Verdicts []string             `json:"verdicts,omitempty"`
 }
 
 type Report struct {
@@ -168,7 +171,13 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 		return result
 	}
 	input := verification.ExtractionInput{ArticleID: articleID, ContentVersion: 1, Title: c.Title, Summary: c.Summary}
+	// Production retries invalid model output in a later round (within three
+	// attempts), so the experiment allows one retry of that failure alone.
 	extraction, _, err := client.Extract(ctx, input)
+	if invalidOutput(err) {
+		result.Retries++
+		extraction, _, err = client.Extract(ctx, input)
+	}
 	if err != nil {
 		return fail("extract", err)
 	}
@@ -191,7 +200,7 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 			}
 			return results, err
 		})
-		docs, err := retriever.Retrieve(ctx, policy, c.Title, c.Summary, extraction.Claims)
+		docs, err := retriever.Retrieve(ctx, policy, c.Title, c.Summary, c.URL, extraction.Claims)
 		if errors.Is(err, evidenceretrieval.ErrNoEvidence) {
 			result.Reason = "no_admitted_evidence"
 			return result
@@ -215,12 +224,24 @@ func check(ctx context.Context, mode string, articleID int64, c Case, client *de
 		return fail("request", err)
 	}
 	assessment, _, err := client.Assess(ctx, request)
+	if invalidOutput(err) {
+		result.Retries++
+		assessment, _, err = client.Assess(ctx, request)
+	}
 	if err != nil {
 		return fail("assess", err)
+	}
+	for _, claim := range assessment.Claims {
+		result.Verdicts = append(result.Verdicts, claim.ClaimID+":"+claim.Verdict)
 	}
 	decision := verification.Evaluate(request, assessment)
 	result.Outcome, result.Reason = decision.Outcome, decision.Reason
 	return result
+}
+
+func invalidOutput(err error) bool {
+	var failure *deepseek.Failure
+	return errors.As(err, &failure) && (failure.Code == "invalid_extraction_output" || failure.Code == "invalid_assessment_output")
 }
 
 // stopping reports failures that would repeat for every remaining case.
@@ -237,6 +258,9 @@ func stopping(failure string) bool {
 func controlled(err error) string {
 	var failure *deepseek.Failure
 	if errors.As(err, &failure) {
+		if cause := errors.Unwrap(failure); cause != nil && (failure.Code == "invalid_extraction_output" || failure.Code == "invalid_assessment_output") {
+			return failure.Code + " (" + cause.Error() + ")"
+		}
 		return failure.Code
 	}
 	switch {

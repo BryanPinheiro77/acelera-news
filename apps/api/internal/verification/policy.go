@@ -120,7 +120,11 @@ func satisfied(claim Claim, text string, support []Evidence) bool {
 		}
 	}
 	switch claim.Kind {
-	case KindSubjectFact, KindAttributed:
+	case KindSubjectFact:
+		// Company news (funding, layoffs, deals) often appears in the press
+		// before the company comments; two independent outlets also count.
+		return subjectPrimary || (len(outletDomains) >= 2 && len(outletTexts) >= 2)
+	case KindAttributed:
 		return subjectPrimary
 	case KindSecurity:
 		// Incidents are often reported before the company confirms them, so two

@@ -8,10 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strings"
 	"unicode/utf8"
 )
 
-const ExtractionVersion = "extraction-v2"
+const ExtractionVersion = "extraction-v3"
 
 //go:embed extraction.schema.json
 var ExtractionSchema string
@@ -77,15 +78,36 @@ func DecodeExtraction(reader io.Reader, input ExtractionInput) (Extraction, erro
 		return Extraction{}, errors.New("invalid extraction version, snapshot or claims")
 	}
 	claims := make([]Claim, 0, len(wire.Claims))
+	// Models copy text reliably but miscount UTF-8 byte offsets, so the
+	// manifest carries exact quotes and Go derives the spans. A repeated quote
+	// binds to its next occurrence in the same field.
+	next := map[string]int{}
 	for _, raw := range wire.Claims {
-		if err := exactKeys(raw, "id", "field", "start", "end", "kind", "subject"); err != nil {
+		if err := exactKeys(raw, "id", "field", "quote", "kind", "subject"); err != nil {
 			return Extraction{}, err
 		}
-		var claim Claim
-		if err := json.Unmarshal(raw, &claim); err != nil {
+		var item struct {
+			ID      string `json:"id"`
+			Field   string `json:"field"`
+			Quote   string `json:"quote"`
+			Kind    string `json:"kind"`
+			Subject string `json:"subject"`
+		}
+		if err := json.Unmarshal(raw, &item); err != nil {
 			return Extraction{}, errors.New("invalid extraction claim")
 		}
-		claims = append(claims, claim)
+		text, ok := map[string]string{"title": input.Title, "summary": input.Summary}[item.Field]
+		if !ok || strings.TrimSpace(item.Quote) == "" {
+			return Extraction{}, errors.New("invalid claim field or quote")
+		}
+		key := item.Field + "\x00" + item.Quote
+		offset := strings.Index(text[next[key]:], item.Quote)
+		if offset < 0 {
+			return Extraction{}, errors.New("claim quote not found in display text")
+		}
+		start := next[key] + offset
+		next[key] = start + 1
+		claims = append(claims, Claim{ID: item.ID, Field: item.Field, Start: start, End: start + len(item.Quote), Kind: item.Kind, Subject: item.Subject})
 	}
 	request := Request{ArticleID: input.ArticleID, ContentVersion: input.ContentVersion, Title: input.Title, Summary: input.Summary, Claims: claims}
 	if err := request.Validate(); err != nil {
@@ -108,4 +130,29 @@ func exactKeys(body []byte, keys ...string) error {
 		}
 	}
 	return nil
+}
+
+// EncodeExtraction renders a manifest in the wire format DecodeExtraction
+// accepts, deriving each quote from its span. Fixtures and tests use it.
+func EncodeExtraction(e Extraction, input ExtractionInput) ([]byte, error) {
+	type wireClaim struct {
+		ID      string `json:"id"`
+		Field   string `json:"field"`
+		Quote   string `json:"quote"`
+		Kind    string `json:"kind"`
+		Subject string `json:"subject"`
+	}
+	claims := make([]wireClaim, 0, len(e.Claims))
+	for _, c := range e.Claims {
+		text := map[string]string{"title": input.Title, "summary": input.Summary}[c.Field]
+		if c.Start < 0 || c.End > len(text) || c.Start >= c.End {
+			return nil, errors.New("claim span outside display text")
+		}
+		claims = append(claims, wireClaim{c.ID, c.Field, text[c.Start:c.End], c.Kind, c.Subject})
+	}
+	return json.Marshal(struct {
+		Version  string      `json:"contract_version"`
+		Snapshot string      `json:"content_snapshot"`
+		Claims   []wireClaim `json:"claims"`
+	}{e.ContractVersion, e.ContentSnapshot, claims})
 }

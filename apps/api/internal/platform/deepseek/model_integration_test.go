@@ -43,7 +43,7 @@ func TestSyntheticDatasetThroughModelAdapters(t *testing.T) {
 			c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 				var encoded []byte
 				if calls.Add(1) == 1 {
-					encoded, _ = json.Marshal(manifest)
+					encoded, _ = verification.EncodeExtraction(manifest, example.Input)
 				} else {
 					encoded, _ = json.Marshal(assessment)
 				}

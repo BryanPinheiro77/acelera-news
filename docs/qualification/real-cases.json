@@ -4,139 +4,159 @@
   "title": "Cloudflare Cuts DNS Build Delay and Memory Use with Targeted Zone Builds",
   "summary": "Cloudflare extended targeted DNS builds to some zone-setting changes and combined queued work in one scheduler. The company reported an 85% reduction in peak Zone Builder memory. By Mark Silvester",
   "expected": "publish",
-  "note": "O post oficial do blog da Cloudflare confirma a extensão dos builds direcionados a mudanças de configuração de zona, o scheduler unificado e a queda de 85% no pico de memória."
+  "note": "O post oficial do blog da Cloudflare confirma a extensão dos builds direcionados a mudanças de configuração de zona, o scheduler unificado e a queda de 85% no pico de memória.",
+  "url": "https://www.infoq.com/news/2026/12/cloudflare-targeted-dns-builds/"
  },
  {
   "id": "infoq-02",
   "title": "AWS Open-Sources Tokenomics Framework to Control AI Agent Costs",
   "summary": "AWS has open-sourced the Agent Tokenomics Framework, a reference implementation for controlling the token cost of multi-agent applications on Amazon Bedrock AgentCore. By Daniel Dominguez",
   "expected": "publish",
-  "note": "O AWS Open Source Blog (07/12/2026) confirma que o Agent Tokenomics Framework saiu como implementação de referência open source (Apache 2.0) para custo de tokens de agentes no Bedrock AgentCore, com app multiagente de exemplo."
+  "note": "O AWS Open Source Blog (07/12/2026) confirma que o Agent Tokenomics Framework saiu como implementação de referência open source (Apache 2.0) para custo de tokens de agentes no Bedrock AgentCore, com app multiagente de exemplo.",
+  "url": "https://www.infoq.com/news/2026/12/aws-tokenomics-agent/"
  },
  {
   "id": "infoq-03",
   "title": "Java News Roundup: Yupiik BundleBee, ADK for Kotlin, Spring Tools, Azul Payara, JBang, Hibernate",
   "summary": "This week's Java roundup for December 7th, 2026, features news highlighting: new TornadoVM AI Connector and Spring AI Agent utilities; GA releases of Yupiik BundleBee 2.0 and ADK for Kotlin 2.0; point releases of TornadoVM, Spring Tools, JBang and Yupiik Fusion; the third release candidate of Hibernate 8.0; and the December 2026 edition of Azul Payara; and the latest update on Jakarta EE 12. By Mi",
   "expected": "withhold",
-  "note": "É um resumo com mais de dez afirmações e só algumas foram confirmadas (ADK for Kotlin 2.0, Hibernate 8.0 CR3); BundleBee 2.0, o TornadoVM AI Connector, os utilitários do Spring AI Agent, as versões pontuais e a novidade do Jakarta EE 12 ficaram sem fonte primária."
+  "note": "É um resumo com mais de dez afirmações e só algumas foram confirmadas (ADK for Kotlin 2.0, Hibernate 8.0 CR3); BundleBee 2.0, o TornadoVM AI Connector, os utilitários do Spring AI Agent, as versões pontuais e a novidade do Jakarta EE 12 ficaram sem fonte primária.",
+  "url": "https://www.infoq.com/news/2026/12/java-news-roundup-dec07-2026/"
  },
  {
   "id": "infoq-04",
   "title": "Netflix Previews ja, a Terminal Development Environment for Java Modules, Maven, and Gradle",
   "summary": "Netflix previewed ja, a JDK 25+ terminal toolchain for Java that works with module, Maven, and Gradle projects. It bundles standalone tools for resolution, formatting, symbol search, and docs, aimed at developers and coding agents. By A N M Bazlur Rahman",
   "expected": "publish",
-  "note": "O repositório oficial Netflix/ja confirma o preview, o requisito de JDK 25+, o suporte a projetos de módulo, Maven e Gradle, as quatro ferramentas independentes e o foco em agentes de código."
+  "note": "O repositório oficial Netflix/ja confirma o preview, o requisito de JDK 25+, o suporte a projetos de módulo, Maven e Gradle, as quatro ferramentas independentes e o foco em agentes de código.",
+  "url": "https://www.infoq.com/news/2026/12/netflix-ja-java-module-toolchain/"
  },
  {
   "id": "infoq-05",
   "title": "Lyft Extends Production Load Testing to Payment Services with Fake Provider",
   "summary": "Lyft built a fake payment provider to simulate processor failures, retries, and payment scenarios. It extends production load testing to payment services and lets simulated riders validate new workflows without real transactions. It uses token-based scenarios, with plans for record-and-replay and additional payment simulations. By Leela Kumili",
   "expected": "withhold",
-  "note": "O post primário do blog de engenharia da Lyft existe, mas não pôde ser lido (HTTP 403); os outros resultados são cópias da InfoQ, então não deu para confirmar os cenários por token nem os planos de record-and-replay."
+  "note": "O post primário do blog de engenharia da Lyft existe, mas não pôde ser lido (HTTP 403); os outros resultados são cópias da InfoQ, então não deu para confirmar os cenários por token nem os planos de record-and-replay.",
+  "url": "https://www.infoq.com/news/2026/12/lyft-fake-payment-provider/"
  },
  {
   "id": "infoq-06",
   "title": "Microsoft 365 Outage Exposes Weaknesses in Cloud Resilience and Incident Response",
   "summary": "Microsoft's November 12-14, 2026, Microsoft 365 outage has exposed significant weaknesses in the engineering practices supporting its cloud infrastructure. By Craig Risi",
   "expected": "withhold",
-  "note": "A queda de 12-14/11 tem respaldo (PIR preliminar da Microsoft e vários veículos), mas a tese central de que ela 'expôs fraquezas significativas' nas práticas de engenharia é juízo editorial do autor, não verificável, e o próprio PIR dá 13/11 como fim do incidente."
+  "note": "A queda de 12-14/11 tem respaldo (PIR preliminar da Microsoft e vários veículos), mas a tese central de que ela 'expôs fraquezas significativas' nas práticas de engenharia é juízo editorial do autor, não verificável, e o próprio PIR dá 13/11 como fim do incidente.",
+  "url": "https://www.infoq.com/news/2026/12/microsoft-outage-resilience/"
  },
  {
   "id": "infoq-07",
   "title": "Differences between Ethics and Regulation in AI Development",
   "summary": "AI failures affect real people. In her QCon London talk Ethical AI is an Engineering Problem, Clara Higuera recommended treating ethics as a tool that should be engineered across the AI lifecycle. She suggested asking questions about fairness, explainability and transparency, privacy, security, sustainability, monitoring, and accountability, to help embed principles into your AI systems. By Ben Li",
   "expected": "withhold",
-  "note": "O resumo oficial da palestra na QCon confirma a tese de tratar ética como engenharia e cita justiça, transparência, segurança, sustentabilidade, explicabilidade e monitoramento, mas não achei fonte primária para privacidade, accountability nem para a lista de perguntas atribuída a ela."
+  "note": "O resumo oficial da palestra na QCon confirma a tese de tratar ética como engenharia e cita justiça, transparência, segurança, sustentabilidade, explicabilidade e monitoramento, mas não achei fonte primária para privacidade, accountability nem para a lista de perguntas atribuída a ela.",
+  "url": "https://www.infoq.com/news/2026/12/ethics-regulation-AI-software/"
  },
  {
   "id": "infoq-08",
   "title": "Article: Engineering Trust into AI-Led Modernization: Evidence-Based Analysis, Explicit Standards and Bounded Agent Loops",
   "summary": "Generating code faster doesn't make it trustworthy. Reliability in AI-led legacy modernization requires pairing evidence-based architecture analysis and explicit standards with deterministic controls. Through a real-world ORM migration case study, this article details how AST parsers, automated test gates, circuit breakers, and file-by-file rollback loops keep AI agents predictable. By Dominic Per",
   "expected": "withhold",
-  "note": "É um artigo de opinião e estudo de caso do autor, sem fonte primária externa para o caso real de migração de ORM nem para a eficácia dos controles descritos."
+  "note": "É um artigo de opinião e estudo de caso do autor, sem fonte primária externa para o caso real de migração de ORM nem para a eficácia dos controles descritos.",
+  "url": "https://www.infoq.com/articles/engineering-trust-ai-modernization/"
  },
  {
   "id": "infoq-09",
   "title": "Kinference Adds Policy-Driven Inference Control to Kubernetes",
   "summary": "Buoyant, the company behind the Linkerd service mesh, has announced the general availability of Kinference, an open source inference control plane for Kubernetes. The project, pronounced \"kay-inference\", sits on top of the vLLM inference engine and adds routing, load balancing and policy-driven control to self-hosted inference. By Matt Saunders",
   "expected": "withhold",
-  "note": "A Buoyant de fato anunciou 'general availability' no comunicado de imprensa, mas o post oficial do projeto e o próprio release (v0.1.0-alpha.7, helm --devel, API v1alpha1) mostram software alfa, então 'GA' é exagerado."
+  "note": "A Buoyant de fato anunciou 'general availability' no comunicado de imprensa, mas o post oficial do projeto e o próprio release (v0.1.0-alpha.7, helm --devel, API v1alpha1) mostram software alfa, então 'GA' é exagerado.",
+  "url": "https://www.infoq.com/news/2026/12/kinference-kubernetes/"
  },
  {
   "id": "infoq-10",
   "title": "Microsoft Previews Windows Remote Recovery to Repair Unbootable Azure VMs in Place",
   "summary": "Microsoft has released a public preview of Windows Remote Recovery for Azure VMs, which repairs Windows VMs that fail to boot from the Windows Recovery Environment instead of a separate repair VM. Fixes come from Quick Machine Recovery through Windows Update or from custom scripts in Azure Compute Gallery. By Steef-Jan Wiggers",
   "expected": "publish",
-  "note": "O anúncio oficial da Microsoft no Tech Community confirma o public preview, o reparo via WinRE na própria VM (sem anexar o disco a outra VM) e as correções via QMR/Windows Update e pacotes do cliente no Azure Compute Gallery."
+  "note": "O anúncio oficial da Microsoft no Tech Community confirma o public preview, o reparo via WinRE na própria VM (sem anexar o disco a outra VM) e as correções via QMR/Windows Update e pacotes do cliente no Azure Compute Gallery.",
+  "url": "https://www.infoq.com/news/2026/12/azure-vm-remote-recovery/"
  },
  {
   "id": "infoq-11",
   "title": "DuckLabs Extends DuckDB across Many Nodes with DuckDB Scales",
   "summary": "DuckLabs has introduced DuckDB Scales, an extension that lets DuckDB run a single analytical query across many nodes while keeping DuckDB’s SQL dialect. It is available as a preview in Amazon Athena, with an open-source release planned for the first half of 2027. By Robert Krzaczyński",
   "expected": "publish",
-  "note": "Todas as proposições (extensão distribuída, dialeto SQL, preview no Athena, open source no H1 2027) estão no blog da própria DuckLabs."
+  "note": "Todas as proposições (extensão distribuída, dialeto SQL, preview no Athena, open source no H1 2027) estão no blog da própria DuckLabs.",
+  "url": "https://www.infoq.com/news/2026/12/ducklabs-db-scales/"
  },
  {
   "id": "infoq-12",
   "title": "Amazon CloudFront Saw a 4x Traffic Surge During GTA VI Launch",
   "summary": "AWS recently reported that CloudFront delivered significant portions of the 200+ GB Grand Theft Auto VI download, peaking at 122 Tbps of game downloads plus video traffic on Twitch and Amazon IVS. CloudFront download traffic peaked at 4.1 times its normal daily maximum, with cache hit ratios of 98.4% at edge locations and 99.5% within ISP networks. By Renato Losio",
   "expected": "publish",
-  "note": "Todos os números (200+ GB, 122 Tbps, 4,1x, 98,4%/99,5%) constam do post da própria AWS sobre o lançamento."
+  "note": "Todos os números (200+ GB, 122 Tbps, 4,1x, 98,4%/99,5%) constam do post da própria AWS sobre o lançamento.",
+  "url": "https://www.infoq.com/news/2026/12/cloudfront-gta-vi-launch/"
  },
  {
   "id": "infoq-13",
   "title": "Cloudsmith Launches AI Skills Registry for Agent Skills Governance",
   "summary": "At November KubeCon, Cloudsmith announced an AI Skills registry that hosts, caches, and governs agent skills and Claude plugins as versioned package types. The feature lets platform teams proxy trusted GitHub repositories. By Claudio Masolo",
   "expected": "publish",
-  "note": "Press release e changelog da Cloudsmith confirmam o anúncio na KubeCon de novembro, o suporte a skills e plugins Claude versionados e o proxy de repositórios GitHub."
+  "note": "Press release e changelog da Cloudsmith confirmam o anúncio na KubeCon de novembro, o suporte a skills e plugins Claude versionados e o proxy de repositórios GitHub.",
+  "url": "https://www.infoq.com/news/2026/12/cloudsmith-ai-skill-registry/"
  },
  {
   "id": "infoq-14",
   "title": "AWS Launches Elastic Load Balancing for Envoy with Managed Patching and Nitro Isolation",
   "summary": "AWS has made Elastic Load Balancing for Envoy generally available, a load balancer type that runs open-source Envoy on dedicated Nitro-isolated instances in the customer's VPC. Teams keep their Envoy configuration, extensions, and xDS control planes, while AWS handles scaling, patching, and release qualification. By Steef-Jan Wiggers",
   "expected": "withhold",
-  "note": "Quase tudo é confirmado pela AWS, mas a afirmação de que a AWS cuida da 'release qualification' do Envoy não aparece nas fontes primárias encontradas (só upgrades, patching e suporte de versão por dois anos)."
+  "note": "Quase tudo é confirmado pela AWS, mas a afirmação de que a AWS cuida da 'release qualification' do Envoy não aparece nas fontes primárias encontradas (só upgrades, patching e suporte de versão por dois anos).",
+  "url": "https://www.infoq.com/news/2026/12/elb-envoy-generally-available/"
  },
  {
   "id": "infoq-15",
   "title": "C++26 Draft Reopened over Contracts Objections, Now Finalized Again",
   "summary": "For the first time in C++ history, the C++ 26 draft, finalized last March, lost the national-body ballot and was sent back to theISO committee for further review. Most objections were centered on Contracts, which former C++ ISO committee chair Herb Sutter describes as \"the most controversial feature in C++26\". By Sergio De Simone",
   "expected": "publish",
-  "note": "O trip report de Herb Sutter confirma a reprovação inédita da DIS, as objeções centradas em contracts, a citação e a nova finalização técnica."
+  "note": "O trip report de Herb Sutter confirma a reprovação inédita da DIS, as objeções centradas em contracts, a citação e a nova finalização técnica.",
+  "url": "https://www.infoq.com/news/2026/12/cpp-26-contracts-objections/"
  },
  {
   "id": "infoq-16",
   "title": "GitLab 19.6 Expands Agentic Development with Greater AI Governance and Automated Security",
   "summary": "GitLab has released version 19.6, introducing new capabilities across AI-assisted development, agent governance, security automation and developer productivity. By Craig Risi",
   "expected": "publish",
-  "note": "As release notes oficiais do GitLab 19.6 (19/11/2026) listam recursos de governança de agentes/MCP, automação de segurança agêntica e produtividade, cobrindo todas as proposições."
+  "note": "As release notes oficiais do GitLab 19.6 (19/11/2026) listam recursos de governança de agentes/MCP, automação de segurança agêntica e produtividade, cobrindo todas as proposições.",
+  "url": "https://www.infoq.com/news/2026/12/gitlab-19-6-ai-governance/"
  },
  {
   "id": "infoq-17",
   "title": "Anthropic Urges Developers to Strip Outdated Structure from Agent Harnesses",
   "summary": "Anthropic has released \"Unhobbling Agent Harnesses,\". It argues that agent harnesses should eliminate the structure needed by older Claude models, as frontier models can now check their work and handle longer tasks. The post highlights anti-patterns that increase costs without improving accuracy and includes matching prompt-audit and harness-audit commands for Claude Code. By Robert Krzaczyński",
   "expected": "publish",
-  "note": "O post oficial da Anthropic (Lance Martin, 08/12/2026) confirma a tese, os anti-padrões que aumentam custo sem ganho e os comandos prompt-audit/harness-audit no Claude Code."
+  "note": "O post oficial da Anthropic (Lance Martin, 08/12/2026) confirma a tese, os anti-padrões que aumentam custo sem ganho e os comandos prompt-audit/harness-audit no Claude Code.",
+  "url": "https://www.infoq.com/news/2026/12/anthropic-agent-harnesses/"
  },
  {
   "id": "infoq-18",
   "title": "Cloudflare Lets Websites Expose a Search Endpoint for AI Agents",
   "summary": "Cloudflare has introduced Search for Agents, a toggle that indexes a website with AI Search and serves a /.well-known/search endpoint on the site's own domain, so AI agents can query its content instead of crawling page by page. The endpoint returns Markdown passages and supports the new HTTP QUERY method. By Steef-Jan Wiggers",
   "expected": "publish",
-  "note": "O blog oficial da Cloudflare (25/11/2026) confirma o toggle, a indexação via AI Search, o endpoint /.well-known/search no domínio do site, as respostas em Markdown e o suporte ao método QUERY."
+  "note": "O blog oficial da Cloudflare (25/11/2026) confirma o toggle, a indexação via AI Search, o endpoint /.well-known/search no domínio do site, as respostas em Markdown e o suporte ao método QUERY.",
+  "url": "https://www.infoq.com/news/2026/12/cloudflare-search-for-agents/"
  },
  {
   "id": "infoq-19",
   "title": "Hugging Face Introduces Container Repos to Host OCI Images alongside Models",
   "summary": "Hugging Face has added Container Repos, an OCI registry at cr.hf.co that sits next to models on the Hub and uses Xet to deduplicate image layers at the chunk level. By Daniel Dominguez",
   "expected": "publish",
-  "note": "A documentação oficial do Hub confirma o Container Repos, o registry OCI cr.hf.co ao lado dos modelos e a deduplicação por chunk via Xet (plena com o cliente hf containers)."
+  "note": "A documentação oficial do Hub confirma o Container Repos, o registry OCI cr.hf.co ao lado dos modelos e a deduplicação por chunk via Xet (plena com o cliente hf containers).",
+  "url": "https://www.infoq.com/news/2026/12/huggingface-container-repos/"
  },
  {
   "id": "infoq-20",
   "title": "PayPal MCP Gateway Handles 3.6M Tool Calls across Nearly 200 Servers",
   "summary": "PayPal has built an enterprise Model Context Protocol (MCP) gateway connecting nearly 200 servers and 3,318 tools. It centralizes connectivity, identity, authorization, and discovery while preserving caller permissions. One-click installation simplifies client integration, while semantic search reduces the tool definitions exposed to AI models. By Leela Kumili",
   "expected": "publish",
-  "note": "O post oficial do blog de desenvolvedores do PayPal (08/10/2026) confirma os números (cerca de 200 servidores, 3.318 ferramentas, mais de 3,6 mi de chamadas/mês) e todas as características de design citadas."
+  "note": "O post oficial do blog de desenvolvedores do PayPal (08/10/2026) confirma os números (cerca de 200 servidores, 3.318 ferramentas, mais de 3,6 mi de chamadas/mês) e todas as características de design citadas.",
+  "url": "https://www.infoq.com/news/2026/12/paypal-mcp-gateway-tool/"
  }
 ]

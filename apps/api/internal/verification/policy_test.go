@@ -73,7 +73,8 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 		eligible bool
 	}{
 		{"subject fact from its primary source", KindSubjectFact, "synthetic  VENDOR", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
-		{"subject fact from outlets only", KindSubjectFact, "Synthetic vendor", "", twoOutlets, false},
+		{"subject fact from two independent outlets", KindSubjectFact, "Synthetic vendor", "", twoOutlets, true},
+		{"subject fact from one outlet", KindSubjectFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
 		{"attributed statement from the party", KindAttributed, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"attributed statement from outlets", KindAttributed, "Synthetic vendor", "", twoOutlets, false},
 		{"security advisory", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
@@ -201,5 +202,19 @@ func TestSubjectMustAppearAsWholeWords(t *testing.T) {
 		if mentions(tc.text, tc.subject) != tc.ok {
 			t.Fatalf("mentions(%q, %q) != %v", tc.text, tc.subject, tc.ok)
 		}
+	}
+}
+
+func TestCoverageIgnoresPunctuationButNotWords(t *testing.T) {
+	r, _ := fixture(t)
+	// Leave the final period uncovered: still valid.
+	r.Claims[0].End = len(r.Title) - 1
+	if err := r.Validate(); err != nil {
+		t.Fatal("trailing punctuation must not need a claim:", err)
+	}
+	// Leave a word uncovered: invalid.
+	r.Claims[0].End = len(r.Title) - 4
+	if r.Validate() == nil {
+		t.Fatal("an uncovered word was accepted")
 	}
 }

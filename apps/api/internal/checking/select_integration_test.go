@@ -110,7 +110,7 @@ func attempt(t *testing.T, pool *pgxpool.Pool, ctx context.Context, attemptID st
 func TestSelectCandidatesAppliesWindowOrderAndRetryRules(t *testing.T) {
 	pool, ctx := selectionFixture(t)
 	ids := seed(t, pool, ctx, 8)
-	// e8 is too old to check; e7 already reached a terminal outcome; e6 used
+	// e8 is too old to check; e7 had invalid model output, which is retried; e6 used
 	// all three attempts; e5 has two transient failures and stays eligible; e4
 	// has an orphaned attempt from a stopped owner; e3 is published.
 	_, err := pool.Exec(ctx, `UPDATE articles SET collected_at = clock_timestamp() - interval '8 days' WHERE id=$1`, ids["e8"])
@@ -131,7 +131,7 @@ func TestSelectCandidatesAppliesWindowOrderAndRetryRules(t *testing.T) {
 
 	got, err := SelectCandidates(ctx, pool, MaxPerRound)
 	must(t, err)
-	want := []int64{ids["e5"], ids["e4"], ids["e2"], ids["e1"]}
+	want := []int64{ids["e7"], ids["e5"], ids["e4"], ids["e2"], ids["e1"]}
 	if len(got) != len(want) {
 		t.Fatalf("got %+v want %v", got, want)
 	}
@@ -142,7 +142,7 @@ func TestSelectCandidatesAppliesWindowOrderAndRetryRules(t *testing.T) {
 	}
 	limited, err := SelectCandidates(ctx, pool, 2)
 	must(t, err)
-	if len(limited) != 2 || limited[0].ArticleID != ids["e5"] {
+	if len(limited) != 2 || limited[0].ArticleID != ids["e7"] {
 		t.Fatalf("limit not applied: %+v", limited)
 	}
 }
@@ -150,7 +150,9 @@ func TestSelectCandidatesAppliesWindowOrderAndRetryRules(t *testing.T) {
 func TestContentChangeResetsTerminalOutcome(t *testing.T) {
 	pool, ctx := selectionFixture(t)
 	ids := seed(t, pool, ctx, 1)
-	attempt(t, pool, ctx, "t-e1", ids["e1"], "invalid_extraction_output")
+	for i := range MaxAttempts {
+		attempt(t, pool, ctx, "t-e1-"+strconv.Itoa(i), ids["e1"], "invalid_extraction_output")
+	}
 	if got, err := SelectCandidates(ctx, pool, MaxPerRound); err != nil || len(got) != 0 {
 		t.Fatal(got, err)
 	}

@@ -50,7 +50,7 @@ func TestExtractWireAndDataIsolation(t *testing.T) {
 	snapshot, _ := input.SnapshotID()
 	subject := strings.Fields(input.Title)[0]
 	manifest := verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot, Claims: []verification.Claim{{ID: "title-1", Field: "title", End: len(input.Title), Kind: verification.KindSubjectFact, Subject: subject}, {ID: "summary-1", Field: "summary", End: len(input.Summary), Kind: verification.KindSubjectFact, Subject: subject}}}
-	encoded, _ := json.Marshal(manifest)
+	encoded, _ := verification.EncodeExtraction(manifest, input)
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "POST" || r.URL.Path != "/chat/completions" || r.Header.Get("Authorization") != "Bearer synthetic-test-key" {
 			t.Error("unexpected completion route/authentication")

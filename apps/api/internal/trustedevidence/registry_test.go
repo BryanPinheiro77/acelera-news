@@ -44,9 +44,7 @@ func TestEntriesAreConsistent(t *testing.T) {
 // paths that end at a full segment, so /openai/ cannot match /openai-fake.
 // GitHub's own advisory IDs are the one deliberate partial segment.
 func TestSharedHostsAreScoped(t *testing.T) {
-	shared := map[string]bool{"github.com": true, "gitlab.com": true, "huggingface.co": true, "linkedin.com": true,
-		"medium.com": true, "youtube.com": true, "x.com": true, "reddit.com": true, "substack.com": true,
-		"boards.greenhouse.io": true, "jobs.lever.co": true, "jobs.ashbyhq.com": true}
+	shared := SharedHosts
 	for _, e := range entries {
 		if !shared[e.Host] {
 			continue
@@ -183,4 +181,39 @@ func siteURL(host, path string) string {
 		host = "www." + host
 	}
 	return "https://" + host + path
+}
+
+func TestLocalePrefixesOnCompanySitesOnly(t *testing.T) {
+	if c, ok := Lookup("https://aws.amazon.com/cn/blogs/opensource/agent-tokenomics/"); !ok || c.Subject != "AWS" {
+		t.Fatalf("locale-prefixed AWS blog not admitted: %+v %v", c, ok)
+	}
+	if c, ok := Lookup("https://about.gitlab.com/ja-jp/blog/x/"); ok && c.Subject != "GitLab" {
+		t.Fatalf("unexpected %+v", c)
+	}
+	for _, raw := range []string{
+		"https://github.com/ja/kubernetes/kubernetes/releases/", // a user namespace, not a locale
+		"https://aws.amazon.com/cn/marketplace/x/",              // locale does not widen paths
+		"https://aws.amazon.com/xyz/blogs/aws/x/",               // not a locale segment
+	} {
+		if c, ok := Lookup(raw); ok {
+			t.Fatalf("%s admitted as %+v", raw, c)
+		}
+	}
+}
+
+func TestSiteForFindsOwnedNonSharedHosts(t *testing.T) {
+	if host, ok := SiteFor("aws"); !ok || host != "aws.amazon.com" {
+		t.Fatal(host, ok)
+	}
+	if host, ok := SiteFor("Golang"); !ok || host != "go.dev" {
+		t.Fatal(host, ok)
+	}
+	if host, ok := SiteFor("Unknown Vendor"); ok {
+		t.Fatal("unknown subject has a site", host)
+	}
+	for _, e := range entries {
+		if host, ok := SiteFor(e.Subject); e.Tier == primary && ok && SharedHosts[host] {
+			t.Fatalf("site search directed at shared host %s", host)
+		}
+	}
 }

@@ -32,7 +32,8 @@ type Candidate struct {
 }
 
 // Terminal outcomes are not retried until the content changes: a withheld
-// assessment or invalid model output. An eligible result that was never applied
+// assessment. Invalid model output is retried like a transient failure,
+// because qualification showed it varies between calls. An eligible result that was never applied
 // (for example, evidence expired first) is retried like a transient failure;
 // one that was applied left the article published. Transient failures and
 // attempts without any result count toward MaxAttempts. Ordering uses the
@@ -48,8 +49,7 @@ WHERE a.publication_status = 'withheld'
     SELECT 1 FROM verification_attempts va
     JOIN verification_results vr ON vr.attempt_id = va.id
     WHERE va.article_id = a.id AND va.content_version = a.content_version
-      AND (vr.policy_outcome = 'withheld'
-        OR vr.reason IN ('invalid_extraction_output', 'invalid_assessment_output')))
+      AND vr.policy_outcome = 'withheld')
   AND (SELECT count(*) FROM verification_attempts va
        WHERE va.article_id = a.id AND va.content_version = a.content_version) < $3
 ORDER BY COALESCE(LEAST(a.published_at, a.collected_at), a.collected_at) DESC, a.id DESC

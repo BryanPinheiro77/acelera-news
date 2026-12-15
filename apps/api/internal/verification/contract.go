@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/url"
 	"strings"
@@ -149,8 +150,11 @@ func (r Request) Validate() error {
 	}
 	for field, text := range map[string]string{"title": r.Title, "summary": r.Summary} {
 		for offset, char := range text {
-			if !unicode.IsSpace(char) && !covered[field][offset] {
-				return errors.New("claim manifest omits display text")
+			// Every letter and digit must belong to a claim; punctuation and
+			// symbols carry no proposition of their own.
+			if (unicode.IsLetter(char) || unicode.IsDigit(char)) && !covered[field][offset] {
+				// Position only, never text: callers may log this message.
+				return fmt.Errorf("claim manifest omits display text (%s byte %d of %d)", field, offset, len(text))
 			}
 		}
 	}

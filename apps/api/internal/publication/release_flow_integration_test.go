@@ -113,11 +113,14 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 					snapshot, err := input.SnapshotID()
 					must(t, err)
 					body, err := call(ctx, "extract", func() any {
-						return verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
+						// The wire format carries quotes; RawMessage passes it through unchanged.
+						encoded, err := verification.EncodeExtraction(verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
 							Claims: []verification.Claim{
 								{ID: "title", Field: "title", End: len(input.Title), Kind: verification.KindSubjectFact, Subject: "Go"},
 								{ID: "summary", Field: "summary", End: len(input.Summary), Kind: verification.KindSubjectFact, Subject: "Go"},
-							}}
+							}}, input)
+						must(t, err)
+						return json.RawMessage(encoded)
 					})
 					if err != nil {
 						return verification.Extraction{}, err
