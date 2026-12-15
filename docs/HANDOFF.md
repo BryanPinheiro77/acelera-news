@@ -20,6 +20,16 @@ checks and limits. Push authorization and exact-head hosted CI remain pending.
 
 # Project Handoff
 
+## Current #58 presentation (2026-12-15)
+
+Latest user feedback supersedes the sparse layout: News/Papers explicitly share
+topics, internal reading leads the copy, decorative heading rules are removed,
+and topic/reading/FAQ groups use the full available width. Permissions and
+summary/abstract scope remain truthful. Preview 3158 remains synthetic; current
+frontend/browser validation and independent review must match this new head.
+See [surface record](LANDING-RECENT-NEWS.md) for current behavior and checks.
+
+
 ## Landing #58 — second preview revision (local)
 
 Bryan reported that the rounded skeleton promised a different shape from the

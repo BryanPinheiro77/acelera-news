@@ -133,3 +133,31 @@ uses a 128px inset, cover translation/opacity only and individual News/loading
 row targets. The latest timing regression checks a pending block at 80px inside
 the viewport, reveal at 200px, and independent first/third mobile-card arrival.
 Earlier no-cover/group-list descriptions above record the prior audit iteration.
+
+## Product-presentation correction (2026-12-15)
+
+User captures confirmed three presentation defects: format descriptions implied
+topic separation, the reading description emphasized leaving the site, and
+asymmetric coverage/FAQ columns created unused space. Decorative format-heading
+rules were also explicitly rejected. These were corrected at their shared layout
+roots: one full-width coverage group with a two-column topic grid, three reading
+principles below their introduction, and full-width FAQ rows below the heading.
+News/Papers headings now use spacing and type without top rules.
+
+| Before | After |
+|---|---|
+| Acompanhe as mudanças e abra a fonte pra conhecer os detalhes. | Abra a notícia para ler no Acelera News. |
+| Pesquisas em uma área própria, com os assuntos que elas atravessam. | Pesquisas científicas sobre esses mesmos temas, em uma área dedicada. |
+| O texto completo fica aqui? | Posso ler sem sair do site? |
+
+The answer now starts with internal reading and names available summaries and
+abstracts, retaining reproduction permissions and the original link. This fixes
+positioning without claiming full-text mirroring or changing source admission.
+The surface remains acquisition, measured by progression into open reading;
+scope and status claims still follow the existing product/backend contracts.
+
+The author opened updated desktop-dark and mobile-light production captures and
+checked the Orca page: controller hydrated, format rule 0px, coverage full-width,
+FAQ block layout and document overflow 0 at 1195px. Existing browser geometry checks
+cover 390/1000/1440 and both themes. Scoped Impeccable and dictionary copy lint
+passed. These extend the author evidence, not the independent assessment or score.

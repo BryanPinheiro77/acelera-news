@@ -165,3 +165,27 @@ full run, including the new viewport/mobile timing regression, active reduction,
 no-JS reading, main-region Axe and existing reader journeys. Scoped Impeccable
 and motion lint reported no findings. Current ignored captures use timing-*.png.
 Independent cumulative review remains pending; no push or live activation.
+
+## Product-presentation feedback (2026-12-15)
+
+Bryan clarified that both News and Papers cover the supported topics and that
+internal reading must be presented as the main path. The landing now explicitly
+connects both formats to the same topics, with dedicated entry links and one
+full-width topic grid. It removes decorative rules above the format headings and
+the vacant left coverage column. Reading principles form a row below their
+introduction, and practical questions follow their heading across the available
+width, avoiding another vacant title column. Mobile stacks the same groups.
+
+Copy now leads with reading inside Acelera News. Source links remain available,
+and summaries/abstracts and source reproduction permissions are stated honestly.
+This does not enable full-text mirroring, collection, publication or translation
+execution. Existing motion, rounded ready/loading cards, empty/error behavior and
+bounded public reads retain their contracts. The earlier sparse two-column
+presentation is superseded. Full cumulative independent review must use the new
+head; the prior timing review was suspended after this feedback.
+
+Presentation revision checks: lint, installed types, 32 Node tests, production build
+and all 20 Chromium/WebKit journeys passed. Existing main-region Axe, timing,
+no-JS, locale/layout and reader checks remain. Current ignored visual captures
+use presentation-*.png. Scoped Impeccable and dictionary copy lint found no
+issues. Independent review of this new cumulative head remains pending.

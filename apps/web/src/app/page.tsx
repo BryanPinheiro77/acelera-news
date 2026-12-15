@@ -62,8 +62,8 @@ export default async function Home() {
           </div>
           <div className="coverage-layout">
             <div data-landing-reveal className="coverage-note">
-              <p>{m.coverageFirst}<br />{m.coverageSecond}</p>
-              <span className="small-note">{m.coverageNote}</span>
+              <h3>{m.landingCoverageTitle}</h3>
+              <p>{m.coverageNote}</p>
             </div>
             <ul className="coverage-list">
               {coverage.map((topic) => (
@@ -76,7 +76,7 @@ export default async function Home() {
         <LandingRecentNews />
 
         <section id="reading" className="reading-section" aria-labelledby="reading-title">
-          <div data-landing-reveal>
+          <div data-landing-reveal className="reading-overview">
             <h2 id="reading-title" tabIndex={-1}>{m.readingFirst}<br />{m.readingSecond}</h2>
             <p className="reading-intro">{m.landingReadingIntro}</p>
             <Link className="text-link accent-link" href="/feed">{m.explore} <Arrow /></Link>

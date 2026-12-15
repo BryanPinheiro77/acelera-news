@@ -278,3 +278,9 @@ See [the surface brief](docs/LANDING-RECENT-NEWS.md) and
 Bryan subsequently selected rounded desktop News cards. Ready cards and loading
 skeletons now share the existing panel-radius token; mobile retains the editorial
 list. Headline/source hierarchy and the matching geometry remain unchanged.
+
+Formats explicitly share supported topics. Coverage uses a compact two-column
+topic grid (one on narrow mobile), without a vacant explanatory column. Format
+headings have no decorative rules. Reading principles form three columns below
+the introduction; FAQ rows span the available width below their heading. Internal
+reading is the primary path, with original links and reproduction limits clear.
