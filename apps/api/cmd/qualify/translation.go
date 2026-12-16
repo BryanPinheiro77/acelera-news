@@ -97,6 +97,7 @@ type ChallengeItem struct {
 	Original reading.Text `json:"original"`
 	Output   reading.Text `json:"output"`
 	Error    string       `json:"error,omitempty"`
+	Raw      string       `json:"raw,omitempty"`
 }
 
 // translationChallenge translates real cases (title and summary, en) into
@@ -130,14 +131,19 @@ func translationChallenge(key, dsn, casesPath, out string, reviewedAt time.Time)
 		generated, err := client.Generate(ctx, request)
 		if err == nil {
 			var result translation.Result
-			result, err = translation.Decode(generated.Body, request)
+			body, _ := io.ReadAll(io.LimitReader(generated.Body, 1<<20))
 			generated.Body.Close()
+			result, err = translation.Decode(strings.NewReader(string(body)), request)
+			if err != nil {
+				item.Raw = string(body) // Local diagnosis only.
+			}
 			if err == nil {
 				item.Output = result.Text
 			}
 		}
 		if err != nil {
-			item.Error = "structural_or_provider_failure"
+			// Fixed internal codes only; provider bodies never reach errors.
+			item.Error = "failure: " + err.Error()
 			failures++
 		}
 		items = append(items, item)

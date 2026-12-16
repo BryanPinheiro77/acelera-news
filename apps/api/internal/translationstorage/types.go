@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 	"math"
 	"strings"
 	"unicode/utf8"
@@ -85,7 +86,7 @@ func (p Provenance) valid() bool {
 func validText(text *reading.Text) bool {
 	return text != nil && text.Abstract == "" && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
 		!strings.ContainsRune(text.Title, 0) && !strings.ContainsRune(text.Summary, 0) && strings.TrimSpace(text.Title) != "" &&
-		utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1000
+		utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= translation.MaxTranslatedSummaryRunes
 }
 
 func (c Completion) fingerprint() ([32]byte, error) {

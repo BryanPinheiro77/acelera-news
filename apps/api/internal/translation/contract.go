@@ -100,6 +100,10 @@ func (r Request) InputID() (string, error) {
 	return hex.EncodeToString(hash[:]), nil
 }
 
+// MaxTranslatedSummaryRunes leaves room for Portuguese and Spanish, which run
+// 15-30% longer than the English originals limited to 1,000 characters.
+const MaxTranslatedSummaryRunes = 1300
+
 func (r Request) Payload() (Payload, error) {
 	id, err := r.InputID()
 	if err != nil {
@@ -167,7 +171,7 @@ func Decode(reader io.Reader, request Request) (Result, error) {
 		return Result{}, ErrOutput
 	}
 	if values["contract_version"] != Version || values["input_id"] != id || values["target_language"] != string(request.Key.Target) ||
-		!text(values["title"], 500, true) || !text(values["summary"], 1000, false) {
+		!text(values["title"], 500, true) || !text(values["summary"], MaxTranslatedSummaryRunes, false) {
 		return Result{}, ErrOutput
 	}
 	// Missing original summary is not permission to invent one during translation.
