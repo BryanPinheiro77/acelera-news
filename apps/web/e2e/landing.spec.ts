@@ -52,7 +52,7 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await expect(next).not.toHaveAttribute("data-reveal-pending");
 });
 
-test("folded newspaper opens from its front page and turns its sheets with spring physics in both directions", async ({ page }) => {
+test("folded newspaper opens from its front page and turns its sheets with spring physics in both directions", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
@@ -87,6 +87,13 @@ test("folded newspaper opens from its front page and turns its sheets with sprin
   await expect(root.getByRole("article", { name: /escolha o que acompanhar/i })).toHaveCount(1);
   expect(await root.ariaSnapshot()).toContain("Entre por Notícias ou Papers");
   expect((await sample(1 / 3)).turns).toEqual([1, 0, 0]);
+  const faces = await root.locator(".paper-leaf").evaluateAll((leaves) => leaves.map((leaf) => ({
+    front: getComputedStyle(leaf.querySelector(":scope > .paper-right")!).opacity,
+    back: getComputedStyle(leaf.querySelector(":scope > .paper-left")!).opacity,
+  })));
+  expect(faces).toEqual([{ front: "0", back: "1" }, { front: "1", back: "0" }, { front: "1", back: "0" }]);
+  await expect.poll(() => root.locator(".paper-leaf").nth(1).locator(":scope > .paper-right .paper-shot").evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+  await root.locator(".paper-book").screenshot({ path: testInfo.outputPath("settled-first-spread.png") });
   expect((await sample(2 / 3)).turns).toEqual([1, 1, 0]);
   const end = await sample(1);
   expect(end.turns).toEqual([1, 1, 1]);

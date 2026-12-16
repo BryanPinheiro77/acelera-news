@@ -69,6 +69,8 @@ export function LandingWalkthroughMotion() {
         const { leaf, turn, velocity, strips } = sheet;
         const resting = Math.abs(velocity) < 0.002 && (turn <= 0.0005 || turn >= 0.9995);
         leaf.toggleAttribute("data-curling", !resting);
+        // Explicit paint selection avoids WebKit showing a mirrored rear face.
+        leaf.dataset.paperFace = turn > 0.5 ? "back" : "front";
         leaf.style.setProperty("--turn", (resting ? Math.round(turn) : turn).toFixed(4));
         leaf.style.setProperty("--leaf-z", String(turn > 0.5 ? 20 + index : 10 - index));
         if (resting) return;
@@ -152,6 +154,7 @@ export function LandingWalkthroughMotion() {
         sheet.turn = sheet.velocity = sheet.target = 0;
         for (const name of ["--turn", "--leaf-z"]) sheet.leaf.style.removeProperty(name);
         sheet.leaf.removeAttribute("data-curling");
+        sheet.leaf.removeAttribute("data-paper-face");
       }
       for (const name of ["--cast-left", "--cast-right", "--open", "--page-width"]) book!.style.removeProperty(name);
       clearCurls();

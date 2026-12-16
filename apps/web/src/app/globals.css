@@ -555,6 +555,8 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-leaf { display: block; position: absolute; inset: 0 0 0 50%; z-index: var(--leaf-z, 1); transform-origin: 0 50%; transform-style: preserve-3d; transform: rotateY(calc(var(--turn, 0) * -180deg)); }
 .landing-walkthrough[data-paper-book] .paper-leaf > .paper-page { left: 0; width: 100%; backface-visibility: hidden; }
 .landing-walkthrough[data-paper-book] .paper-leaf > .paper-left { transform: rotateY(180deg); }
+.landing-walkthrough[data-paper-book] .paper-leaf[data-paper-face="front"] > .paper-left,
+.landing-walkthrough[data-paper-book] .paper-leaf[data-paper-face="back"] > .paper-right { opacity: 0; pointer-events: none; }
 /* While a sheet moves, its sliced copy carries the whole turn. */
 .paper-curl { display: none; }
 .landing-walkthrough[data-paper-book] .paper-leaf[data-curling] { z-index: 40; transform: none; }
