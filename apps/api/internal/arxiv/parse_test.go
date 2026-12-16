@@ -51,6 +51,27 @@ func TestAnnouncementMetadataAndIdentity(t *testing.T) {
 	}
 }
 
+func TestLanguageComesFromTextWithoutChangingTheAbstract(t *testing.T) {
+	for _, tc := range []struct{ language, text string }{
+		{"en", "We propose a method for the detection of anomalies in the logs of distributed systems. The approach is evaluated on three datasets and it outperforms the baselines that are used in practice."},
+		{"pt", "Este trabalho propõe um método para a detecção de anomalias em registros de sistemas distribuídos. A abordagem é avaliada em três conjuntos de dados e supera os métodos que são usados na prática, com resultados mais estáveis."},
+		{"es", "Este trabajo propone un método para la detección de anomalías en los registros de sistemas distribuidos. El enfoque se evalúa con tres conjuntos de datos y supera a los métodos que se usan en la práctica, con resultados más estables."},
+		{"und", "LLM agents, RAG, GPU kernels: benchmarks."},
+	} {
+		t.Run(tc.language, func(t *testing.T) {
+			entry := strings.Replace(fixtureEntry, "A fictional abstract for isolated tests.", tc.text, 1)
+			batch, err := Parse(fixtureFeed(entry), fixtureNow)
+			if err != nil || len(batch.Items) != 1 {
+				t.Fatalf("parse: %+v %v", batch, err)
+			}
+			item := batch.Items[0]
+			if item.Language != tc.language || item.Summary != tc.text || item.Research.Abstract != tc.text {
+				t.Fatalf("language or source text: %+v", item)
+			}
+		})
+	}
+}
+
 func TestAbstractIsSeparateAndUnknownFieldsStayUnknown(t *testing.T) {
 	abstract := strings.Repeat("é", 1400)
 	entry := strings.Replace(fixtureEntry, "A fictional abstract for isolated tests.", abstract, 1)

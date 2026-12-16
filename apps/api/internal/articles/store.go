@@ -141,6 +141,13 @@ func SaveInTransaction(ctx context.Context, tx pgx.Tx, sourceID string, items []
 			}
 		}
 		if item.Research != nil {
+			languageEvidence := "unknown"
+			if item.Language != "und" {
+				languageEvidence = "arxiv_function_words_v1"
+			}
+			if _, err := tx.Exec(ctx, `UPDATE articles SET language_evidence=$2 WHERE id=$1`, articleID, languageEvidence); err != nil {
+				return Counts{}, errors.New("research language evidence unavailable")
+			}
 			payload, err := json.Marshal(item.Research)
 			if err != nil {
 				return Counts{}, errors.New("research metadata unavailable")
