@@ -14,6 +14,9 @@ Messages `msg_3eebbc343405`, `msg_7ee93530b17d` and `msg_d359d91f9483`
 carried validation and corrected-flow context. After interrupted reviewer turns,
 Bryan requested retrying the same models; `msg_72404dea054f` asks the same bot
 to assess application head `b0613ccb1d690cc02ecaa94d1560bb0eec788b2d`.
+Final request `msg_348f75fd6ff9` includes the documentation-only head
+`5c8f769835a981e32d60bcc879a11a9fd11c46b0` against merge base
+`5da93087dbaa14b2a54552045665a14fbcd65f54`.
 
 ## Findings and corrections
 
@@ -47,11 +50,33 @@ and step text, no repeated decorative furniture, and complete phone screenshots.
 - Inspected the final WebKit first-spread capture and actual 390px light mobile
   view. The advertised sharing image returns HTTP 200 and decodes to 1200×630.
 
-## Pending confirmation and limits
+## Independent assessment and limits
 
-The bot's final corrected-head assessment is pending; author checks are not an
-independent approval. Specialists, if any, must be identified by that assessment.
-No PR, hosted CI result, push, merge or deployment is claimed here.
+On 2026-12-16, reply `msg_cdffad47f791` to `msg_348f75fd6ff9` confirmed no
+remaining blockers in the corrected scope at `5c8f769`. The bot reviewed all
+38 changed files, callers, contracts, dependencies, the six JPEG fixtures and
+the approved sharing PNG/alt text. It independently reconfirmed all four P2
+corrections and the two public-copy corrections. Its final raster capture shows
+the correct WebKit face, and the mobile example is contained in one column.
+
+In its own disposable copy, the reviewer passed 38 Node tests, lint, route
+generation/TypeScript and production build, plus 34 selected Chromium/WebKit
+executions without retries and two navigation/Lenis-cleanup probes (36 browser
+executions total). Its initial probe incorrectly required an empty attribute
+instead of presence; correcting the probe made those two cases pass. These
+results are separate from the author's 62-case run. No specialist or substitute
+reviewer was used. The complete original assessment is attached to Orca item 82;
+its local artifact is `/tmp/acelera-newspaper-review-5c8f769.md`.
+
+Observed desktop cost: 1,445 DOM nodes, 1,010 decorative curl descendants and
+23 image elements selecting three unique resources. The six JPEGs total
+795,405 bytes; the sharing PNG is 519,195 bytes. These are local observations,
+not FPS, INP or physical-device performance certification. The reviewer used
+synthetic/unavailable responses and ran no Go/PostgreSQL suite or hosted CI.
+
+The follow-up commit records this assessment only; it changes no application
+code. Concrete push approval and hosted CI on the published head remain
+required. No PR, push, merge or deployment is claimed here.
 
 Screenshots inside the newspaper remain Portuguese in other interface locales.
 Headless WebKit is not physical Safari certification. Firefox, a manual screen

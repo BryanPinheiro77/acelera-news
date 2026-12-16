@@ -32,8 +32,14 @@ decorative furniture are hidden, story text remains readable and phone images
 are shown without a height crop. On application head `b0613cc`, lint/types/build
 pass and all 62 Chromium/WebKit E2E cases pass, including live locale changes,
 half-turn accessibility, painted faces, three decoded phone images at
-320/390/650px and update-control containment. The final independent assessment
-is pending. No push, PR, hosted CI or merge has occurred.
+320/390/650px and update-control containment. The existing Orca PR Reviewer
+confirmed no remaining blockers on `5c8f769` in reply `msg_cdffad47f791` to
+request `msg_348f75fd6ff9`. It independently ran 38 Node tests, lint/types/build,
+34 selected Chromium/WebKit cases and two navigation/cleanup probes; no
+specialists were used. See [the review record](reviews/0118-landing-newspaper.md).
+The final follow-up records that assessment only; application code remains
+`b0613cc`. No push, PR, hosted CI or merge has occurred; concrete push approval
+and hosted checks remain required.
 
 Material limits: newspaper screenshots remain Portuguese in every interface
 locale, mobile uses compact flat pages, desktop decorative copy repeats other landing
