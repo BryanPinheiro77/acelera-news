@@ -68,7 +68,7 @@ func TestPapersPublishBalancedUpToTheDailyCap(t *testing.T) {
 			meta := articles.ResearchMetadata{ID: id, Version: 1, Abstract: "Synthetic abstract for " + id, Creator: "Fictional author",
 				Categories: []string{category}, PrimaryCategory: category, AnnounceType: "new", FeedGeneratedAt: now}
 			items = append(items, articles.Candidate{Research: &meta, ExternalID: id, URL: "https://arxiv.org/abs/" + id,
-				Title: "Synthetic paper " + id, Summary: meta.Abstract, Author: meta.Creator, Language: "und"})
+				Title: "Synthetic paper " + id, Summary: meta.Abstract, Author: meta.Creator, Language: "en"})
 		}
 	}
 	add(170, "cs.LG")
@@ -94,6 +94,12 @@ func TestPapersPublishBalancedUpToTheDailyCap(t *testing.T) {
 	rows.Close()
 	if counts["cs.CR"] != 20 || counts["cs.SE"] != 5 || counts["cs.LG"] != DailyPaperLimit-25 {
 		t.Fatalf("unbalanced: %v", counts)
+	}
+	// Published English papers are queued for translation into Portuguese.
+	var queued int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM translations t JOIN articles a ON a.id=t.article_id
+		WHERE a.source_id='arxiv' AND a.publication_status='published' AND t.target_language='pt-BR'`).Scan(&queued); err != nil || queued != DailyPaperLimit {
+		t.Fatalf("translation intents for papers: %d %v", queued, err)
 	}
 	again, err := round.Run(ctx)
 	if err != nil || again.Published != 0 {

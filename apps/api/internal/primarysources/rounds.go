@@ -74,7 +74,8 @@ func (p Papers) Run(ctx context.Context) (Result, error) {
 	result.Collected = counts.Inserted + counts.Updated
 	var published int
 	if err := p.Pool.QueryRow(ctx, `SELECT count(*) FROM publication_events e JOIN articles a ON a.id=e.article_id
-		WHERE a.source_id=$1 AND e.reason='primary_source' AND e.occurred_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+		WHERE a.source_id=$1 AND e.reason='primary_source' AND e.action_key LIKE 'primary:%'
+		AND e.occurred_at >= date_trunc('day', clock_timestamp() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
 		sources.ArxivSourceID).Scan(&published); err != nil {
 		return result, errors.New("paper allowance unavailable")
 	}

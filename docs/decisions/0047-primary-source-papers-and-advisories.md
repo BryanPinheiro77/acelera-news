@@ -55,9 +55,9 @@ Bryan decided on 2026-12-15:
 ## Consequences
 
 - Papers and the security advisories area fill from the first pass.
-- arXiv metadata carries no language, so papers keep `und` as their original
-  language and are not machine-translated yet. Inferring the language is a
-  follow-up.
+- arXiv metadata carries no language. [ADR 0048](0048-paper-language-inference.md)
+  adds local inference with abstention to enable the existing title/summary queue;
+  ambiguous papers keep `und`. Complete-abstract translation remains separate.
 - KEV entries are in English and get translated like any published story.
 - The complete abstract is still reachable only through its separate
   permission. The card and the reader show the stored excerpt.
