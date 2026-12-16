@@ -142,6 +142,10 @@ Tektur/Archivo/Inter retain their established brand/product roles.
 
 Flat pages remain available without JavaScript, with reduced motion, at widths
 up to 700px, heights below 620px or whenever the measured stage cannot fit.
+Bryan additionally requested a compact mobile treatment: one small masthead,
+step headings and readable body text followed by complete phone screenshots,
+without repeated mastheads, decorative quotes, briefs or columns. Narrow screens
+also stack the reading-update explanation and example into one column.
 Lenis adds landing-only inertial wheel scrolling from 768px when reduced motion
 is off. Touch keeps native scrolling; the preference menu is exempt. In-page
 links finish by handing keyboard focus to their destination. There is no

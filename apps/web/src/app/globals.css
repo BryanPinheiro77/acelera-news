@@ -577,12 +577,21 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-shot { flex: 0 1 auto; min-height: 0; width: 100%; object-fit: cover; object-position: top center; }
 .landing-walkthrough[data-paper-book] .paper-hint { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
 @media (max-width: 700px) {
-  .paper-book { grid-template-columns: 1fr; --pu: 2cqi; }
+  .paper-book { grid-template-columns: 1fr; --pu: 1cqi; }
+  .paper-page { padding: 1rem; box-shadow: none; }
   .paper-front-page { width: 100%; }
-  .paper-briefs, .paper-column { display: none; }
-  .paper-shot { max-height: min(30rem, 70vh); object-fit: cover; object-position: top; }
-  .paper-right { padding-top: calc(var(--pu) * 1.4); }
-  .paper-page { padding-inline: 1.1rem; }
+  .paper-front-page .paper-masthead { font-size: clamp(1.6rem, 6vw, 2rem); }
+  .paper-front-headline { margin: 1rem 0 0.75rem; font-size: 1.6rem; }
+  .paper-front-standfirst { margin: 0; padding-bottom: 0; border: 0; font-size: 1rem; }
+  .paper-front-seal, .paper-front-index, .paper-left .paper-masthead,
+  .paper-quote, .paper-briefs, .paper-column, .paper-header { display: none; }
+  .paper-issue { margin-top: 0; padding: 0.6rem 0; font-size: 0.65rem; }
+  .paper-headline { margin: 0.75rem 0; padding-bottom: 0.75rem; font-size: clamp(1.3rem, 4vw, 1.65rem); text-align: start; }
+  .paper-body { margin-bottom: 0; font-size: 1rem; line-height: 1.55; text-align: start; hyphens: none; }
+  .paper-picture { display: block; width: min(100%, 24rem); align-self: center; }
+  .paper-shot { max-height: none; }
+  .paper-caption { margin: 0.65rem 0 0; font-size: 0.8rem; }
+  .paper-right:not(.paper-front-page) { padding-top: 0; }
   .paper-left, .paper-right { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .15 0 0 0 0 .1 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), var(--news-paper); }
 }
 .reading-controls { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; }
@@ -603,6 +612,7 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
   .landing-page .coverage-list { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 899px) {
+  .reading-controls { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 }
 @media (max-width: 599px) {
   .landing-page .coverage-list, .landing-direction > dl { grid-template-columns: 1fr; }

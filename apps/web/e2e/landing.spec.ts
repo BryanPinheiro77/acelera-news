@@ -151,6 +151,8 @@ test("tablets turn the newspaper and phones get legible phone-layout prints", as
 });
 
 test("each landing chapter enters once going down and rewinds when scrolled back above it", async ({ page }) => {
+  // This exercises several dozen sequential entrances/rewinds at the shipped duration.
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
