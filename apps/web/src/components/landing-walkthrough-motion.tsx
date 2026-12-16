@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useI18n } from "./i18n-provider";
 
 const STRIPS = 10;
 // Underdamped spring: a released sheet falls past the fold on its own and
@@ -15,6 +16,7 @@ const MAX_CURL = 65;
 // moves a sliced copy bends along its width (more when turned faster).
 // Narrow or short viewports and reduced motion keep the flat pages.
 export function LandingWalkthroughMotion() {
+  const { locale } = useI18n();
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".landing-walkthrough");
     const track = root?.querySelector<HTMLElement>(".paper-track");
@@ -193,6 +195,6 @@ export function LandingWalkthroughMotion() {
       preference.removeEventListener("change", measure);
       document.removeEventListener("visibilitychange", visibilityChanged);
     };
-  }, []);
+  }, [locale]);
   return null;
 }
