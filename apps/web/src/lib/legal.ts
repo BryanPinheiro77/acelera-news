@@ -2,7 +2,7 @@ import type { Locale } from "./i18n/locales";
 
 // Draft legal pages. Every statement describes what the code does today:
 // the language cookie (actions/language.ts), the theme in localStorage
-// (theme-control.tsx), the in-memory request limit keyed by IP
+// (theme-control.tsx), tab-scoped release restoration (release-watch.ts), the in-memory request limit keyed by IP
 // (httpapi/client_limit.go), no analytics and no access logs in Caddy.
 // Revise these together with any change to data handling.
 
@@ -21,8 +21,9 @@ export const privacy: Record<Locale, LegalPage> = {
       { heading: "O que fica no seu navegador", body: [
         "Um cookie chamado acelera-news-language guarda o idioma da interface que você escolheu, por até um ano. Ele não identifica você e serve só para mostrar o site no idioma certo.",
         "O tema claro, escuro ou do sistema fica salvo no armazenamento local do seu navegador e não é enviado ao servidor.",
+        "Para restaurar a leitura depois de uma atualização do site, a aba pode guardar o endereço da página, a posição de rolagem e a data no armazenamento de sessão do navegador. Esses dados não são enviados ao servidor. O registro é removido na tentativa de restauração ou ao fechar a aba; posições com mais de uma hora não são restauradas.",
       ] },
-      { heading: "Endereço IP", body: ["Para evitar abuso, o servidor conta por alguns instantes quantas requisições cada endereço IP faz. Essa contagem fica só na memória do servidor, não é gravada em banco de dados e some quando o servidor reinicia."] },
+      { heading: "Endereço IP", body: ["Para evitar abuso, o servidor limita requisições por endereço IPv4 ou bloco de endereços IPv6. As entradas ficam na memória do servidor até a limpeza por limite de capacidade ou o reinício do processo. Não são gravadas no banco de dados."] },
       { heading: "Links para outros sites", body: ["Ao abrir a fonte original de uma publicação, você vai para outro site, com a política de privacidade dele."] },
       { heading: "Seus direitos", body: [`Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informações sobre o tratamento dos seus dados. Escreva para ${legalContact}.`] },
     ],
@@ -35,8 +36,9 @@ export const privacy: Record<Locale, LegalPage> = {
       { heading: "What stays in your browser", body: [
         "A cookie named acelera-news-language stores the interface language you chose, for up to one year. It does not identify you and only serves to show the site in the right language.",
         "The light, dark or system theme is saved in your browser's local storage and is not sent to the server.",
+        "To restore reading after a site update, the tab may save the page URL, scroll position and timestamp in browser session storage. This data is not sent to the server. The record is removed on a restoration attempt or when the tab closes; positions older than one hour are not restored.",
       ] },
-      { heading: "IP address", body: ["To prevent abuse, the server briefly counts how many requests each IP address makes. This count lives only in the server's memory, is not written to a database and disappears when the server restarts."] },
+      { heading: "IP address", body: ["To prevent abuse, the server limits requests by IPv4 address or IPv6 address block. Entries stay in server memory until capacity cleanup or a process restart. They are not written to the database."] },
       { heading: "Links to other sites", body: ["When you open a publication's original source, you go to another site, under its own privacy policy."] },
       { heading: "Your rights", body: [`Under Brazil's General Data Protection Law (LGPD), you can ask how your data is handled. Write to ${legalContact}.`] },
     ],
@@ -49,8 +51,9 @@ export const privacy: Record<Locale, LegalPage> = {
       { heading: "Lo que queda en tu navegador", body: [
         "Una cookie llamada acelera-news-language guarda el idioma de la interfaz que elegiste, hasta por un año. No te identifica y solo sirve para mostrar el sitio en el idioma correcto.",
         "El tema claro, oscuro o del sistema se guarda en el almacenamiento local de tu navegador y no se envía al servidor.",
+        "Para restaurar la lectura después de una actualización del sitio, la pestaña puede guardar la URL, la posición de desplazamiento y la fecha en el almacenamiento de sesión del navegador. Estos datos no se envían al servidor. El registro se elimina al intentar la restauración o al cerrar la pestaña; no se restauran posiciones de más de una hora.",
       ] },
-      { heading: "Dirección IP", body: ["Para evitar abusos, el servidor cuenta durante unos instantes cuántas solicitudes hace cada dirección IP. Ese conteo vive solo en la memoria del servidor, no se guarda en una base de datos y desaparece cuando el servidor se reinicia."] },
+      { heading: "Dirección IP", body: ["Para evitar abusos, el servidor limita solicitudes por dirección IPv4 o bloque de direcciones IPv6. Las entradas permanecen en la memoria del servidor hasta la limpieza por capacidad o el reinicio del proceso. No se guardan en la base de datos."] },
       { heading: "Enlaces a otros sitios", body: ["Al abrir la fuente original de una publicación, vas a otro sitio, con su propia política de privacidad."] },
       { heading: "Tus derechos", body: [`Según la Ley General de Protección de Datos de Brasil (LGPD), puedes pedir información sobre el tratamiento de tus datos. Escribe a ${legalContact}.`] },
     ],

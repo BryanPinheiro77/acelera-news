@@ -7,7 +7,10 @@ owns the displayed revision date and text; changing data handling requires
 reviewing that text too.
 
 Privacy copy describes the interface-language cookie, local theme preference,
-process-memory client limits and links to external publishers. It does not
+tab-session release restoration (URL, scroll position and timestamp),
+process-memory client limits and links to external publishers. Client entries
+remain until capacity cleanup or process restart; the text does not promise a
+timer-based deletion. It does not
 introduce analytics, consent storage, accounts or tracking. Terms distinguish
 source content from the MIT-licensed code and preserve third-party mark rights.
 These routes implement presentation only; they do not change Go publication,
