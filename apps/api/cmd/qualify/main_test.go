@@ -87,8 +87,9 @@ func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 			t.Errorf("%s constructs a production provider client outside cmd/worker", path)
 		}
 		// cmd/withdraw only withdraws; it needs the enabled store's gate.
+		// Integration tests may exercise the enabled store against isolated schemas.
 		if !strings.HasPrefix(path, "../../cmd/worker/") && !strings.HasPrefix(path, "../../cmd/withdraw/") &&
-			strings.Contains(string(body), "publication.NewProduction(") {
+			!strings.HasSuffix(path, "_integration_test.go") && strings.Contains(string(body), "publication.NewProduction(") {
 			t.Errorf("%s constructs a production publication store outside cmd/worker", path)
 		}
 		return nil

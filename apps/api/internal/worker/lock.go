@@ -14,6 +14,8 @@ const (
 	CollectionLockKey   int64 = 7192046201
 	VerificationLockKey int64 = 7192046202
 	TranslationLockKey  int64 = 7192046203
+	PapersLockKey       int64 = 7192046204
+	AdvisoriesLockKey   int64 = 7192046205
 )
 
 var ErrLockUnavailable = errors.New("worker stage lock unavailable")

@@ -47,7 +47,7 @@ func TestLoadConfigEnablesCollectionOnlyWithAdmittedSources(t *testing.T) {
 	}
 	// An empty list means every admitted source.
 	all, err := LoadConfig(env(base))
-	if err != nil || !slices.Equal(all.Collection.Sources, sources.AdmittedIDs()) {
+	if err != nil || !slices.Equal(all.Collection.Sources, append(sources.AdmittedIDs(), sources.PrimaryIDs()...)) {
 		t.Fatal("empty sources must mean every admitted source", all.Collection.Sources, err)
 	}
 	for _, sources := range []string{"unknown", "infoq,unknown", "infoq,infoq", "infoq,", strings.Repeat("infoq,", 32) + "infoq"} {

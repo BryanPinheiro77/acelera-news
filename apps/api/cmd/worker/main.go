@@ -15,8 +15,10 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/checking"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/primarysources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationrun"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
@@ -30,6 +32,10 @@ const (
 	collectionTick   = time.Minute
 	verificationTick = 15 * time.Minute
 	translationTick  = 5 * time.Minute
+	// arXiv announces once per weekday and asks for gentle polling; the KEV
+	// mirror changes a few times a week.
+	papersTick     = 6 * time.Hour
+	advisoriesTick = 6 * time.Hour
 )
 
 func main() {
@@ -64,12 +70,48 @@ func run() error {
 		slog.Error(warning)
 	}
 	var stages []worker.Stage
-	if cfg.Collection.Enabled {
+	var feeds []string
+	papers, advisories := false, false
+	for _, id := range cfg.Collection.Sources {
+		switch id {
+		case sources.ArxivSourceID:
+			papers = true
+		case sources.KEVSourceID:
+			advisories = true
+		default:
+			feeds = append(feeds, id)
+		}
+	}
+	// Primary sources are published as collected (ADR 0047).
+	publishPrimary := publication.NewProduction(pool).PublishPrimary
+	if cfg.Collection.Enabled && papers {
+		round := primarysources.NewPapers(pool, publishPrimary)
+		stages = append(stages, worker.Stage{
+			Name: "papers", LockKey: worker.PapersLockKey, Interval: papersTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.Run(ctx)
+				slog.InfoContext(ctx, "papers pass", "collected", result.Collected, "published", result.Published)
+				return err
+			},
+		})
+	}
+	if cfg.Collection.Enabled && advisories {
+		round := primarysources.NewAdvisories(pool, publishPrimary)
+		stages = append(stages, worker.Stage{
+			Name: "advisories", LockKey: worker.AdvisoriesLockKey, Interval: advisoriesTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.Run(ctx)
+				slog.InfoContext(ctx, "advisories pass", "collected", result.Collected, "published", result.Published, "not_modified", result.NotModified)
+				return err
+			},
+		})
+	}
+	if cfg.Collection.Enabled && len(feeds) > 0 {
 		schedule := collection.NewSchedule(pool, collection.Fetcher{})
 		stages = append(stages, worker.Stage{
 			Name: "collection", LockKey: worker.CollectionLockKey, Interval: collectionTick,
 			Pass: func(ctx context.Context) error {
-				result, err := schedule.RunPass(ctx, cfg.Collection.Sources)
+				result, err := schedule.RunPass(ctx, feeds)
 				slog.InfoContext(ctx, "collection pass", "claimed", result.Claimed, "completed", result.Completed,
 					"not_modified", result.NotModified, "failed", result.Failed, "skipped", result.Skipped)
 				return err
