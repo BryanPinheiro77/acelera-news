@@ -1,41 +1,37 @@
 # Open Graph artwork
 
-The 1200 × 630 sharing image uses a left-aligned Tektur signature, Archivo headline,
-Inter supporting copy, and a three-dimensional publication stack on the right.
-The dark green/mint palette belongs to Acelera News. Bryan requested the composition
-and tactile depth seen in his Fleury, KPMG agent, aiiaHub, Ravel, Midea Web, and
-aiia-drive project references. Their logos, copy, screenshots, and source assets
-are not distributed with this repository.
+The sharing image is the 1200 × 630 newspaper composition approved by Bryan on
+2026-12-16: Tektur signature, Archivo headline, Inter supporting copy and a
+perspective newspaper stack on the right. The stack is vertically centered and
+its picture contains the AceleraDev community logo on a dark background.
+Acelera News retains its own electric-N symbol and mint/dark green identity.
 
-`apps/web/src/app/opengraph-image.tsx` composes the actual fonts and electric-N
-vector with `public/brand/og-news-stack.png`. Typography is rendered in code, so
-the illustration cannot alter the selected lettering. The image is generated
-during the Next.js production build, with no runtime AI calls.
+## Delivery and provenance
 
-## Illustration provenance
+`apps/web/src/app/opengraph-image.png` is the approved, pre-rendered composition.
+`opengraph-image.alt.txt` supplies its accessible description. Next.js discovers
+both through its static metadata file convention, includes dimensions in the
+page metadata and serves the PNG without font loading or image generation at
+request time. Changing the asset changes the generated metadata URL cache key.
 
-The transparent PNG is an AI-generated marketing illustration created on
-2026-12-09 through the image-generation tool. It depicts abstract publications,
-not actual articles or a screenshot of implemented product features. Two local
-reference images informed material and lighting only; they remain outside Git.
-The tool did not expose a specific model identifier.
+The newspaper was composed in HTML/CSS and captured locally at 1200 × 630,
+with Oswald and Libre Caslon Text for newspaper typography. Its headings and
+column rules are decorative marketing artwork, not real publications.
+The community logo came from the image used on the
+[AceleraDev waiting-list page](https://aceleradev.com.br/lista-de-espera/):
+`img/v3/5TG7G4YXHDZJ5Q5Y9R0WQ4A553.png`, retrieved on 2026-12-16.
+Bryan explicitly requested its inclusion. The third-party mark retains its
+owner’s rights; its inclusion does not establish official endorsement.
 
-Generation brief:
-
-> Create an original isolated stack of rounded off-white publication sheets in
-> three-quarter perspective, with mint abstract thumbnails and raised typesetting
-> bars. Use refined matte paper/ceramic materials, upper-left lighting, soft contact
-> shadows, transparent surroundings, and deep green ambient shading. No readable
-> text, brands, numbers, people, browser chrome, or copied reference objects.
-
-To inspect the final composition, build/start the web application and open
-`/opengraph-image`. Set `SITE_URL` to the approved real origin before deployment;
-local previews do not verify third-party social crawler behavior or caches.
+The former AI-generated publication illustration remains at
+`public/brand/og-news-stack.png` as a historical brand asset; it is no longer
+used by sharing metadata. It was created on 2026-12-09 through image generation
+and contains abstract sheets, not real articles.
 
 ## Verification
 
-ESLint, TypeScript, and the production build passed. The local image endpoint
-returned the inspected 1200 × 630 PNG with embedded fonts, illustration, and
-unclipped copy. The landing metadata advertises the image, dimensions, and alt
-text. The existing design scan passed its four static gates. Social-platform
-crawling and cache invalidation remain unverified until deployment is approved.
+Build/start the web application and inspect the landing’s `og:image` metadata,
+then fetch its advertised `/opengraph-image.png` URL. The sharing E2E check
+verifies the URL, alt text, HTTP response and actual PNG dimensions.
+Set `SITE_URL` to the approved origin for deployment. Local checks do not
+verify external social crawler behavior or invalidate already shared previews.
