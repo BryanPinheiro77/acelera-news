@@ -67,7 +67,9 @@ func TestQualificationCasesAreWellFormed(t *testing.T) {
 
 // Only this command may construct the qualification client, and only
 // cmd/worker may construct the production provider client; cmd/withdraw may
-// also construct the production publication store, only to withdraw.
+// also construct the production publication store, only to withdraw. The
+// explicitly applied paper-language repair (ADR 0048) may correct and republish
+// an already published primary paper atomically, without a provider client.
 func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 	err := filepath.WalkDir("../..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") {
@@ -87,8 +89,9 @@ func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 			t.Errorf("%s constructs a production provider client outside cmd/worker", path)
 		}
 		// cmd/withdraw only withdraws; it needs the enabled store's gate.
-		if !strings.HasPrefix(path, "../../cmd/worker/") && !strings.HasPrefix(path, "../../cmd/withdraw/") &&
-			strings.Contains(string(body), "publication.NewProduction(") {
+		// Integration tests may exercise the enabled store against isolated schemas.
+		if !strings.HasPrefix(path, "../../cmd/worker/") && !strings.HasPrefix(path, "../../cmd/withdraw/") && !strings.HasPrefix(path, "../../cmd/paper-language/") &&
+			!strings.HasSuffix(path, "_integration_test.go") && strings.Contains(string(body), "publication.NewProduction(") {
 			t.Errorf("%s constructs a production publication store outside cmd/worker", path)
 		}
 		return nil

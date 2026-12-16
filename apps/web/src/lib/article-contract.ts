@@ -47,7 +47,7 @@ function parseFeedReading(value: unknown, locale: Locale): FeedReading {
     const body = content as Record<string, unknown>;
     const title = text(body.title);
     const summary = text(body.summary);
-    if (!title.trim() || Array.from(title).length > 500 || Array.from(summary).length > 1000) throw new Error("Invalid feed translation");
+    if (!title.trim() || Array.from(title).length > 500 || Array.from(summary).length > 1300) throw new Error("Invalid feed translation"); // Translations run longer than originals.
     return { status, display_language: locale, translation_kind, content: { title, summary } };
   }
   if ((status !== "original" && status !== "queued" && status !== "pending" && status !== "failed" && status !== "unavailable") ||

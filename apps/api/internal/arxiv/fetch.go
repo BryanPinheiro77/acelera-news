@@ -17,9 +17,13 @@ type Collector struct {
 	enabled bool
 }
 
-// New never enables source execution. No command/environment switch creates an
-// enabled collector; local package tests use an explicit private transport gate.
+// New never enables source execution; local package tests use an explicit
+// private transport gate.
 func New() *Collector { return &Collector{gate: make(chan struct{}, 1)} }
+
+// NewProduction returns the enabled collector for the worker's papers stage
+// (ADR 0047). It keeps the one-request-per-three-seconds pacing.
+func NewProduction() *Collector { return &Collector{gate: make(chan struct{}, 1), enabled: true} }
 
 func (c *Collector) Fetch(ctx context.Context) (Batch, error) {
 	if c == nil || !c.enabled {

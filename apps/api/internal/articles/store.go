@@ -129,7 +129,25 @@ func SaveInTransaction(ctx context.Context, tx pgx.Tx, sourceID string, items []
 		if err != nil {
 			return Counts{}, errors.New("candidate persistence failed")
 		}
+		// A new or changed story starts as news with its source's default
+		// topics; verification refines it for this exact version.
+		if item.Research == nil && (len(matches) == 0 || !bytes.Equal(matches[0].hash, hash[:])) {
+			_, err = tx.Exec(ctx, `INSERT INTO article_discovery(article_id,content_version,content_hash,content_type,topics)
+			SELECT id,content_version,content_hash,'news',$2::text[] FROM articles WHERE id=$1
+			ON CONFLICT(article_id) DO UPDATE SET content_version=EXCLUDED.content_version,content_hash=EXCLUDED.content_hash,content_type=EXCLUDED.content_type,topics=EXCLUDED.topics`,
+				articleID, defaultTopics(sourceID))
+			if err != nil {
+				return Counts{}, errors.New("candidate classification failed")
+			}
+		}
 		if item.Research != nil {
+			languageEvidence := "unknown"
+			if item.Language != "und" {
+				languageEvidence = "arxiv_function_words_v1"
+			}
+			if _, err := tx.Exec(ctx, `UPDATE articles SET language_evidence=$2 WHERE id=$1`, articleID, languageEvidence); err != nil {
+				return Counts{}, errors.New("research language evidence unavailable")
+			}
 			payload, err := json.Marshal(item.Research)
 			if err != nil {
 				return Counts{}, errors.New("research metadata unavailable")
@@ -185,4 +203,19 @@ func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Ar
 		return nil, errors.New("articles unavailable")
 	}
 	return items, nil
+}
+
+// defaultTopics are the admitted source's catalog topics, or none.
+func defaultTopics(sourceID string) []string {
+	source, err := sources.Find(sourceID)
+	if err != nil {
+		return []string{}
+	}
+	topics := []string{}
+	for _, topic := range source.DefaultTopics {
+		if knownTopic(Topic(topic)) {
+			topics = append(topics, topic)
+		}
+	}
+	return topics
 }

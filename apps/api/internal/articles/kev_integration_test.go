@@ -27,8 +27,8 @@ func kevFixture(t *testing.T) (articles.Store, *pgxpool.Pool, articles.KEVCatalo
 	if err := store.AdmitSource(ctx, sources.Source{ID: sources.KEVSourceID, Name: "Synthetic KEV fixture", FeedURL: sources.KEVFeedURL, WebsiteURL: sources.KEVWebsiteURL, PermissionURL: sources.KEVPermissionURL}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := sources.Find(sources.KEVSourceID); err == nil {
-		t.Fatal("test setup admitted a real source")
+	if _, err := sources.Find(sources.KEVSourceID); err != nil {
+		t.Fatal("KEV must be admitted as a primary source")
 	}
 	at := time.Now().UTC().Truncate(time.Second)
 	released := at.Add(-3 * time.Hour)

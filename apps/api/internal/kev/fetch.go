@@ -25,6 +25,10 @@ type Collector struct {
 // the private gate and endpoint. No command, environment switch or scheduler uses it.
 func New() *Collector { return &Collector{endpoint: sources.KEVFeedURL} }
 
+// NewProduction returns the enabled collector for the worker's advisories
+// stage (ADR 0047).
+func NewProduction() *Collector { return &Collector{endpoint: sources.KEVFeedURL, enabled: true} }
+
 type Response struct {
 	Catalog     articles.KEVCatalog
 	Validators  articles.KEVValidators

@@ -141,7 +141,8 @@ func gate(lookup func(string) (string, bool), name string) (bool, error) {
 
 func collectionSources(raw string) ([]string, error) {
 	if raw == "" {
-		return sources.AdmittedIDs(), nil // Default: every admitted source.
+		// Default: every admitted feed plus the primary sources (ADR 0047).
+		return append(sources.AdmittedIDs(), sources.PrimaryIDs()...), nil
 	}
 	parts := strings.Split(raw, ",")
 	if len(parts) > maxCollectionSources {

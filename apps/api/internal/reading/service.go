@@ -151,7 +151,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 
 func validText(text *Text) bool {
 	return text != nil && text.Abstract == "" && utf8.ValidString(text.Title) && utf8.ValidString(text.Summary) &&
-		strings.TrimSpace(text.Title) != "" && utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1000
+		strings.TrimSpace(text.Title) != "" && utf8.RuneCountInString(text.Title) <= 500 && utf8.RuneCountInString(text.Summary) <= 1300 // translation.MaxTranslatedSummaryRunes
 }
 
 func validTranslationText(value *Text, scope readinglanguage.Scope) bool {

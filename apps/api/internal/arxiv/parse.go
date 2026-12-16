@@ -14,6 +14,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/paperlanguage"
 )
 
 const MaxFeedBytes = 2 << 20
@@ -167,12 +168,13 @@ func parseEntry(value entry, generated, now time.Time) (articles.Candidate, erro
 	if utf8.RuneCountInString(author) > 300 {
 		author = ""
 	}
-	return articles.Candidate{Research: &meta, ExternalID: id, URL: canonical, Title: title, Summary: string(excerpt), Author: author, Language: "und"}, nil
+	return articles.Candidate{Research: &meta, ExternalID: id, URL: canonical, Title: title, Summary: string(excerpt), Author: author, Language: paperlanguage.Detect(title + " " + meta.Abstract)}, nil
 }
 
 // Parse handles announcement Atom, not the legacy search API's different dates.
 // A repeat/cross-listing uses one base ID. Never turn an unversioned identity or
-// supplied DOI into guessed version, language or peer-review status.
+// supplied DOI into guessed version or peer-review status. Language inference
+// uses the validated text separately; it is not supplied by the Atom feed.
 func Parse(body []byte, now time.Time) (Batch, error) {
 	if len(body) > MaxFeedBytes || !utf8.Valid(body) {
 		return Batch{}, errors.New("invalid or oversized Atom body")

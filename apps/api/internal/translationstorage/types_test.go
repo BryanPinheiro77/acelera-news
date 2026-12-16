@@ -2,6 +2,7 @@ package translationstorage
 
 import (
 	"errors"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 	"strings"
 	"testing"
 
@@ -35,7 +36,7 @@ func TestCompletionValidationAndFingerprint(t *testing.T) {
 	}
 	for _, mutate := range []func(*Completion){
 		func(c *Completion) { c.Text = nil }, func(c *Completion) { c.Text.Title = "\t\u00a0" }, func(c *Completion) { c.Text.Summary = string([]byte{0xff}) },
-		func(c *Completion) { c.Text.Title = "a\x00b" }, func(c *Completion) { c.Text.Title = strings.Repeat("á", 501) }, func(c *Completion) { c.Text.Summary = strings.Repeat("á", 1001) },
+		func(c *Completion) { c.Text.Title = "a\x00b" }, func(c *Completion) { c.Text.Title = strings.Repeat("á", 501) }, func(c *Completion) { c.Text.Summary = strings.Repeat("á", translation.MaxTranslatedSummaryRunes+1) },
 		func(c *Completion) { c.Kind = "" }, func(c *Completion) { c.Provenance.Model = "" }, func(c *Completion) { c.Provenance.Provider = "https://secret.example" },
 		func(c *Completion) { c.Outcome = "stale" }, func(c *Completion) { c.Reason = "provider_failure" },
 	} {

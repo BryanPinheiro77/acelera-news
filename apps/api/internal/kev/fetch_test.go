@@ -18,8 +18,9 @@ func TestDisabledAndUnadmittedByDefault(t *testing.T) {
 	if _, err := New().Fetch(context.Background(), articles.KEVState{}); !errors.Is(err, ErrDisabled) {
 		t.Fatal(err)
 	}
-	if _, err := sources.Find(sources.KEVSourceID); err == nil {
-		t.Fatal("KEV became admitted")
+	// KEV is admitted as a primary source (ADR 0047); New still never fetches.
+	if _, err := sources.Find(sources.KEVSourceID); err != nil || !sources.IsPrimary(sources.KEVSourceID) {
+		t.Fatal("KEV is not admitted as a primary source")
 	}
 }
 
