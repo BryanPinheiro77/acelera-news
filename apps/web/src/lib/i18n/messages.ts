@@ -175,7 +175,7 @@ const entries = {
   audienceSecurity: ["Quem cuida de segurança", "Security teams", "Quienes cuidan la seguridad"],
   audienceSecurityDetail: ["Vulnerabilidades e alertas oficiais no mesmo feed.", "Vulnerabilities and official advisories in the same feed.", "Vulnerabilidades y alertas oficiales en el mismo feed."],
   audienceResearch: ["Quem pesquisa ou estuda", "Researchers and students", "Quienes investigan o estudian"],
-  audienceResearchDetail: ["Papers do arXiv com o resumo no seu idioma.", "arXiv papers with the abstract in your language.", "Papers de arXiv con el resumen en tu idioma."],
+  audienceResearchDetail: ["Papers do arXiv com resumos e traduções quando disponíveis.", "arXiv papers with summaries and translations when available.", "Papers de arXiv con resúmenes y traducciones cuando estén disponibles."],
   audienceLead: ["Quem decide", "Decision-makers", "Quienes deciden"],
   audienceLeadDetail: ["O que o mercado lá fora está fazendo, sem esperar a tradução de alguém.", "What the market abroad is doing, without waiting for someone to translate it.", "Lo que hace el mercado afuera, sin esperar la traducción de nadie."],
   landingNewsDescription: ["Para acompanhar lançamentos, mudanças em ferramentas e acontecimentos do setor. Abra uma publicação e leia o resumo disponível dentro do site.", "Follow releases, changes to tools and industry developments. Open a publication and read the available summary on the site.", "Sigue lanzamientos, cambios en herramientas y acontecimientos del sector. Abre una publicación y lee el resumen disponible dentro del sitio."],
