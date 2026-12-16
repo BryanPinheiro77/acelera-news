@@ -1,3 +1,47 @@
+## Newspaper landing and sharing artwork — 2026-12-16
+
+Issue [#118](https://github.com/BryanPinheiro77/acelera-news/issues/118), local
+branch `feat/118-landing-newspaper-scroll`, continues the recovered Claude session
+`714b9052-21a1-4d2f-8dfe-5bac532143ae` in the `landing-newspaper` worktree.
+Bryan approved the newspaper Open Graph with the AceleraDev community logo in
+its picture and requested centering the entire stack, then applying it and
+committing the complete local landing batch for PR review.
+
+The batch contains the folded newspaper walkthrough, spring/curl turns,
+landing-only smooth wheel scrolling, directional reveals, desktop/phone
+illustrative screenshots, shared footer, localized `/privacy` and `/terms`,
+topic-menu sizing and the approved static sharing PNG plus alt text.
+See [ADR 0041](decisions/0041-landing-recent-news-and-motion.md),
+[sharing provenance](OPEN-GRAPH.md) and [legal-page scope](LEGAL-PAGES.md).
+Main through `5da9308` was merged locally without conflicts; no backend change
+is introduced by this batch.
+
+Lint, types, build, 38 frontend unit tests and the original 54 Chromium/WebKit
+E2E cases passed on application head `a8a6f53`. The existing Orca PR Reviewer
+then found stale translated bending copies after a platform-language change
+and loss of the semantic story at a stopped half-turn. Four failing-before
+regressions confirmed both defects across the two engines. Corrections rebuild
+copies on locale changes and hide original-page paint without hiding its
+accessibility semantics. Further review found a mirrored WebKit rear face,
+compressed mobile update controls and two copy discrepancies. Separate fixes
+select painted faces explicitly, stack the controls and align paper/privacy
+copy with actual translation rights, tab storage and client-entry retention.
+
+Bryan also requested compacting the mobile newspaper: repeated mastheads and
+decorative furniture are hidden, story text remains readable and phone images
+are shown without a height crop. On application head `b0613cc`, lint/types/build
+pass and all 62 Chromium/WebKit E2E cases pass, including live locale changes,
+half-turn accessibility, painted faces, three decoded phone images at
+320/390/650px and update-control containment. The final independent assessment
+is pending. No push, PR, hosted CI or merge has occurred.
+
+Material limits: newspaper screenshots remain Portuguese in every interface
+locale, mobile uses compact flat pages, desktop decorative copy repeats other landing
+sections and physical-device/assistive-technology/performance certification is
+not claimed. Broader reading audit #23 stays open. The approved community mark
+does not establish official endorsement. No deployment, source/provider
+activation or paid call is part of this increment.
+
 ## Paper language and translation recovery — 2026-12-15
 
 Continuing Claude's local `feat/paper-language` work in `abuse`: the arXiv parser

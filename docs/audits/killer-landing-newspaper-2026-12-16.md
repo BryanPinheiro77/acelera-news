@@ -1,5 +1,11 @@
 # Killer: landing `/` (newspaper walkthrough)
 
+Historical design audit from the recovered Claude session. The gate, counts and
+pending decisions below describe its earlier snapshots, not a final technical
+approval of the current branch. Bryan subsequently approved committing the
+current presentation on 2026-12-16, including the scoped newspaper typography.
+Current verification and independent-review status are recorded in HANDOFF.md.
+
 **Tier** T2 route · **Score** 48/100 at first pass (gate closed); after the fixes below the gate is open (+20) and five of seven slop items are fixed; the interrogation was not re-run, so no new total is claimed · **Verdict** goes to PR only after decision 2 and the fonts question
 **Surface** A acquisition (moves: first visit → opening `/feed`)
 
