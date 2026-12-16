@@ -82,6 +82,10 @@ test("folded newspaper opens from its front page and turns its sheets with sprin
   const opening = await sample(1 / 6);
   expect(opening.turns[0]).toBeGreaterThan(0.2); expect(opening.turns[0]).toBeLessThan(0.8);
   expect(opening.curling).toBe(1);
+  // A stopped half-turn must not remove the only semantic story while its
+  // decorative bending copies remain hidden from assistive technology.
+  await expect(root.getByRole("article", { name: /escolha o que acompanhar/i })).toHaveCount(1);
+  expect(await root.ariaSnapshot()).toContain("Entre por Notícias ou Papers");
   expect((await sample(1 / 3)).turns).toEqual([1, 0, 0]);
   expect((await sample(2 / 3)).turns).toEqual([1, 1, 0]);
   const end = await sample(1);

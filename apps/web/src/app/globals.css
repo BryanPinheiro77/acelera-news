@@ -558,7 +558,8 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 /* While a sheet moves, its sliced copy carries the whole turn. */
 .paper-curl { display: none; }
 .landing-walkthrough[data-paper-book] .paper-leaf[data-curling] { z-index: 40; transform: none; }
-.landing-walkthrough[data-paper-book] .paper-leaf[data-curling] > .paper-page { visibility: hidden; }
+/* The visual copy replaces paint only; the original story stays accessible. */
+.landing-walkthrough[data-paper-book] .paper-leaf[data-curling] > .paper-page { opacity: 0; pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-leaf[data-curling] > .paper-curl { display: block; position: absolute; inset: 0; transform-style: preserve-3d; }
 .paper-strip { position: absolute; top: 0; left: 0; width: calc(var(--page-width) / 10); height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
 .paper-strip .paper-strip { left: 100%; }
