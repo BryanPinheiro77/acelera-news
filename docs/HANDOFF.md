@@ -1,5 +1,18 @@
 ## Newspaper landing and sharing artwork — 2026-12-16
 
+Publication follow-up: Bryan approved pushing `f2956d9` and opening
+[PR #119](https://github.com/BryanPinheiro77/acelera-news/pull/119). The existing
+PR Reviewer posted its [independent assessment](https://github.com/BryanPinheiro77/acelera-news/pull/119#issuecomment-7779506441).
+Hosted run `49857747167` passed Go/PostgreSQL/frontend and 92 of 93 browser
+cases; one WebKit pause-time comparison failed (644ms → 573ms), consistent
+with an unconfirmed clock-synchronization hypothesis not reproduced locally.
+A local test-only follow-up awaits the same animation's `ready`
+promise and checks its identity, paused state and absence of pending work before
+the unchanged exact 120ms freeze/resume assertions. Lint/types and 16 targeted
+Chromium/WebKit repetitions passed. Application files are unchanged. The new
+follow-up requires concrete push approval and hosted verification; no merge
+is authorized.
+
 Issue [#118](https://github.com/BryanPinheiro77/acelera-news/issues/118), local
 branch `feat/118-landing-newspaper-scroll`, continues the recovered Claude session
 `714b9052-21a1-4d2f-8dfe-5bac532143ae` in the `landing-newspaper` worktree.
@@ -39,7 +52,8 @@ request `msg_348f75fd6ff9`. It independently ran 38 Node tests, lint/types/build
 specialists were used. See [the review record](reviews/0118-landing-newspaper.md).
 The final follow-up records that assessment only; application code remains
 `b0613cc`. No push, PR, hosted CI or merge has occurred; concrete push approval
-and hosted checks remain required.
+and hosted checks remain required. This preparation snapshot predates the
+publication follow-up recorded at the top of this section.
 
 Material limits: newspaper screenshots remain Portuguese in every interface
 locale, mobile uses compact flat pages, desktop decorative copy repeats other landing

@@ -220,7 +220,14 @@ test("pending pulse pauses in hidden tabs and resumes only while visible", async
   await expect(page.locator(".landing-page")).toHaveAttribute("data-page-hidden", "");
   await expect.poll(() => skeleton.evaluate((node) => getComputedStyle(node).animationPlayState)).toBe("paused");
   await expect.poll(() => skeleton.evaluate((node) => node.getAnimations()[0]?.playState)).toBe("paused");
-  const pausedAt = await skeleton.evaluate((node) => Number(node.getAnimations()[0].currentTime));
+  // A paused playState can still have a pending compositor pause task.
+  const pause = await skeleton.evaluate(async (node) => {
+    const animation = node.getAnimations()[0];
+    await animation.ready;
+    return { time: Number(animation.currentTime), pending: animation.pending, state: animation.playState, same: node.getAnimations()[0] === animation };
+  });
+  expect(pause).toMatchObject({ pending: false, state: "paused", same: true });
+  const pausedAt = pause.time;
   // Check elapsed animation time too: a paused-looking rule must stop the effect.
   await page.waitForTimeout(120);
   expect(await skeleton.evaluate((node) => Number(node.getAnimations()[0].currentTime))).toBe(pausedAt);

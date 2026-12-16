@@ -84,3 +84,28 @@ reader pass and low-end-device performance were not verified. Decorative DOM
 cloning and repeated desktop copy remain known costs. Issue #23's wider reading
 audit stays open. No backend policy, real provider execution or source rights
 were changed.
+
+## Hosted CI follow-up: wait for the confirmed animation pause
+
+After Bryan approved publication, PR #119 opened at `f2956d9`. The reviewer
+posted its [assessment](https://github.com/BryanPinheiro77/acelera-news/pull/119#issuecomment-7779506441).
+[CI run 49857747167](https://github.com/BryanPinheiro77/acelera-news/actions/runs/49857747167)
+passed Go, PostgreSQL and frontend checks, plus 92 of 93 browser cases,
+including all Firefox cases. One WebKit test sampled a paused skeleton animation
+at 644ms and then 573ms; the exact frozen-time assertion failed.
+
+The [Web Animations pause algorithm](https://www.w3.org/TR/web-animations-1/#pausing-an-animation)
+permits a pending pause task even while `playState` reports `paused`. That is
+consistent with a clock-settlement race, but the recorded time delta alone
+does not prove the cause. Eight instrumented original-test repetitions passed
+locally with no pending task at their sample; they did not reproduce the CI
+failure and are not represented as failing-before evidence.
+
+The narrow follow-up awaits `ready` on the same animation instance, then
+asserts that it is still current, paused and not pending before the baseline
+time sample. It preserves exact equality after 120ms, advancing time after
+resume and animation removal offscreen/on response. It does not call `pause`,
+catch a readiness rejection, add retries, relax tolerances or change runtime
+code. Lint/TypeScript and 16 repetitions across Chromium/WebKit (eight per
+engine, two workers) passed. A new hosted run remains required after the next
+approved push; the existing bot is reviewing this follow-up under Orca item 83.
