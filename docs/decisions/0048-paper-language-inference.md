@@ -1,6 +1,6 @@
 # 0048 — Local language inference for paper translation
 
-- Status: Accepted; implemented locally; independent review and CI pending
+- Status: Accepted and implemented ([#114](https://github.com/BryanPinheiro77/acelera-news/pull/114)); translated summaries up to 1,300 characters in [#116](https://github.com/BryanPinheiro77/acelera-news/pull/116)
 - Date: 2026-12-15
 - Tracking: Follow-up to ADR 0047 and issue #53
 

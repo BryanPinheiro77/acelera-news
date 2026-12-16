@@ -93,3 +93,12 @@ database invocation must not be reported as an all-package pass. Independent
 review of the context correction and hosted CI remain pending. The independent
 initial assessment and its P3 follow-up are recorded in
 [the review record](reviews/paper-language.md).
+
+## Translation length
+
+Paper excerpts fill the 1,000-character original limit. Portuguese and Spanish
+translations run 15–30% longer, so translated title/summary results may hold
+up to 1,300 characters (`translation.MaxTranslatedSummaryRunes`, migration 023).
+Without that headroom every paper translation failed as invalid output. Six
+real papers from the 2026-12-16 feed translated into pt-BR with summaries of
+1,032 to 1,164 characters.

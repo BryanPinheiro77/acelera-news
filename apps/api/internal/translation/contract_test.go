@@ -147,7 +147,7 @@ func TestDecodeRejectsMalformedStaleAndAuthorityFields(t *testing.T) {
 		"control":            strings.Replace(valid, "Resumo sintético", `\u0000`, 1),
 		"blank title":        strings.Replace(valid, "Tradução sintética", "   ", 1),
 		"oversized title":    wire(t, r, strings.Repeat("é", 501), "Summary"),
-		"oversized summary":  wire(t, r, "Title", strings.Repeat("é", 1001)),
+		"oversized summary":  wire(t, r, "Title", strings.Repeat("é", MaxTranslatedSummaryRunes+1)),
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Decode(strings.NewReader(raw), r); !errors.Is(err, ErrOutput) {
@@ -204,4 +204,12 @@ func FuzzDecode(f *testing.F) {
 			t.Fatal("successful decode violated identity")
 		}
 	})
+}
+
+// Portuguese and Spanish outputs may exceed the 1,000-character original.
+func TestTranslatedSummaryMayRunLongerThanTheOriginal(t *testing.T) {
+	r := requestFixture()
+	if _, err := Decode(strings.NewReader(wire(t, r, "Title", strings.Repeat("é", 1200))), r); err != nil {
+		t.Fatal(err)
+	}
 }

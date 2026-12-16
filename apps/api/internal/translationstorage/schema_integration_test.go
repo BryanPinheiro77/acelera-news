@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translation"
 	"os"
 	"strings"
 	"testing"
@@ -378,7 +379,7 @@ func TestSchemaRejectsInvalidKeysAndOversizedBodies(t *testing.T) {
 		sqlState(t, err, "23514")
 	}
 	id := f.translation(t, "pt-BR")
-	for index, text := range [][2]string{{strings.Repeat("a", 501), "Summary"}, {"Title", strings.Repeat("é", 1001)}} {
+	for index, text := range [][2]string{{strings.Repeat("a", 501), "Summary"}, {"Title", strings.Repeat("é", translation.MaxTranslatedSummaryRunes+1)}} {
 		request := "synthetic-size-" + strings.Repeat("x", index+1)
 		attempt := f.attempt(t, id, request)
 		_, err := f.pool.Exec(f.ctx, `INSERT INTO translation_results(attempt_id,outcome,reason,translation_kind,title,summary) VALUES($1,'ready','translation_completed','human',$2,$3)`, attempt, text[0], text[1])
