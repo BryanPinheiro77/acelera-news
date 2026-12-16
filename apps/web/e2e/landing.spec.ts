@@ -41,7 +41,7 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(text).not.toHaveAttribute("data-reveal-pending");
   expect(await text.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
-  const next = page.locator(".reading-principles > div").last();
+  const next = page.locator(".landing-direction dl > div").last();
   await expect(next).toHaveAttribute("data-reveal-pending", "");
   await next.evaluate(async (node) => {
     scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 80);
@@ -52,99 +52,116 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await expect(next).not.toHaveAttribute("data-reveal-pending");
 });
 
-test("slow scroll changes tour state near the centered panel in both directions", async ({ page }) => {
+test("folded newspaper opens from its front page and turns its sheets with spring physics in both directions", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const root = page.locator(".landing-walkthrough");
-  await expect(root).toHaveAttribute("data-tour-sticky", "");
-  await page.locator(".walkthrough-layout").scrollIntoViewIfNeeded();
-  await expect(page.locator(".walkthrough-layout")).not.toHaveAttribute("data-reveal-pending");
-  const changes = await root.evaluate(async (node) => {
+  await expect(root).toHaveAttribute("data-paper-book", "");
+  const geometry = await root.evaluate((node) => {
     document.documentElement.style.scrollBehavior = "auto";
-    const steps = Array.from(node.querySelectorAll<HTMLLabelElement>(".walkthrough-steps label"));
-    const screen = node.querySelector(".walkthrough-screen")!;
-    const center = (element: Element) => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
-    const start = center(steps[0]) + scrollY - innerHeight / 2 - 60;
-    const end = center(steps[2]) + scrollY - innerHeight / 2 + 60;
-    const records: { direction: string; id: string; delta: number; panelCenter: number; height: number }[] = [];
-    for (const direction of ["down", "up"]) {
-      let previous: string | undefined;
-      const delta = direction === "down" ? 12 : -12;
-      for (let y = direction === "down" ? start : end; direction === "down" ? y <= end : y >= start; y += delta) {
-        scrollTo(0, y);
-        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-        const active = steps.find((step) => step.querySelector("input")!.checked)!;
-        const id = active.querySelector("input")!.id;
-        if (previous && previous !== id) records.push({ direction, id, delta: center(active) - center(screen), panelCenter: center(screen), height: screen.getBoundingClientRect().height });
-        previous = id;
-      }
-    }
-    return records;
+    const track = node.querySelector<HTMLElement>(".paper-track")!;
+    const stage = node.querySelector<HTMLElement>(".paper-stage")!;
+    const top = Number.parseFloat(node.style.getPropertyValue("--paper-top"));
+    return { start: track.getBoundingClientRect().top + scrollY - top, travel: track.offsetHeight - stage.offsetHeight, top };
   });
-  expect(changes.map(({ direction, id }) => `${direction}:${id}`)).toEqual(["down:demo-Read", "down:demo-Context", "up:demo-Read", "up:demo-Choose"]);
-  expect(changes.every(({ delta, panelCenter }) => Math.abs(delta) <= 32 && Math.abs(panelCenter - 500) <= 2)).toBe(true);
-  expect(new Set(changes.map(({ height }) => height)).size).toBe(1);
+  const sample = async (fraction: number) => {
+    await page.evaluate((y) => scrollTo(0, y), geometry.start + geometry.travel * fraction);
+    // The spring settles each sheet on its own after the scroll stops.
+    await expect(root).not.toHaveAttribute("data-paper-settled", "", { timeout: 1000 }).catch(() => undefined);
+    await expect(root).toHaveAttribute("data-paper-settled", "", { timeout: 5000 });
+    return root.evaluate((node) => ({
+      turns: Array.from(node.querySelectorAll<HTMLElement>(".paper-leaf")).map((leaf) => Number(leaf.style.getPropertyValue("--turn"))),
+      curling: node.querySelectorAll(".paper-leaf[data-curling]").length,
+      stageTop: node.querySelector(".paper-stage")!.getBoundingClientRect().top,
+    }));
+  };
+  const closed = await sample(0);
+  expect(closed.turns).toEqual([0, 0, 0]);
+  expect(closed.curling).toBe(0);
+  const opening = await sample(1 / 6);
+  expect(opening.turns[0]).toBeGreaterThan(0.2); expect(opening.turns[0]).toBeLessThan(0.8);
+  expect(opening.curling).toBe(1);
+  expect((await sample(1 / 3)).turns).toEqual([1, 0, 0]);
+  expect((await sample(2 / 3)).turns).toEqual([1, 1, 0]);
+  const end = await sample(1);
+  expect(end.turns).toEqual([1, 1, 1]);
+  expect(end.curling).toBe(0);
+  // Scrolling back turns the sheets back, pinned throughout the travel.
+  const back = await sample(0.5);
+  expect(back.turns[0]).toBe(1); expect(back.turns[1]).toBeGreaterThan(0.2); expect(back.turns[1]).toBeLessThan(0.8); expect(back.turns[2]).toBe(0);
+  expect(Math.abs(back.stageTop - geometry.top)).toBeLessThanOrEqual(2);
+  expect((await sample(0)).turns).toEqual([0, 0, 0]);
+  // Bending copies are decorative: hidden from assistive technology, no duplicate ids.
+  await expect(page.locator(".paper-curl")).toHaveCount(3);
+  expect(await page.locator(".paper-curl").evaluateAll((curls) => curls.every((curl) => curl.getAttribute("aria-hidden") === "true" && curl.querySelector("[id]") === null))).toBe(true);
+  // Every page's print fits inside the sheet.
+  expect(await page.locator(".paper-book > .paper-page, .paper-leaf > .paper-page").evaluateAll((pages) => pages.every((node) => node.scrollHeight <= node.clientHeight))).toBe(true);
 });
 
-test("tour follows scroll in both directions, respects manual choice and pauses while hidden", async ({ page }) => {
+test("newspaper keeps flat readable pages with reduced motion and on narrow screens", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.locator(".landing-walkthrough")).toHaveAttribute("data-tour-motion", "ready");
-  const scrollStep = async (step: string) => {
-    await page.locator(`label[for="demo-${step}"]`).evaluate(async (node) => {
-      document.documentElement.style.scrollBehavior = "auto";
-      window.scrollTo(0, node.getBoundingClientRect().top + scrollY + node.getBoundingClientRect().height / 2 - innerHeight / 2);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    });
-  };
-  for (const step of ["Choose", "Read", "Context", "Read", "Choose"]) {
-    await scrollStep(step);
-    await expect(page.locator(`#demo-${step}`)).toBeChecked();
-  }
-  await page.locator('label[for="demo-Context"]').click();
-  await page.evaluate(() => window.scrollBy(0, 10));
-  await expect(page.locator("#demo-Context")).toBeChecked();
-  await page.evaluate(() => {
-    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
-    document.dispatchEvent(new Event("visibilitychange"));
-  });
-  await scrollStep("Read");
-  await expect(page.locator("#demo-Context")).toBeChecked();
-  await page.evaluate(() => {
-    Reflect.deleteProperty(document, "visibilityState"); document.dispatchEvent(new Event("visibilitychange"));
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  });
-  await scrollStep("Context");
-  await scrollStep("Choose");
-  await expect(page.locator("#demo-Choose")).toBeChecked();
-  await page.setViewportSize({ width: 390, height: 500 });
-  await expect(page.locator(".landing-walkthrough")).not.toHaveAttribute("data-tour-sticky");
-  await page.locator('label[for="demo-Choose"]').click();
-  await page.locator(".walkthrough-screen").scrollIntoViewIfNeeded();
-  await expect(page.locator("#demo-Choose")).toBeChecked();
+  const root = page.locator(".landing-walkthrough");
+  await expect(root).toHaveAttribute("data-paper-motion", "ready");
+  await expect(root).not.toHaveAttribute("data-paper-book");
+  await expect(page.locator(".paper-curl")).toHaveCount(0);
+  await expect(page.locator("#walkthrough-title")).toBeVisible();
+  await expect(page.locator(".paper-shot")).toHaveCount(3);
+  for (const shot of await page.locator(".paper-shot").all()) await expect(shot).toBeVisible();
+  await expect(page.locator(".paper-headline")).toHaveCount(3);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(root).toHaveAttribute("data-paper-book", "");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(root).not.toHaveAttribute("data-paper-book");
+  await expect(page.locator(".paper-curl")).toHaveCount(0);
+  expect(await page.locator(".paper-leaf").first().evaluate((node) => node.style.getPropertyValue("--turn"))).toBe("");
+  await page.locator(".paper-book").scrollIntoViewIfNeeded();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("each landing chapter re-enters after full exit, without replay on tiny reversals", async ({ page }) => {
+test("tablets turn the newspaper and phones get legible phone-layout prints", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  const root = page.locator(".landing-walkthrough");
+  await expect(root).toHaveAttribute("data-paper-book", "");
+  const shot = page.locator(".paper-shot").first();
+  await shot.scrollIntoViewIfNeeded();
+  await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.currentSrc)).toContain("step-choose-mobile.jpg");
+  expect(await page.locator(".paper-book > .paper-page, .paper-leaf > .paper-page").evaluateAll((pages) => pages.every((node) => node.scrollHeight <= node.clientHeight))).toBe(true);
+  await page.setViewportSize({ width: 700, height: 900 });
+  await expect(root).not.toHaveAttribute("data-paper-book");
+  await expect(page.locator(".paper-briefs").first()).toBeHidden();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shot.scrollIntoViewIfNeeded();
+  await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.currentSrc)).toContain("step-choose-mobile.jpg");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("each landing chapter enters once going down and rewinds when scrolled back above it", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this instanceof HTMLElement && this.hasAttribute("data-landing-reveal")) this.dataset.testEntrances = String(Number(this.dataset.testEntrances ?? 0) + 1);
+      // Entrances start transparent; rewinds start from the visible frame.
+      if (this instanceof HTMLElement && this.hasAttribute("data-landing-reveal") && Array.isArray(frames) && Number(frames[0]?.opacity) === 0) this.dataset.testEntrances = String(Number(this.dataset.testEntrances ?? 0) + 1);
       return original.call(this, frames, options);
     };
   });
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  for (const selector of [".section-intro", ".project-premise", ".landing-editions article", ".coverage-note", ".coverage-list li", ".walkthrough-intro", ".walkthrough-layout", "#latest-news .article-row", ".reading-overview", ".reading-principles > div", ".landing-direction > div", ".landing-questions h2", ".landing-questions details", ".closing-section"]) {
+  for (const selector of [".section-intro", ".project-premise", ".landing-editions article", ".coverage-note", ".coverage-list li", ".walkthrough-intro", "#latest-news .article-row", ".reading-controls", ".landing-direction > div", ".landing-questions h2", ".landing-questions details", ".closing-section"]) {
     const target = page.locator(selector).first();
-    const centerTarget = async () => target.evaluate(async (node) => {
+    const scrollToTarget = async (offset: "center" | "past" | "below") => target.evaluate(async (node, where) => {
       document.documentElement.style.scrollBehavior = "auto";
-      scrollTo(0, node.getBoundingClientRect().top + scrollY + Math.min(node.getBoundingClientRect().height / 2, innerHeight / 4) - innerHeight / 2);
+      // A pinned heading reports its pinned position; its real place is the top of its track.
+      const anchor = where === "below" ? node.closest(".paper-track") ?? node : node;
+      const box = node.getBoundingClientRect(); const top = (where === "below" ? anchor.getBoundingClientRect().top : box.top) + scrollY;
+      scrollTo(0, where === "center" ? top + Math.min(box.height / 2, innerHeight / 4) - innerHeight / 2 : where === "past" ? top + box.height + innerHeight + 160 : Math.max(0, top - innerHeight - 200));
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    });
-    await centerTarget();
+    }, offset);
+    await scrollToTarget("center");
     await expect.poll(() => target.getAttribute("data-test-entrances").then(Number)).toBeGreaterThan(0);
     const count = Number(await target.getAttribute("data-test-entrances"));
     await page.evaluate(async () => {
@@ -152,14 +169,19 @@ test("each landing chapter re-enters after full exit, without replay on tiny rev
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     });
     await expect(target).toHaveAttribute("data-test-entrances", String(count));
-    await target.evaluate(async (node) => {
-      const top = node.getBoundingClientRect().top + scrollY;
-      scrollTo(0, top > innerHeight + 80 ? 0 : top + node.getBoundingClientRect().height + innerHeight + 160);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    });
-    await centerTarget();
-    await expect(target).toHaveAttribute("data-test-entrances", String(count + 1));
+    // Scrolling down past a block and back keeps it in place: no replay.
+    await scrollToTarget("past");
+    await scrollToTarget("center");
+    await expect(target).toHaveAttribute("data-test-entrances", String(count));
     await expect(target).not.toHaveAttribute("data-reveal-pending");
+    // Scrolling back up until it sinks below the fold rewinds it; going down plays it again.
+    const canSink = await target.evaluate((node) => node.getBoundingClientRect().top + scrollY > innerHeight + 80);
+    if (!canSink) continue;
+    await scrollToTarget("below");
+    await expect(target).toHaveAttribute("data-reveal-pending", "", { timeout: 5000 });
+    await scrollToTarget("center");
+    await expect(target).toHaveAttribute("data-test-entrances", String(count + 1));
+    await expect(target).not.toHaveAttribute("data-reveal-pending", { timeout: 5000 });
   }
 });
 
@@ -237,7 +259,8 @@ test("cover composes its sheet and whole title lines in a finite sequence", asyn
     document.dispatchEvent(new Event("visibilitychange"));
     return { frames, end, afterHidden };
   });
-  expect(samples.end).toBeLessThanOrEqual(1200);
+  // Deliberate, slower entrances (1s plus a 140ms stagger) still finish well under two seconds.
+  expect(samples.end).toBeLessThanOrEqual(1800);
   expect(samples.frames[0].clip).not.toBe(samples.frames[1].clip);
   expect(samples.frames[0].titleOffsets.every((offset) => offset > 0)).toBe(true);
   expect(new Set(samples.frames[1].titleOffsets).size).toBe(3);
@@ -245,23 +268,21 @@ test("cover composes its sheet and whole title lines in a finite sequence", asyn
   expect(samples.afterHidden).toEqual({ remaining: 0, clip: "none", titleOffsets: [0, 0, 0] });
 });
 
-test("walkthrough uses native keyboard selection and stays separate from publications", async ({ page }) => {
+test("walkthrough newspaper stays separate from publications", async ({ page }) => {
   let calls = 0;
   await page.route(newsURL, async (route) => {
     calls++;
     await route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } });
   });
   await page.goto("/");
-  await expect(page.locator(".demo-choose")).toBeVisible();
+  // The first match is the readable page; later ones are aria-hidden bending copies.
+  const shot = page.locator(".paper-shot").first();
+  await shot.scrollIntoViewIfNeeded();
+  await expect(shot).toBeVisible();
+  // Prints load lazily; the first one must actually decode once it is near the viewport.
+  await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
   await expect(page.locator(".walkthrough-screen figcaption")).toHaveText("Demonstração da interface. Conteúdo apenas ilustrativo.");
-  await page.locator("#demo-Choose").focus();
-  expect(await page.locator('label[for="demo-Choose"]').evaluate((node) => getComputedStyle(node).outlineStyle)).toBe("solid");
-  await page.keyboard.press("ArrowDown");
-  await expect(page.locator("#demo-Read")).toBeChecked();
-  await expect(page.locator(".demo-read")).toBeVisible();
-  await expect(page.locator(".demo-choose")).toBeHidden();
-  await page.locator('label[for="demo-Context"]').click();
-  await expect(page.locator(".demo-context")).toBeVisible();
+  await expect(page.locator(".walkthrough-screen a, .walkthrough-screen button, .walkthrough-screen input")).toHaveCount(0);
   await expect(page.locator("#latest-news")).toHaveCount(0);
   expect(calls).toBe(1);
 });
@@ -279,7 +300,7 @@ test("landing shows three published News items after the project without polling
   await expect(section.getByText("Papers", { exact: true })).toHaveCount(0);
   const order = await page.locator("main > section").evaluateAll((nodes) => nodes.map((node) => node.id));
   expect(order.indexOf("latest-news")).toBeGreaterThan(order.indexOf("project"));
-  expect(order.indexOf("latest-news")).toBeLessThan(order.indexOf("reading"));
+  expect(order.indexOf("latest-news")).toBeLessThan(order.indexOf("pace"));
   const first = section.getByRole("heading", { level: 3 }).first().getByRole("link");
   await expect(first).toHaveAttribute("href", /\/articles\/\d+$/);
   await expect(section.locator(".article-source-link").first()).toHaveAttribute("target", "_blank");
@@ -326,7 +347,7 @@ test("landing separates pending, failed and empty results and supports keyboard 
   // A restored page must reread instead of keeping a now-withdrawn sample.
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await expect(section).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Explorar o feed" })).toBeVisible();
+  await expect(page.locator("#pace-title")).toBeVisible();
 });
 
 test("landing preserves language, attribution and bounded layout in all locales", async ({ context, page, baseURL }, testInfo) => {
@@ -355,10 +376,8 @@ test("landing preserves language, attribution and bounded layout in all locales"
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await section.scrollIntoViewIfNeeded();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        for (const step of ["Read", "Context", "Choose"]) {
-          await page.locator(`label[for="demo-${step}"]`).click();
-          expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        }
+        await page.locator(".paper-book").scrollIntoViewIfNeeded();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         const columns = await section.locator(".article-list").evaluate((node) => getComputedStyle(node).gridTemplateColumns.split(" ").length);
         expect(columns).toBe(width >= 1150 ? 3 : width >= 900 ? 2 : 1);
         for (const selector of ["h3 a", ".article-summary"]) {
@@ -387,7 +406,7 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
     const records: { target: string; duration: string }[] = [];
     Object.defineProperty(window, "landingMotionRecords", { value: records });
     Element.prototype.animate = function (frames, options) {
-      records.push({ target: this.matches("[data-hero-reveal]") ? "hero-copy" : this.closest("#reading") ? "reading-content" : this.className, duration: String(typeof options === "number" ? options : options?.duration) });
+      records.push({ target: this.matches("[data-hero-reveal]") ? "hero-copy" : this.closest(".reading-section") ? "reading-content" : this.className, duration: String(typeof options === "number" ? options : options?.duration) });
       return original.call(this, frames, options);
     };
   });
@@ -395,7 +414,7 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   expect(await page.evaluate(() => window.landingMotionRecords.filter((record) => record.target === "hero-copy").length)).toBe(6);
   expect(await page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "cover-paper"))).toBe(true);
-  await expect(page.locator(".reading-principles > div").last()).toHaveAttribute("data-reveal-pending", "");
+  await expect(page.locator(".landing-direction dl > div").last()).toHaveAttribute("data-reveal-pending", "");
   const poster = page.locator(".editorial-cover");
   await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
   await poster.hover();
@@ -425,7 +444,7 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  const target = page.locator(".reading-principles > div").last();
+  const target = page.locator(".landing-direction dl > div").last();
   await expect(target).toHaveAttribute("data-reveal-pending", "");
   await target.evaluate(async (node) => {
     document.documentElement.style.scrollBehavior = "auto";
@@ -456,11 +475,10 @@ test("landing stays readable without JavaScript", async ({ browser, baseURL }) =
   await expect(page.locator(".editorial-cover")).toBeVisible();
   await expect(page.locator(".landing-editions").getByRole("link", { name: "Notícias" })).toHaveAttribute("href", "/feed");
   await expect(page.locator(".landing-editions").getByRole("link", { name: "Papers" })).toHaveAttribute("href", "/papers");
-  await expect(page.locator(".closing-section").getByRole("link", { name: "Começar a ler" })).toHaveAttribute("href", "/feed");
-  await page.locator('label[for="demo-Read"]').click();
-  await expect(page.locator(".demo-read")).toBeVisible();
-  await page.locator('label[for="demo-Context"]').click();
-  await expect(page.locator(".demo-context")).toBeVisible();
+  await expect(page.locator(".closing-section").getByRole("link", { name: "Abrir o feed de hoje" })).toHaveAttribute("href", "/feed");
+  await expect(page.locator(".paper-shot")).toHaveCount(3);
+  await expect(page.locator(".landing-questions details")).toHaveCount(6);
+  await expect(page.locator(".coverage-list li")).toHaveCount(6);
   await page.locator(".landing-questions details").first().locator("summary").click();
   await expect(page.locator(".landing-questions details").first().locator("p")).toBeVisible();
   expect(await page.locator("[data-reveal-pending]").count()).toBe(0);

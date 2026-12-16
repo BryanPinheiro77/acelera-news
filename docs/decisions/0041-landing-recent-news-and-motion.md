@@ -124,3 +124,36 @@ c5077f9 and independently revalidated the P2 fix in Chromium and WebKit. See the
 Prior intermediate targets were superseded, not finally certified.
 This presentation work authorizes no backend/provider activation, deployment,
 repository-control change or push.
+
+## Newspaper walkthrough and directional entrances (2026-12-16)
+
+Bryan continued the local Claude presentation work and requested committing the
+current landing together with the approved sharing artwork. The newspaper
+supersedes the radio-panel walkthrough above. It starts folded on an introductory
+front page, opens through three story/screenshot spreads and uses a damped spring
+with sliced bending copies while its scroll track passes a pinned stage.
+
+The story DOM keeps the reading order; bending copies are inert, aria-hidden
+and stripped of IDs. Screenshots come from the labeled fictional development
+preview and never replace real news. Desktop and phone crops are selected with
+`picture`. The screenshots themselves remain Portuguese in every interface
+locale, a known presentation limit. Oswald/Libre Caslon apply only to the newspaper;
+Tektur/Archivo/Inter retain their established brand/product roles.
+
+Flat pages remain available without JavaScript, with reduced motion, at widths
+up to 700px, heights below 620px or whenever the measured stage cannot fit.
+Lenis adds landing-only inertial wheel scrolling from 768px when reduced motion
+is off. Touch keeps native scrolling; the preference menu is exempt. In-page
+links finish by handing keyboard focus to their destination. There is no
+scroll controller in the feed or internal reader.
+
+Entrances play going down, remain shown after passing above the viewport and
+rewind only when scrolling upward until the block falls below the fold.
+Small reversals do not replay them. Hidden/reduced/focused content keeps the
+readability and cleanup boundaries described above. Shared footer/legal routes
+are documented separately in [LEGAL-PAGES.md](../LEGAL-PAGES.md).
+
+The sharing artwork is a separate approved static PNG: centered newspaper stack,
+community logo in its picture, unchanged electric-N signature for Acelera News.
+See [OPEN-GRAPH.md](../OPEN-GRAPH.md). This acceptance authorizes the local
+presentation batch, not deployment, paid calls or automatic future pushes.

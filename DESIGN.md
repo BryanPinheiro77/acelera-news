@@ -96,6 +96,11 @@ Landing display follows the frontmatter. Section headings use 700 weight and
 clamp(2rem, 3.3vw, 3rem). Feed headings are 2rem rather than a marketing display.
 Body text uses comfortable line height and bounded measures.
 
+The newspaper walkthrough uses self-hosted Oswald 700 for its masthead and Libre
+Caslon Text for print headlines/body. Bryan approved this scoped editorial
+presentation on 2026-12-16; it does not replace Archivo/Inter in the reading UI
+or Tektur in the brand signature.
+
 Jersey 10 is an experimental wordmark face in the /brand study only. It approximates
 the pixel character of Bryan's Discord reference; the source font is unidentified.
 Do not use it for article text or silently treat it as an accepted wordmark.
@@ -133,15 +138,19 @@ transitions use shared duration/easing tokens and respect reduced motion.
 ## Shapes
 
 The Open Graph export uses a dark green/mint backdrop, left-aligned signature and
-headline, and original rounded 3D publication artwork on the right. This fixed
-sharing composition is separate from the flat reading UI. See docs/OPEN-GRAPH.md.
+headline, and a centered perspective newspaper stack on the right. Bryan
+approved the AceleraDev community logo inside the newspaper picture on
+2026-12-16. This fixed sharing composition is separate from the reading UI.
+See docs/OPEN-GRAPH.md.
 
 Controls use the control radius, panels the panel radius. GitHub access is a
 44px circular link. Theme selection is a custom three-button segmented group,
 not a native select menu. The proposed brand symbol uses crisp pixel steps.
 
-The electric-N symbol is selected; /brand retains the selected Tektur/Jersey 10 comparison. Do not copy the AceleraDev logo,
-Discord artwork, video, or testimonial claims.
+The electric-N symbol is selected; /brand retains the selected Tektur/Jersey 10
+comparison. The AceleraDev logo is limited to the explicitly approved newspaper
+sharing artwork; it does not replace this project's identity or imply official
+endorsement. Do not copy Discord artwork, video or testimonial claims.
 
 ## Components
 

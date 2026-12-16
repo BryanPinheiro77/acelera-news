@@ -1,60 +1,110 @@
-import { Arrow } from "./arrow";
+import "@fontsource/oswald/700.css";
+import "@fontsource/libre-caslon-text/400.css";
+import "@fontsource/libre-caslon-text/400-italic.css";
+import "@fontsource/libre-caslon-text/700.css";
 import type { Messages } from "@/lib/i18n/messages";
 import { LandingWalkthroughMotion } from "./landing-walkthrough-motion";
+import marks from "@/lib/brand-marks.json";
 
-// Native radios keep the explanatory walkthrough usable without JavaScript.
-// This contains no publication data and never calls the article API.
+const steps = ["Choose", "Read", "Context"] as const;
+
+// An open newspaper. DOM order is the reading order: each step's story (left
+// page) beside its interface printed as a photograph (right page). Without
+// motion the spreads lie flat; with motion, each middle sheet turns on the
+// fold: its front is a right-hand page, its back the next story.
+// Contains no publication data.
+// Screenshots of the development preview feed (fictional, labeled content),
+// cropped to the one element each step is about.
+const prints = [
+  { src: "/landing/step-choose.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-choose-mobile.jpg", width: 1170, height: 2070 } },
+  { src: "/landing/step-read.jpg", width: 1440, height: 1252, mobile: { src: "/landing/step-read-mobile.jpg", width: 1170, height: 1896 } },
+  { src: "/landing/step-context.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-context-mobile.jpg", width: 1170, height: 1830 } },
+];
+// Below a large desktop the page is too narrow for a desktop screenshot to be
+// legible, so phones, tablets and small laptops get the phone layout instead.
+const mobilePrints = "(max-width: 1279px), (max-height: 799px)";
+
 export function LandingWalkthrough({ messages: m }: { messages: Messages }) {
-  return (
-    <section className="landing-walkthrough" aria-labelledby="walkthrough-title">
-      <LandingWalkthroughMotion />
-      <div data-landing-reveal className="walkthrough-intro">
-        <h3 id="walkthrough-title">{m.landingWalkthroughTitle}</h3>
-        <p>{m.landingWalkthroughIntro}</p>
+  const quotes = [m.landingDemoSelection, m.landingDemoReadCue, m.landingDemoOriginalValue];
+  // Print density comes from the landing's own copy, repeated here as page
+  // furniture and hidden from assistive technology to avoid reading it twice.
+  const briefs = [
+    [[m.coverageAI, m.coverageAIDetail], [m.coverageDev, m.coverageDevDetail]],
+    [[m.coverageSecurity, m.coverageSecurityDetail], [m.coverageScience, m.coverageScienceDetail]],
+    [[m.news, m.landingNewsDescription], [m.papers, m.landingPapersDescription]],
+  ];
+  const columns = [
+    [m.coverageFirst, m.landingPremise],
+    [m.coverageSecond, m.projectDescription],
+    [m.landingDirectionTitle, m.landingDirectionIntro],
+  ];
+  const storyPage = (index: number) => {
+    const step = steps[index];
+    return (
+      <article className="paper-page paper-left" aria-labelledby={`paper-story-${index}`}>
+        <div className="paper-masthead" aria-hidden="true">Acelera News</div>
+        <p className="paper-issue"><span aria-hidden="true">✱</span>{m.landingDemoStep.replace("{n}", String(index + 1))}<span aria-hidden="true">✱</span></p>
+        <h4 id={`paper-story-${index}`} className="paper-headline">{m[`landingDemo${step}`]}</h4>
+        <p className="paper-body">{m[`landingDemo${step}Detail`]}</p>
+        <p className="paper-quote" aria-hidden="true">“{quotes[index]}”</p>
+        <div className="paper-briefs" aria-hidden="true">
+          {briefs[index].map(([title, text]) => <div key={title}><strong>{title}</strong><p>{text}</p></div>)}
+        </div>
+      </article>
+    );
+  };
+  const printPage = (index: number) => {
+    const caption = m[`landingDemo${steps[index]}Caption`];
+    return (
+      <div className="paper-page paper-right">
+        <div className="paper-header" aria-hidden="true"><span>Acelera News</span><span>{index * 2 + 3}</span></div>
+        {/* A plain <picture>: next/image adds wrappers the bending copies would clone. */}
+        <picture className="paper-picture">
+          <source media={mobilePrints} srcSet={prints[index].mobile.src} width={prints[index].mobile.width} height={prints[index].mobile.height} />
+          <img className="paper-shot" src={prints[index].src} alt={caption} width={prints[index].width} height={prints[index].height} loading="lazy" decoding="async" />
+        </picture>
+        <p className="paper-caption" aria-hidden="true"><b>Fig. 0{index + 1}</b>{caption}</p>
+        <div className="paper-column" aria-hidden="true"><strong>{columns[index][0]}</strong><p>{columns[index][1]}</p></div>
       </div>
-      <div className="walkthrough-layout" data-landing-reveal>
-        <fieldset className="walkthrough-steps">
-          <legend>{m.landingDemoNavigation}</legend>
-          {(["Choose", "Read", "Context"] as const).map((step, index) => (
-            <label key={step} htmlFor={`demo-${step}`}>
-              <input type="radio" name="landing-walkthrough" id={`demo-${step}`} defaultChecked={index === 0} />
-              <span className="walkthrough-step-number" aria-hidden="true">0{index + 1}</span>
-              <span><strong>{m[`landingDemo${step}`]}</strong><span className="walkthrough-step-detail">{m[`landingDemo${step}Detail`]}</span></span>
-            </label>
-          ))}
-        </fieldset>
+    );
+  };
+  // The folded paper's front page: what this edition holds, page by page.
+  const frontPage = (
+    <div className="paper-page paper-right paper-front-page">
+      <div className="paper-masthead" aria-hidden="true">Acelera News</div>
+      <div className="paper-issue" aria-hidden="true"><span>{m.coverRegion}</span><span>✱</span><span>{m.paperFrontEdition}</span></div>
+      <h4 className="paper-front-headline">{m.paperFrontHeadline}</h4>
+      <p className="paper-front-standfirst">{m.paperFrontStandfirst}</p>
+      <div className="paper-front-seal" aria-hidden="true"><svg viewBox="0 0 40 40"><path d={marks["electric-n"]} fill="currentColor" /></svg></div>
+      <div className="paper-front-index">
+        <strong>{m.paperFrontIndex}</strong>
+        <ol>{steps.map((step, index) => <li key={step}><span>{m[`landingDemo${step}`]}</span><span aria-hidden="true">{index * 2 + 2}</span></li>)}</ol>
+      </div>
+    </div>
+  );
+  return (
+    <section id="reading" className="landing-walkthrough" aria-labelledby="walkthrough-title">
+      <LandingWalkthroughMotion />
+      <div className="paper-track">
+        <div className="paper-stage">
+        {/* The heading is pinned with the paper so the section keeps its title while the pages turn. */}
+        <div data-landing-reveal className="walkthrough-intro">
+          <h3 id="walkthrough-title">{m.landingWalkthroughTitle}</h3>
+          <p>{m.landingWalkthroughIntro}</p>
+        </div>
         <figure className="walkthrough-screen">
-          <figcaption>{m.landingDemoNotice}</figcaption>
-          <div className="demo-screen-header"><span className="demo-brand">acelera news</span><span>{m.landingDemoOpen}</span></div>
-          <div className="demo-state-heading">
-            <span className="demo-state-choose"><b>01 / 03</b>{m.landingDemoChoose}</span>
-            <span className="demo-state-read"><b>02 / 03</b>{m.landingDemoRead}</span>
-            <span className="demo-state-context"><b>03 / 03</b>{m.landingDemoContext}</span>
+          <div className="paper-book">
+            <span className="paper-cast paper-cast-left" aria-hidden="true" />
+            <span className="paper-cast paper-cast-right" aria-hidden="true" />
+            <div className="paper-leaf">{frontPage}{storyPage(0)}</div>
+            <div className="paper-leaf">{printPage(0)}{storyPage(1)}</div>
+            <div className="paper-leaf">{printPage(1)}{storyPage(2)}</div>
+            {printPage(2)}
           </div>
-          <div className="demo-panels">
-          <div className="demo-panel demo-choose">
-            <div className="demo-areas"><strong>{m.news}</strong><span>{m.papers}</span></div>
-            <p className="demo-caption">{m.landingDemoSelection}</p>
-            <div className="demo-topics"><span>{m.coverageAI}</span><span>{m.coverageSecurity}</span></div>
-            <div className="demo-publication"><span>{m.landingDemoMetadata}</span><h4>{m.landingDemoTitle}</h4><p>{m.landingDemoSummary}</p><span className="demo-reading-cue">{m.landingDemoReadCue} <Arrow /></span></div>
-          </div>
-          <div className="demo-panel demo-read">
-            <span className="demo-caption">{m.landingDemoReader}</span>
-            <h4>{m.landingDemoTitle}</h4>
-            <p className="demo-attribution">{m.landingDemoMetadata}</p>
-            <div className="demo-prose"><p>{m.landingDemoBody}</p><p>{m.landingDemoBodyLimit}</p></div>
-          </div>
-          <div className="demo-panel demo-context">
-            <h4>{m.landingDemoContextHeading}</h4>
-            <dl>
-              <div><dt>{m.landingDemoSourceLabel}</dt><dd>{m.landingDemoSourceValue}</dd></div>
-              <div><dt>{m.landingDemoLanguageLabel}</dt><dd>{m.landingDemoLanguageValue}</dd></div>
-              <div><dt>{m.landingDemoOriginalLabel}</dt><dd>{m.landingDemoOriginalValue}</dd></div>
-            </dl>
-            <p className="demo-caption">{m.landingDemoTranslationLimit}</p>
-          </div>
-          </div>
+          <figcaption className="sr-only">{m.landingDemoNotice}</figcaption>
         </figure>
+        <p className="paper-hint" aria-hidden="true">{m.landingDemoTurnHint}</p>
+        </div>
       </div>
     </section>
   );
