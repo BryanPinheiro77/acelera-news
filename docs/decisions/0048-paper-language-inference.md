@@ -1,6 +1,6 @@
 # 0048 — Local language inference for paper translation
 
-- Status: Accepted; implementation and offline review in progress
+- Status: Accepted; implemented locally; independent review and CI pending
 - Date: 2026-12-15
 - Tracking: Follow-up to ADR 0047 and issue #53
 
@@ -54,3 +54,4 @@ is required to identify language locally.
 Review a labeled multilingual corpus before claiming detection accuracy. Expand
 supported languages or replace the heuristic when measured errors justify it.
 Complete-abstract translation remains a separate rights and quality decision.
+See [operation and verification limits](../PAPER-LANGUAGE.md).

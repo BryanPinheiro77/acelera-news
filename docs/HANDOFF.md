@@ -1,3 +1,16 @@
+## Paper language and translation recovery — 2026-12-15
+
+Continuing Claude's local `feat/paper-language` work in `abuse`: the arXiv parser
+now infers en/pt/es from distinct function words, leaving weak evidence as und.
+The existing title/summary publication and translation path is reused; complete
+abstract rights and provider configuration are unchanged. Bryan explicitly
+accepted offline recovery of already stored papers. The default-preview
+`cmd/paper-language` command prepares bounded corrections using only stored data,
+versioned history and atomic re-publication/enqueue. It has not been run against
+a deployed database and made no paid request. See [operation and limits](PAPER-LANGUAGE.md)
+and [ADR 0048](decisions/0048-paper-language-inference.md). Independent review,
+push approval and hosted CI are pending.
+
 ## Issue #53 — separate abstract translations (local, 2026-12-14)
 
 Accepted contract: [ADR 0034](decisions/0034-research-abstract-translations.md).

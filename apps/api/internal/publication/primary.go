@@ -27,37 +27,44 @@ func (s *Store) PublishPrimary(ctx context.Context, articleID int64, version int
 	key := fmt.Sprintf("primary:%d-v%d", articleID, version)
 	var result Result
 	err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		a, err := lockArticle(ctx, tx, articleID)
-		if err != nil {
-			return err
-		}
-		if existing, err := recorded(ctx, tx, key); err == nil {
-			result = existing
-			return nil
-		} else if !errors.Is(err, ErrNotFound) {
-			return err
-		}
-		if !sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" || a.evidence != "not_checked" {
-			return ErrConflict
-		}
-		if _, err := tx.Exec(ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason='primary_source',
-			publication_action_key=$2,display_summary=COALESCE(display_summary,summary) WHERE id=$1`, a.id, key); err != nil {
-			return ErrUnavailable
-		}
-		result, err = recorded(ctx, tx, key)
-		if err != nil {
-			return err
-		}
-		snapshot := readinglanguage.Snapshot{ArticleID: a.id, ContentVersion: int64(a.version), ContentHash: [32]byte(a.hash),
-			OriginalLanguage: a.originalLanguage, Scope: readinglanguage.TitleSummary}
-		if _, err := translationstorage.EnqueueInTransaction(ctx, tx, snapshot, s.translationPermissions); err != nil &&
-			!errors.Is(err, translationstorage.ErrNotAdmitted) && !errors.Is(err, translationstorage.ErrNotEligible) {
-			return errors.Join(ErrUnavailable, err)
-		}
-		return nil
+		var err error
+		result, err = s.publishPrimary(ctx, tx, articleID, version, hash, key)
+		return err
 	})
 	if err != nil {
 		return Result{}, err
+	}
+	return result, nil
+}
+
+func (s *Store) publishPrimary(ctx context.Context, tx pgx.Tx, articleID int64, version int, hash []byte, key string) (Result, error) {
+	var result Result
+	a, err := lockArticle(ctx, tx, articleID)
+	if err != nil {
+		return Result{}, err
+	}
+	if existing, err := recorded(ctx, tx, key); err == nil {
+		result = existing
+		return result, nil
+	} else if !errors.Is(err, ErrNotFound) {
+		return Result{}, err
+	}
+	if !sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" || a.evidence != "not_checked" {
+		return Result{}, ErrConflict
+	}
+	if _, err := tx.Exec(ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason='primary_source',
+		publication_action_key=$2,display_summary=COALESCE(display_summary,summary) WHERE id=$1`, a.id, key); err != nil {
+		return Result{}, ErrUnavailable
+	}
+	result, err = recorded(ctx, tx, key)
+	if err != nil {
+		return Result{}, err
+	}
+	snapshot := readinglanguage.Snapshot{ArticleID: a.id, ContentVersion: int64(a.version), ContentHash: [32]byte(a.hash),
+		OriginalLanguage: a.originalLanguage, Scope: readinglanguage.TitleSummary}
+	if _, err := translationstorage.EnqueueInTransaction(ctx, tx, snapshot, s.translationPermissions); err != nil &&
+		!errors.Is(err, translationstorage.ErrNotAdmitted) && !errors.Is(err, translationstorage.ErrNotEligible) {
+		return Result{}, errors.Join(ErrUnavailable, err)
 	}
 	return result, nil
 }
