@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -29,10 +30,10 @@ func (s *Store) RepairPaperLanguage(ctx context.Context, id int64, apply bool) (
 		var err error
 		result, err = articles.RepairPaperLanguageInTransaction(ctx, tx, id, apply)
 		if err != nil || !result.Changed {
-			return err
+			return database.WithContextCause(ctx, err)
 		}
 		_, err = s.publishPrimary(ctx, tx, id, result.Version, result.Hash, fmt.Sprintf("paper-language:%d-v%d", id, result.Version))
-		return err
+		return database.WithContextCause(ctx, err)
 	})
 	if err != nil {
 		return articles.PaperLanguageRepair{}, err

@@ -90,4 +90,6 @@ experiment charge even though the current ledger leaves that counter at zero.
 The same failure was reproduced in a disposable export of the unchanged base
 `bf225f9`; the report and accounting code were not modified here. That broad
 database invocation must not be reported as an all-package pass. Independent
-review and hosted CI remain pending.
+review of the context correction and hosted CI remain pending. The independent
+initial assessment and its P3 follow-up are recorded in
+[the review record](reviews/paper-language.md).

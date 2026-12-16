@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -218,5 +219,71 @@ func TestAmbiguousPapersStayPublishedWithoutTranslationJobs(t *testing.T) {
 	}
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM translation_jobs`).Scan(&jobs); err != nil || jobs != 0 {
 		t.Fatal(jobs, err)
+	}
+}
+
+func TestPaperLanguageRepairPreservesContextCausesWhileWaitingForCollection(t *testing.T) {
+	for _, parentCancel := range []bool{true, false} {
+		name := "transaction deadline"
+		if parentCancel {
+			name = "parent cancellation"
+		}
+		t.Run(name, func(t *testing.T) {
+			pool, ctx, id := paperLanguageFixture(t, true)
+			blocker, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer blocker.Rollback(context.Background())
+			if _, err := blocker.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('collection:arxiv',0))`); err != nil {
+				t.Fatal(err)
+			}
+			callCtx, cancel := context.WithCancel(ctx)
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { _, err := publication.NewProduction(pool).RepairPaperLanguage(callCtx, id, true); done <- err }()
+			if parentCancel {
+				// Cancel only after the repair is actually blocked on the advisory
+				// lock, rather than accidentally exercising BeginTx cancellation.
+				deadline := time.After(3 * time.Second)
+				ticker := time.NewTicker(10 * time.Millisecond)
+				defer ticker.Stop()
+			wait:
+				for {
+					var waiting bool
+					if err := pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND NOT granted)`).Scan(&waiting); err != nil {
+						t.Fatal(err)
+					}
+					if waiting {
+						break wait
+					}
+					select {
+					case <-deadline:
+						t.Fatal("repair never waited on the collection lock")
+					case <-ticker.C:
+					}
+				}
+				cancel()
+			}
+			want := context.DeadlineExceeded
+			if parentCancel {
+				want = context.Canceled
+			}
+			select {
+			case err := <-done:
+				if !errors.Is(err, want) {
+					t.Fatalf("lost context cause: got %v want %v", err, want)
+				}
+			case <-time.After(7 * time.Second):
+				t.Fatal("repair did not honor its deadline")
+			}
+			var version, jobs int
+			if err := pool.QueryRow(ctx, `SELECT content_version FROM articles WHERE id=$1`, id).Scan(&version); err != nil || version != 1 {
+				t.Fatal("canceled repair revised the article", version, err)
+			}
+			if err := pool.QueryRow(ctx, `SELECT count(*) FROM translation_jobs`).Scan(&jobs); err != nil || jobs != 0 {
+				t.Fatal("canceled repair created jobs", jobs, err)
+			}
+		})
 	}
 }

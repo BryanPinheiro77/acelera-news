@@ -8,8 +8,11 @@ accepted offline recovery of already stored papers. The default-preview
 `cmd/paper-language` command prepares bounded corrections using only stored data,
 versioned history and atomic re-publication/enqueue. It has not been run against
 a deployed database and made no paid request. See [operation and limits](PAPER-LANGUAGE.md)
-and [ADR 0048](decisions/0048-paper-language-inference.md). Independent review,
-push approval and hosted CI are pending.
+and [ADR 0048](decisions/0048-paper-language-inference.md). The existing PR Reviewer
+found no offline blockers at 3653767 and one P3 context-classification issue;
+the local follow-up preserves cancellation/deadline causes and adds failing-before
+regressions. See [review provenance and limits](reviews/paper-language.md).
+Independent confirmation of that correction, push approval and hosted CI are pending.
 
 ## Issue #53 — separate abstract translations (local, 2026-12-14)
 
