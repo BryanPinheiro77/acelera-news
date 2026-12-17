@@ -150,9 +150,14 @@ test("tablets turn the newspaper and phones get legible phone-layout prints", as
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("each landing chapter enters once going down and rewinds when scrolled back above it", async ({ page }) => {
-  // This exercises several dozen sequential entrances/rewinds at the shipped duration.
-  test.setTimeout(60_000);
+const revealChapters = [
+  { name: "project", selectors: [".section-intro", ".project-premise", ".landing-editions article", ".coverage-note"] },
+  { name: "reading", selectors: [".coverage-list li", ".walkthrough-intro", "#latest-news .article-row", ".reading-controls"] },
+  { name: "closing", selectors: [".landing-direction > div", ".landing-questions h2", ".landing-questions details", ".closing-section"] },
+];
+
+for (const chapter of revealChapters) {
+test(`landing ${chapter.name} enters once going down and rewinds when scrolled back above it`, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const original = Element.prototype.animate;
@@ -164,7 +169,7 @@ test("each landing chapter enters once going down and rewinds when scrolled back
   });
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  for (const selector of [".section-intro", ".project-premise", ".landing-editions article", ".coverage-note", ".coverage-list li", ".walkthrough-intro", "#latest-news .article-row", ".reading-controls", ".landing-direction > div", ".landing-questions h2", ".landing-questions details", ".closing-section"]) {
+  for (const selector of chapter.selectors) {
     const target = page.locator(selector).first();
     const scrollToTarget = async (offset: "center" | "past" | "below") => target.evaluate(async (node, where) => {
       document.documentElement.style.scrollBehavior = "auto";
@@ -197,6 +202,7 @@ test("each landing chapter enters once going down and rewinds when scrolled back
     await expect(target).not.toHaveAttribute("data-reveal-pending", { timeout: 5000 });
   }
 });
+}
 
 test("pending pulse pauses in hidden tabs and resumes only while visible", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });

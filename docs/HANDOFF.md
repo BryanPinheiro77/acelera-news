@@ -1,6 +1,19 @@
 ## Newspaper landing and sharing artwork — 2026-12-16
 
-Publication follow-up: Bryan approved pushing `f2956d9` and opening
+Current continuation: published PR #119 is at `2359cdd`. Run `49860851430`
+passed Go/PostgreSQL/frontend and 92/93 browser cases; the pause correction
+passed, while WebKit did not settle the returning newspaper in five seconds.
+The local follow-up uses bounded elapsed-time spring substeps and a synthetic
+10fps failing-before regression. Bryan explicitly chose curved paper on touch:
+six strips on coarse pointers, ten on fine pointers, with deferred/on-demand
+copies. Flat narrow/short/reduced-motion pages remain available. Local
+lint/types/build, 38 Node tests and 20 focused Chromium/WebKit executions passed;
+a new full run and final independent assessment are pending. See the detailed
+[motion follow-up](reviews/0118-landing-motion-follow-up.md) for failed-run
+history, evidence, hypotheses and limits. These local commits require a new
+concrete push approval; no merge or deployment is authorized.
+
+Earlier publication follow-up: Bryan approved pushing `f2956d9` and opening
 [PR #119](https://github.com/BryanPinheiro77/acelera-news/pull/119). The existing
 PR Reviewer posted its [independent assessment](https://github.com/BryanPinheiro77/acelera-news/pull/119#issuecomment-7779506441).
 Hosted run `49857747167` passed Go/PostgreSQL/frontend and 92 of 93 browser
@@ -10,8 +23,8 @@ A local test-only follow-up awaits the same animation's `ready`
 promise and checks its identity, paused state and absence of pending work before
 the unchanged exact 120ms freeze/resume assertions. Lint/types and 16 targeted
 Chromium/WebKit repetitions passed. Application files are unchanged. The new
-follow-up requires concrete push approval and hosted verification; no merge
-is authorized.
+follow-up was subsequently approved and published at `2359cdd`; its hosted
+pause assertion passed as recorded above. No merge is authorized.
 
 Issue [#118](https://github.com/BryanPinheiro77/acelera-news/issues/118), local
 branch `feat/118-landing-newspaper-scroll`, continues the recovered Claude session

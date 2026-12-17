@@ -45,3 +45,26 @@ accessible original story and cleanup on reduction. Six focused executions
 covering touch, real locale changes and synthetic 10fps return passed across
 Chromium and WebKit. The Chromium half-turn raster was inspected. This does
 not certify physical Safari or a touch-device performance improvement.
+
+## Test observation and execution limits
+
+The theme test captures the real animation's initial keyframes and computed
+pseudo-element styles at creation, before a slow test roundtrip can outlive it.
+It still requires recorded geometry, stable heading/scroll position, cleanup
+and persistence. It does not verify every intermediate frame or modify the
+application animation. The separate interruption test is unchanged.
+
+The twelve reveal/rewind targets are split into three chapters of four, each
+using the default test budget and the same behavioral assertions. Previously,
+one aggregate reveal test exceeded its 60-second local budget. A broad run
+with a local global 60-second override passed 63/64, not a clean full run; that
+override was never applied to CI. Another intermediate candidate passed 66/70,
+with failures in locale layout, entrance observation, pagination and theme
+cleanup. All four passed in the subsequent default-budget focused run, alongside
+the three reveal chapters in both engines (14 executions). These observations
+do not establish a common failure cause or erase the failed runs.
+
+Lint, route generation/TypeScript, production build and 38 Node tests passed
+on the curved-touch proposal. The final full Chromium/WebKit run is pending.
+Author logs remain separate from independent reviewer evidence. Hosted CI on
+the next approved published head is still required; no merge is authorized.
