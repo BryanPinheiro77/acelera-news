@@ -12,8 +12,9 @@ the full run passed 70/70 at `3f793a3` with default budgets/no retries. A WebKit
 automated-raster anomaly also reproduces in independent minimal flip-cards;
 native capture of the actual headed WebKit window shows the accepted curve.
 No geometry rewrite was applied. Final disposal guards and viewport-capture
-assertions passed lint/types/build and six focused browser executions; they
-await the same reviewer's final assessment. See the detailed
+assertions passed lint/types/build and six focused browser executions. The same
+PR Reviewer confirmed no remaining blockers at `a23861b` in reply
+`msg_39000892e12d`, with the documented scope and limits. See the detailed
 [motion follow-up](reviews/0118-landing-motion-follow-up.md) for failed-run
 history, evidence, hypotheses and limits. These local commits require a new
 concrete push approval; no merge or deployment is authorized.

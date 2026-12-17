@@ -113,4 +113,19 @@ not repeat build/Node/Go/PostgreSQL/Firefox checks or use specialists. Request
 `msg_3e92605ae481` and replies `msg_3b69a803d2de`, `msg_c8e797ffd0d9` and
 `msg_35c8f39ef834` record the assessment and superseding raster errata under
 Orca item 86. Final reviewer acceptance of the guards/capture/docs remains
-pending; no hosted run has executed this local batch.
+recorded below; no hosted run has executed this local batch.
+
+## Final independent disposition
+
+Reply `msg_39000892e12d` to request `msg_f06265ba485f` confirmed no remaining
+blockers on `a23861bf417db37c8b84f2366faa697f3ba07993`, including the complete
+delta against published `2359cdd` and the four final guards/capture/docs files.
+The reviewer checked the clean tree, diff and log attribution. It did not repeat
+browser/build/Node/backend checks on that final narrow delta or use specialists.
+Its ten independent browser executions and minimal flip-card control remain
+attributed to `3f793a3`; the native compositor image remains author evidence
+inspected by the reviewer. The raster erratum supersedes the initial application
+paint finding. Physical Safari/iPad, human AT, exhaustive frames, performance
+and hosted CI on this batch remain unverified. The complete assessment and
+erratum are attached to Orca item 86. This documentation-only record changes
+no application files and does not authorize push, merge or deployment.
