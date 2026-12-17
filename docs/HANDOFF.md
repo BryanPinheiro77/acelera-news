@@ -7,8 +7,13 @@ The local follow-up uses bounded elapsed-time spring substeps and a synthetic
 10fps failing-before regression. Bryan explicitly chose curved paper on touch:
 six strips on coarse pointers, ten on fine pointers, with deferred/on-demand
 copies. Flat narrow/short/reduced-motion pages remain available. Local
-lint/types/build, 38 Node tests and 20 focused Chromium/WebKit executions passed;
-a new full run and final independent assessment are pending. See the detailed
+lint/types/build, 38 Node tests and 20 focused Chromium/WebKit browser assertions passed;
+the full run passed 70/70 at `3f793a3` with default budgets/no retries. A WebKit
+automated-raster anomaly also reproduces in independent minimal flip-cards;
+native capture of the actual headed WebKit window shows the accepted curve.
+No geometry rewrite was applied. Final disposal guards and viewport-capture
+assertions passed lint/types/build and six focused browser executions; they
+await the same reviewer's final assessment. See the detailed
 [motion follow-up](reviews/0118-landing-motion-follow-up.md) for failed-run
 history, evidence, hypotheses and limits. These local commits require a new
 concrete push approval; no merge or deployment is authorized.

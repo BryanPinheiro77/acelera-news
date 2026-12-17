@@ -74,9 +74,10 @@ export function LandingWalkthroughMotion() {
     const cancelIdle = (id: number) => typeof cancelIdleCallback === "function" ? cancelIdleCallback(id) : window.clearTimeout(id);
     function prepareCurls() {
       cancelIdle(idle); idle = 0;
+      if (disposed) return;
       const next = sheets.find((sheet) => !sheet.curl);
       if (!next || !root!.hasAttribute("data-paper-book")) return;
-      idle = whenIdle(() => { idle = 0; if (!next.curl && root!.hasAttribute("data-paper-book")) buildCurl(next); prepareCurls(); });
+      idle = whenIdle(() => { idle = 0; if (!disposed && !next.curl && root!.hasAttribute("data-paper-book")) buildCurl(next); prepareCurls(); });
     }
     function clearCurls() {
       cancelIdle(idle); idle = 0;

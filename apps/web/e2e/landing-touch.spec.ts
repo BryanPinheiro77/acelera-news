@@ -24,7 +24,10 @@ test("touch tablets keep the paper curve with six decorative strips per sheet", 
     await expect(curling.locator(".paper-strip")).toHaveCount(6);
     await expect(curling.locator(".paper-curl")).toHaveAttribute("aria-hidden", "true");
     await expect(root.getByRole("article", { name: /escolha o que acompanhar/i })).toHaveCount(1);
-    await root.locator(".paper-book").screenshot({ path: testInfo.outputPath("touch-curved-half-turn.png") });
+    const position = await page.evaluate(() => scrollY);
+    // A locator screenshot can scroll the book and therefore turn its pages.
+    await page.screenshot({ path: testInfo.outputPath("touch-curved-half-turn.png") });
+    expect(await page.evaluate(() => scrollY)).toBe(position);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(root).not.toHaveAttribute("data-paper-book");
     await expect(root.locator(".paper-curl")).toHaveCount(0);
