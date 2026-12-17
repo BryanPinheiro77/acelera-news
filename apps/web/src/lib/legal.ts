@@ -1,0 +1,100 @@
+import type { Locale } from "./i18n/locales";
+
+// Draft legal pages. Every statement describes what the code does today:
+// the language cookie (actions/language.ts), the theme in localStorage
+// (theme-control.tsx), tab-scoped release restoration (release-watch.ts), the in-memory request limit keyed by IP
+// (httpapi/client_limit.go), no analytics and no access logs in Caddy.
+// Revise these together with any change to data handling.
+
+export const legalUpdated = "2026-12-16";
+export const legalContact = "bryan.pinheiro77@hotmail.com";
+
+type Section = { heading: string; body: string[] };
+type LegalPage = { title: string; intro: string; sections: Section[] };
+
+export const privacy: Record<Locale, LegalPage> = {
+  "pt-BR": {
+    title: "Política de Privacidade",
+    intro: "O Acelera News é um projeto de código aberto mantido por Bryan Pinheiro. Esta página explica quais dados o site usa e por quê.",
+    sections: [
+      { heading: "Sem conta e sem rastreadores", body: ["A leitura é aberta e não pede cadastro. O site não usa ferramentas de análise, publicidade, pixels nem cookies de rastreamento."] },
+      { heading: "O que fica no seu navegador", body: [
+        "Um cookie chamado acelera-news-language guarda o idioma da interface que você escolheu, por até um ano. Ele não identifica você e serve só para mostrar o site no idioma certo.",
+        "O tema claro, escuro ou do sistema fica salvo no armazenamento local do seu navegador e não é enviado ao servidor.",
+        "Para restaurar a leitura depois de uma atualização do site, a aba pode guardar o endereço da página, a posição de rolagem e a data no armazenamento de sessão do navegador. Esses dados não são enviados ao servidor. O registro é removido na tentativa de restauração ou ao fechar a aba; posições com mais de uma hora não são restauradas.",
+      ] },
+      { heading: "Endereço IP", body: ["Para evitar abuso, o servidor limita requisições por endereço IPv4 ou bloco de endereços IPv6. As entradas ficam na memória do servidor até a limpeza por limite de capacidade ou o reinício do processo. Não são gravadas no banco de dados."] },
+      { heading: "Links para outros sites", body: ["Ao abrir a fonte original de uma publicação, você vai para outro site, com a política de privacidade dele."] },
+      { heading: "Seus direitos", body: [`Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir informações sobre o tratamento dos seus dados. Escreva para ${legalContact}.`] },
+    ],
+  },
+  en: {
+    title: "Privacy Policy",
+    intro: "Acelera News is an open-source project maintained by Bryan Pinheiro. This page explains what data the site uses and why.",
+    sections: [
+      { heading: "No account and no trackers", body: ["Reading is open and needs no sign-up. The site uses no analytics, advertising, pixels or tracking cookies."] },
+      { heading: "What stays in your browser", body: [
+        "A cookie named acelera-news-language stores the interface language you chose, for up to one year. It does not identify you and only serves to show the site in the right language.",
+        "The light, dark or system theme is saved in your browser's local storage and is not sent to the server.",
+        "To restore reading after a site update, the tab may save the page URL, scroll position and timestamp in browser session storage. This data is not sent to the server. The record is removed on a restoration attempt or when the tab closes; positions older than one hour are not restored.",
+      ] },
+      { heading: "IP address", body: ["To prevent abuse, the server limits requests by IPv4 address or IPv6 address block. Entries stay in server memory until capacity cleanup or a process restart. They are not written to the database."] },
+      { heading: "Links to other sites", body: ["When you open a publication's original source, you go to another site, under its own privacy policy."] },
+      { heading: "Your rights", body: [`Under Brazil's General Data Protection Law (LGPD), you can ask how your data is handled. Write to ${legalContact}.`] },
+    ],
+  },
+  es: {
+    title: "Política de Privacidad",
+    intro: "Acelera News es un proyecto de código abierto mantenido por Bryan Pinheiro. Esta página explica qué datos usa el sitio y por qué.",
+    sections: [
+      { heading: "Sin cuenta y sin rastreadores", body: ["La lectura es abierta y no pide registro. El sitio no usa herramientas de análisis, publicidad, píxeles ni cookies de seguimiento."] },
+      { heading: "Lo que queda en tu navegador", body: [
+        "Una cookie llamada acelera-news-language guarda el idioma de la interfaz que elegiste, hasta por un año. No te identifica y solo sirve para mostrar el sitio en el idioma correcto.",
+        "El tema claro, oscuro o del sistema se guarda en el almacenamiento local de tu navegador y no se envía al servidor.",
+        "Para restaurar la lectura después de una actualización del sitio, la pestaña puede guardar la URL, la posición de desplazamiento y la fecha en el almacenamiento de sesión del navegador. Estos datos no se envían al servidor. El registro se elimina al intentar la restauración o al cerrar la pestaña; no se restauran posiciones de más de una hora.",
+      ] },
+      { heading: "Dirección IP", body: ["Para evitar abusos, el servidor limita solicitudes por dirección IPv4 o bloque de direcciones IPv6. Las entradas permanecen en la memoria del servidor hasta la limpieza por capacidad o el reinicio del proceso. No se guardan en la base de datos."] },
+      { heading: "Enlaces a otros sitios", body: ["Al abrir la fuente original de una publicación, vas a otro sitio, con su propia política de privacidad."] },
+      { heading: "Tus derechos", body: [`Según la Ley General de Protección de Datos de Brasil (LGPD), puedes pedir información sobre el tratamiento de tus datos. Escribe a ${legalContact}.`] },
+    ],
+  },
+};
+
+export const terms: Record<Locale, LegalPage> = {
+  "pt-BR": {
+    title: "Termos de Uso",
+    intro: "Ao usar o Acelera News, você concorda com estes termos. Eles são curtos porque o uso é simples: ler, sem conta e sem custo.",
+    sections: [
+      { heading: "O que é o serviço", body: ["O Acelera News reúne notícias e pesquisas de tecnologia publicadas por outras fontes, com título, resumo disponível e link para o original. O uso é gratuito."] },
+      { heading: "Conteúdo de terceiros", body: ["Títulos, resumos e abstracts pertencem às fontes originais e são exibidos conforme a permissão de cada uma. A fonte, a data e o link original acompanham cada publicação."] },
+      { heading: "Checagem e traduções", body: ["As notícias passam por uma checagem automática antes de serem publicadas, e as traduções são feitas por IA e identificadas. As duas reduzem erros, mas não garantem que tudo esteja correto. Confira a fonte original antes de tomar decisões com base em uma publicação."] },
+      { heading: "Uso aceitável", body: ["Não use o site para sobrecarregar o serviço, contornar os limites de acesso ou coletar o conteúdo em massa. O servidor limita requisições excessivas."] },
+      { heading: "Código aberto e marcas", body: ["O código do Acelera News é aberto sob a licença MIT. Artigos, fontes tipográficas e marcas de terceiros mantêm os seus próprios direitos. O projeto é feito para a comunidade AceleraDev, sem aval oficial dela."] },
+      { heading: "Disponibilidade e mudanças", body: [`O serviço é oferecido como está, sem garantia de disponibilidade contínua. Estes termos podem mudar, e a data abaixo mostra a última atualização. Dúvidas: ${legalContact}.`] },
+    ],
+  },
+  en: {
+    title: "Terms of Use",
+    intro: "By using Acelera News, you agree to these terms. They are short because use is simple: read, with no account and no cost.",
+    sections: [
+      { heading: "What the service is", body: ["Acelera News gathers technology news and research published by other sources, with the title, the available summary and a link to the original. Use is free."] },
+      { heading: "Third-party content", body: ["Titles, summaries and abstracts belong to the original sources and are shown according to each source's permission. The source, date and original link accompany every publication."] },
+      { heading: "Checking and translations", body: ["News items go through an automatic check before publication, and translations are made by AI and labeled. Both reduce errors but do not guarantee that everything is correct. Check the original source before making decisions based on a publication."] },
+      { heading: "Acceptable use", body: ["Do not use the site to overload the service, bypass access limits or collect content in bulk. The server limits excessive requests."] },
+      { heading: "Open source and trademarks", body: ["The Acelera News code is open source under the MIT license. Third-party articles, fonts and trademarks keep their own rights. The project is made for the AceleraDev community, without its official endorsement."] },
+      { heading: "Availability and changes", body: [`The service is provided as is, with no guarantee of continuous availability. These terms may change, and the date below shows the latest update. Questions: ${legalContact}.`] },
+    ],
+  },
+  es: {
+    title: "Términos de Uso",
+    intro: "Al usar Acelera News, aceptas estos términos. Son breves porque el uso es simple: leer, sin cuenta y sin costo.",
+    sections: [
+      { heading: "Qué es el servicio", body: ["Acelera News reúne noticias e investigaciones de tecnología publicadas por otras fuentes, con el título, el resumen disponible y un enlace al original. El uso es gratuito."] },
+      { heading: "Contenido de terceros", body: ["Los títulos, resúmenes y abstracts pertenecen a las fuentes originales y se muestran según el permiso de cada una. La fuente, la fecha y el enlace original acompañan cada publicación."] },
+      { heading: "Verificación y traducciones", body: ["Las noticias pasan por una verificación automática antes de publicarse, y las traducciones las hace la IA y se identifican. Ambas reducen errores, pero no garantizan que todo sea correcto. Consulta la fuente original antes de tomar decisiones basadas en una publicación."] },
+      { heading: "Uso aceptable", body: ["No uses el sitio para sobrecargar el servicio, eludir los límites de acceso o recopilar contenido de forma masiva. El servidor limita las solicitudes excesivas."] },
+      { heading: "Código abierto y marcas", body: ["El código de Acelera News es abierto bajo la licencia MIT. Los artículos, tipografías y marcas de terceros conservan sus propios derechos. El proyecto está hecho para la comunidad AceleraDev, sin su aval oficial."] },
+      { heading: "Disponibilidad y cambios", body: [`El servicio se ofrece tal cual, sin garantía de disponibilidad continua. Estos términos pueden cambiar, y la fecha de abajo muestra la última actualización. Dudas: ${legalContact}.`] },
+    ],
+  },
+};

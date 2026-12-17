@@ -1,16 +1,36 @@
 import { expect, test } from "@playwright/test";
 
 declare global {
-  interface Window { themeTransitionCount: number; themeTransitionReady: boolean }
+  interface Window {
+    themeTransitionCount: number;
+    themeTransitionReady: boolean;
+    themeTransitionGeometry?: { group: string; transform: string; fit: string; circle: boolean };
+  }
 }
 
 test("theme reveal keeps landing and feed geometry stable and preserves preferences", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "no-preference" });
   await page.addInitScript(() => {
     const start = document.startViewTransition.bind(document);
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if (typeof options === "object" && options.pseudoElement === "::view-transition-new(root)") {
+        const root = document.documentElement;
+        // Capture the actual effect while it exists, before a slow test roundtrip.
+        window.themeTransitionGeometry = {
+          group: getComputedStyle(root, "::view-transition-group(root)").animationName,
+          transform: getComputedStyle(root, "::view-transition-group(root)").transform,
+          fit: getComputedStyle(root, "::view-transition-new(root)").objectFit,
+          circle: animation.effect instanceof KeyframeEffect && animation.effect.getKeyframes().some((frame) => String(frame.clipPath).startsWith("circle(")),
+        };
+      }
+      return animation;
+    };
     window.themeTransitionCount = 0;
     document.startViewTransition = function (update) {
       window.themeTransitionCount++; window.themeTransitionReady = false;
+      window.themeTransitionGeometry = undefined;
       const transition = start(update);
       void transition.ready.then(() => { window.themeTransitionReady = true; }).catch(() => {});
       return transition;
@@ -30,13 +50,7 @@ test("theme reveal keeps landing and feed geometry stable and preserves preferen
     });
     await page.locator(`[data-theme-option="${next}"]`).click();
     await page.waitForFunction(() => window.themeTransitionReady);
-    const geometry = await page.evaluate(() => {
-      const root = document.documentElement;
-      return { group: getComputedStyle(root, "::view-transition-group(root)").animationName,
-        transform: getComputedStyle(root, "::view-transition-group(root)").transform,
-        fit: getComputedStyle(root, "::view-transition-new(root)").objectFit,
-        circle: document.getAnimations().some((animation) => animation.effect instanceof KeyframeEffect && animation.effect.pseudoElement === "::view-transition-new(root)" && animation.effect.getKeyframes().some((frame) => String(frame.clipPath).startsWith("circle("))) };
-    });
+    const geometry = await page.evaluate(() => window.themeTransitionGeometry);
     expect(geometry).toEqual({ group: "none", transform: "none", fit: "none", circle: true });
     expect(await heading.boundingBox()).toEqual(before);
     expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);

@@ -1,3 +1,86 @@
+## Newspaper landing and sharing artwork — 2026-12-16
+
+Current continuation: published PR #119 is at `2359cdd`. Run `49860851430`
+passed Go/PostgreSQL/frontend and 92/93 browser cases; the pause correction
+passed, while WebKit did not settle the returning newspaper in five seconds.
+The local follow-up uses bounded elapsed-time spring substeps and a synthetic
+10fps failing-before regression. Bryan explicitly chose curved paper on touch:
+six strips on coarse pointers, ten on fine pointers, with deferred/on-demand
+copies. Flat narrow/short/reduced-motion pages remain available. Local
+lint/types/build, 38 Node tests and 20 focused Chromium/WebKit browser assertions passed;
+the full run passed 70/70 at `3f793a3` with default budgets/no retries. A WebKit
+automated-raster anomaly also reproduces in independent minimal flip-cards;
+native capture of the actual headed WebKit window shows the accepted curve.
+No geometry rewrite was applied. Final disposal guards and viewport-capture
+assertions passed lint/types/build and six focused browser executions. The same
+PR Reviewer confirmed no remaining blockers at `a23861b` in reply
+`msg_39000892e12d`, with the documented scope and limits. See the detailed
+[motion follow-up](reviews/0118-landing-motion-follow-up.md) for failed-run
+history, evidence, hypotheses and limits. These local commits require a new
+concrete push approval; no merge or deployment is authorized.
+
+Earlier publication follow-up: Bryan approved pushing `f2956d9` and opening
+[PR #119](https://github.com/BryanPinheiro77/acelera-news/pull/119). The existing
+PR Reviewer posted its [independent assessment](https://github.com/BryanPinheiro77/acelera-news/pull/119#issuecomment-7779506441).
+Hosted run `49857747167` passed Go/PostgreSQL/frontend and 92 of 93 browser
+cases; one WebKit pause-time comparison failed (644ms → 573ms), consistent
+with an unconfirmed clock-synchronization hypothesis not reproduced locally.
+A local test-only follow-up awaits the same animation's `ready`
+promise and checks its identity, paused state and absence of pending work before
+the unchanged exact 120ms freeze/resume assertions. Lint/types and 16 targeted
+Chromium/WebKit repetitions passed. Application files are unchanged. The new
+follow-up was subsequently approved and published at `2359cdd`; its hosted
+pause assertion passed as recorded above. No merge is authorized.
+
+Issue [#118](https://github.com/BryanPinheiro77/acelera-news/issues/118), local
+branch `feat/118-landing-newspaper-scroll`, continues the recovered Claude session
+`714b9052-21a1-4d2f-8dfe-5bac532143ae` in the `landing-newspaper` worktree.
+Bryan approved the newspaper Open Graph with the AceleraDev community logo in
+its picture and requested centering the entire stack, then applying it and
+committing the complete local landing batch for PR review.
+
+The batch contains the folded newspaper walkthrough, spring/curl turns,
+landing-only smooth wheel scrolling, directional reveals, desktop/phone
+illustrative screenshots, shared footer, localized `/privacy` and `/terms`,
+topic-menu sizing and the approved static sharing PNG plus alt text.
+See [ADR 0041](decisions/0041-landing-recent-news-and-motion.md),
+[sharing provenance](OPEN-GRAPH.md) and [legal-page scope](LEGAL-PAGES.md).
+Main through `5da9308` was merged locally without conflicts; no backend change
+is introduced by this batch.
+
+Lint, types, build, 38 frontend unit tests and the original 54 Chromium/WebKit
+E2E cases passed on application head `a8a6f53`. The existing Orca PR Reviewer
+then found stale translated bending copies after a platform-language change
+and loss of the semantic story at a stopped half-turn. Four failing-before
+regressions confirmed both defects across the two engines. Corrections rebuild
+copies on locale changes and hide original-page paint without hiding its
+accessibility semantics. Further review found a mirrored WebKit rear face,
+compressed mobile update controls and two copy discrepancies. Separate fixes
+select painted faces explicitly, stack the controls and align paper/privacy
+copy with actual translation rights, tab storage and client-entry retention.
+
+Bryan also requested compacting the mobile newspaper: repeated mastheads and
+decorative furniture are hidden, story text remains readable and phone images
+are shown without a height crop. On application head `b0613cc`, lint/types/build
+pass and all 62 Chromium/WebKit E2E cases pass, including live locale changes,
+half-turn accessibility, painted faces, three decoded phone images at
+320/390/650px and update-control containment. The existing Orca PR Reviewer
+confirmed no remaining blockers on `5c8f769` in reply `msg_cdffad47f791` to
+request `msg_348f75fd6ff9`. It independently ran 38 Node tests, lint/types/build,
+34 selected Chromium/WebKit cases and two navigation/cleanup probes; no
+specialists were used. See [the review record](reviews/0118-landing-newspaper.md).
+The final follow-up records that assessment only; application code remains
+`b0613cc`. No push, PR, hosted CI or merge has occurred; concrete push approval
+and hosted checks remain required. This preparation snapshot predates the
+publication follow-up recorded at the top of this section.
+
+Material limits: newspaper screenshots remain Portuguese in every interface
+locale, mobile uses compact flat pages, desktop decorative copy repeats other landing
+sections and physical-device/assistive-technology/performance certification is
+not claimed. Broader reading audit #23 stays open. The approved community mark
+does not establish official endorsement. No deployment, source/provider
+activation or paid call is part of this increment.
+
 ## Paper language and translation recovery — 2026-12-15
 
 Continuing Claude's local `feat/paper-language` work in `abuse`: the arXiv parser

@@ -55,7 +55,7 @@ export function AccountMenu({ children }: { children: ReactNode }) {
     }
   }}>
     <summary title={m.accountMenu} aria-label={m.accountMenu}><PersonIcon aria-hidden="true" /></summary>
-    <div className="account-menu-panel">
+    <div className="account-menu-panel" data-lenis-prevent>
       <section className="preference-section" aria-label={m.accountAccess}>
         <h2 className="account-menu-heading">{m.account}<span>{m.soon}</span></h2>
         <div className="account-menu-actions"><button type="button" disabled>{m.signIn}</button><button type="button" disabled>{m.register}</button></div>

@@ -2,17 +2,57 @@
 
 import { useEffect } from "react";
 
+// Entrance styles. A block names one with data-reveal; otherwise its role picks
+// one. Every style starts fully transparent, so an entrance is always visible.
+const variants = {
+  rise: [{ transform: "translateY(40px) scale(0.985)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1 }],
+  "slide-left": [{ transform: "translateX(-56px)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }],
+  "slide-right": [{ transform: "translateX(56px)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }],
+  wipe: [{ clipPath: "inset(0 0 100% 0)", transform: "translateY(24px)", opacity: 0 }, { clipPath: "inset(0 0 0% 0)", transform: "translateY(0)", opacity: 1 }],
+  "wipe-x": [{ clipPath: "inset(0 100% 0 0)", opacity: 0 }, { clipPath: "inset(0 0% 0 0)", opacity: 1 }],
+  zoom: [{ transform: "scale(0.94)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }],
+  fade: [{ transform: "translateY(16px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
+} satisfies Record<string, Keyframe[]>;
+type Variant = keyof typeof variants;
+// Siblings in these groups enter one after another.
+const cascade = ".article-row, .skeleton-row, .landing-editions > article, .landing-why > div, .landing-audience li, .coverage-list li, .landing-questions details, .landing-direction dl > div";
+
+// clip-path repaints every frame; touch devices get the transform-only cousin.
+const lightVariant: Partial<Record<Variant, Variant>> = { wipe: "fade", "wipe-x": "slide-left" };
+
+function variantOf(element: HTMLElement, light: boolean): Variant {
+  const chosen = pickVariant(element);
+  return light ? lightVariant[chosen] ?? chosen : chosen;
+}
+
+function pickVariant(element: HTMLElement): Variant {
+  const named = element.dataset.reveal;
+  if (named && named in variants) return named as Variant;
+  if (element.matches(".article-row, .skeleton-row, .landing-editions > article")) return "rise";
+  if (element.matches(".section-intro, .coverage-note, .landing-recent-header, .walkthrough-intro, h2") || element.querySelector(":scope > h2")) return "wipe";
+  return "fade";
+}
+
 // Progressive enhancement: server content needs no animation to remain readable.
+// Scrolling down plays a block's entrance once; scrolling back up until the
+// block falls below the fold rewinds it. Reversing mid-way turns the running
+// animation around instead of restarting it.
 export function LandingMotion() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".landing-page");
     if (!root || typeof root.animate !== "function" || typeof IntersectionObserver === "undefined") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const light = window.matchMedia("(pointer: coarse)").matches;
     const styles = getComputedStyle(root);
-    const animations = new Map<Animation, HTMLElement>();
+    const motions = new Map<HTMLElement, { animation: Animation; target: "shown" | "hidden" }>();
+    const oneShots = new Set<Animation>();
     const observed = new Set<HTMLElement>();
-    const appeared = new WeakSet<HTMLElement>();
-    const armed = new WeakSet<HTMLElement>();
+    // Blocks already on screen at load still play their entrance once.
+    const seen = new WeakSet<HTMLElement>();
+    // Blocks currently above the fold. A jump (anchor link, fast fling) can move
+    // one straight below without an intersection change, so scroll rechecks them.
+    const above = new Set<HTMLElement>();
+    let aboveFrame = 0;
     // Keep at least 256px usable, or the entire viewport when it is shorter.
     function viewportInset() { return Math.min(128, Math.max(0, (window.innerHeight - 256) / 2)); }
     let inset = viewportInset();
@@ -21,89 +61,117 @@ export function LandingMotion() {
       const number = Number.parseFloat(value);
       return Number.isFinite(number) ? number * (value.endsWith("ms") ? 1 : 1000) : 0;
     }
-    function cancel() { for (const animation of animations.keys()) animation.cancel(); animations.clear(); }
-    function cancelOwner(owner: HTMLElement) {
-      for (const [animation, target] of animations) if (target === owner) { animation.cancel(); animations.delete(animation); }
+    const easeOut = styles.getPropertyValue("--ease-out").trim();
+    // The mirror of --ease-out, so a rewind reads as the entrance played backwards.
+    const easeIn = "cubic-bezier(0.7, 0, 0.84, 0)";
+    function motionAllowed() {
+      return !preference.matches && document.visibilityState === "visible" && !document.documentElement.classList.contains("theme-reveal-active");
     }
-    function play(element: HTMLElement, owner: HTMLElement, frames: Keyframe[], duration: number, delay = 0) {
-      const animation = element.animate(frames, { duration, delay, easing: styles.getPropertyValue("--ease-out").trim(), fill: "backwards" });
-      animations.set(animation, owner);
-      animation.onfinish = () => animations.delete(animation);
+    function stop(element: HTMLElement) {
+      const motion = motions.get(element);
+      if (motion) { motions.delete(element); motion.animation.cancel(); }
     }
-    function enter(element: HTMLElement, delay = 0) {
+    function showNow(element: HTMLElement) { stop(element); element.removeAttribute("data-reveal-pending"); }
+    function stopAll() {
+      for (const element of [...motions.keys()]) stop(element);
+      for (const animation of oneShots) animation.cancel();
+      oneShots.clear();
+    }
+    function drive(element: HTMLElement, show: boolean, delay = 0) {
+      if (!motionAllowed() || element.contains(document.activeElement)) { if (show) showNow(element); return; }
+      const target = show ? "shown" : "hidden";
+      const current = motions.get(element);
+      if (current) {
+        if (current.target !== target) { current.target = target; current.animation.reverse(); }
+        return;
+      }
+      if (show !== element.hasAttribute("data-reveal-pending")) return;
+      const [from, to] = variants[variantOf(element, light)];
       element.removeAttribute("data-reveal-pending");
-      appeared.add(element); armed.delete(element);
-      if (preference.matches || document.visibilityState !== "visible" || element.contains(document.activeElement)) return;
-      cancelOwner(element);
+      const duration = milliseconds("--dur-landing");
+      const animation = element.animate(show ? [from, to] : [to, from], { duration: show ? duration : duration * 0.8, delay: show ? delay : 0, easing: show ? easeOut : easeIn, fill: "both" });
+      const motion = { animation, target } as { animation: Animation; target: "shown" | "hidden" };
+      motions.set(element, motion);
+      animation.onfinish = () => {
+        if (motions.get(element) !== motion) return;
+        motions.delete(element);
+        if (motion.target === "hidden") element.setAttribute("data-reveal-pending", "");
+        animation.cancel();
+      };
+    }
+    function playOnce(element: HTMLElement, frames: Keyframe[], duration: number, delay = 0) {
+      const animation = element.animate(frames, { duration, delay, easing: easeOut, fill: "backwards" });
+      oneShots.add(animation);
+      animation.onfinish = () => oneShots.delete(animation);
+    }
+    // The hero and its cover compose once on load; they sit above everything else.
+    function compose(element: HTMLElement, delay = 0) {
+      element.removeAttribute("data-reveal-pending");
+      if (!motionAllowed()) return;
       if (element.classList.contains("cover-stage")) {
         // One editorial composition: reveal the sheet, set its masthead, then
         // typeset whole title lines. The inner cover still owns its hover tilt.
         const stagger = milliseconds("--dur-stagger");
         const paper = element.querySelector<HTMLElement>(".cover-paper");
-        if (paper) play(paper, element, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], milliseconds("--dur-landing"));
+        if (paper) playOnce(paper, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], milliseconds("--dur-landing"));
         element.querySelectorAll<HTMLElement>("[data-cover-part]").forEach((part, index) => {
           const title = part.dataset.coverPart === "title";
-          play(part, element, title ? [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }] : [{ opacity: 0 }, { opacity: 1 }], milliseconds(title ? "--dur-landing" : "--dur-base"), (index + 1) * stagger);
+          playOnce(part, title ? [{ transform: "translateY(110%)" }, { transform: "translateY(0)" }] : [{ opacity: 0 }, { opacity: 1 }], milliseconds(title ? "--dur-landing" : "--dur-base"), (index + 1) * stagger);
         });
         return;
       }
-      const hero = element.hasAttribute("data-hero-reveal");
-      const editorial = element.matches(".article-row, .skeleton-row, .landing-editions > article");
-      const heading = element.matches(".section-intro, .coverage-note, .landing-recent-header, .reading-overview, .walkthrough-intro, h2, .closing-section") || element.querySelector(":scope > h2") !== null;
-      const frames = hero ? [{ transform: "translateY(32px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }]
-        : editorial ? [{ transform: "translateY(20px)", opacity: 0.65 }, { transform: "translateY(0)", opacity: 1 }]
-        : heading ? [{ transform: "translateY(18px)", opacity: 0.2 }, { transform: "translateY(0)", opacity: 1 }]
-        : [{ opacity: 0.3 }, { opacity: 1 }];
-      play(element, element, frames, milliseconds(hero ? "--dur-reveal" : "--dur-landing"), delay);
+      playOnce(element, [{ transform: "translateY(40px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1 }], milliseconds("--dur-reveal"), delay);
     }
     function createObserver() { return new IntersectionObserver((entries) => {
-      let editorialIndex = 0;
+      let order = 0;
       for (const entry of entries) {
         const element = entry.target;
         if (!(element instanceof HTMLElement)) continue;
         element.toggleAttribute("data-landing-visible", entry.isIntersecting);
-        if (entry.isIntersecting && element.hasAttribute("data-landing-reveal") && armed.has(element) && !document.documentElement.classList.contains("theme-reveal-active")) {
-          const editorial = element.matches(".article-row, .skeleton-row, .landing-editions > article");
-          enter(element, editorial ? Math.min(editorialIndex++, 2) * milliseconds("--dur-stagger") : 0);
+        if (!element.hasAttribute("data-landing-reveal")) continue;
+        const first = entry.isIntersecting && !seen.has(element);
+        if (entry.isIntersecting) seen.add(element);
+        if (element.classList.contains("cover-stage")) {
+          if (first) compose(element);
+          continue;
         }
+        if (first && !element.hasAttribute("data-reveal-pending") && motionAllowed()) element.setAttribute("data-reveal-pending", "");
+        if (entry.isIntersecting) above.delete(element);
+        if (entry.isIntersecting) drive(element, true, element.matches(cascade) ? Math.min(order++, 5) * milliseconds("--dur-stagger") : 0);
+        // Only a block that sinks back below the fold rewinds; one scrolled past upwards stays.
+        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) { above.delete(element); drive(element, false); }
+        // Scrolled past without being seen (a jump downwards): never leave it hidden above.
+        else { above.add(element); if (element.hasAttribute("data-reveal-pending")) showNow(element); }
       }
     }, { threshold: 0, rootMargin: `-${inset}px 0px -${inset}px 0px` }); }
     let observer = createObserver();
-    // Re-arm only after a genuine full exit, far from the entrance threshold.
-    // Content remains readable outside its first deferred entrance.
-    const exits = new IntersectionObserver((entries) => {
-      if (preference.matches || document.visibilityState !== "visible" || document.documentElement.classList.contains("theme-reveal-active")) return;
-      for (const entry of entries) {
-        const element = entry.target;
-        if (element instanceof HTMLElement && !entry.isIntersecting && appeared.has(element) && !element.contains(document.activeElement)) {
-          armed.add(element); cancelOwner(element);
-        }
-      }
-    }, { threshold: 0, rootMargin: "80px 0px 80px 0px" });
+    function recheckAbove() {
+      aboveFrame = 0;
+      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight - inset) { above.delete(element); drive(element, false); }
+    }
+    function scrolled() { if (above.size && !aboveFrame) aboveFrame = requestAnimationFrame(recheckAbove); }
     const selector = "[data-landing-reveal], [data-landing-watch]";
     function register(element: HTMLElement) {
       if (observed.has(element)) return;
       observed.add(element);
-      armed.add(element);
       // Only below-fold blocks wait. Initially visible content never depends on
       // an observer callback, and reduced motion always keeps content visible.
       if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - inset && !preference.matches) element.setAttribute("data-reveal-pending", "");
       observer.observe(element);
-      if (element.hasAttribute("data-landing-reveal")) exits.observe(element);
     }
     function visit(node: HTMLElement, action: (element: HTMLElement) => void) {
       if (node.matches(selector)) action(node);
       node.querySelectorAll<HTMLElement>(selector).forEach(action);
     }
     visit(root, register);
-    root.querySelectorAll<HTMLElement>("[data-hero-reveal]").forEach((element, index) => enter(element, index * milliseconds("--dur-stagger")));
+    root.querySelectorAll<HTMLElement>("[data-hero-reveal]").forEach((element, index) => compose(element, index * milliseconds("--dur-stagger")));
     // News replaces its pending subtree after the request. Only added/removed
     // reveal roots are registered; existing text is never rescanned.
     const additions = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.removedNodes) if (node instanceof HTMLElement) visit(node, (element) => {
-          observer.unobserve(element); exits.unobserve(element); observed.delete(element);
-          cancelOwner(element);
+          observer.unobserve(element); observed.delete(element);
+          stop(element);
           element.removeAttribute("data-reveal-pending"); element.removeAttribute("data-landing-visible");
         });
         for (const node of record.addedNodes) if (node instanceof HTMLElement) visit(node, register);
@@ -113,7 +181,7 @@ export function LandingMotion() {
     if (main) additions.observe(main, { childList: true, subtree: true });
     function showPending() {
       for (const element of observed) element.removeAttribute("data-reveal-pending");
-      cancel();
+      stopAll();
     }
     function preferenceChanged() { if (preference.matches) showPending(); }
     function visibilityChanged() {
@@ -124,23 +192,21 @@ export function LandingMotion() {
     // Keyboard navigation reveals its destination immediately.
     function focusChanged(event: FocusEvent) {
       if (!(event.target instanceof Element)) return;
-      for (const element of observed) if (element.contains(event.target)) {
-        element.removeAttribute("data-reveal-pending"); appeared.add(element); armed.delete(element);
+      for (const element of observed) if (element.contains(event.target)) showNow(element);
+      for (const animation of oneShots) {
+        const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+        if (target?.contains(event.target)) { animation.cancel(); oneShots.delete(animation); }
       }
-      for (const [animation, target] of animations) if (target.contains(event.target)) { animation.cancel(); animations.delete(animation); }
     }
     function resized() {
       const nextInset = viewportInset();
       if (nextInset === inset) return;
-      cancel();
+      stopAll();
       // Resizing must neither retain a visible placeholder nor replay the
       // content the reader already has on screen. Never re-hide released text.
       for (const element of observed) {
         const box = element.getBoundingClientRect();
-        if (box.bottom > 0 && box.top < window.innerHeight) {
-          element.removeAttribute("data-reveal-pending");
-          appeared.add(element); armed.delete(element);
-        }
+        if (box.bottom > 0 && box.top < window.innerHeight) element.removeAttribute("data-reveal-pending");
       }
       observer.disconnect(); inset = nextInset; observer = createObserver();
       for (const element of observed) observer.observe(element);
@@ -152,8 +218,11 @@ export function LandingMotion() {
     root.addEventListener("focusin", focusChanged);
     window.addEventListener("acelera-theme-reveal-start", showPending);
     window.addEventListener("resize", resized);
+    window.addEventListener("scroll", scrolled, { passive: true });
     return () => {
-      additions.disconnect(); observer.disconnect(); exits.disconnect(); showPending();
+      cancelAnimationFrame(aboveFrame);
+      window.removeEventListener("scroll", scrolled);
+      additions.disconnect(); observer.disconnect(); showPending();
       root.removeAttribute("data-page-hidden"); root.removeAttribute("data-landing-motion");
       for (const element of observed) element.removeAttribute("data-landing-visible");
       preference.removeEventListener("change", preferenceChanged);

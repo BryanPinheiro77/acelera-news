@@ -1,18 +1,22 @@
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n/server";
 import { Arrow } from "@/components/arrow";
+import { CheckIcon } from "@radix-ui/react-icons";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
 import { LandingRecentNews } from "@/components/landing-recent-news";
 import { LandingMotion } from "@/components/landing-motion";
+import { LandingSmoothScroll } from "@/components/landing-smooth-scroll";
 import { LandingWalkthrough } from "@/components/landing-walkthrough";
 
 const coverage = [
   { name: "coverageAI", detail: "coverageAIDetail" },
   { name: "coverageDev", detail: "coverageDevDetail" },
   { name: "coverageSecurity", detail: "coverageSecurityDetail" },
-  { name: "coverageBusiness", detail: "coverageBusinessDetail" },
+  { name: "coverageScience", detail: "coverageScienceDetail" },
+  { name: "coverageOpenSource", detail: "coverageOpenSourceDetail" },
+  { name: "coverageWeb", detail: "coverageWebDetail" },
 ] as const;
 
 export default async function Home() {
@@ -20,6 +24,7 @@ export default async function Home() {
   return (
     <div className="site-shell landing-page">
       <LandingMotion />
+      <LandingSmoothScroll />
       <SiteHeader active="project" />
       <main id="main-content">
         <section className="landing-hero" aria-labelledby="hero-title">
@@ -48,6 +53,23 @@ export default async function Home() {
           </div>
         </section>
 
+        {/* Problem first, then the turn: the reader recognizes the pain before the product. */}
+        <section className="landing-why" aria-labelledby="why-title">
+          <div data-landing-reveal data-reveal="slide-left" className="why-problem">
+            <h2 id="why-title">{m.whyProblemTitle}</h2>
+            <ol>{(["Late", "Language", "Alert"] as const).map((key) => <li key={key}>{m[`whyProblem${key}`]}</li>)}</ol>
+          </div>
+          <div data-landing-reveal data-reveal="slide-right" className="why-solution">
+            <h2>{m.whySolutionTitle}</h2>
+            <ul>{(["OnePlace", "Translation", "Alerts", "Checked"] as const).map((key) => <li key={key}><CheckIcon aria-hidden="true" />{m[`whySolution${key}`]}</li>)}</ul>
+          </div>
+        </section>
+
+        <section className="landing-audience" aria-labelledby="audience-title">
+          <h2 data-landing-reveal id="audience-title">{m.audienceTitle}</h2>
+          <ul>{(["Dev", "Security", "Research", "Lead"] as const).map((key) => <li data-landing-reveal data-reveal="wipe-x" key={key}><h3>{m[`audience${key}`]}</h3><p>{m[`audience${key}Detail`]}</p></li>)}</ul>
+        </section>
+
         <section id="project" className="project-section" aria-labelledby="project-title">
           <div data-landing-reveal className="section-intro">
             <h2 id="project-title">{m.projectFirst}<br /><span>{m.projectAccent}</span></h2>
@@ -73,7 +95,7 @@ export default async function Home() {
             </div>
             <ul className="coverage-list">
               {coverage.map((topic) => (
-                <li data-landing-reveal key={topic.name}><h3>{m[topic.name]}</h3><p>{m[topic.detail]}</p></li>
+                <li data-landing-reveal data-reveal="zoom" key={topic.name}><h3>{m[topic.name]}</h3><p>{m[topic.detail]}</p></li>
               ))}
             </ul>
           </div>
@@ -83,21 +105,9 @@ export default async function Home() {
 
         <LandingRecentNews />
 
-        <section id="reading" className="reading-section" aria-labelledby="reading-title">
-          <div data-landing-reveal className="reading-overview">
-            <h2 id="reading-title" tabIndex={-1}>{m.readingFirst}<br />{m.readingSecond}</h2>
-            <p className="reading-intro">{m.landingReadingIntro}</p>
-            <Link className="text-link accent-link" href="/feed">{m.explore} <Arrow /></Link>
-          </div>
-          <div className="reading-details">
-            <dl className="reading-principles">
-              <div data-landing-reveal><dt>{m.landingSourceTitle}</dt><dd>{m.landingSourceDetail}</dd></div>
-              <div data-landing-reveal><dt>{m.landingTopicsTitle}</dt><dd>{m.landingTopicsDetail}</dd></div>
-              <div data-landing-reveal><dt>{m.landingLanguagesTitle}</dt><dd>{m.landingLanguagesDetail}</dd></div>
-            </dl>
-          </div>
-          <div className="reading-controls" data-landing-reveal>
-            <div><h3>{m.landingControlTitle}</h3><p>{m.landingControlDetail}</p></div>
+        <section id="pace" className="reading-section" aria-labelledby="pace-title">
+          <div className="reading-controls" data-landing-reveal data-reveal="zoom">
+            <div><h2 id="pace-title" tabIndex={-1}>{m.landingControlTitle}</h2><p>{m.landingControlDetail}</p></div>
             <div className="reading-control-example"><small>{m.landingUpdateLabel}</small><span>{m.landingUpdateExample}</span><strong>{m.landingUpdateAction}</strong></div>
           </div>
         </section>
@@ -105,22 +115,22 @@ export default async function Home() {
         <section className="landing-direction" aria-labelledby="direction-title">
           <div data-landing-reveal><h2 id="direction-title">{m.landingDirectionTitle}</h2><p>{m.landingDirectionIntro}</p></div>
           <dl>
-            <div data-landing-reveal><dt>{m.landingAvailableTitle}</dt><dd>{m.landingAvailableDetail}</dd></div>
-            <div data-landing-reveal><dt>{m.landingPlannedTitle}</dt><dd>{m.landingPlannedDetail}</dd></div>
+            <div data-landing-reveal data-reveal="slide-left"><dt>{m.landingAvailableTitle}</dt><dd>{m.landingAvailableDetail}</dd></div>
+            <div data-landing-reveal data-reveal="slide-right"><dt>{m.landingPlannedTitle}</dt><dd>{m.landingPlannedDetail}</dd></div>
           </dl>
         </section>
 
         <section className="landing-questions" aria-labelledby="questions-title">
           <h2 data-landing-reveal id="questions-title">{m.landingQuestionsTitle}</h2>
           <div>
-            {(["Account", "Content", "Next"] as const).map((question) => <details data-landing-reveal key={question}>
+            {(["Account", "Content", "Sources", "Checking", "Language", "Next"] as const).map((question) => <details data-landing-reveal data-reveal="slide-left" key={question}>
               <summary>{m[`landingQuestion${question}`]}<span aria-hidden="true" className="question-mark">+</span></summary>
               <p>{m[`landingAnswer${question}`]}</p>
             </details>)}
           </div>
         </section>
 
-        <section data-landing-reveal className="closing-section" aria-labelledby="closing-title">
+        <section data-landing-reveal data-reveal="zoom" className="closing-section" aria-labelledby="closing-title">
           <div><h2 id="closing-title">{m.closingFirst}<br /><span>{m.closingSecond}</span></h2></div>
           <Link className="button-primary" href="/feed">{m.goFeed} <Arrow /></Link>
         </section>

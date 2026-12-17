@@ -56,7 +56,7 @@ function RecentNewsRequest() {
 
   useEffect(() => {
     if (state.status !== "loading" && retried.current) {
-      const destination = heading.current ?? document.getElementById("reading-title");
+      const destination = heading.current ?? document.getElementById("pace-title");
       destination?.focus({ preventScroll: true });
       retried.current = false;
     }
