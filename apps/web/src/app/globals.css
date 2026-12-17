@@ -563,11 +563,11 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 /* The visual copy replaces paint only; the original story stays accessible. */
 .landing-walkthrough[data-paper-book] .paper-leaf[data-curling] > .paper-page { opacity: 0; pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-leaf[data-curling] > .paper-curl { display: block; position: absolute; inset: 0; transform-style: preserve-3d; }
-.paper-strip { position: absolute; top: 0; left: 0; width: calc(var(--page-width) / 10); height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
+.paper-strip { position: absolute; top: 0; left: 0; width: calc(var(--page-width) / var(--strip-count, 10)); height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; }
 .paper-strip .paper-strip { left: 100%; }
 .paper-strip-face { position: absolute; inset: 0 -0.5px 0 0; overflow: hidden; backface-visibility: hidden; }
 .paper-strip-back { transform: rotateY(180deg); }
-.paper-strip-face > .paper-page { position: absolute; top: 0; height: 100%; width: var(--page-width); left: calc(var(--page-width) / -10 * var(--strip-offset)); box-shadow: none; }
+.paper-strip-face > .paper-page { position: absolute; top: 0; height: 100%; width: var(--page-width); left: calc(var(--page-width) / var(--strip-count, 10) * -1 * var(--strip-offset)); box-shadow: none; }
 .paper-strip-face::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, rgb(from var(--news-shade) r g b / var(--light-from, 0)), rgb(from var(--news-shade) r g b / var(--light, 0))); }
 .paper-strip-back::after { background: linear-gradient(to left, rgb(from var(--news-shade) r g b / var(--light-from, 0)), rgb(from var(--news-shade) r g b / var(--light, 0))); }
 .landing-walkthrough[data-paper-book] .paper-cast { display: block; position: absolute; top: 0; bottom: 0; width: 50%; z-index: 30; pointer-events: none; }

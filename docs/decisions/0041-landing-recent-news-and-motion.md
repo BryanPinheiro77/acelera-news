@@ -161,3 +161,18 @@ The sharing artwork is a separate approved static PNG: centered newspaper stack,
 community logo in its picture, unchanged electric-N signature for Acelera News.
 See [OPEN-GRAPH.md](../OPEN-GRAPH.md). This acceptance authorizes the local
 presentation batch, not deployment, paid calls or automatic future pushes.
+
+### Touch curvature and deferred copies (2026-12-16)
+
+Bryan explicitly chose to retain curved paper on touch devices. Eligible touch
+tablets use six bending strips per sheet; fine pointers use ten. Narrow/short
+viewports and reduced motion retain the flat semantic pages described above.
+The primary pointer is sampled when the effect mounts; switching input devices
+does not rebuild a mounted book solely to change strip density.
+
+Decorative copies are prepared one sheet per idle callback once the track is
+about a viewport away, with on-demand creation for an earlier turn. Locale
+changes rebuild the copies; cleanup and flat-mode transitions cancel preparation.
+Coarse-pointer entrances substitute transform/opacity variants for section
+clip-path wipes. This bounds some decorative work but makes no measured FPS,
+INP or physical-device performance claim.

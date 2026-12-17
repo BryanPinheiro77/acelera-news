@@ -17,7 +17,15 @@ type Variant = keyof typeof variants;
 // Siblings in these groups enter one after another.
 const cascade = ".article-row, .skeleton-row, .landing-editions > article, .landing-why > div, .landing-audience li, .coverage-list li, .landing-questions details, .landing-direction dl > div";
 
-function variantOf(element: HTMLElement): Variant {
+// clip-path repaints every frame; touch devices get the transform-only cousin.
+const lightVariant: Partial<Record<Variant, Variant>> = { wipe: "fade", "wipe-x": "slide-left" };
+
+function variantOf(element: HTMLElement, light: boolean): Variant {
+  const chosen = pickVariant(element);
+  return light ? lightVariant[chosen] ?? chosen : chosen;
+}
+
+function pickVariant(element: HTMLElement): Variant {
   const named = element.dataset.reveal;
   if (named && named in variants) return named as Variant;
   if (element.matches(".article-row, .skeleton-row, .landing-editions > article")) return "rise";
@@ -34,6 +42,7 @@ export function LandingMotion() {
     const root = document.querySelector<HTMLElement>(".landing-page");
     if (!root || typeof root.animate !== "function" || typeof IntersectionObserver === "undefined") return;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const light = window.matchMedia("(pointer: coarse)").matches;
     const styles = getComputedStyle(root);
     const motions = new Map<HTMLElement, { animation: Animation; target: "shown" | "hidden" }>();
     const oneShots = new Set<Animation>();
@@ -77,7 +86,7 @@ export function LandingMotion() {
         return;
       }
       if (show !== element.hasAttribute("data-reveal-pending")) return;
-      const [from, to] = variants[variantOf(element)];
+      const [from, to] = variants[variantOf(element, light)];
       element.removeAttribute("data-reveal-pending");
       const duration = milliseconds("--dur-landing");
       const animation = element.animate(show ? [from, to] : [to, from], { duration: show ? duration : duration * 0.8, delay: show ? delay : 0, easing: show ? easeOut : easeIn, fill: "both" });

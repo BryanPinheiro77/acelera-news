@@ -3,7 +3,9 @@
 import { useEffect } from "react";
 import { useI18n } from "./i18n-provider";
 
-const STRIPS = 10;
+// Keep the curve on touch devices with fewer cloned strips to paint.
+const STRIPS_FINE = 10;
+const STRIPS_TOUCH = 6;
 // Underdamped spring: a released sheet falls past the fold on its own and
 // lands with a small bounce instead of tracking the scrollbar rigidly.
 const STIFFNESS = 55;
@@ -35,6 +37,9 @@ export function LandingWalkthroughMotion() {
     // The bending copy: nested strips, each hinged on the previous one's free
     // edge. Every strip shows its slice of the front page and, mirrored, of the
     // back page. Copies are hidden from assistive technology.
+    const strips = matchMedia("(pointer: coarse)").matches ? STRIPS_TOUCH : STRIPS_FINE;
+    book.style.setProperty("--strip-count", String(strips));
+    // Prepare copies near the paper; an earlier turn builds them on demand.
     function buildCurl(sheet: (typeof sheets)[number]) {
       const [front, back] = Array.from(sheet.leaf.querySelectorAll<HTMLElement>(":scope > .paper-page"));
       const curl = document.createElement("div");
@@ -42,10 +47,10 @@ export function LandingWalkthroughMotion() {
       curl.setAttribute("aria-hidden", "true");
       curl.inert = true;
       let parent: HTMLElement = curl;
-      for (let index = 0; index < STRIPS; index++) {
+      for (let index = 0; index < strips; index++) {
         const strip = document.createElement("div");
         strip.className = "paper-strip";
-        for (const [face, source, offset] of [["front", front, index], ["back", back, STRIPS - 1 - index]] as const) {
+        for (const [face, source, offset] of [["front", front, index], ["back", back, strips - 1 - index]] as const) {
           const side = document.createElement("div");
           side.className = `paper-strip-face paper-strip-${face}`;
           const copy = source.cloneNode(true) as HTMLElement;
@@ -62,13 +67,25 @@ export function LandingWalkthroughMotion() {
       sheet.leaf.append(curl);
       sheet.curl = curl;
     }
+    // Build the copies while the browser is idle, one sheet per idle period, so
+    // the first turn does not pay for cloning. Turning earlier builds on demand.
+    let idle = 0;
+    const whenIdle = (task: () => void) => typeof requestIdleCallback === "function" ? requestIdleCallback(task, { timeout: 1500 }) : window.setTimeout(task, 200);
+    const cancelIdle = (id: number) => typeof cancelIdleCallback === "function" ? cancelIdleCallback(id) : window.clearTimeout(id);
+    function prepareCurls() {
+      cancelIdle(idle); idle = 0;
+      const next = sheets.find((sheet) => !sheet.curl);
+      if (!next || !root!.hasAttribute("data-paper-book")) return;
+      idle = whenIdle(() => { idle = 0; if (!next.curl && root!.hasAttribute("data-paper-book")) buildCurl(next); prepareCurls(); });
+    }
     function clearCurls() {
+      cancelIdle(idle); idle = 0;
       for (const sheet of sheets) { sheet.curl?.remove(); sheet.curl = undefined; sheet.strips = []; }
     }
 
     function render() {
       sheets.forEach((sheet, index) => {
-        const { leaf, turn, velocity, strips } = sheet;
+        const { leaf, turn, velocity } = sheet;
         const resting = Math.abs(velocity) < 0.002 && (turn <= 0.0005 || turn >= 0.9995);
         leaf.toggleAttribute("data-curling", !resting);
         // Explicit paint selection avoids WebKit showing a mirrored rear face.
@@ -76,6 +93,7 @@ export function LandingWalkthroughMotion() {
         leaf.style.setProperty("--turn", (resting ? Math.round(turn) : turn).toFixed(4));
         leaf.style.setProperty("--leaf-z", String(turn > 0.5 ? 20 + index : 10 - index));
         if (resting) return;
+        if (!sheet.curl) buildCurl(sheet);
         // Paper lags behind the hand: the free edge leads, bending most mid-turn
         // and more when the sheet is moving quickly.
         const angle = turn * 180;
@@ -83,13 +101,13 @@ export function LandingWalkthroughMotion() {
         // Neither end of the sheet may pass through the table.
         const curl = Math.max(0, Math.min(bend, 2 * angle, 2 * (180 - angle)));
         const base = angle - curl / 2;
-        const weights = strips.map((_, at) => at ** 1.4);
+        const weights = sheet.strips.map((_, at) => at ** 1.4);
         const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
         let absolute = base;
         // Light falls from the reader: paper darkens as it stands edge-on. Each
         // strip blends from its neighbour's shade so the bend reads as smooth.
         const shade = (degrees: number) => (0.42 * Math.abs(Math.sin((degrees * Math.PI) / 180))).toFixed(3);
-        strips.forEach((strip, at) => {
+        sheet.strips.forEach((strip, at) => {
           const step = at === 0 ? base : (curl * weights[at]) / total;
           const from = absolute;
           if (at > 0) absolute += step;
@@ -173,7 +191,6 @@ export function LandingWalkthroughMotion() {
         root!.removeAttribute("data-paper-book"); root!.removeAttribute("data-paper-settled"); clear(); return;
       }
       root!.setAttribute("data-paper-book", "");
-      if (!sheets[0].curl) sheets.forEach(buildCurl);
       const height = stage!.offsetHeight;
       // The pinned heading and paper must fit the viewport together.
       if (height + 32 > innerHeight) {
@@ -187,7 +204,15 @@ export function LandingWalkthroughMotion() {
       for (const sheet of sheets) { sheet.turn = sheet.target; sheet.velocity = 0; }
       render();
       root!.setAttribute("data-paper-settled", "");
+      if (near) prepareCurls();
     }
+    // Prepare the copies once the paper is about a screen away.
+    let near = false;
+    const approach = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
+      near = entry.isIntersecting;
+      if (near) prepareCurls();
+    }, { rootMargin: "100% 0px" });
+    approach?.observe(track);
     function visibilityChanged() { last = 0; if (document.visibilityState === "visible") schedule(); }
     measure();
     void document.fonts.ready.then(measure);
@@ -197,8 +222,10 @@ export function LandingWalkthroughMotion() {
     document.addEventListener("visibilitychange", visibilityChanged);
     root.setAttribute("data-paper-motion", "ready");
     return () => {
+      approach?.disconnect();
       disposed = true;
       clear();
+      book.style.removeProperty("--strip-count");
       for (const name of ["data-paper-book", "data-paper-motion", "data-paper-settled"]) root.removeAttribute(name);
       root.style.removeProperty("--paper-stage-height"); root.style.removeProperty("--paper-top");
       window.removeEventListener("scroll", schedule);
