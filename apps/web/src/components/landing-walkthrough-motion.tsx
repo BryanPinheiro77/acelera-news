@@ -10,6 +10,8 @@ const STIFFNESS = 55;
 const DAMPING = 8.5;
 const BOUNCE = 0.28;
 const MAX_CURL = 65;
+const SPRING_STEP_SECONDS = 1 / 60;
+const MAX_SPRING_STEPS = 15;
 
 // Book mode: the newspaper stays pinned while its track scrolls past. Scroll
 // progress sets each sheet's target; a spring moves the sheet, and while it
@@ -124,15 +126,21 @@ export function LandingWalkthroughMotion() {
     function tick(now: number) {
       frame = 0;
       if (!root!.hasAttribute("data-paper-book")) return;
-      const dt = last ? Math.min(1 / 30, (now - last) / 1000) : 1 / 60;
+      // Consume elapsed time even at low frame rates, in stable substeps.
+      // Catch up at most 250ms per frame; paint only after all substeps.
+      const elapsed = last ? Math.min(MAX_SPRING_STEPS * SPRING_STEP_SECONDS, Math.max(0, (now - last) / 1000)) : SPRING_STEP_SECONDS;
+      const steps = Math.min(MAX_SPRING_STEPS, Math.max(1, Math.ceil(elapsed / SPRING_STEP_SECONDS)));
+      const dt = elapsed / steps;
       last = now;
       readTargets();
-      for (const sheet of sheets) {
-        sheet.velocity += (STIFFNESS * (sheet.target - sheet.turn) - DAMPING * sheet.velocity) * dt;
-        sheet.turn += sheet.velocity * dt;
-        // The table and the stack below stop the sheet; it rebounds a little.
-        if (sheet.turn > 1) { sheet.turn = 1; sheet.velocity = -Math.abs(sheet.velocity) * BOUNCE; }
-        if (sheet.turn < 0) { sheet.turn = 0; sheet.velocity = Math.abs(sheet.velocity) * BOUNCE; }
+      for (let step = 0; step < steps; step++) {
+        for (const sheet of sheets) {
+          sheet.velocity += (STIFFNESS * (sheet.target - sheet.turn) - DAMPING * sheet.velocity) * dt;
+          sheet.turn += sheet.velocity * dt;
+          // The table and the stack below stop the sheet; it rebounds a little.
+          if (sheet.turn > 1) { sheet.turn = 1; sheet.velocity = -Math.abs(sheet.velocity) * BOUNCE; }
+          if (sheet.turn < 0) { sheet.turn = 0; sheet.velocity = Math.abs(sheet.velocity) * BOUNCE; }
+        }
       }
       if (settled() || document.visibilityState !== "visible") {
         for (const sheet of sheets) { sheet.turn = sheet.target; sheet.velocity = 0; }
@@ -180,7 +188,7 @@ export function LandingWalkthroughMotion() {
       render();
       root!.setAttribute("data-paper-settled", "");
     }
-    function visibilityChanged() { if (document.visibilityState === "visible") schedule(); }
+    function visibilityChanged() { last = 0; if (document.visibilityState === "visible") schedule(); }
     measure();
     void document.fonts.ready.then(measure);
     window.addEventListener("scroll", schedule, { passive: true });
