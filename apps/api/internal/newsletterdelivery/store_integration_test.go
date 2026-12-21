@@ -361,6 +361,42 @@ func TestCapacityRefusesNewAddressWithoutChangingExistingConsent(t *testing.T) {
 	if d.id != "" {
 		t.Fatal("existing active consent sent confirmation")
 	}
+	_, err = s.store.pool.Exec(ctx, `INSERT INTO newsletter_subscriptions(id,recipient_key,state,consent_version) VALUES($1,$2,'canceled',$3)`, newID(), recipientKey(s.store.secret, "returning@fixture.invalid"), ConsentVersion)
+	check(t, err)
+	d, err = s.store.subscribe(ctx, "returning@fixture.invalid", true)
+	if !errors.Is(err, ErrLimit) || d.id != "" {
+		t.Fatalf("canceled recipient bypassed capacity: dispatch=%t err=%v", d.id != "", err)
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state<>'canceled'`) != MaxRecipients {
+		t.Fatal("reactivation exceeded capacity")
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state='canceled' AND email IS NULL`) != 1 {
+		t.Fatal("refused reactivation retained an address")
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_deliveries`) != 0 || scalar(t, s, ctx, `SELECT count(*) FROM newsletter_send_days`) != 0 {
+		t.Fatal("refused reactivation reserved a send")
+	}
+	// Retrying an existing pending row consumes no new capacity; reactivating
+	// the canceled recipient is allowed only once a slot has actually opened.
+	_, hash, err := newToken()
+	check(t, err)
+	_, err = s.store.pool.Exec(ctx, `UPDATE newsletter_subscriptions SET state='pending',confirmed_at=NULL,pending_since=now(),confirmation_hash=$1,confirmation_expires_at=now()+interval '24 hours' WHERE email='synthetic-0@fixture.invalid'`, hash[:])
+	check(t, err)
+	d, err = s.store.subscribe(ctx, "synthetic-0@fixture.invalid", true)
+	check(t, err)
+	if d.id == "" {
+		t.Fatal("pending retry refused at capacity")
+	}
+	_, err = s.store.pool.Exec(ctx, `UPDATE newsletter_subscriptions SET state='canceled',email=NULL,confirmation_hash=NULL,confirmation_expires_at=NULL,generation=generation+1 WHERE email='synthetic-0@fixture.invalid'`)
+	check(t, err)
+	d, err = s.store.subscribe(ctx, "returning@fixture.invalid", true)
+	check(t, err)
+	if d.id == "" {
+		t.Fatal("reactivation refused despite free slot")
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state<>'canceled'`) != MaxRecipients {
+		t.Fatal("reactivation slot accounting changed")
+	}
 }
 
 func TestBoundedHundredRecipientPass(t *testing.T) {

@@ -28,6 +28,47 @@ test("synthetic subscription requires explicit consent and explains confirmation
 });
 
 for (const action of ["confirm", "unsubscribe"] as const) {
+  test(`${action} ignores an older response after a new link replaces the credential`, async ({ page }) => {
+    const tokenA = "A".repeat(43);
+    const tokenB = "B".repeat(42) + "A";
+    // Model an already dispatched operation whose result still arrives despite
+    // client cancellation. Correctness must not depend on abort undoing it.
+    await page.addInitScript(({ action, tokenA }) => {
+      const original = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        if (String(input).endsWith(`/api/newsletter/${action}`) && typeof init?.body === "string" && JSON.parse(init.body).token === tokenA) {
+          return original(input, { ...init, signal: undefined });
+        }
+        return original(input, init);
+      };
+    }, { action, tokenA });
+    await page.route("**/api/newsletter/status", route => route.fulfill({ json: { enabled: true } }));
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    const calls: string[] = [];
+    await page.route(`**/api/newsletter/${action}`, async route => {
+      const token: string = route.request().postDataJSON().token;
+      calls.push(token);
+      if (token === tokenA) await pending;
+      await route.fulfill({ status: 202, json: { status: "accepted" } });
+    });
+    await page.goto(`/newsletter/${action}#token=${tokenA}`);
+    const button = page.getByRole("button", { name: action === "confirm" ? "Confirmar inscrição" : "Cancelar inscrição" });
+    await button.click();
+    await expect.poll(() => calls.length).toBe(1);
+    await page.evaluate(token => { window.location.hash = `token=${token}`; }, tokenB);
+    await expect(button).toBeEnabled();
+    const oldResponse = page.waitForResponse(response => response.url().endsWith(`/api/newsletter/${action}`));
+    release();
+    await (await oldResponse).finished();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(button).toBeEnabled();
+    await expect(page.getByRole("status")).not.toContainText(action === "confirm" ? "Inscrição confirmada" : "cancelamento concluído");
+    await button.click();
+    await expect.poll(() => calls).toEqual([tokenA, tokenB]);
+    await expect(page.getByRole("status")).toContainText(action === "confirm" ? "Inscrição confirmada" : "cancelamento concluído");
+  });
+
   test(`${action} never consumes a link on GET and uses a private POST`, async ({ page }) => {
     const token = "A".repeat(43);
     let calls = 0;

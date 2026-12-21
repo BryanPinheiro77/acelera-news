@@ -105,13 +105,15 @@ func (s *store) subscribe(ctx context.Context, raw string, consent bool) (dispat
 		if count >= 3 {
 			return nil
 		}
-		if existing == "" {
+		if existing == "" || state == "canceled" {
 			if err = tx.QueryRow(ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state<>'canceled'`).Scan(&count); err != nil {
 				return ErrUnavailable
 			}
 			if count >= MaxRecipients {
 				return ErrLimit
 			}
+		}
+		if existing == "" {
 			generation = 1
 			_, err = tx.Exec(ctx, `INSERT INTO newsletter_subscriptions(id,recipient_key,email,state,consent_version,pending_since,confirmation_hash,confirmation_expires_at) VALUES($1,$2,$3,'pending',$4,now(),$5,now()+interval '24 hours')`, id, key, email, ConsentVersion, hash[:])
 		} else {

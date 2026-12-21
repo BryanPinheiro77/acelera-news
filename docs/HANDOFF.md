@@ -34,6 +34,15 @@ integration checks. No real email/model/source call or deployed database mutatio
 has occurred. Local completion, independent review, a concrete push approval,
 hosted CI and any later operational activation are separate stages.
 
+The existing PR Reviewer's ongoing `bcf7a1c` assessment (request
+`msg_5372b6c477ee`, interim response `msg_13401f8cad28`) found two P2 gaps:
+late POST responses overwriting a newer fragment credential, and canceled-row
+reactivation bypassing subscription capacity. Both were reproduced before the
+local fixes. Credential-generation guards/unmount cancellation and transactional
+reactivation admission now have regressions; see the review record for checks
+and exact limits. Independent revalidation and the complete final assessment
+are still pending; the interim findings do not certify either head.
+
 ## Weekly newsletter ranking — issue #117 (2026-12-21)
 
 Bryan rejected newest-five selection and chose AI importance assessment with

@@ -9,6 +9,47 @@
   Orca PR Reviewer must assess the full cumulative diff and exact committed head.
   Author-side tests, Impeccable and this document are not independent review.
 
+## P2 correction follow-up
+
+The existing PR Reviewer reported two concrete P2 findings against
+`bcf7a1c0d8c2fa270fa34390e944be80da4ac629` in its ongoing full review
+(request `msg_5372b6c477ee`, interim response `msg_13401f8cad28`, session
+`6dea1831-720c-4dbd-a461-006150f131a7`). That response is not a final assessment.
+No specialists were reported in that interim response; the final review must
+state its actual scope and any specialist use. The original twelve authored
+browser cases and domain tests passing did not cover either gap.
+
+- An older confirmation/cancellation POST could complete after a second fragment
+  had loaded, announce success for the wrong current link and erase its token.
+  The author reproduced this in four failing Chromium/WebKit executions against
+  the unchanged built `bcf7a1c` preview. The new regression deliberately lets the
+  first request finish despite cancellation; abort is never proof that the remote
+  effect did not occur. The form now binds results to a credential generation,
+  aborts/invalidates the obsolete local operation, ignores its late success/error,
+  preserves the new credential until its own explicit action and invalidates
+  pending operations on unmount. A stable captured lifecycle object also avoids
+  a hooks-lint warning encountered in the intermediate implementation.
+- Capacity was checked only for a new subscription row. A canceled tombstone
+  could become pending even when 100 non-canceled subscriptions already existed.
+  The author's regression failed before the fix with a nonempty dispatch and no
+  error. The same locked transaction now checks both new-row admission and
+  canceled-to-pending transitions. Rejection retains no address and reserves no
+  delivery/day count. Coverage also preserves active idempotence, allows an
+  existing pending retry at capacity, and permits reactivation once a slot opens.
+
+Scoped Go race tests with the same authorized synthetic PG18, full Go vet/build,
+frontend lint/type generation/TypeScript and all 40 Node tests pass after the
+corrections. The intermediate browser correction passed all 16 cases, then the
+stable-lifecycle lint correction was rebuilt and all 16 cases passed again on
+the final application source, without retries.
+See `/tmp/acelera-newsletter-p2-before-browser.log`,
+`/tmp/acelera-newsletter-p2-after-go.log`, `/tmp/acelera-newsletter-p2-node.log`
+and `/tmp/acelera-newsletter-p2-final-browser.log`. The first log contains the
+four expected failures, not passes. Original broad checks and visual evidence
+below remain attributed to `bcf7a1c`; no unchanged layout screenshots or broad
+database target were rerun for these scoped corrections. Independent confirmation
+of both fixes and final cumulative acceptance remain pending.
+
 ## Accepted contract and implementation
 
 Bryan accepted Resend, account-free explicit consent plus email confirmation,
