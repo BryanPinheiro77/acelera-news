@@ -1,5 +1,15 @@
 # Acelera News API
 
+## Offline newsletter delivery — issue #117
+
+Migration 024 and `internal/newsletterdelivery` implement explicit consent,
+confirmation, immediate address erasure on cancellation, seven-day pending and
+90-day technical retention, Portuguese edition composition and single-attempt
+delivery reservations. `internal/platform/resend` is dormant; all public
+constructors keep real sending disabled. No automatic timer is installed.
+`cmd/newsletter-cleanup` requires explicit apply and targets only the authorized
+database. See [delivery contract and operation limits](../../docs/NEWSLETTER-DELIVERY.md).
+
 ## Offline CISA KEV collection — issue #46
 
 Migration 016 and `internal/kev` prepare bounded complete-catalog JSON parsing,
