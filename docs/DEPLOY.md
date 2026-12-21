@@ -109,8 +109,9 @@ the last good release.
 Every merge to `main` that changes `apps/`, `deploy/` or the Release workflow
 then builds images after CI passes and waits for your approval in
 `production`. Approve the newest waiting run: it includes every earlier merge.
-An older request approved by mistake skips the rollout with a notice instead
-of taking the site back. Reject the others or let them expire. Remove the
+A release already superseded on `main` does not ask for approval, and an older
+request approved by mistake skips the rollout with a notice instead of taking
+the site back. Reject the others or let them expire. Remove the
 variable to go back to manual releases.
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**

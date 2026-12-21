@@ -11,7 +11,13 @@ and a staleness skip so an older approval cannot roll the site back. GHCR images
 were confirmed publicly pullable. The `production` environment, its reviewer,
 secrets and the variable do not exist yet. actionlint (with shellcheck) passed
 and the path comparison was exercised against real `main` history plus two
-synthetic local commits; the workflow itself has not run on GitHub. Next: PR
+synthetic local commits; the workflow itself has not run on GitHub. PR Reviewer
+(`msg_18db0a3db96d`, answer `msg_ed409573aab7`) found a P2 at d876197: the shared
+`release-images` queue let an older CI rerun replace the newest pending build.
+The correction removes that group, adds a current-release job before the deploy
+group and moves the `main` tag only for current main; the check script was
+exercised against a synthetic repository (older A/B false, C and C after a
+docs-only merge true). Re-review is pending. Next: PR
 Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
 is still required for HTTPS links and Resend.
 

@@ -36,12 +36,19 @@ Bryan chose option 2.
   deploy job requests approval in `production`, which must have Bryan as a
   required reviewer. Without the variable only images are built, so merges
   before the VPS exists do not fail.
-- **Superseded requests:** each merge creates its own request. After approval
-  the job compares the release paths of its commit with current `main` and
-  skips the rollout with a notice if they differ. Approving the newest request
-  deploys every merge accumulated before it; approving an older one cannot take
-  the site back. Docs-only merges do not create requests and do not make an
-  earlier request stale.
+- **Superseded requests:** each merge creates its own request. A release whose
+  release paths differ from current `main` never requests approval, and after
+  approval the job checks again and skips the rollout with a notice. Approving
+  the newest request deploys every merge accumulated before it; approving an
+  older one cannot take the site back. Docs-only merges do not create requests
+  and do not make an earlier request stale.
+- **Queues:** image builds have no concurrency group, so a rerun of an older CI
+  run cannot replace the newest pending build (GitHub keeps one pending job per
+  group and cancels the older one). Only the deploy job shares a group, and it
+  joins only after the current-release check, so its pending slot can only be
+  taken by an equal or newer release. The `main` image tag moves only for
+  current `main`. How GitHub counts a job waiting for approval in the group is
+  not documented; either way an older approved job skips its rollout.
 - **Manual runs stay:** dispatch with `deploy` checked builds and deploys
   current `main` (with the same staleness check); a `release` SHA redeploys
   existing images as a rollback, without the check.
@@ -55,6 +62,11 @@ Bryan chose option 2.
   to expire.
 - If a CI-passing commit's image build fails, a later docs-only merge does not
   retry it; run the workflow manually.
+- Both checks fetch `main` without credentials, which relies on the repository
+  being public.
+- The workflow was validated with actionlint and the scripts against real and
+  synthetic Git history, not by a hosted run; the first hosted runs are the
+  remaining check.
 - Without a required reviewer in `production`, `AUTO_DEPLOY=true` would deploy
   without approval. Configure the reviewer first.
 

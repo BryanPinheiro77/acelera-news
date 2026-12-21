@@ -89,9 +89,8 @@ jobs:
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    concurrency:
-      group: release-images
-      cancel-in-progress: false
+    # No concurrency group: builds of different commits are independent, and a
+    # shared queue would let an older run replace the newest pending build.
     permissions:
       contents: read
       packages: write
@@ -110,25 +109,55 @@ jobs:
           set -euo pipefail
           docker build -t "$API_IMAGE:$SHA" apps/api
           docker build --build-arg RELEASE="$SHA" -t "$WEB_IMAGE:$SHA" apps/web
+          # Only main's current commit may move the main tag, so a rerun of an
+          # older CI run cannot move it back.
+          move_main=false
+          if [ "$GITHUB_REF" = refs/heads/main ]; then
+            git fetch --no-tags --depth=1 origin main
+            [ "$(git rev-parse FETCH_HEAD)" = "$SHA" ] && move_main=true
+          fi
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
             docker push "$image:$SHA"
-            # Only main may move the main tag.
-            if [ "$GITHUB_REF" = refs/heads/main ]; then
+            if [ "$move_main" = true ]; then
               docker tag "$image:$SHA" "$image:main"
               docker push "$image:main"
             fi
           done
 
+  current:
+    name: Check release is current
+    needs: images
+    # A rollback (release input) names an older release on purpose and skips
+    # this job.
+    if: >-
+      always() && needs.images.result == 'success' &&
+      github.ref == 'refs/heads/main' && (
+        (github.event_name == 'workflow_run' && vars.AUTO_DEPLOY == 'true') ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy)
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      current: ${{ steps.check.outputs.current }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      # Checked before the deploy job joins its concurrency group: only a
+      # release matching current main may queue, so the group's pending slot is
+      # always taken over by an equal or newer release, never an older one.
+      - id: check
+        run: sh .github/scripts/release-is-current.sh
+
   deploy:
     name: Deploy to VPS
-    needs: images
+    needs: [images, current]
     if: >-
       always() && github.ref == 'refs/heads/main' && (
-        (github.event_name == 'workflow_run' && vars.AUTO_DEPLOY == 'true' &&
-          needs.images.result == 'success') ||
+        needs.current.outputs.current == 'true' ||
         (github.event_name == 'workflow_dispatch' && inputs.deploy &&
-          (needs.images.result == 'success' ||
-            (inputs.release != '' && needs.images.result == 'skipped')))
+          inputs.release != '' && needs.images.result == 'skipped')
       )
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -155,25 +184,14 @@ jobs:
         with:
           ref: ${{ env.SHA }}
           persist-credentials: false
+      # Approval may come after later merges: check again so approving an old
+      # request never takes the site back. A rollback skips the check.
       - name: Skip a release superseded on main
-        id: current
-        # A rollback names an older release on purpose.
+        id: check
         if: inputs.release == ''
-        run: |
-          set -euo pipefail
-          # Approval may come after later merges. Deploy only if this release
-          # matches main's current application, so approving an old request
-          # never takes the site back.
-          git fetch --no-tags --depth=1 origin main
-          # shellcheck disable=SC2086 # RELEASE_PATHS is a list of paths
-          if git diff --quiet HEAD FETCH_HEAD -- $RELEASE_PATHS; then
-            echo "superseded=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::Release $SHA was superseded by a later change on main; approve the newest request instead."
-          fi
+        run: sh .github/scripts/release-is-current.sh
       - name: Configure SSH
-        if: steps.current.outputs.superseded != 'true'
+        if: steps.check.outputs.current != 'false'
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -184,7 +202,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
       - name: Copy stack files and roll out
-        if: steps.current.outputs.superseded != 'true'
+        if: steps.check.outputs.current != 'false'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
