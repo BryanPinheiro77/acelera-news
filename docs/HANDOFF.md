@@ -1,3 +1,39 @@
+## Newsletter delivery continuation — issue #117 (2026-12-21)
+
+Worktree `feat-117-newsletter-delivery`, branch `feat/117-newsletter-delivery`,
+starts at main c034a27 after ranking PR #120 merged with all four CI jobs passing.
+Bryan accepted Resend, account-free explicit opt-in plus email confirmation and
+unsubscribe, Monday 09:00 America/Sao_Paulo, simulated transports only and no
+live sending/schedule activation. An uncertain send must not auto-resend.
+Bryan also accepted removal of unconfirmed subscriptions after seven days,
+immediate address deletion on unsubscribe, and technical delivery records
+without the email for up to ninety days. See the accepted contract in
+[ADR 0050](decisions/0050-newsletter-consent-and-delivery.md).
+
+The local continuation implements migration 024, explicit consent and single-use
+confirmation, generation-bound cancellation, bounded retention cleanup, common
+edition creation from the existing ranking/Portuguese reader, durable
+single-attempt recipient reservations, terminal acceptance/refusal and uncertain
+outcomes without automatic retry. An internal reconciliation method records
+independently established acceptance without resending. The dormant stdlib
+Resend adapter is tested only against local TLS; every public mail/domain
+constructor remains disabled. A bounded Monday 09:00 scheduling pass exists,
+with 24-hour catch-up, but no automatic timer or worker activation.
+
+Go mounts no-store consent/status endpoints. Next.js adds `/newsletter` and
+explicit POST confirmation/cancellation pages, with private fragment credentials,
+three interface languages, themed responsive forms and an availability state
+that prevents address collection while disabled. The footer and draft privacy
+copy describe the feature and accepted local retention without claiming it is live.
+
+Author checks, encountered failures, exact limits and independent-review status
+are recorded in [the delivery review record](reviews/0117-newsletter-delivery.md).
+The original checkout, unrelated worktrees and previews remain untouched. Only
+the dedicated synthetic PostgreSQL 18 container on loopback 55462 is used for
+integration checks. No real email/model/source call or deployed database mutation
+has occurred. Local completion, independent review, a concrete push approval,
+hosted CI and any later operational activation are separate stages.
+
 ## Weekly newsletter ranking — issue #117 (2026-12-21)
 
 Bryan rejected newest-five selection and chose AI importance assessment with

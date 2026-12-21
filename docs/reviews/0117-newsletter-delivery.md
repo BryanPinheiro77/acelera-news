@@ -1,0 +1,128 @@
+# Newsletter consent and delivery — author record
+
+- Date: 2026-12-21
+- Branch: `feat/117-newsletter-delivery`
+- Base: `c034a278518c1c38db4a2f05bbf465895eecbc80` (merged ranking PR #120)
+- Scope: remaining offline consent, retention, edition/reservation, transport and
+  presentation increment under #117; no live activation or publication approval.
+- Independent assessment: pending at this author snapshot. The required existing
+  Orca PR Reviewer must assess the full cumulative diff and exact committed head.
+  Author-side tests, Impeccable and this document are not independent review.
+
+## Accepted contract and implementation
+
+Bryan accepted Resend, account-free explicit consent plus email confirmation,
+unsubscribe in every edition, Monday 09:00 São Paulo, and no automatic resend of
+an uncertain outcome. He separately accepted seven-day pending subscription
+deletion, immediate address erasure on cancellation and at-most-90-day technical
+history without addresses. [ADR 0050](../decisions/0050-newsletter-consent-and-delivery.md)
+and [the delivery contract](../NEWSLETTER-DELIVERY.md) record the boundaries.
+
+Migration 024 and Go own the complete policy. Confirmation/cancellation use
+hashed credentials and consent generations. Addresses appear only in pending or
+active subscription rows and transient mail payloads. Technical rows keep a
+pseudonymous HMAC, state, generation, timestamps and opaque provider identifiers.
+Mailbox local-part spelling is preserved for delivery; case-folded identity
+prevents another edition through casing variants. Dots/tags are not removed.
+
+The existing ranker supplies up to five highlights. Composition requires ready
+Portuguese admitted title/summary reading and labels machine translation. The
+frozen edition, current ranking pool, source/reading availability and consent are
+rechecked before each single-attempt send. Empty editions send no filler. A
+unique edition/recipient reservation is committed as unknown before network I/O;
+later passes skip it irrespective of outcome. Late acknowledged success after
+cancellation is recorded under its own completion deadline while retaining the
+caller's cancellation error. No network call holds a policy transaction open.
+
+The Resend stdlib adapter is dormant and tested only on local TLS. Constructors
+cannot enable live mail. The ordinary API collects no addresses while disabled;
+retention and opt-out remain separate from that sending gate. Scheduling is a
+callable bounded pass with a stored Monday cutoff and 24-hour catch-up, not a
+running timer. The explicit cleanup command prints counts only.
+
+## Author verification
+
+All integration data is synthetic, in random schemas of the dedicated disposable
+PostgreSQL 18 container `acelera-newsletter-delivery-test`, bound only to
+`127.0.0.1:55462`. No deployed or unrelated database was used.
+
+- Go formatting, `go vet ./...`, `go test -race ./...` without DB and
+  `go build ./...` passed. DB skips in the no-DB run are not integration evidence.
+- `TEST_DATABASE_URL=... make check-api-db` passed all 13 listed package suites,
+  including a clean final repetition after the last application changes.
+- Final scoped race tests with DB passed `newsletterdelivery` and `platform/resend`:
+  consent, expiry/rotation/replay, concurrent subscriptions/claims, rollback at
+  daily limits, 100-subscription capacity, cancellation/context preservation,
+  erasure/retention, ranking→Portuguese composition→delivery, missing Portuguese,
+  withdrawal, weekly resume and uncertain-result reconciliation without retry.
+- Local TLS covered a one-recipient wire request, idempotency header, disabled
+  constructor, acceptance/refusal, 5xx, redirect refusal, invalid receipt IDs and
+  oversized responses. Remote error bodies never escape.
+- One scoped `-race` sample processed 100 synthetic recipients with one synthetic
+  story and an instantaneous fake sender in approximately 1.95 seconds. A repeat
+  processed none. This is a local bounds/regression observation, not a production
+  throughput measurement or a worst-case 128-candidate/five-story benchmark.
+- Frontend lint, installed Next 16.5.1 type generation/TypeScript, production
+  build and all 40 Node tests passed. No dependency was added.
+- Twelve Playwright executions passed without retries in Chromium/WebKit:
+  disabled availability, explicit consent, scanner-safe GET/explicit POST,
+  fragment privacy, duplicate prevention in the UI, expired/error states and
+  recovery after replacing a fragment in the same tab. A scoped Axe pass, keyboard
+  focus and overflow checks cover the main form at 390/1280px in light/dark.
+- Orca screenshots were opened and inspected for the disabled real page at
+  390×844 and 1280×900, in light/dark. One bounded refinement widened the desktop
+  composition from the shared article width; the confirming round showed no
+  overflow. This is a new form in the incumbent visual identity, not a redesign.
+
+Ignored local evidence is under `.local/newsletter-delivery/screens/`:
+`desktop-dark.png`, `desktop-light.png`, `mobile-dark.png`, `mobile-light.png`.
+Final command logs are `/tmp/acelera-newsletter-delivery-go-final.log`,
+`/tmp/acelera-newsletter-delivery-db-final.log`,
+`/tmp/acelera-newsletter-delivery-final-scoped.log`,
+`/tmp/acelera-newsletter-delivery-node.log` and
+`/tmp/acelera-newsletter-delivery-browser.log`. Paths are local evidence, not
+committed screenshots or hosted CI artifacts.
+
+## Encountered failures and corrections
+
+The first browser run passed eight cases and timed out in both engines when a
+second link changed only the fragment of the existing page. The client observed
+only mount; a hashchange listener now loads/scrubs the new credential and resets
+the action. The same journey passed in the clean subsequent suite, including
+the final twelve-case run. No token is consumed automatically on GET.
+
+A language regression initially mutated an already published article directly.
+Existing database triggers correctly advanced its version, withheld it and made
+discovery stale, leaving an empty eligible pool. That was a faulty fixture, not
+proof that English fallback was accepted. Independent synthetic English/Portuguese
+fixtures now exercise a nonempty eligible English selection: preparation refuses
+it without a ready Portuguese body, and no edition is persisted. No publication
+guard was weakened to make the test pass.
+
+Initial type/compiler issues in new code were fixed before the recorded passing
+checks. Earlier intermediate checks do not certify later changed source. The
+final scoped/backend/frontend checks above identify the applicable evidence.
+
+## Limits and next gate
+
+No implementation/research subagent or substitute reviewer was used. Impeccable
+helped the existing form presentation; it supplies no independent assessment.
+The existing Orca PR Reviewer is the only requested independent reviewer.
+
+Browser tests mock newsletter API responses; domain tests use a fake sender and
+adapter tests use local TLS. They do not prove real email receipt, interoperability
+with mail clients, physical Safari/Firefox/assistive technology behavior, provider
+retention, source-specific email redistribution rights, ranking/translation
+quality, production resources, pricing or deliverability. Existing in-site
+reading permission is not a new certification of email rights.
+
+An external request cannot be recalled if withdrawal/cancellation races its
+actual dispatch. No automatic timer is enabled, and deployed cleanup cadence
+must meet the accepted retention before collecting real addresses. Sender/domain
+qualification, suppression/bounces and real provider verification remain required
+before activation. Unknown outcomes can remain unresolved until retention erases
+them; recording an operator-established acceptance never permits a resend.
+
+No GitHub write, push, merge, deployment, real email, paid model call, real source
+call or operational database mutation was authorized by this review record.
+Concrete push permission and CI of the published head remain separate gates.

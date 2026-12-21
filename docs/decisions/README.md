@@ -65,6 +65,7 @@
 | [0047 — Primary-source papers and advisories](0047-primary-source-papers-and-advisories.md) | arXiv and CISA KEV published as collected with labels; 150 papers/day balanced by category; KEV only last 14 days |
 | [0048 — Paper language inference](0048-paper-language-inference.md) | Local en/pt/es inference with abstention; versioned recovery of stored und papers; existing title/summary translation scope |
 | [0049 — Weekly newsletter ranking](0049-newsletter-weekly-ranking.md) | AI editorial rubric; Go selects up to five current weekly highlights; offline ranking only, no email/provider activation |
+| [0050 — Newsletter consent and delivery](0050-newsletter-consent-and-delivery.md) | Account-free opt-in/confirmation, Monday 09:00 São Paulo, Resend, single-attempt delivery and 7/90-day retention; simulated only |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 
