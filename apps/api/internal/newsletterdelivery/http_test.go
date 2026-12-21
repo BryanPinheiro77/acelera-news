@@ -38,3 +38,28 @@ func TestHTTPRejectsUnsafeConsentAndGETHasNoSideEffects(t *testing.T) {
 		t.Fatal("disabled status missing")
 	}
 }
+
+func TestGlobalSubscriptionLimiterRemainsIndependentOfAddress(t *testing.T) {
+	handler := Handler(New(nil, nil, ""), "https://fixture.invalid")
+	for n := range 62 {
+		email := "first@fixture.invalid"
+		if n%2 == 1 {
+			email = "other@fixture.invalid"
+		}
+		r := httptest.NewRequest("POST", "/v1/newsletter/subscribe", strings.NewReader(`{"email":"`+email+`","consent":true}`))
+		r.Header.Set("Origin", "https://fixture.invalid")
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		want := 503
+		if n >= 60 {
+			want = 429
+		}
+		if w.Code != want {
+			t.Fatal(n, w.Code)
+		}
+		if n >= 60 && w.Header().Get("Retry-After") != "60" {
+			t.Fatal("global limit lost retry delay")
+		}
+	}
+}

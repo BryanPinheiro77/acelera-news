@@ -79,6 +79,12 @@ func Handler(s *Service, origin string) http.Handler {
 					return
 				}
 				err = s.Subscribe(r.Context(), email, consent)
+				// A valid request is not a promise that mail was sent. Limits and
+				// operational outcomes must not disclose whether this address was
+				// already active. The pre-lookup global limiter remains separate.
+				if err != nil && !errors.Is(err, ErrDisabled) && !errors.Is(err, ErrInvalid) {
+					err = nil
+				}
 			} else {
 				if len(fields) != 1 || json.Unmarshal(fields["token"], &token) != nil {
 					fail(400, "invalid_request")

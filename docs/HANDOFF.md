@@ -42,6 +42,11 @@ local fixes. Credential-generation guards/unmount cancellation and transactional
 reactivation admission now have regressions; see the review record for checks
 and exact limits. Independent revalidation and the complete final assessment
 are still pending; the interim findings do not certify either head.
+The later interim response `msg_1b16a3c49277` also identified status-based address
+enumeration at full daily quota. A failing-before HTTP regression now checks
+generic subscription responses for quota/operational outcomes while preserving
+the address-independent global 429 and disabled-state 503. This additional P3
+correction also awaits independent revalidation; response timing is not equalized.
 
 ## Weekly newsletter ranking — issue #117 (2026-12-21)
 

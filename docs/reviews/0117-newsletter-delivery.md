@@ -50,6 +50,25 @@ below remain attributed to `bcf7a1c`; no unchanged layout screenshots or broad
 database target were rerun for these scoped corrections. Independent confirmation
 of both fixes and final cumulative acceptance remain pending.
 
+## Additional P3 response normalization
+
+The same review request's interim response `msg_1b16a3c49277` identified a
+non-blocking status-code enumeration gap at `bcf7a1c`: with the daily quota full,
+an active address received 202 while a new address received 429. The author's
+new PostgreSQL/HTTP regression reproduced exactly 202 versus 429 before its fix.
+Valid requests to an enabled subscribe endpoint now receive the same conditional
+202 for address-dependent quota/storage/transport outcomes; the internal service
+still returns meaningful errors and keeps uncertain reservations. Disabled or
+invalid configuration remains 503. The address-independent global request limiter still
+returns 429 before an address is queried. Tests additionally cover an uncertain
+transport outcome and the unchanged global limit. This does not equalize response
+timing or claim complete resistance to subscription enumeration. Independent
+confirmation is pending; the private fake sender and synthetic PG remain the only
+execution boundaries used. No frontend source changed for this correction.
+The affected Go race suites, full Go vet/build, formatting and diffcheck passed;
+the local run is recorded in `/tmp/acelera-newsletter-p3-go.log`. Prior browser,
+Node and broad database evidence retains its earlier source attribution.
+
 ## Accepted contract and implementation
 
 Bryan accepted Resend, account-free explicit consent plus email confirmation,

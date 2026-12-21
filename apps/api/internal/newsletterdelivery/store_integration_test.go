@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"sync"
@@ -396,6 +397,39 @@ func TestCapacityRefusesNewAddressWithoutChangingExistingConsent(t *testing.T) {
 	}
 	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state<>'canceled'`) != MaxRecipients {
 		t.Fatal("reactivation slot accounting changed")
+	}
+}
+
+func TestSubscriptionHTTPDoesNotRevealExistingAddressAtQuota(t *testing.T) {
+	s, ctx := isolated(t)
+	active(t, s, ctx, "active@fixture.invalid")
+	_, err := s.store.pool.Exec(ctx, `UPDATE newsletter_send_days SET attempts=100`)
+	check(t, err)
+	handler := Handler(s, "https://fixture.invalid")
+	post := func(email string) *httptest.ResponseRecorder {
+		request := httptest.NewRequest("POST", "/v1/newsletter/subscribe", strings.NewReader(fmt.Sprintf(`{"email":%q,"consent":true}`, email)))
+		request.Header.Set("Origin", "https://fixture.invalid")
+		request.Header.Set("Content-Type", "application/json")
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, request)
+		return response
+	}
+	existing, newAddress := post("active@fixture.invalid"), post("new@fixture.invalid")
+	if existing.Code != 202 || newAddress.Code != 202 || existing.Body.String() != newAddress.Body.String() || existing.Header().Get("Retry-After") != newAddress.Header().Get("Retry-After") {
+		t.Fatalf("subscription existence leaked: existing=%d new=%d", existing.Code, newAddress.Code)
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions`) != 1 {
+		t.Fatal("quota refusal retained address")
+	}
+	_, err = s.store.pool.Exec(ctx, `UPDATE newsletter_send_days SET attempts=1`)
+	check(t, err)
+	s.sender = sendFunc(func(context.Context, Message) (Receipt, error) { return Receipt{}, context.DeadlineExceeded })
+	uncertain := post("uncertain@fixture.invalid")
+	if uncertain.Code != existing.Code || uncertain.Body.String() != existing.Body.String() {
+		t.Fatal("transport outcome revealed recipient state")
+	}
+	if scalar(t, s, ctx, `SELECT count(*) FROM newsletter_deliveries WHERE state='unknown'`) != 2 {
+		t.Fatal("uncertain outcome erased from internal history")
 	}
 }
 

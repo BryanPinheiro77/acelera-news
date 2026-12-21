@@ -10,7 +10,8 @@ Monday/Resend/consent/retention contract. Ranking remains described separately i
    no address collection. Reading still needs no account.
 2. Explicit consent plus a valid mailbox reserves a confirmation attempt and a
    hashed, single-use, at-most-24-hour credential transactionally. The generic
-   accepted response does not reveal existing subscription state.
+   accepted response does not distinguish existing subscription state by HTTP
+   status or body. It is conditional, not a guarantee of queued/sent mail.
 3. A fragment link opens a confirmation page; only pressing its button posts the
    credential. A scanner's GET cannot subscribe or cancel a recipient.
 4. `RunWeekly` is a bounded callable pass, not a running timer. Latest Monday
@@ -75,6 +76,13 @@ valid UTF-8 and configured same-origin checks. Duplicate fields, nulls, missing
 consent, invalid mailboxes and non-canonical credentials are rejected. Responses
 never contain a mailbox/token or a database/provider error. There is no public
 edition, recipient-list, reconciliation or sending endpoint.
+
+For syntactically valid subscribe requests to an enabled service, address-specific
+limits and operational outcomes share the same generic 202 response. Internal
+domain errors and uncertain-attempt history remain available to operators; a
+caller is never promised that an email was sent. Disabled/invalid configuration
+still returns 503, and the global pre-lookup request limiter still returns 429.
+Response timing is not equalized or certified as resistant to enumeration.
 
 Next.js forwards only these fixed action paths, bounds bodies/responses, uses
 no-store and a finite timeout, checks the configured `SITE_URL` Origin, forwards
