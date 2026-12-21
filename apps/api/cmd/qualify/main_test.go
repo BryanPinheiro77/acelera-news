@@ -82,7 +82,10 @@ func TestOnlyQualifyUsesTheEnabledClient(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if strings.Contains(string(body), "NewQualification(") {
+		// Private-gate tests exercise public constructors with synthetic keys
+		// and assert that none can activate newsletter assessment transport.
+		constructorGateTest := strings.HasSuffix(path, "internal/platform/deepseek/newsletter_test.go")
+		if !constructorGateTest && strings.Contains(string(body), "NewQualification(") {
 			t.Errorf("%s constructs an enabled provider client", path)
 		}
 		if !strings.HasPrefix(path, "../../cmd/worker/") && strings.Contains(string(body), "deepseek.NewProduction(") {

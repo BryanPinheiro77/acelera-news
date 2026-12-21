@@ -39,16 +39,19 @@ func (e *Failure) Error() string { return "DeepSeek request failed: " + e.Code }
 func (e *Failure) Unwrap() error { return e.cause }
 
 type Client struct {
-	mu          sync.Mutex
-	used        int
-	enabled     bool
-	apiKey      string
-	endpoint    string
-	http        http.Client
-	fetchTarget func(string) bool
-	prices      *providerbudget.PriceBook
-	budget      attemptLedger
-	runID       string
+	mu      sync.Mutex
+	used    int
+	enabled bool
+	// Newsletter ranking remains a separate private offline gate. Existing
+	// qualification/production constructors do not activate this new use.
+	newsletterRanking bool
+	apiKey            string
+	endpoint          string
+	http              http.Client
+	fetchTarget       func(string) bool
+	prices            *providerbudget.PriceBook
+	budget            attemptLedger
+	runID             string
 }
 
 // New returns a disabled client. Supplying a key does not authorize spending.
