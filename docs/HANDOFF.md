@@ -23,7 +23,11 @@ regress. The next correction removes the deploy concurrency group and the
 `main` tag; `rollout.sh` serializes with `flock`, skips releases below the live
 first-parent position and installs per-release staged stack files under the
 lock. `deploy/test-rollout.sh` (in CI's Go job) passed in Ubuntu 24.04 with a
-stub docker, and fails when the guard or the lock is removed. Re-review pending. Next: PR
+stub docker, and fails when the guard or the lock is removed. Re-review
+(`msg_3ab9a4e61d2d`) then found attempts of one SHA shared `incoming/<sha>`
+outside the lock; staging is now per run attempt and rollout.sh installs and
+removes only its own directory. The regression for two same-SHA attempts fails
+against the previous rollout.sh and a remove-all mutant. Re-review pending. Next: PR
 Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
 is still required for HTTPS links and Resend.
 

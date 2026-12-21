@@ -208,11 +208,12 @@ jobs:
         run: |
           set -euo pipefail
           ssh_opts=(-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
-          # Stage the stack files per release; rollout.sh installs them only
-          # while holding the rollout lock, so a concurrent rollout keeps its own.
-          staged="/opt/acelera-news/incoming/$RELEASE"
-          # RELEASE (validated SHA) and GENERATION (digits) are expanded on the
-          # runner on purpose.
+          # Stage the stack files per run attempt, not per SHA: reruns and
+          # repeated dispatches of one SHA must not share or delete each
+          # other's files. rollout.sh installs them only under its lock.
+          staged="/opt/acelera-news/incoming/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          # The staged path (numbers), RELEASE (validated SHA) and GENERATION
+          # (digits) are expanded on the runner on purpose.
           # shellcheck disable=SC2029
           ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p $staged"
           scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile deploy/rollout.sh "$VPS_USER@$VPS_HOST:$staged/"

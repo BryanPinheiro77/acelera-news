@@ -48,8 +48,9 @@ Bryan chose option 2.
 - **Ordering on the VPS:** the deploy job passes the commit's position on
   `main`'s first-parent history. `rollout.sh` takes a lock (`flock`, waiting up
   to ten minutes), skips a release below the live position recorded in
-  `GENERATION`, and installs the stack files staged for its release only while
-  holding the lock. This covers `main` advancing between the checks and the
+  `GENERATION`, and installs the stack files staged for its own run attempt
+  (`incoming/<run>-<attempt>`, so reruns of one SHA never share files) only
+  while holding the lock. This covers `main` advancing between the checks and the
   rollout. `deploy/test-rollout.sh` checks it in CI with a stub `docker`.
 - **Images** are tagged only with the commit SHA; the unused mutable `main`
   tag was dropped because an older run could move it back.

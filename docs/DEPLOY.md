@@ -98,7 +98,8 @@ Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
 
 **First release:** GitHub → Actions → Release → **Run workflow** on `main`
 with **deploy** checked, then approve it. The job builds the commit's images,
-stages `compose.yaml`, `Caddyfile` and `rollout.sh` in `incoming/<sha>`, and
+stages `compose.yaml`, `Caddyfile` and `rollout.sh` in
+`incoming/<run>-<attempt>`, and
 runs `rollout.sh <sha> <position>` on the VPS. It waits for any other rollout,
 installs the staged files, then pulls, migrates, starts and checks that Next.js
 answers. Only then is the SHA written to `RELEASE` in `.env` (and to
