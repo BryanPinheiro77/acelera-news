@@ -1,11 +1,14 @@
 name: Release
 
-# Images are built for every change on main. Deployment to the VPS happens only
-# when someone runs this workflow manually with "deploy" checked (ADR 0038).
+# Images are built for each change on main once CI passes for that commit.
+# Deploying needs approval in the production environment: automatically
+# requested when the AUTO_DEPLOY repository variable is "true", or by running
+# this workflow manually with "deploy" checked (ADR 0038, ADR 0051).
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
-    paths: ["apps/**", "deploy/**", ".github/workflows/release.yml"]
   workflow_dispatch:
     inputs:
       deploy:
@@ -20,26 +23,82 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: release-${{ github.ref }}
-  cancel-in-progress: false
-
 env:
   API_IMAGE: ghcr.io/bryanpinheiro77/acelera-news-api
   WEB_IMAGE: ghcr.io/bryanpinheiro77/acelera-news-web
+  # workflow_run runs on the latest main commit; build the commit CI checked.
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # Changes outside these paths need no new release.
+  RELEASE_PATHS: apps deploy .github/workflows/release.yml
 
 jobs:
+  changes:
+    name: Check release paths
+    # Only a successful CI run for a push to this repository's main.
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      release: ${{ steps.diff.outputs.release }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare with the previous successful main commit
+        id: diff
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # One push can carry several commits (rebase merges), and CI cancels
+          # superseded runs, so compare with the newest earlier commit whose CI
+          # passed rather than with HEAD^1.
+          previous=""
+          for candidate in $(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml \
+              --branch main --event push --status success --limit 20 \
+              --json headSha --jq '.[].headSha'); do
+            if [ "$candidate" != "$SHA" ] && git merge-base --is-ancestor "$candidate" HEAD 2>/dev/null; then
+              previous="$candidate"
+              break
+            fi
+          done
+          # shellcheck disable=SC2086 # RELEASE_PATHS is a list of paths
+          if [ -n "$previous" ] && git diff --quiet "$previous" HEAD -- $RELEASE_PATHS; then
+            echo "No release paths changed since $previous."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
   images:
     name: Build images
-    if: github.event_name == 'push' || inputs.release == ''
+    needs: changes
+    if: >-
+      always() && (
+        (github.event_name == 'workflow_dispatch' && inputs.release == '') ||
+        needs.changes.outputs.release == 'true'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: release-images
+      cancel-in-progress: false
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ env.SHA }}
           persist-credentials: false
       - name: Log in to GHCR
         env:
@@ -49,13 +108,13 @@ jobs:
       - name: Build and push
         run: |
           set -euo pipefail
-          docker build -t "$API_IMAGE:$GITHUB_SHA" apps/api
-          docker build --build-arg RELEASE="$GITHUB_SHA" -t "$WEB_IMAGE:$GITHUB_SHA" apps/web
+          docker build -t "$API_IMAGE:$SHA" apps/api
+          docker build --build-arg RELEASE="$SHA" -t "$WEB_IMAGE:$SHA" apps/web
           for image in "$API_IMAGE" "$WEB_IMAGE"; do
-            docker push "$image:$GITHUB_SHA"
+            docker push "$image:$SHA"
             # Only main may move the main tag.
             if [ "$GITHUB_REF" = refs/heads/main ]; then
-              docker tag "$image:$GITHUB_SHA" "$image:main"
+              docker tag "$image:$SHA" "$image:main"
               docker push "$image:main"
             fi
           done
@@ -64,29 +123,57 @@ jobs:
     name: Deploy to VPS
     needs: images
     if: >-
-      always() && github.event_name == 'workflow_dispatch' && inputs.deploy &&
-      github.ref == 'refs/heads/main' &&
-      (needs.images.result == 'success' || needs.images.result == 'skipped')
+      always() && github.ref == 'refs/heads/main' && (
+        (github.event_name == 'workflow_run' && vars.AUTO_DEPLOY == 'true' &&
+          needs.images.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && inputs.deploy &&
+          (needs.images.result == 'success' ||
+            (inputs.release != '' && needs.images.result == 'skipped')))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
+    concurrency:
+      group: release-deploy
+      cancel-in-progress: false
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
       - name: Choose release
         id: release
         env:
           REQUESTED: ${{ inputs.release }}
         run: |
           set -euo pipefail
-          release="${REQUESTED:-$GITHUB_SHA}"
+          release="${REQUESTED:-$SHA}"
           if ! printf '%s' "$release" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "release must be a full lowercase commit SHA" >&2
             exit 1
           fi
           echo "sha=$release" >> "$GITHUB_OUTPUT"
+      # Stack files come from the commit being released or, for a rollback,
+      # from current main.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      - name: Skip a release superseded on main
+        id: current
+        # A rollback names an older release on purpose.
+        if: inputs.release == ''
+        run: |
+          set -euo pipefail
+          # Approval may come after later merges. Deploy only if this release
+          # matches main's current application, so approving an old request
+          # never takes the site back.
+          git fetch --no-tags --depth=1 origin main
+          # shellcheck disable=SC2086 # RELEASE_PATHS is a list of paths
+          if git diff --quiet HEAD FETCH_HEAD -- $RELEASE_PATHS; then
+            echo "superseded=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release $SHA was superseded by a later change on main; approve the newest request instead."
+          fi
       - name: Configure SSH
+        if: steps.current.outputs.superseded != 'true'
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
@@ -97,6 +184,7 @@ jobs:
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
       - name: Copy stack files and roll out
+        if: steps.current.outputs.superseded != 'true'
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}

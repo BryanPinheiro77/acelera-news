@@ -184,7 +184,8 @@ Start Colima when needed before Compose; Go commands do not load `.env` automati
 - CI configures Go formatting/vet/race tests/build, frontend lint/types/build and
   isolated PostgreSQL behavior tests. Check the actual PR run before claiming the
   new database job passed. See [CI/protection plan](docs/CI-AND-BRANCH-PROTECTION.md).
-  Branch enforcement settings require agreement; deployment/CD remains separate work.
+  Branch enforcement settings require agreement. Merges to main request a deploy
+  that waits for Bryan's approval in `production` (ADR 0051).
 
 ## Independent technical review
 

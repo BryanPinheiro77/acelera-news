@@ -1,3 +1,20 @@
+## Automatic deploy with approval — ADR 0051 (2026-12-21)
+
+PR #121 merged; newsletter real sending stays disabled and #117 remains open
+for activation. Bryan is provisioning the Hostinger VPS for the first deploy and
+chose deployment requests after CI that wait for his approval in `production`
+([ADR 0051](decisions/0051-automatic-deploy-with-approval.md)). Branch
+`feat/auto-deploy-approval` (worktree `auto-deploy`) changes only
+`release.yml` and documentation: `workflow_run` after CI on `main`, release-path
+comparison with the newest earlier CI-passing commit, the `AUTO_DEPLOY` switch,
+and a staleness skip so an older approval cannot roll the site back. GHCR images
+were confirmed publicly pullable. The `production` environment, its reviewer,
+secrets and the variable do not exist yet. actionlint (with shellcheck) passed
+and the path comparison was exercised against real `main` history plus two
+synthetic local commits; the workflow itself has not run on GitHub. Next: PR
+Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
+is still required for HTTPS links and Resend.
+
 ## Newsletter delivery continuation — issue #117 (2026-12-21)
 
 Publication update: Bryan authorized the four commits through `ee5e89b` and a

@@ -39,8 +39,8 @@ chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
-In GitHub → Settings → Environments, create `production` (optionally require
-your approval) with these secrets:
+In GitHub → Settings → Environments, create `production`, add yourself under
+**Required reviewers** and add these secrets:
 
 | Secret | Value |
 |---|---|
@@ -49,9 +49,11 @@ your approval) with these secrets:
 | `VPS_SSH_KEY` | contents of the private key `acelera-deploy` |
 | `VPS_KNOWN_HOSTS` | output of `ssh-keyscan` |
 
-After the first Release run, open the two packages
-(`acelera-news-api`, `acelera-news-web`) under your GitHub profile → Packages
-and set their visibility to **public**, so the VPS can pull without a token.
+The two packages (`acelera-news-api`, `acelera-news-web`) must be **public**
+under your GitHub profile → Packages, so the VPS can pull without a token.
+
+Leave the repository variable `AUTO_DEPLOY` unset until the first release has
+worked (section 4).
 
 ## 3. Server configuration (once)
 
@@ -92,12 +94,24 @@ database shows the content version.
 
 ## 4. Release
 
-GitHub → Actions → Release → **Run workflow** on `main` with **deploy**
-checked. The job builds the commit's images, copies `compose.yaml`, `Caddyfile`
-and `rollout.sh`, and runs `rollout.sh <sha>` on the VPS: pull, migrations,
-start, then a check that Next.js answers. Only then is the SHA written to
-`RELEASE` in `.env` (and to `/opt/acelera-news/RELEASE`), so a later manual
-`docker compose up -d` keeps the last good release.
+Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
+
+**First release:** GitHub → Actions → Release → **Run workflow** on `main`
+with **deploy** checked, then approve it. The job builds the commit's images,
+copies `compose.yaml`, `Caddyfile` and `rollout.sh`, and runs `rollout.sh <sha>`
+on the VPS: pull, migrations, start, then a check that Next.js answers. Only
+then is the SHA written to `RELEASE` in `.env` (and to
+`/opt/acelera-news/RELEASE`), so a later manual `docker compose up -d` keeps
+the last good release.
+
+**After each merge:** once that works, set the repository variable
+`AUTO_DEPLOY=true` (Settings → Secrets and variables → Actions → Variables).
+Every merge to `main` that changes `apps/`, `deploy/` or the Release workflow
+then builds images after CI passes and waits for your approval in
+`production`. Approve the newest waiting run: it includes every earlier merge.
+An older request approved by mistake skips the rollout with a notice instead
+of taking the site back. Reject the others or let them expire. Remove the
+variable to go back to manual releases.
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without

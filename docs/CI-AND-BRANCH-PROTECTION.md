@@ -1,7 +1,8 @@
 # CI coverage and main protection
 
 Issue #7 covers the workflow increment and the original protection proposal.
-Main protection was applied with Bryan's approval. No deployment is configured.
+Main protection was applied with Bryan's approval. Deployment after CI, with
+approval, is described in [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
 
 ## Workflow
 
