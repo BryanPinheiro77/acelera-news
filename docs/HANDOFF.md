@@ -1,3 +1,43 @@
+## Automatic deploy with approval — ADR 0051 (2026-12-21)
+
+PR #121 merged; newsletter real sending stays disabled and #117 remains open
+for activation. Bryan is provisioning the Hostinger VPS for the first deploy and
+chose deployment requests after CI that wait for his approval in `production`
+([ADR 0051](decisions/0051-automatic-deploy-with-approval.md)). Branch
+`feat/auto-deploy-approval` (worktree `auto-deploy`) changes only
+`release.yml` and documentation: `workflow_run` after CI on `main`, release-path
+comparison with the newest earlier CI-passing commit, the `AUTO_DEPLOY` switch,
+and a staleness skip so an older approval cannot roll the site back. GHCR images
+were confirmed publicly pullable. The `production` environment, its reviewer,
+secrets and the variable do not exist yet. actionlint (with shellcheck) passed
+and the path comparison was exercised against real `main` history plus two
+synthetic local commits; the workflow itself has not run on GitHub. PR Reviewer
+(`msg_18db0a3db96d`, answer `msg_ed409573aab7`) found a P2 at d876197: the shared
+`release-images` queue let an older CI rerun replace the newest pending build.
+The correction removes that group, adds a current-release job before the deploy
+group and moves the `main` tag only for current main; the check script was
+exercised against a synthetic repository (older A/B false, C and C after a
+docs-only merge true). Re-review (`msg_f4e7d905c35e`) found the precheck is not
+atomic with joining the deploy group and that `main` tag promotion could still
+regress. The next correction removes the deploy concurrency group and the
+`main` tag; `rollout.sh` serializes with `flock`, skips releases below the live
+first-parent position and installs per-release staged stack files under the
+lock. `deploy/test-rollout.sh` (in CI's Go job) passed in Ubuntu 24.04 with a
+stub docker, and fails when the guard or the lock is removed. Re-review
+(`msg_3ab9a4e61d2d`) then found attempts of one SHA shared `incoming/<sha>`
+outside the lock; staging is now per run attempt and rollout.sh installs and
+removes only its own directory. The regression for two same-SHA attempts fails
+against the previous rollout.sh and a remove-all mutant. Re-review pending.
+Bryan also approved an incident playbook and the report on the VPS: a separate
+commit adds `docs/OPERATIONS.md` and builds `pipeline-report` into the Go image
+(run through the `api` service, which receives only `DATABASE_URL`). Review
+(`msg_b72da34bbd1d`) accepted the staging fix at 754db54 and found the playbook
+told readers to remove a source from `WORKER_COLLECTION_SOURCES`, which selects
+every admitted source once empty; it now uses an explicit remaining list or
+`WORKER_COLLECTION_ENABLED=false`, and the prune note is corrected. Next: PR
+Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
+is still required for HTTPS links and Resend.
+
 ## Newsletter delivery continuation — issue #117 (2026-12-21)
 
 Publication update: Bryan authorized the four commits through `ee5e89b` and a

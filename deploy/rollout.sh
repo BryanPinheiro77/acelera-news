@@ -2,12 +2,45 @@
 # Rolls the stack in /opt/acelera-news out to one image release (a commit SHA).
 # The release is recorded in .env only after the site answers, so a later
 # manual `docker compose up` keeps the last good release (ADR 0038).
+#
+# Usage: rollout.sh <sha> [generation]. The generation is the commit's position
+# on main; a release below the live one is skipped, so an older approved
+# deploy cannot take the site back. A rollback passes none (ADR 0051).
+#
+# The Release workflow runs this script from incoming/<run>-<attempt>/ with the
+# stack files of that attempt beside it; they are installed only under the
+# lock, and only that directory is removed.
 set -eu
 release="${1:-}"
+generation="${2:-}"
 case "$release" in
   "" | *[!0-9a-f]*) echo "release must be a lowercase commit SHA" >&2; exit 2 ;;
 esac
-cd /opt/acelera-news
+case "$generation" in
+  *[!0-9]*) echo "generation must be a number" >&2; exit 2 ;;
+esac
+script_dir=$(cd "$(dirname "$0")" && pwd)
+# ROLLOUT_DIR exists for deploy/test-rollout.sh.
+cd "${ROLLOUT_DIR:-/opt/acelera-news}"
+staged=""
+case "$script_dir" in
+  "$(pwd)/incoming/"*) staged="$script_dir" ;;
+esac
+# One rollout at a time, waiting for a running one.
+exec 9>.rollout.lock
+if ! flock -w 600 9; then
+  echo "another rollout is still running" >&2
+  exit 1
+fi
+if [ -n "$generation" ] && [ -f GENERATION ] && [ "$generation" -lt "$(cat GENERATION)" ]; then
+  [ -z "$staged" ] || rm -rf "$staged"
+  echo "release $release is older than the live release; skipped"
+  exit 0
+fi
+if [ -n "$staged" ]; then
+  cp "$staged/compose.yaml" "$staged/Caddyfile" "$staged/rollout.sh" .
+  rm -rf "$staged"
+fi
 export RELEASE="$release"
 docker compose pull --quiet
 # Keep this release's hashed assets beside earlier ones so open tabs on an
@@ -41,4 +74,7 @@ done
 cat .env.next > .env
 rm -f .env.next
 echo "$release" > RELEASE
+if [ -n "$generation" ]; then
+  echo "$generation" > GENERATION
+fi
 echo "release $release is live"

@@ -45,6 +45,9 @@ jobs:
       - name: Validate workflow definitions
         working-directory: .
         run: actionlint
+      - name: Check rollout ordering
+        working-directory: .
+        run: sh deploy/test-rollout.sh
       - run: go mod verify
       - run: go vet ./...
       - run: staticcheck -checks 'SA*,U1000' ./...
