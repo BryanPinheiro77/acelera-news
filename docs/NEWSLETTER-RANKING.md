@@ -1,9 +1,11 @@
 # Weekly newsletter ranking — issue #117
 
-This is the ranking increment, not an enabled newsletter. No subscription,
-email transport, live model call, automatic schedule or deployment is added.
+This describes the ranking increment merged in PR #120, not an enabled newsletter.
+It added no subscription, email transport, live model call, automatic schedule or deployment.
 [ADR 0049](decisions/0049-newsletter-weekly-ranking.md) records the accepted AI
-direction and initial versioned rubric. Sending weekday is still undecided.
+direction and initial versioned rubric. The subsequent accepted Monday/Resend
+delivery contract and offline continuation are in [NEWSLETTER-DELIVERY.md](NEWSLETTER-DELIVERY.md)
+and [ADR 0050](decisions/0050-newsletter-consent-and-delivery.md).
 
 ## What ranks
 

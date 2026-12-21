@@ -12,6 +12,7 @@ import (
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/accounts"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
@@ -50,12 +51,15 @@ func run() error {
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
-	routes := http.NewServeMux()
-	routes.Handle("/v1/accounts/", accounts.New(pool, nil).Handler())
-	routes.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
+	// Newsletter constructors remain disabled. No address, token secret, mail
+	// credential or scheduler is activated by starting the ordinary API.
+	mux := http.NewServeMux()
+	mux.Handle("/v1/accounts/", accounts.New(pool, nil).Handler())
+	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletterdelivery.New(pool, nil, ""), os.Getenv("SITE_URL")))
+	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           routes,
+		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

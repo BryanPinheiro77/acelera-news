@@ -6,7 +6,7 @@ import type { Locale } from "./i18n/locales";
 // (httpapi/client_limit.go), no analytics and no access logs in Caddy.
 // Revise these together with any change to data handling.
 
-export const legalUpdated = "2026-12-16";
+export const legalUpdated = "2026-12-21";
 export const legalContact = "bryan.pinheiro77@hotmail.com";
 
 type Section = { heading: string; body: string[] };
@@ -18,6 +18,7 @@ export const privacy: Record<Locale, LegalPage> = {
     intro: "O Acelera News é um projeto de código aberto mantido por Bryan Pinheiro. Esta página explica quais dados o site usa e por quê.",
     sections: [
       { heading: "Sem conta e sem rastreadores", body: ["A leitura é aberta e não pede cadastro. O site não usa ferramentas de análise, publicidade, pixels nem cookies de rastreamento."] },
+      { heading: "Newsletter em preparação", body: ["As inscrições e os envios ainda estão desativados. Quando estiver disponível, a newsletter será opcional, sem conta, com confirmação por e-mail e cancelamento em cada edição. O transporte escolhido é o Resend, que receberá o endereço e a mensagem para realizar o envio.", "Inscrições não confirmadas serão apagadas após 7 dias. O cancelamento apagará o endereço imediatamente. Registros técnicos sem o endereço serão mantidos por até 90 dias para impedir duplicatas e investigar falhas. Eles incluem uma chave pseudônima do destinatário, estado e identificador de envio, e não são dados anônimos.", "Uma mensagem já em processamento pode chegar após o cancelamento. Não usaremos pixels de abertura nem rastreamento de cliques. Os prazos acima se referem ao armazenamento do Acelera News; a retenção do provedor precisa ser validada antes da ativação."] },
       { heading: "O que fica no seu navegador", body: [
         "Um cookie chamado acelera-news-language guarda o idioma da interface que você escolheu, por até um ano. Ele não identifica você e serve só para mostrar o site no idioma certo.",
         "O tema claro, escuro ou do sistema fica salvo no armazenamento local do seu navegador e não é enviado ao servidor.",
@@ -33,6 +34,7 @@ export const privacy: Record<Locale, LegalPage> = {
     intro: "Acelera News is an open-source project maintained by Bryan Pinheiro. This page explains what data the site uses and why.",
     sections: [
       { heading: "No account and no trackers", body: ["Reading is open and needs no sign-up. The site uses no analytics, advertising, pixels or tracking cookies."] },
+      { heading: "Newsletter in preparation", body: ["Sign-ups and sending remain disabled. When available, the newsletter will be optional, without an account, with email confirmation and an unsubscribe link in each edition. Resend is the chosen transport and will receive the address and message to send the email.", "Unconfirmed subscriptions will be erased after 7 days. Unsubscribing will erase the address immediately. Technical records without the address will remain for up to 90 days to prevent duplicates and investigate failures. They include a pseudonymous recipient key, status and delivery identifier; they are not anonymous data.", "A message already being processed may arrive after unsubscribing. We will not use open pixels or click tracking. These deadlines cover Acelera News storage; provider retention must be validated before activation."] },
       { heading: "What stays in your browser", body: [
         "A cookie named acelera-news-language stores the interface language you chose, for up to one year. It does not identify you and only serves to show the site in the right language.",
         "The light, dark or system theme is saved in your browser's local storage and is not sent to the server.",
@@ -48,6 +50,7 @@ export const privacy: Record<Locale, LegalPage> = {
     intro: "Acelera News es un proyecto de código abierto mantenido por Bryan Pinheiro. Esta página explica qué datos usa el sitio y por qué.",
     sections: [
       { heading: "Sin cuenta y sin rastreadores", body: ["La lectura es abierta y no pide registro. El sitio no usa herramientas de análisis, publicidad, píxeles ni cookies de seguimiento."] },
+      { heading: "Newsletter en preparación", body: ["Las inscripciones y los envíos siguen desactivados. Cuando esté disponible, la newsletter será opcional, sin cuenta, con confirmación por correo y cancelación en cada edición. Resend es el transporte elegido y recibirá la dirección y el mensaje para enviarlo.", "Las inscripciones sin confirmar se borrarán a los 7 días. Al cancelar, se borrará la dirección de inmediato. Los registros técnicos sin la dirección se conservarán hasta 90 días para evitar duplicados e investigar fallos. Incluyen una clave seudónima del destinatario, estado e identificador del envío; no son datos anónimos.", "Puede llegar un mensaje que ya esté procesándose al cancelar. No usaremos píxeles de apertura ni seguimiento de clics. Estos plazos cubren el almacenamiento de Acelera News; la retención del proveedor deberá validarse antes de activarlo."] },
       { heading: "Lo que queda en tu navegador", body: [
         "Una cookie llamada acelera-news-language guarda el idioma de la interfaz que elegiste, hasta por un año. No te identifica y solo sirve para mostrar el sitio en el idioma correcto.",
         "El tema claro, oscuro o del sistema se guarda en el almacenamiento local de tu navegador y no se envía al servidor.",
