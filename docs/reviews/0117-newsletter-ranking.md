@@ -78,3 +78,32 @@ and a canonical two-highlight selection must pass database freshness revalidatio
 That revalidation test also confirms repeated events are still rejected. No
 source identity, catalog relation, publication, provider or email authority changes.
 Independent confirmation of the corrected head remains pending.
+
+## Final-callback cancellation correction
+
+The same initial review's P3 probe showed that the final assessor could cancel
+the context but return a valid response, allowing pure Rank to return success.
+The database wrappers mitigated that case by performing a later fresh read, but
+the pure ranking boundary must preserve cancellation itself. New tests cancel
+inside the last callback and separately wait for its parent deadline; both
+failed before the correction. Rank now checks the context immediately after
+the assessor and before/after deterministic selection, returning no partial
+highlights on cancellation or timeout. No retry or new provider authority is
+introduced.
+
+After both fixes, author vet/full race tests without a database/build and the
+newsletter/cmd integration race suites on the authorized PostgreSQL 18 instance
+passed. Earlier broad database checks remain attributed to the initial source;
+they are not a new complete corrected-head database run.
+
+The initial full independent report at ee91cf6 was delivered as
+`msg_adc7396095c1` for request `msg_ed7eb1d86706` (same PR Reviewer session, no
+specialists). It found the URL P2 and final-callback P3, so it is not an approval.
+It independently passed vet/build/full race without DB (integration skips),
+newsletter/deepseek/cmdnewsletter-rank/cmdqualify with the authorized database,
+and eleven existing packages in the broad DB target. That target included its
+intentionally failing P2 probe, so no complete green make target is attributed
+to the reviewer. It also exercised the CLI artifact flow, 128-candidate/16-batch
+selection and overflow rejection. No real provider, email, source, browser,
+production performance or hosted CI was certified. Independent revalidation of
+the corrected commits remains pending.

@@ -354,6 +354,9 @@ func Rank(ctx context.Context, items []Candidate, cutoff time.Time, assessor Ass
 			return Selection{}, err
 		}
 		response, err := assessor.AssessNewsletter(ctx, request)
+		if cause := ctx.Err(); cause != nil {
+			return Selection{}, cause
+		}
 		if err != nil {
 			return Selection{}, err
 		}
@@ -362,5 +365,12 @@ func Rank(ctx context.Context, items []Candidate, cutoff time.Time, assessor Ass
 		}
 		responses = append(responses, response)
 	}
-	return Select(items, cutoff, responses)
+	if err := ctx.Err(); err != nil {
+		return Selection{}, err
+	}
+	selection, err := Select(items, cutoff, responses)
+	if cause := ctx.Err(); cause != nil {
+		return Selection{}, cause
+	}
+	return selection, err
 }

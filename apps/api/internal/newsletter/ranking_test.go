@@ -299,3 +299,36 @@ func TestDistinctKEVEventsCanShareTheCatalogURL(t *testing.T) {
 		t.Fatalf("shared catalog URL erased a distinct CVE: %+v %v", selection, err)
 	}
 }
+
+func TestFinalAssessorCannotReturnSuccessAfterContextEnds(t *testing.T) {
+	for _, deadline := range []bool{false, true} {
+		name := "canceled"
+		if deadline {
+			name = "deadline"
+		}
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			want := context.Canceled
+			if deadline {
+				cancel()
+				ctx, cancel = context.WithTimeout(context.Background(), 100*time.Millisecond)
+				want = context.DeadlineExceeded
+			}
+			defer cancel()
+			calls := 0
+			a := assessorFunc(func(_ context.Context, r Request) (Response, error) {
+				calls++
+				if deadline {
+					<-ctx.Done()
+				} else {
+					cancel()
+				}
+				return Response{Version: r.Version, InputID: r.InputID, Items: []Assessment{assessment(r.Candidates[0], 4, 4, 4)}}, nil
+			})
+			selection, err := Rank(ctx, []Candidate{candidate(1)}, rankingCutoff, a)
+			if !errors.Is(err, want) || len(selection.Highlights) != 0 || calls != 1 {
+				t.Fatalf("ended context returned success/partial results: %+v %v calls=%d", selection, err, calls)
+			}
+		})
+	}
+}
