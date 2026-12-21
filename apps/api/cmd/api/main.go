@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/accounts"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
@@ -49,9 +50,12 @@ func run() error {
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
+	routes := http.NewServeMux()
+	routes.Handle("/v1/accounts/", accounts.New(pool, nil).Handler())
+	routes.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
 	server := &http.Server{
 		Addr:              cfg.Address,
-		Handler:           httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit),
+		Handler:           routes,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,

@@ -1,6 +1,6 @@
 # 0023 — Account authentication and cookie sessions
 
-- Status: Accepted for the decisions recorded below; implementation not started
+- Status: Accepted; first implementation slice available with test delivery
 - Date: 2026-12-13
 
 ## Context and constraints
@@ -28,10 +28,11 @@ Decisions agreed in the discussion on #17: email and password sign-in with
 PostgreSQL-backed cookie sessions, and the details recorded under Decision below.
 This record keeps the alternatives that were compared.
 
-Current state: no account code, tables or UI exist (migrations 001–010 contain no
-user data). Hosting (#20) is undecided. Resend is the agreed email provider, but no sending
-domain is verified and no real delivery or other paid service is authorized. This record covers identity and sessions only.
-Saved interests and notification preferences belong to #18, and topic surfaces to #11.
+Current state: the first slice implements email-first registration, verification,
+sign-in and sign-out with PostgreSQL and a test sender. The runtime has no sender.
+Resend is the agreed provider, and real delivery awaits verified-domain setup and
+approval. Saved interests and notification preferences belong to #18, and topic
+surfaces to #11.
 
 Assumptions: the expected number of accounts is small at first, and the first
 account feature is saved topic interests (#18).
@@ -63,7 +64,7 @@ B. **Signed stateless tokens.** No lookup per request, but revocation, rotation 
 
 ## Decision
 
-Agreed with Bryan in the discussion on #17. Nothing below is implemented yet.
+Agreed with Bryan in the discussion on #17. See implementation status below.
 
 - **Login method: option 1, email and password.** The email address is the sign-in
   identifier. A public username can be added later if needed. Store credentials in a
@@ -314,6 +315,29 @@ Cross-account access (authorization):
   actions in the same menu. No signed-in preview is added before the backend exists.
 - Saved topic interests (#54) are coordinated with this decision. Interests never
   implicitly enable notifications.
+
+## First implementation slice
+
+- Start registration with an email address and choose the password when redeeming
+  the verification code. A pending request holds only the normalized email and
+  token hash. A successful redemption creates the account and its credential
+  atomically. Codes last 30 minutes. After five minutes a new request can replace
+  the previous code.
+- Go stores and validates opaque bearer sessions with 24-hour idle and seven-day
+  absolute expiry. Authenticated account-page activity refreshes the idle window
+  with a POST, at most once every five minutes. GET requests only read session
+  state. Logout revokes the current token before Next.js clears the cookie.
+- The Next.js account page requires a canonical server-only `ACCOUNT_WEB_ORIGIN`
+  (HTTPS in production). It exposes registration only when Go has a sender.
+  Go uses per-operation global minute budgets and a recipient cooldown for
+  verification email. These are provisional beta limits, not a public abuse
+  policy.
+- Before public registration, add the approved email adapter and account
+  recovery, finalize per-client limits and expired-record cleanup, verify the
+  private API and HTTPS cookie in the deployment, and finish retention policy
+  under #19 and #21. The synchronous test sender shares response status and body
+  for existing and new addresses. Real delivery needs a design that also avoids
+  revealing the difference through request timing.
 
 ## Consequences
 
