@@ -50,7 +50,8 @@ The provider gets batches of at most eight, with the same anchored rubric in
 every batch; all candidates must be assessed exactly once. It may propose a
 specific event with subject/action/object and a supporting quote. Equal
 normalized event keys occupy only one slot. Identical normalized title+summary
-or exact original URL also occupy only one slot. If event identity is uncertain,
+also occupies only one slot. A shared URL alone never proves duplication: distinct
+CISA KEV CVEs use the same catalog URL and may both appear. If event identity is uncertain,
 the model must use null and that candidate is excluded. Release version/phase,
 planned versus actual changes, and corrections remain distinct in the prompt.
 There is no transitive grouping, topic-only grouping or change to public cards.

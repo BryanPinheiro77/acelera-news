@@ -4,11 +4,13 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"os"
 	"testing"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -51,7 +53,8 @@ func isolated(t *testing.T) (*pgxpool.Pool, context.Context) {
 	}
 	_, err = pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope)
 		VALUES('infoq','Fictional publisher fixture','https://fixture.invalid/feed','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary'),
-		('revoked-fixture','Fictional revoked fixture','https://fixture.invalid/revoked','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary')`)
+		('revoked-fixture','Fictional revoked fixture','https://fixture.invalid/revoked','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary'),
+		('cisa-kev','Synthetic KEV fixture','https://fixture.invalid/kev','https://www.cisa.gov/','https://fixture.invalid/terms','metadata_and_summary')`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +67,10 @@ func seed(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64, sourc
 	t.Helper()
 	_, err := pool.Exec(ctx, `INSERT INTO articles(id,source_id,source_entry_id,original_url,title,summary,display_summary,author,original_language,collected_at,last_seen_at,
 		content_hash,published_at,publication_status,evidence_status) OVERRIDING SYSTEM VALUE
-		VALUES($1::bigint,$2,$1::bigint::text,'https://fixture.invalid/'||$1::bigint::text,'Synthetic story '||$1::bigint::text,'Synthetic original summary','Synthetic permitted summary','','en',$3,$3,decode(repeat('01',32),'hex'),$4,$5,'passed')`, id, source, first, sourceDate, status)
+		VALUES($1::bigint,$2,CASE WHEN $2='cisa-kev' THEN 'CVE-2099-'||($1::bigint+1000)::text ELSE $1::bigint::text END,
+		CASE WHEN $2='cisa-kev' THEN 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog' ELSE 'https://fixture.invalid/'||$1::bigint::text END,
+		CASE WHEN $2='cisa-kev' THEN 'Synthetic CVE-2099-'||($1::bigint+1000)::text||' advisory' ELSE 'Synthetic story '||$1::bigint::text END,
+		'Synthetic original summary','Synthetic permitted summary','','en',$3,$3,decode(repeat('01',32),'hex'),$4,$5,'passed')`, id, source, first, sourceDate, status)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,5 +205,40 @@ func TestRankingRoundtripIsReadOnly(t *testing.T) {
 	var events, translations, attempts int
 	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM publication_events),(SELECT count(*) FROM translations),(SELECT count(*) FROM provider_attempts)`).Scan(&events, &translations, &attempts); err != nil || events != 1 || translations != 0 || attempts != 0 {
 		t.Fatal("ranking wrote domain/provider state", events, translations, attempts, err)
+	}
+}
+
+func TestFreshnessRevalidationPreservesDistinctKEVEntriesAtOneURL(t *testing.T) {
+	pool, ctx := isolated(t)
+	for id := int64(1); id <= 2; id++ {
+		seed(t, pool, ctx, id, sources.KEVSourceID, "security-advisory", rankingCutoff.Add(-time.Hour), nil, "published", false)
+	}
+	items, err := LoadCandidates(ctx, pool, rankingCutoff)
+	if err != nil || len(items) != 2 {
+		t.Fatal(items, err)
+	}
+	items, err = canonicalPool(items, rankingCutoff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	selection := Selection{Version: RankingVersion, PoolID: poolID(items, rankingCutoff), Cutoff: rankingCutoff, Evaluated: len(items), Highlights: []Highlight{}}
+	for _, c := range items {
+		if c.URL != sources.KEVWebsiteURL {
+			t.Fatal("fixture did not use the shared catalog URL", c.URL)
+		}
+		a := assessment(c, 4, 4, 4)
+		a.Event = &Event{Subject: "synthetic vendor", Action: "exploited-vulnerability", Object: fmt.Sprintf("CVE-2099-%d", c.ID+1000), Quote: c.Title}
+		selection.Highlights = append(selection.Highlights, Highlight{Candidate: c, Assessment: a, Score: 40})
+	}
+	if err := Revalidate(ctx, pool, selection); err != nil {
+		t.Fatal("shared URL invalidated distinct eligible CVEs", err)
+	}
+	selection.Highlights[1].Assessment.Event = selection.Highlights[0].Assessment.Event
+	// Use the second record's own quote while repeating the inferred event.
+	duplicate := *selection.Highlights[1].Assessment.Event
+	duplicate.Quote = selection.Highlights[1].Candidate.Title
+	selection.Highlights[1].Assessment.Event = &duplicate
+	if err := Revalidate(ctx, pool, selection); !errors.Is(err, ErrAssessment) {
+		t.Fatal("duplicate event was no longer rejected", err)
 	}
 }

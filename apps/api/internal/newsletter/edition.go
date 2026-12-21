@@ -51,7 +51,7 @@ func Revalidate(ctx context.Context, pool *pgxpool.Pool, selection Selection) er
 	for _, c := range items {
 		byID[c.ID] = c
 	}
-	events, urls, texts := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	events, texts := map[string]bool{}, map[string]bool{}
 	for _, highlight := range selection.Highlights {
 		current, ok := byID[highlight.Candidate.ID]
 		if !ok {
@@ -74,11 +74,10 @@ func Revalidate(ctx context.Context, pool *pgxpool.Pool, selection Selection) er
 		}
 		event := eventKey(*a.Event)
 		text := normalized(current.Title) + "\x00" + normalized(current.Summary)
-		if events[event] || urls[current.URL] || texts[text] {
+		if events[event] || texts[text] {
 			return ErrAssessment
 		}
 		events[event] = true
-		urls[current.URL] = true
 		texts[text] = true
 	}
 	return nil

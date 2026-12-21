@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
 var rankingCutoff = time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
@@ -268,19 +269,33 @@ func TestImportanceAndEventDeduplicationSpanAllBatches(t *testing.T) {
 	}
 }
 
-func TestIdenticalTextOrURLCannotUseMultipleSlots(t *testing.T) {
-	for _, byURL := range []bool{false, true} {
-		items := []Candidate{candidate(1), candidate(2)}
-		if byURL {
-			items[1].URL = items[0].URL
-		} else {
-			items[1].Title = items[0].Title
-			items[1].Summary = items[0].Summary
-		}
-		scores := map[int64]Assessment{1: assessment(items[0], 4, 4, 4), 2: assessment(items[1], 3, 3, 3)}
-		selection, err := Rank(context.Background(), items, rankingCutoff, syntheticAssessor(scores))
-		if err != nil || len(selection.Highlights) != 1 || selection.Highlights[0].Candidate.ID != 1 {
-			t.Fatal(selection, err)
-		}
+func TestIdenticalTextCannotUseMultipleSlots(t *testing.T) {
+	items := []Candidate{candidate(1), candidate(2)}
+	items[1].Title = items[0].Title
+	items[1].Summary = items[0].Summary
+	scores := map[int64]Assessment{1: assessment(items[0], 4, 4, 4), 2: assessment(items[1], 3, 3, 3)}
+	selection, err := Rank(context.Background(), items, rankingCutoff, syntheticAssessor(scores))
+	if err != nil || len(selection.Highlights) != 1 || selection.Highlights[0].Candidate.ID != 1 {
+		t.Fatal(selection, err)
+	}
+}
+
+func TestDistinctKEVEventsCanShareTheCatalogURL(t *testing.T) {
+	items := []Candidate{candidate(1), candidate(2)}
+	scores := map[int64]Assessment{}
+	for i := range items {
+		c := &items[i]
+		c.SourceID = sources.KEVSourceID
+		c.URL = sources.KEVWebsiteURL
+		c.Type = articles.ContentSecurityAdvisory
+		c.Topics = []articles.Topic{articles.TopicSecurity}
+		c.Title = fmt.Sprintf("Synthetic CVE-2099-%04d advisory", i+1000)
+		a := assessment(*c, 4, 4, 4)
+		a.Event = &Event{Subject: "synthetic vendor", Action: "exploited-vulnerability", Object: fmt.Sprintf("CVE-2099-%04d", i+1000), Quote: c.Title}
+		scores[c.ID] = a
+	}
+	selection, err := Rank(context.Background(), items, rankingCutoff, syntheticAssessor(scores))
+	if err != nil || len(selection.Highlights) != 2 {
+		t.Fatalf("shared catalog URL erased a distinct CVE: %+v %v", selection, err)
 	}
 }

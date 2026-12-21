@@ -25,7 +25,7 @@ artifacts. No key or credentials are written into artifacts or documentation.
   cmd/newsletter-rank and the DeepSeek adapter passed after the final test/gate
   additions. No unrelated database, preview or worker was used.
 - Synthetic policy tests cover older-important versus newer-minor stories,
-  thresholds/no filler, exact-text/URL and same-event suppression, cross-batch
+  thresholds/no filler, exact-text and same-event suppression, cross-batch
   evaluation/deduplication, equal-score variety/recency, deterministic input
   ordering, every-batch completion, no partial fallback/retry and cancellation.
 - Strict decoder tests cover identity changes, missing/duplicate/unknown/aliased
@@ -63,3 +63,18 @@ no activation or replay authority.
 Existing Orca PR Reviewer assessment is pending. Author checks and loading a skill
 must not be presented as independent review. Hosted CI and concrete push approval
 remain pending. This increment must reference #117 without closing it.
+
+## URL identity correction during independent review
+
+Existing PR Reviewer request `msg_ed7eb1d86706`, session
+`6dea1831-720c-4dbd-a461-006150f131a7`, reported a confirmed P2 while
+consolidating the full assessment at ee91cf6 (interim reply
+`msg_93eaadece6e9`). Exact-URL suppression erased distinct KEV records, because
+all CVEs share the catalog URL. This was a ranking/revalidation bug, not a source
+identity defect. The correction removes URL-only suppression for every source,
+retaining event and exact-text suppression. Two regression tests failed before
+the correction: distinct synthetic CVEs at the real catalog URL must both rank,
+and a canonical two-highlight selection must pass database freshness revalidation.
+That revalidation test also confirms repeated events are still rejected. No
+source identity, catalog relation, publication, provider or email authority changes.
+Independent confirmation of the corrected head remains pending.

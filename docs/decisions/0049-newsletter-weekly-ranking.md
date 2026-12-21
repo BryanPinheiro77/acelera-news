@@ -40,7 +40,8 @@ The initial versioned rubric implements that direction as follows:
   all fields, unique IDs, quote presence and current eligibility.
 - Ask for conservative, edition-local subject/action/object event proposals.
   Go retains one representative for each equal normalized event key and also
-  removes identical displayed text or URLs. Unknown event identity is excluded.
+  removes identical displayed text. URLs alone are not event identity: distinct
+  CVEs share the CISA KEV catalog URL. Unknown event identity is excluded.
   This does not implement catalog-wide related coverage (#12), hide feed cards
   or certify that a semantic event assignment is correct.
 - Every batch binds cutoff, version/hash, text, source, dates, URL and topics.

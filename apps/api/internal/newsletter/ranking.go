@@ -245,7 +245,8 @@ func eventKey(e Event) string {
 
 // Select is deterministic Go policy: 5*impact+3*reach+2*consequence, minimum20
 // and impact>=2. Importance always precedes variety or recency. One model-inferred
-// event, exact displayed text and original URL can occupy at most one slot.
+// event and exact displayed text can occupy at most one slot. A URL alone
+// cannot identify an event: KEV entries share a catalog URL.
 // Topic novelty breaks equal-score ties, followed by recency and stable ID.
 func Select(items []Candidate, cutoff time.Time, responses []Response) (Selection, error) {
 	items, err := canonicalPool(items, cutoff)
@@ -281,7 +282,7 @@ func Select(items []Candidate, cutoff time.Time, responses []Response) (Selectio
 		}
 	}
 	selected := Selection{Version: RankingVersion, PoolID: poolID(items, cutoff), Cutoff: cutoff.UTC(), Evaluated: len(items), Highlights: []Highlight{}}
-	events, urls, texts := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	events, texts := map[string]bool{}, map[string]bool{}
 	topics := map[articles.Topic]bool{}
 	for len(ranked) > 0 && len(selected.Highlights) < EditionSize {
 		slices.SortFunc(ranked, func(a, b Highlight) int {
@@ -315,11 +316,10 @@ func Select(items []Candidate, cutoff time.Time, responses []Response) (Selectio
 		ranked = ranked[1:]
 		key := eventKey(*best.Assessment.Event)
 		text := normalized(best.Candidate.Title) + "\x00" + normalized(best.Candidate.Summary)
-		if events[key] || urls[best.Candidate.URL] || texts[text] {
+		if events[key] || texts[text] {
 			continue
 		}
 		events[key] = true
-		urls[best.Candidate.URL] = true
 		texts[text] = true
 		for _, topic := range best.Candidate.Topics {
 			topics[topic] = true
