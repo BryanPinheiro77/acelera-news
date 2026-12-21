@@ -1,6 +1,6 @@
 # 0050 — Weekly newsletter consent and delivery
 
-- Status: Accepted contract; offline implementation, independent review pending
+- Status: Accepted contract; offline implementation reviewed at ee5e89b, live activation disabled
 - Date: 2026-12-21
 - Tracking: [#117](https://github.com/BryanPinheiro77/acelera-news/issues/117), shared preferences [#18](https://github.com/BryanPinheiro77/acelera-news/issues/18)
 

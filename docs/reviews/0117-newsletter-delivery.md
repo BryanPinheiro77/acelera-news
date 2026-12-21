@@ -5,9 +5,49 @@
 - Base: `c034a278518c1c38db4a2f05bbf465895eecbc80` (merged ranking PR #120)
 - Scope: remaining offline consent, retention, edition/reservation, transport and
   presentation increment under #117; no live activation or publication approval.
-- Independent assessment: pending at this author snapshot. The required existing
-  Orca PR Reviewer must assess the full cumulative diff and exact committed head.
-  Author-side tests, Impeccable and this document are not independent review.
+- Independent production assessment: no remaining blockers offline at `ee5e89b`,
+  confirmed by the existing PR Reviewer. The subsequent test-only CI correction
+  below still requires its own exact-head confirmation. Author-side tests,
+  Impeccable and this document are not independent review.
+
+## Publication and legal-test follow-up
+
+Bryan explicitly authorized publishing the four commits through
+`ee5e89b2f05be9a278c3f8daf0c60b502d2c2d52`, opening the PR and merging after CI
+passes. That exact batch was pushed as BryanPinheiro77 and opened as
+[PR #121](https://github.com/BryanPinheiro77/acelera-news/pull/121). It remains open,
+without a merge, because [CI run 50889457335](https://github.com/BryanPinheiro77/acelera-news/actions/runs/50889457335)
+passed Go, PostgreSQL and frontend but failed Browser E2E: 120 passed and nine
+legal-page cases failed. Every failure expected the old `2026-12-16` date while
+the revised newsletter privacy policy correctly renders `2026-12-21`.
+
+The existing PR Reviewer's final assessment of the full 35-file cumulative diff
+at `ee5e89b` is response `msg_7ed9bc6e8329` to request `msg_eaba04daf1b8`, session
+`6dea1831-720c-4dbd-a461-006150f131a7`. It independently resolved both P2s and the
+P3 and found no remaining offline blockers, without specialists or a substitute
+reviewer. Its final race/probe checks belong to `ee5e89b`; its 20 browser cases
+and 40 Node tests belong to `f2c9c53`, with byte-identical production frontend.
+The initial broader checks remain attributed to `bcf7a1c`. This assessment did
+not certify hosted CI, publication, operational qualification or live activation.
+
+The local follow-up changes only the stale literal in `e2e/legal.spec.ts` and
+documents that result. All production bytes in `apps/api` and `apps/web/src`
+remain identical to the reviewed head. Against the existing built preview3167,
+six targeted legal journeys passed: three locales in Chromium and WebKit.
+The three attempted Firefox cases failed before page execution because its
+cached local browser could not find a temporary profile. One bounded attempt
+using a task-local temporary directory failed in the same way; no browser was
+installed or global configuration changed. These are environment failures, not
+passing Firefox tests. Hosted Firefox validation on the corrected head remains
+required. Frontend lint and cumulative diffcheck passed; no application rebuild
+or backend/database rerun was needed for a test-expectation-only change.
+
+Logs: `/tmp/acelera-newsletter-pr121-ci-failed.log`,
+`/tmp/acelera-newsletter-pr121-legal-followup.log` and
+`/tmp/acelera-newsletter-pr121-firefox-temp.log`. Review confirmation, a new
+concrete push approval for this additional commit and CI on its published exact
+head are pending at this snapshot. The original merge authorization remains
+conditional on successful CI; no failed check has been waived.
 
 ## P2 correction follow-up
 

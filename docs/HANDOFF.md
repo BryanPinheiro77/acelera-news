@@ -1,5 +1,19 @@
 ## Newsletter delivery continuation — issue #117 (2026-12-21)
 
+Publication update: Bryan authorized the four commits through `ee5e89b` and a
+normal merge after passing CI. [PR #121](https://github.com/BryanPinheiro77/acelera-news/pull/121)
+is open at that head. The existing PR Reviewer found no remaining offline
+blockers in final response `msg_7ed9bc6e8329` to `msg_eaba04daf1b8`, with the
+documented per-head checks and no specialists. CI run `50889457335` passed
+Go/PostgreSQL/frontend but Browser E2E had 120 passes and nine stale legal-date
+expectations (`2026-12-16` versus the revised `2026-12-21`). No merge occurred.
+The additional local correction changes only that test expectation and records
+the final assessment/failed CI accurately. Six targeted Chromium/WebKit cases
+passed; local Firefox failed to launch its temporary profile and is not counted
+as validated. Independent confirmation, specific push approval for the extra
+commit and CI of its published head remain pending. Production application
+bytes are unchanged, and real email/schedules/deployment remain disabled.
+
 Worktree `feat-117-newsletter-delivery`, branch `feat/117-newsletter-delivery`,
 starts at main c034a27 after ranking PR #120 merged with all four CI jobs passing.
 Bryan accepted Resend, account-free explicit opt-in plus email confirmation and

@@ -23,7 +23,7 @@ for (const [locale, privacy, terms] of [
     await footer.getByRole("link", { name: terms, exact: true }).click();
     await expect(page).toHaveURL(/\/terms$/);
     await expect(page.getByRole("heading", { name: terms, exact: true })).toBeVisible();
-    await expect(page.locator("main time")).toHaveAttribute("datetime", "2026-12-16");
+    await expect(page.locator("main time")).toHaveAttribute("datetime", "2026-12-21");
     await expect(footer.locator('nav a[href="/feed"]')).toBeVisible();
     await expect(footer.locator('nav a[href="/papers"]')).toBeVisible();
   });
