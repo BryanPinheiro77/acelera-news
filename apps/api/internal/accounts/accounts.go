@@ -19,11 +19,12 @@ var (
 	errInvalid  = errors.New("invalid account request")
 	errDenied   = errors.New("invalid account credentials")
 	errLimited  = errors.New("account request limit reached")
-	errDisabled = errors.New("registration unavailable")
+	errDisabled = errors.New("account email delivery unavailable")
 )
 
 type Sender interface {
 	SendVerification(ctx context.Context, email, token string) error
+	SendPasswordReset(ctx context.Context, email, token string) error
 }
 
 type Service struct {
@@ -32,7 +33,7 @@ type Service struct {
 	work   chan struct{}
 }
 
-// A nil sender disables registration and verification. The runtime has no delivery adapter.
+// A nil sender disables the account email flows. The runtime has no delivery adapter.
 func New(pool *pgxpool.Pool, sender Sender) *Service {
 	return &Service{pool: pool, sender: sender, work: make(chan struct{}, 4)}
 }
@@ -176,10 +177,28 @@ func (s *Service) login(ctx context.Context, email, password string) (string, er
 	if !verifyPassword(password, encoded) {
 		return "", errDenied
 	}
+	return s.issueSession(ctx, id, encoded)
+}
+
+// Lock the same credential row as password changes and resets, and recheck
+// the verified credential after acquiring the lock. An in-flight login with
+// the old password must not issue a session after revocation.
+func (s *Service) issueSession(ctx context.Context, id int64, encoded string) (string, error) {
 	token, hash := newToken()
-	_, err = s.pool.Exec(ctx, `INSERT INTO account_sessions (account_id, token_hash, expires_at)
-		VALUES ($1, $2, statement_timestamp() + interval '7 days')`, id, hash)
-	return token, err
+	result, err := s.pool.Exec(ctx, `
+		WITH credential AS (
+			SELECT account_id FROM account_passwords
+			WHERE account_id = $1 AND password_hash = $2 FOR UPDATE
+		)
+		INSERT INTO account_sessions (account_id, token_hash, expires_at)
+		SELECT account_id, $3, statement_timestamp() + interval '7 days' FROM credential`, id, encoded, hash)
+	if err != nil {
+		return "", err
+	}
+	if result.RowsAffected() != 1 {
+		return "", errDenied
+	}
+	return token, nil
 }
 
 func (s *Service) session(ctx context.Context, token string) (string, error) {

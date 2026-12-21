@@ -1,6 +1,6 @@
 import { canonicalOrigin } from "./account-origin";
 
-type Operation = "register" | "verify" | "login" | "logout" | "session";
+type Operation = "register" | "verify" | "login" | "logout" | "session" | "password/request-reset" | "password/reset" | "password/change";
 
 export const sessionCookie = process.env.NODE_ENV === "production" ? "__Host-acelera-session" : "acelera-session";
 export const sessionCookieOptions = {

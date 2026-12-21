@@ -1,6 +1,6 @@
 # 0023 — Account authentication and cookie sessions
 
-- Status: Accepted; first implementation slice available with test delivery
+- Status: Accepted; registration, sessions, and password lifecycle implemented with test delivery
 - Date: 2026-12-13
 
 ## Context and constraints
@@ -29,7 +29,8 @@ PostgreSQL-backed cookie sessions, and the details recorded under Decision below
 This record keeps the alternatives that were compared.
 
 Current state: the first slice implements email-first registration, verification,
-sign-in and sign-out with PostgreSQL and a test sender. The runtime has no sender.
+sign-in and sign-out with PostgreSQL and a test sender. The second slice adds
+password reset and signed-in password change. The runtime has no sender.
 Resend is the agreed provider, and real delivery awaits verified-domain setup and
 approval. Saved interests and notification preferences belong to #18, and topic
 surfaces to #11.
@@ -332,12 +333,28 @@ Cross-account access (authorization):
   Go uses per-operation global minute budgets and a recipient cooldown for
   verification email. These are provisional beta limits, not a public abuse
   policy.
-- Before public registration, add the approved email adapter and account
-  recovery, finalize per-client limits and expired-record cleanup, verify the
+- Before public registration, add the approved email adapter,
+  finalize per-client limits and expired-record cleanup, verify the
   private API and HTTPS cookie in the deployment, and finish retention policy
   under #19 and #21. The synchronous test sender shares response status and body
   for existing and new addresses. Real delivery needs a design that also avoids
   revealing the difference through request timing.
+
+## Second implementation slice
+
+- Password recovery requests return a generic response. Reset codes are random,
+  stored only by hash, valid for 15 minutes and subject to a five-minute
+  recipient cooldown. A resend after the cooldown supersedes the previous code.
+- Reset consumes the code, replaces the salted password hash and revokes every
+  session in one transaction. The reader signs in with the new password.
+- Signed-in password change requires the current password. It invalidates any
+  outstanding recovery code and revokes the previous sessions. The browser making
+  the change receives a new token with the previous session's absolute deadline.
+- Password updates, session issuance and reset-code issuance serialize on the
+  credential row. A login that verified a retired hash cannot insert a session
+  after revocation.
+- Both email flows use the same test-only sender boundary. The runtime leaves
+  recovery and public registration disabled pending delivery and launch safeguards.
 
 ## Consequences
 

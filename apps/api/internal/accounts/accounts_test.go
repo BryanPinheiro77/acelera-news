@@ -25,14 +25,22 @@ const (
 )
 
 type fakeSender struct {
-	token string
-	calls int
-	err   error
+	token      string
+	calls      int
+	err        error
+	resetToken string
+	resetCalls int
 }
 
 func (f *fakeSender) SendVerification(_ context.Context, _, token string) error {
 	f.token = token
 	f.calls++
+	return f.err
+}
+
+func (f *fakeSender) SendPasswordReset(_ context.Context, _, token string) error {
+	f.resetToken = token
+	f.resetCalls++
 	return f.err
 }
 

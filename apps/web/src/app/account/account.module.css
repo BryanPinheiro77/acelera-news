@@ -33,3 +33,12 @@
 .form button {
   justify-self: start;
 }
+
+.recovery {
+  border-block: 1px solid var(--line);
+}
+
+.recovery summary {
+  padding-block: 1rem;
+  cursor: pointer;
+}

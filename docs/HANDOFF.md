@@ -1,15 +1,21 @@
-## Accounts, first slice — issue #17 / PR #69
+## Accounts, first two slices — issue #17 / PR #69
 
 ADR 0023 records the agreed design. Migration 024 and the private Go accounts
 API implement email-first registration, verification, Argon2id credentials and
-opaque PostgreSQL sessions. Next.js owns the browser cookie and origin checks.
+opaque PostgreSQL sessions. Migration 025 adds single-use password recovery
+codes. A reset revokes all sessions, while a signed-in change requires the
+current password and rotates the current session without extending its absolute
+deadline. Both operations invalidate previous recovery codes. Login issuance
+rechecks the verified credential under the same row lock as password updates.
+Next.js owns cookie changes and the origin checks.
+
 Set the web server's `ACCOUNT_WEB_ORIGIN` to its exact origin to expose the
 account entry point (for example `http://127.0.0.1:3000` with `next dev`).
-Production requires HTTPS. The normal Go runtime has no verification sender.
-The full registration flow is exercised with synthetic data and a test sender;
-keep it disabled publicly until delivery, recovery, retention and launch
-safeguards are ready. Password changes/reset and permanent deletion are the
-next two slices. See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
+Production requires HTTPS. The normal Go runtime has no email sender.
+Registration and recovery are exercised with synthetic data and a test sender.
+Their public launch still depends on approved delivery, retention and launch
+safeguards. Permanent deletion is the third slice.
+See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
 
 ## Weekly newsletter ranking — issue #117 (2026-12-21)
 

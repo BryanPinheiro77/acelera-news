@@ -19,7 +19,7 @@ export default async function AccountPage() {
   const payload: { email?: unknown } | null = session?.ok ? await session.json().catch(() => null) : null;
   const email = typeof payload?.email === "string" ? payload.email : null;
   const unavailable = Boolean(token && !email && session?.status !== 401);
-  const canRegister = !token || session?.status === 401
+  const canUseEmailFlows = !token || session?.status === 401
     ? (await accountAPI("register", "GET"))?.status === 204
     : false;
   return <div className="site-shell">
@@ -27,7 +27,7 @@ export default async function AccountPage() {
     <main className={styles.main} id="main-content">
       <h1>{messages.account}</h1>
       {unavailable && <p role="alert">{messages.accountUnavailable}</p>}
-      <AccountForms email={email} canRegister={canRegister} canLogOut={Boolean(email || unavailable)} />
+      <AccountForms email={email} canUseEmailFlows={canUseEmailFlows} canLogOut={Boolean(email || unavailable)} />
     </main>
     <SiteFooter surface="feed" />
   </div>;

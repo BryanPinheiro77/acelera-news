@@ -24,6 +24,9 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/accounts/verify", s.verifyHTTP)
 	mux.HandleFunc("POST /v1/accounts/login", s.loginHTTP)
 	mux.HandleFunc("POST /v1/accounts/logout", s.logoutHTTP)
+	mux.HandleFunc("POST /v1/accounts/password/request-reset", s.requestResetHTTP)
+	mux.HandleFunc("POST /v1/accounts/password/reset", s.resetPasswordHTTP)
+	mux.HandleFunc("POST /v1/accounts/password/change", s.changePasswordHTTP)
 	mux.HandleFunc("GET /v1/accounts/session", s.sessionHTTP)
 	mux.HandleFunc("POST /v1/accounts/session", s.refreshHTTP)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -129,4 +132,39 @@ func (s *Service) refreshHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) logoutHTTP(w http.ResponseWriter, r *http.Request) {
 	writeStatus(w, s.logout(r.Context(), bearer(r)), http.StatusNoContent)
+}
+
+func (s *Service) requestResetHTTP(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Email string `json:"email"`
+	}
+	if decode(w, r, &input) {
+		writeStatus(w, s.requestPasswordReset(r.Context(), input.Email), http.StatusAccepted)
+	}
+}
+
+func (s *Service) resetPasswordHTTP(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Token    string `json:"token"`
+		Password string `json:"password"`
+	}
+	if decode(w, r, &input) {
+		writeStatus(w, s.resetPassword(r.Context(), input.Token, input.Password), http.StatusNoContent)
+	}
+}
+
+func (s *Service) changePasswordHTTP(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Current  string `json:"currentPassword"`
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &input) {
+		return
+	}
+	token, err := s.changePassword(r.Context(), bearer(r), input.Current, input.Password)
+	if err != nil {
+		writeStatus(w, err, 0)
+		return
+	}
+	writeJSON(w, map[string]string{"token": token})
 }
