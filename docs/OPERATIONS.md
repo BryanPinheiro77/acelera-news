@@ -62,9 +62,17 @@ GitHub Actions and `docker compose logs --tail=200 migrate web api worker`.
 ## Wrong or harmful content published
 
 Take the article down with `withdraw` (see the deploy runbook): the reasons are
-`source_withdrawn`, `correction_pending` and `source_not_admitted`. If a whole
-source misbehaves, remove it from `WORKER_COLLECTION_SOURCES` in `.env` and run
-`docker compose up -d worker`.
+`source_withdrawn`, `correction_pending` and `source_not_admitted`. Withdrawal
+handles content already published; stopping collection only prevents new items.
+
+If a whole source misbehaves, stop collecting it. An empty
+`WORKER_COLLECTION_SOURCES` means every admitted source, so removing the last
+ID or leaving the default empty value does not exclude anything. Instead set it
+to the explicit list of the sources that should keep running (IDs in the
+[source registry](SOURCES.md)) and run `docker compose up -d worker`. To pause
+all collection, set `WORKER_COLLECTION_ENABLED=false` and leave
+`WORKER_COLLECTION_SOURCES` empty (the worker refuses a list while collection
+is off).
 
 ## Unexpected AI spending
 
@@ -100,7 +108,7 @@ Rotate the secret, then look for misuse. Each item is independent.
 
 ```sh
 df -h / && docker system df && du -sh backups static
-docker image prune -a      # removes images not used by running containers
+docker image prune -a      # removes images no container uses, running or stopped
 ```
 
 Old release images can be pulled again from GHCR for a rollback. Dumps in

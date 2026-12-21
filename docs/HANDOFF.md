@@ -30,7 +30,11 @@ removes only its own directory. The regression for two same-SHA attempts fails
 against the previous rollout.sh and a remove-all mutant. Re-review pending.
 Bryan also approved an incident playbook and the report on the VPS: a separate
 commit adds `docs/OPERATIONS.md` and builds `pipeline-report` into the Go image
-(run through the `api` service, which receives only `DATABASE_URL`). Next: PR
+(run through the `api` service, which receives only `DATABASE_URL`). Review
+(`msg_b72da34bbd1d`) accepted the staging fix at 754db54 and found the playbook
+told readers to remove a source from `WORKER_COLLECTION_SOURCES`, which selects
+every admitted source once empty; it now uses an explicit remaining list or
+`WORKER_COLLECTION_ENABLED=false`, and the prune note is corrected. Next: PR
 Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
 is still required for HTTPS links and Resend.
 
