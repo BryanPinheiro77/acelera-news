@@ -37,21 +37,26 @@ Bryan chose option 2.
   required reviewer. Without the variable only images are built, so merges
   before the VPS exists do not fail.
 - **Superseded requests:** each merge creates its own request. A release whose
-  release paths differ from current `main` never requests approval, and after
+  release paths differ from current `main` does not request approval, and after
   approval the job checks again and skips the rollout with a notice. Approving
-  the newest request deploys every merge accumulated before it; approving an
-  older one cannot take the site back. Docs-only merges do not create requests
-  and do not make an earlier request stale.
-- **Queues:** image builds have no concurrency group, so a rerun of an older CI
-  run cannot replace the newest pending build (GitHub keeps one pending job per
-  group and cancels the older one). Only the deploy job shares a group, and it
-  joins only after the current-release check, so its pending slot can only be
-  taken by an equal or newer release. The `main` image tag moves only for
-  current `main`. How GitHub counts a job waiting for approval in the group is
-  not documented; either way an older approved job skips its rollout.
+  the newest request deploys every merge accumulated before it. Docs-only
+  merges do not create requests and do not make an earlier request stale.
+- **No GitHub queues:** neither builds nor deploys use a concurrency group.
+  GitHub keeps one pending job per group and cancels the previous one, and it
+  does not guarantee the order runs join, so an older run could cancel the
+  newest release. Every request stays until approved, rejected or expired.
+- **Ordering on the VPS:** the deploy job passes the commit's position on
+  `main`'s first-parent history. `rollout.sh` takes a lock (`flock`, waiting up
+  to ten minutes), skips a release below the live position recorded in
+  `GENERATION`, and installs the stack files staged for its release only while
+  holding the lock. This covers `main` advancing between the checks and the
+  rollout. `deploy/test-rollout.sh` checks it in CI with a stub `docker`.
+- **Images** are tagged only with the commit SHA; the unused mutable `main`
+  tag was dropped because an older run could move it back.
 - **Manual runs stay:** dispatch with `deploy` checked builds and deploys
   current `main` (with the same staleness check); a `release` SHA redeploys
-  existing images as a rollback, without the check.
+  existing images as a rollback, without the check or a position; the live
+  position stays, so later normal releases still cannot go below it.
 
 ## Consequences
 
@@ -64,9 +69,9 @@ Bryan chose option 2.
   retry it; run the workflow manually.
 - Both checks fetch `main` without credentials, which relies on the repository
   being public.
-- The workflow was validated with actionlint and the scripts against real and
-  synthetic Git history, not by a hosted run; the first hosted runs are the
-  remaining check.
+- The workflow was validated with actionlint, the checks against real and
+  synthetic Git history and `rollout.sh` in an Ubuntu 24.04 container, not by a
+  hosted run; the first hosted runs are the remaining check.
 - Without a required reviewer in `production`, `AUTO_DEPLOY=true` would deploy
   without approval. Configure the reviewer first.
 

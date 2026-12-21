@@ -3,7 +3,13 @@
 # has the same release paths as main, so deploying it cannot take the site
 # back to an older application (ADR 0051).
 set -eu
-git fetch --no-tags --depth=1 origin main
+# A shallow fetch into a full clone could truncate the history the deploy job
+# numbers releases with.
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+  git fetch --no-tags --depth=1 origin main
+else
+  git fetch --no-tags origin main
+fi
 # shellcheck disable=SC2086 # RELEASE_PATHS is a list of paths
 if git diff --quiet HEAD FETCH_HEAD -- $RELEASE_PATHS; then
   echo "current=true" >> "$GITHUB_OUTPUT"

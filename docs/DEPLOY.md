@@ -98,11 +98,13 @@ Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
 
 **First release:** GitHub → Actions → Release → **Run workflow** on `main`
 with **deploy** checked, then approve it. The job builds the commit's images,
-copies `compose.yaml`, `Caddyfile` and `rollout.sh`, and runs `rollout.sh <sha>`
-on the VPS: pull, migrations, start, then a check that Next.js answers. Only
-then is the SHA written to `RELEASE` in `.env` (and to
+stages `compose.yaml`, `Caddyfile` and `rollout.sh` in `incoming/<sha>`, and
+runs `rollout.sh <sha> <position>` on the VPS. It waits for any other rollout,
+installs the staged files, then pulls, migrates, starts and checks that Next.js
+answers. Only then is the SHA written to `RELEASE` in `.env` (and to
 `/opt/acelera-news/RELEASE`), so a later manual `docker compose up -d` keeps
-the last good release.
+the last good release. `GENERATION` keeps the release's position on `main`; a
+release below it is skipped.
 
 **After each merge:** once that works, set the repository variable
 `AUTO_DEPLOY=true` (Settings → Secrets and variables → Actions → Variables).

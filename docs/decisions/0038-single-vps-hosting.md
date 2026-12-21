@@ -24,7 +24,7 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
 - **Images:** one Go image holds `api`, `worker` and `migrate` (distroless,
   non-root); the web image is the Next.js standalone server. GitHub Actions
   builds and pushes both to GHCR for every change on `main`, tagged with the
-  commit SHA and `main`. Building in Actions keeps the small VPS free of
+  commit SHA (the mutable `main` tag was dropped by ADR 0051). Building in Actions keeps the small VPS free of
   compilation load.
 - **Releases are manual:** running the Release workflow with `deploy` checked
   copies the stack files over SSH and runs `deploy/rollout.sh <sha>`: pull,

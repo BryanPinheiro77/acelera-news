@@ -8,7 +8,7 @@ approval, is described in [ADR 0051](decisions/0051-automatic-deploy-with-approv
 
 | Job | Checks on each pull request |
 | --- | --- |
-| Go checks | Go formatting and vet, Staticcheck correctness and unused code rules, Go vulnerability analysis, race tests, coverage report, and build. Also validates workflow definitions with actionlint. |
+| Go checks | Go formatting and vet, Staticcheck correctness and unused code rules, Go vulnerability analysis, race tests, coverage report, and build. Also validates workflow definitions with actionlint and checks rollout ordering with `deploy/test-rollout.sh`. |
 | PostgreSQL checks | Integration suites against a disposable PostgreSQL 18 service. |
 | Frontend checks | ESLint with Next.js and TypeScript rules, TypeScript and production build, Node behavior tests with coverage for imported library code, and npm audit at high severity or above. |
 | Browser E2E | Playwright Chromium, Firefox, and WebKit against a production Next.js build, the real Go HTTP handler, and a separate disposable PostgreSQL 18 service. |

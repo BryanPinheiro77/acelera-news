@@ -17,7 +17,13 @@ synthetic local commits; the workflow itself has not run on GitHub. PR Reviewer
 The correction removes that group, adds a current-release job before the deploy
 group and moves the `main` tag only for current main; the check script was
 exercised against a synthetic repository (older A/B false, C and C after a
-docs-only merge true). Re-review is pending. Next: PR
+docs-only merge true). Re-review (`msg_f4e7d905c35e`) found the precheck is not
+atomic with joining the deploy group and that `main` tag promotion could still
+regress. The next correction removes the deploy concurrency group and the
+`main` tag; `rollout.sh` serializes with `flock`, skips releases below the live
+first-parent position and installs per-release staged stack files under the
+lock. `deploy/test-rollout.sh` (in CI's Go job) passed in Ubuntu 24.04 with a
+stub docker, and fails when the guard or the lock is removed. Re-review pending. Next: PR
 Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
 is still required for HTTPS links and Resend.
 
