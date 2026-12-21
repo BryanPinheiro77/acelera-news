@@ -162,4 +162,7 @@ cd /opt/acelera-news
 docker compose ps
 docker compose logs -f --tail=100 web api worker
 docker compose exec postgres psql -U acelera acelera_news
+docker compose run --rm --no-deps --entrypoint /usr/local/bin/pipeline-report api -hours 24
 ```
+
+When something goes wrong, follow the [incident playbook](OPERATIONS.md).

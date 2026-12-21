@@ -160,6 +160,7 @@ The [CI workflow](.github/workflows/ci.yml) runs Go, PostgreSQL, frontend and br
 | --- | --- |
 | Product and work to pick up | [Product brief](PRODUCT.md) · [Public roadmap](ROADMAP.md) · [Open issues](https://github.com/BryanPinheiro77/acelera-news/issues) |
 | System design | [Architecture](docs/ARCHITECTURE.md) · [Decision records](docs/decisions/README.md) |
+| Operations | [Deploy runbook](docs/DEPLOY.md) · [Incident playbook](docs/OPERATIONS.md) · [Pipeline report](docs/PIPELINE-OBSERVABILITY.md) |
 | Backend and reading | [API operation](apps/api/README.md) · [Discovery](docs/DISCOVERY-INTEGRATION.md) · [Internal reading](docs/INTERNAL-READING.md) |
 | Sources and research | [Source registry](docs/SOURCES.md) · [arXiv integration](docs/ARXIV-SOURCE.md) · [CVE source research](docs/CVE-SOURCES.md) |
 | AI and translation | [Evidence contract](docs/VERIFICATION-CONTRACT.md) · [Translation storage](docs/TRANSLATION-STORAGE.md) · [Generation](docs/TRANSLATION-GENERATION.md) · [Quality evaluation](docs/TRANSLATION-EVALUATION.md) · [Provider budgets](docs/PROVIDER-BUDGET.md) |

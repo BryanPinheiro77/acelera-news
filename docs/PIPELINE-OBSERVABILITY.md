@@ -9,6 +9,9 @@ go run ./cmd/pipeline-report -hours 48
 go run ./cmd/pipeline-report -hours 24 -run synthetic-round
 ```
 
+On the VPS the production image includes the command; see the
+[incident playbook](OPERATIONS.md#first-look).
+
 The default window is 24 hours, with a range of 1 to 168 hours. PostgreSQL sets
 the UTC end of the window. The optional run selector returns that run's
 allowance without echoing the identifier. An unavailable report exits with a
