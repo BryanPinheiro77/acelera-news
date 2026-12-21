@@ -379,3 +379,11 @@ Run `go run ./cmd/pipeline-report` from `apps/api` with the dedicated
 in one read-only transaction and prints JSON to stdout. See the
 [pipeline observability guide](../../docs/PIPELINE-OBSERVABILITY.md) for window,
 provider allowance and structured event details.
+
+## Offline weekly highlights
+
+`go run ./cmd/newsletter-rank -cutoff 2026-12-21T12:00:00Z` reads a bounded weekly
+pool and prints version-bound AI request batches. Add `-responses /tmp/responses.json`
+to validate a local assessment artifact, select up to five important stories and
+recheck current eligibility. It never constructs a model client, sends email or
+changes publication state. See [ranking policy, operation and limits](../../docs/NEWSLETTER-RANKING.md).
