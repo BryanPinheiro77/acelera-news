@@ -1,3 +1,19 @@
+## Weekly newsletter ranking — issue #117 (2026-12-21)
+
+Bryan rejected newest-five selection and chose AI importance assessment with
+explicit criteria, implemented with synthetic tests only and no paid calls.
+The ranking increment uses current published news from a frozen seven-day window,
+version-bound complete displayed text, impact/reach/consequence notes and
+deterministic Go scoring, thresholds and edition-local event suppression.
+No live provider/email/worker is activated; a private adapter gate remains off
+in every public constructor. `cmd/newsletter-rank` prints requests or validates
+local assessment artifacts and rechecks freshness. This is not the full #117
+newsletter: subscriptions, verification/unsubscribe, Portuguese email content,
+durable editions/delivery idempotence, provider choice and Monday/Friday schedule
+remain pending. See [ranking contract and limits](NEWSLETTER-RANKING.md) and
+[ADR 0049](decisions/0049-newsletter-weekly-ranking.md). Independent review and
+concrete push approval are pending.
+
 ## Newspaper landing and sharing artwork — 2026-12-16
 
 Current continuation: published PR #119 is at `2359cdd`. Run `49860851430`
