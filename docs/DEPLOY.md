@@ -138,15 +138,28 @@ requests while Next.js restarts, and earlier releases' assets stay in
 `/opt/acelera-news/static` for 14 days. A hidden tab moves to the new release
 by itself and returns to the same reading position.
 
-## 5. Domain (later)
+## 5. Domain
 
-Point `A` records for the domain and its `www` name at the VPS IP, then set
-`SITE_ADDRESS=noticias.example.com, www.noticias.example.com` and
-`SITE_URL=https://noticias.example.com` in `.env` and run a release. Caddy
-obtains and renews both certificates automatically and sends the `www` name to
-the bare domain. Search engines may index the
-site only from then on: `robots.txt` disallows everything while `SITE_URL` is an
-IP or plain HTTP.
+Production serves `https://aceleranews.com.br` since 2026-12-22 (#130). The
+domain is registered at Registro.br, whose DNS zone holds:
+- the `A` records for the bare domain and `www`;
+- the Resend records under `news`;
+- a `p=none` DMARC record.
+
+For a domain, point `A` records for it and its `www` name at the VPS IP, then
+set these lines in `.env` and run a release:
+
+```sh
+SITE_ADDRESS="noticias.example.com, www.noticias.example.com"
+SITE_URL=https://noticias.example.com
+```
+
+Quote `SITE_ADDRESS`: its space would break the shell that loads `.env` for a
+restore (section 6), and Compose strips the quotes. Caddy obtains and renews
+both certificates automatically and sends the `www` name to the bare domain.
+The site no longer answers by IP. Search engines may index the site only from
+then on: `robots.txt` disallows everything while `SITE_URL` is an IP or plain
+HTTP.
 
 ## 6. Backups and restore (#21)
 

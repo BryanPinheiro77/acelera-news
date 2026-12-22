@@ -1,3 +1,26 @@
+## Domain live — #130 (2026-12-22)
+
+`https://aceleranews.com.br` serves production (release `36ffc99`, which also
+accepts full arXiv feeds, #134/#136):
+- Caddy holds a Let's Encrypt certificate for the domain and `www`;
+- `www` and `http://` answer with a 308 redirect to the bare domain;
+- `robots.txt` now allows indexing;
+- Open Graph URLs use the domain.
+
+The server `.env` sets
+`SITE_ADDRESS="aceleranews.com.br, www.aceleranews.com.br"` (quoted for the
+restore shell) and `SITE_URL=https://aceleranews.com.br`; the previous file is
+kept as `.env.bak-202612221655`. The site no longer answers by IP; SSH and the
+release workflow still use the IP.
+
+On 2026-12-22 the SBC stage published 20 papers (4 per event). The arXiv daily
+cap of 150 was already reached that day.
+
+Pending:
+- Bryan creates the DeepSeek key and puts it in the server `.env` to enable
+  verification and translation;
+- Resend sending (API key, newsletter wiring, #117) comes later.
+
 ## SBC OpenLib proceedings — #132 (2026-12-22)
 
 Production runs `005d90f` (phone page turning, #128/#129). Bryan decided not
