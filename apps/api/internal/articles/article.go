@@ -33,4 +33,7 @@ type Article struct {
 	PartialSummary bool `json:"partial_summary,omitempty"`
 	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
 	PeerReviewed bool `json:"peer_reviewed,omitempty"`
+	// CatalogAdded is when CISA added a KEV advisory to its catalog
+	// (YYYY-MM-DD). It is not a publication date (ADR 0032).
+	CatalogAdded string `json:"catalog_added_at,omitempty"`
 }
