@@ -24,6 +24,7 @@ test("synthetic subscription requires explicit consent and explains confirmation
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Receber por e-mail" }).click();
   await expect(page.getByRole("status")).toContainText("Confira seu e-mail.");
+  await expect(page.getByRole("status")).toContainText("Se a solicitação puder ser concluída");
   await expect(page.getByRole("status")).toContainText("clique em Confirmar inscrição");
   expect(calls).toBe(1);
 });
