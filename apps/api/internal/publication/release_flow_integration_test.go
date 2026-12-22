@@ -382,3 +382,42 @@ func assertReleaseFeed(t *testing.T, handler http.Handler, expected ...int64) {
 		t.Fatalf("feed articles = %v, want %v", ids, expected)
 	}
 }
+
+// extraction-v5: a story the model says is not mainly about technology is
+// withheld for good as out_of_scope, without retrieval or assessment.
+func TestObservedCheckWithholdsStoriesOutsideTechnology(t *testing.T) {
+	s, ctx, id, _ := fixture(t)
+	const attempt = "out-of-scope-check"
+	policy := evidenceretrieval.Policy{RunID: "synthetic-scope-run", MaxAge: time.Minute,
+		AllowsExcerpt: func(sources.EvidenceTarget, string) bool { return true }}
+	versions := verificationhistory.Versions{ExtractionPrompt: "synthetic-extract", AssessmentPrompt: "synthetic-assess", Model: "synthetic-model"}
+	services := CheckServices{
+		AllowsArticle: func(verificationhistory.Capture) bool { return true },
+		Extract: func(_ context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+			snapshot, err := input.SnapshotID()
+			must(t, err)
+			encoded, err := verification.EncodeExtraction(verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
+				Claims: []verification.Claim{{ID: "title", Field: "title", End: len(input.Title), Kind: verification.KindGeneralFact},
+					{ID: "summary", Field: "summary", End: len(input.Summary), Kind: verification.KindGeneralFact}},
+				Classification: verification.Classification{Type: "news", Topics: []string{}, Technology: false}}, input)
+			must(t, err)
+			return verification.DecodeExtraction(bytes.NewReader(encoded), input)
+		},
+		Retrieve: func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+			t.Error("out-of-scope story reached retrieval")
+			return nil, ErrInvalid
+		},
+		Assess: func(context.Context, verification.Request) (verification.Assessment, error) {
+			t.Error("out-of-scope story reached assessment")
+			return verification.Assessment{}, ErrInvalid
+		},
+	}
+	_, err := s.RunObservedCheck(ctx, attempt, id, versions, policy, services)
+	must(t, err)
+	var outcome, reason, status string
+	must(t, s.pool.QueryRow(ctx, "SELECT policy_outcome,reason FROM verification_results WHERE attempt_id=$1", attempt).Scan(&outcome, &reason))
+	must(t, s.pool.QueryRow(ctx, "SELECT publication_status FROM articles WHERE id=$1", id).Scan(&status))
+	if outcome != "withheld" || reason != "out_of_scope" || status != "withheld" {
+		t.Fatalf("got %s/%s, article %s", outcome, reason, status)
+	}
+}

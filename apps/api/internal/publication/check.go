@@ -114,6 +114,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if services.Classify != nil {
 		services.Classify(ctx, capture, extracted.Classification)
 	}
+	// Only technology stories are published; anything else is withheld for
+	// good before paid retrieval and assessment.
+	if !extracted.Classification.Technology {
+		label = "out_of_scope"
+		if _, err := history.RecordOutOfScope(ctx, attempt, request); err != nil {
+			return Result{}, err
+		}
+		return s.Apply(ctx, attempt)
+	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
 	}

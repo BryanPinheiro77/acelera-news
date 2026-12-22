@@ -116,10 +116,15 @@ func TestExtractionDerivesSpansFromQuotes(t *testing.T) {
 
 func TestExtractionCarriesABoundedClassification(t *testing.T) {
 	input, body := extractionFixture(t)
-	good := strings.Replace(body, `"classification":{"type":"news","topics":[]}`, `"classification":{"type":"security-advisory","topics":["security","web"]}`, 1)
+	good := strings.Replace(body, `"classification":{"type":"news","topics":[],"technology":true}`, `"classification":{"type":"security-advisory","topics":["security","web"],"technology":true}`, 1)
 	result, err := DecodeExtraction(strings.NewReader(good), input)
-	if err != nil || result.Classification.Type != "security-advisory" || strings.Join(result.Classification.Topics, ",") != "security,web" {
+	if err != nil || result.Classification.Type != "security-advisory" || strings.Join(result.Classification.Topics, ",") != "security,web" || !result.Classification.Technology {
 		t.Fatalf("got %+v %v", result.Classification, err)
+	}
+	// extraction-v5: a story outside technology says so explicitly.
+	outside := strings.Replace(body, `"classification":{"type":"news","topics":[],"technology":true}`, `"classification":{"type":"news","topics":[],"technology":false}`, 1)
+	if result, err := DecodeExtraction(strings.NewReader(outside), input); err != nil || result.Classification.Technology {
+		t.Fatalf("out of scope: %+v %v", result.Classification, err)
 	}
 	for _, bad := range []string{
 		`"classification":{"type":"paper","topics":[]}`,
@@ -127,10 +132,13 @@ func TestExtractionCarriesABoundedClassification(t *testing.T) {
 		`"classification":{"type":"news"}`,
 		`"classification":{"type":"news","topics":["a","b","c","d"]}`,
 		`"classification":{"type":"news","topics":[""]}`,
-		`"classification":{"type":"news","topics":[],"extra":1}`,
+		`"classification":{"type":"news","topics":[],"technology":true,"extra":1}`,
+		`"classification":{"type":"news","topics":[]}`,
+		`"classification":{"type":"news","topics":[],"technology":"yes"}`,
+		`"classification":{"type":"news","topics":[],"technology":null}`,
 		`"classification":null`,
 	} {
-		mutated := strings.Replace(body, `"classification":{"type":"news","topics":[]}`, bad, 1)
+		mutated := strings.Replace(body, `"classification":{"type":"news","topics":[],"technology":true}`, bad, 1)
 		if mutated == body {
 			t.Fatal("fixture shape changed")
 		}
