@@ -62,6 +62,11 @@ func (s Store) localizedFeed(ctx context.Context, limit int, before int64, filte
 	return items, nil
 }
 
+// maxTranslatedSummaryRunes matches translation.MaxTranslatedSummaryRunes and
+// the reader: Portuguese and Spanish run longer than a 1,000-character
+// original, and one longer translation must not take the whole feed down.
+const maxTranslatedSummaryRunes = 1300
+
 func projectFeed(ctx context.Context, tx pgx.Tx, items []Article, preferences readinglanguage.Preferences,
 	admit func(string, string, readinglanguage.Scope) readinglanguage.Permissions) error {
 	byID := make(map[int64]*Article, len(items))
@@ -133,7 +138,7 @@ func feedReading(snapshot readinglanguage.Snapshot, preferences readinglanguage.
 	out := &FeedReading{Status: plan.Status, DisplayLanguage: plan.OriginalLanguage}
 	if plan.Status == readinglanguage.Translated {
 		if title == nil || summary == nil || strings.TrimSpace(*title) == "" ||
-			utf8.RuneCountInString(*title) > 500 || utf8.RuneCountInString(*summary) > 1000 {
+			utf8.RuneCountInString(*title) > 500 || utf8.RuneCountInString(*summary) > maxTranslatedSummaryRunes {
 			return nil, errFeedUnavailable
 		}
 		out.DisplayLanguage = plan.DisplayLanguage
