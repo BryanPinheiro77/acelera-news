@@ -81,8 +81,9 @@ export function NewsletterForm({ action = "subscribe" }: { action?: "subscribe" 
       <label className="newsletter-consent"><input name="consent" type="checkbox" required disabled={!available || state === "pending" || state === "success"} /><span>{m.newsletterConsent}</span></label>
     </>}
     <button className="button button-primary" type="submit" disabled={!canSubmit}>{state === "pending" ? m.newsletterPending : label}</button>
-    <p className="newsletter-status" role="status" aria-live="polite">
-      {state === "success" ? action === "subscribe" ? m.newsletterRequested : action === "confirm" ? m.newsletterConfirmed : m.newsletterCanceled
+    <p className={state === "success" ? "newsletter-status newsletter-success" : "newsletter-status"} role="status" aria-live="polite">
+      {state === "success" && action === "subscribe" ? <><strong>{m.newsletterRequestedTitle}</strong> {m.newsletterRequested}</>
+        : state === "success" ? action === "subscribe" ? m.newsletterRequested : action === "confirm" ? m.newsletterConfirmed : m.newsletterCanceled
         : state === "limited" ? m.newsletterLimited
         : state === "invalid" || ready && !credentialValid ? action === "unsubscribe" ? m.newsletterInvalidCancellation : m.newsletterInvalid
         : state === "failure" ? m.newsletterFailure
