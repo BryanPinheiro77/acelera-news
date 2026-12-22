@@ -7,6 +7,7 @@ const entries = {
   newsletterIntro: ["Até cinco destaques escolhidos por impacto, alcance e consequência prática. Um resumo em português, com leitura no site e fonte original.", "Up to five highlights chosen for impact, reach and practical consequence. A Portuguese summary, with on-site reading and the original source.", "Hasta cinco destacados elegidos por impacto, alcance y consecuencia práctica. Un resumen en portugués, con lectura en el sitio y fuente original."],
   newsletterSchedule: ["Segundas, às 9h de São Paulo. Sem precisar criar conta.", "Mondays, 9 a.m. São Paulo time. No account needed.", "Lunes, a las 9 de São Paulo. Sin crear una cuenta."],
   newsletterPreparing: ["Inscrições em preparação. Ainda não estamos guardando endereços nem enviando edições.", "Sign-ups are being prepared. We are not collecting addresses or sending editions yet.", "Estamos preparando las inscripciones. Aún no guardamos direcciones ni enviamos ediciones."],
+  newsletterPlaceholder: ["seu@email.com", "you@email.com", "tu@correo.com"],
   newsletterEmail: ["Seu e-mail", "Your email", "Tu correo"],
   newsletterConsent: ["Quero receber a newsletter semanal em português. Posso cancelar a qualquer momento.", "I want the weekly newsletter in Portuguese. I can unsubscribe at any time.", "Quiero recibir la newsletter semanal en portugués. Puedo cancelarla en cualquier momento."],
   newsletterSubscribe: ["Receber por e-mail", "Subscribe by email", "Recibir por correo"],

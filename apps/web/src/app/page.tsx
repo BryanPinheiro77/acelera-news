@@ -132,8 +132,8 @@ export default async function Home() {
         </section>
 
         <section id="newsletter" className="landing-newsletter" aria-labelledby="landing-newsletter-title">
-          <div data-landing-reveal><h2 id="landing-newsletter-title">{m.newsletterTitle}</h2><p>{m.newsletterIntro}</p><p>{m.newsletterSchedule}</p></div>
-          <div data-landing-reveal><NewsletterForm /></div>
+          <div data-landing-reveal><h2 id="landing-newsletter-title">{m.newsletterTitle}</h2><p>{m.newsletterSchedule}</p></div>
+          <div data-landing-reveal><NewsletterForm layout="pill" /></div>
         </section>
 
         <section data-landing-reveal data-reveal="zoom" className="closing-section" aria-labelledby="closing-title">
