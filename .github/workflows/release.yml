@@ -148,7 +148,9 @@ jobs:
           inputs.release != '' && needs.images.result == 'skipped')
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # rollout.sh may wait ten minutes for the lock, then pull, migrate, start
+    # and check readiness; leave room so the job is not cancelled mid-rollout.
+    timeout-minutes: 25
     environment: production
     # No concurrency group: GitHub would cancel a pending deploy when another
     # run joins, possibly the newest one. rollout.sh serializes rollouts on the
@@ -207,7 +209,17 @@ jobs:
           GENERATION: ${{ steps.generation.outputs.value }}
         run: |
           set -euo pipefail
-          ssh_opts=(-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes)
+          # Some hosted runners timed out connecting to the VPS while re-runs
+          # connected at once (#125). Record this runner's address for that
+          # investigation; each connection gets a timeout and three attempts,
+          # which repeat only connection setup, never a started command.
+          addr=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null || true)
+          if ! [[ "$addr" =~ ^(([0-9]{1,3}\.){3}[0-9]{1,3}|[0-9a-fA-F:]{2,39})$ ]]; then
+            addr=unknown
+          fi
+          echo "Runner address: $addr"
+          ssh_opts=(-i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=20 -o ConnectionAttempts=3)
           # Stage the stack files per run attempt, not per SHA: reruns and
           # repeated dispatches of one SHA must not share or delete each
           # other's files. rollout.sh installs them only under its lock.
