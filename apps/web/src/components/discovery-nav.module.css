@@ -25,7 +25,7 @@
   transition: color var(--dur-fast) var(--ease-out);
 }
 .destination[aria-pressed="true"] { color: var(--accent); }
-.destination:hover { color: var(--ink); }
+.destination:hover { color: var(--accent); }
 .count { font-variant-numeric: tabular-nums; }
 .chevron { width: 16px; height: 16px; transition: transform var(--dur-fast) var(--ease-out); }
 .destination[aria-expanded="true"] .chevron { transform: rotate(180deg); }
@@ -63,7 +63,8 @@
 .topics button svg { flex-shrink: 0; visibility: hidden; }
 .topics button[aria-pressed="true"] { color: var(--accent); }
 .topics button[aria-pressed="true"] svg { visibility: visible; }
-.topics button:hover, .close:hover { color: var(--ink); }
+.topics button:hover { color: var(--accent); }
+.close:hover { color: var(--ink); }
 .nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: var(--radius-control); }
 .hint { margin: 1rem 0 0; font-size: 0.8rem; color: var(--muted); }
 @media (max-width: 700px) {
