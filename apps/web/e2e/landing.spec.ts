@@ -143,7 +143,7 @@ test("tablets turn the newspaper and phones get legible phone-layout prints", as
   expect(await page.locator(".paper-book > .paper-page, .paper-leaf > .paper-page").evaluateAll((pages) => pages.every((node) => node.scrollHeight <= node.clientHeight))).toBe(true);
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(root).not.toHaveAttribute("data-paper-book");
-  await expect(page.locator(".paper-briefs").first()).toBeHidden();
+  await expect(root).toHaveAttribute("data-paper-flip", "");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot.scrollIntoViewIfNeeded();
   await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.currentSrc)).toContain("step-choose-mobile.jpg");

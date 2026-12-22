@@ -31,3 +31,56 @@ for (const width of [320, 390, 650]) {
     await controls.screenshot({ path: testInfo.outputPath(`reading-controls-${width}.png`) });
   });
 }
+
+test("phones turn one pinned page at a time as the reader scrolls down", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const root = page.locator(".landing-walkthrough");
+  await expect(root).toHaveAttribute("data-paper-flip", "");
+  await expect(root).not.toHaveAttribute("data-paper-book");
+  const pages = root.locator(".paper-page");
+  await expect(pages).toHaveCount(7);
+  // Every page is stacked in the same place at the tallest page's height.
+  const boxes = await pages.evaluateAll((nodes) => nodes.map((node) => { const box = node.getBoundingClientRect(); return [Math.round(box.top), Math.round(box.height)]; }));
+  expect(new Set(boxes.map((box) => box.join())).size).toBe(1);
+  expect(boxes[0][1]).toBeLessThanOrEqual(844 - 32);
+  const turns = () => pages.evaluateAll((nodes) => nodes.map((node) => Number(node.style.getPropertyValue("--turn") || 0)));
+  expect(await turns()).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  const pinAt = await page.evaluate(() => scrollY + document.querySelector(".walkthrough-intro")!.getBoundingClientRect().bottom - Number.parseFloat(document.querySelector<HTMLElement>(".landing-walkthrough")!.style.getPropertyValue("--flip-top")));
+  // Halfway through the scroll: the first pages have turned, the rest wait, in order.
+  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 3), pinAt);
+  await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  const screen = await root.locator(".walkthrough-screen").boundingBox();
+  expect(Math.abs(screen!.y - Number.parseFloat(await root.evaluate((node) => node.style.getPropertyValue("--flip-top"))))).toBeLessThan(2);
+  // Past the end every page but the last has turned and the paper scrolls on.
+  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 6 + 200), pinAt);
+  await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 1, 1, 1, 0]);
+  // Turned pages lie outside the paper without widening the page (landing
+  // reveals elsewhere can widen it for a frame, so wait for them).
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  // Back to the top turns the pages back.
+  await page.evaluate((y) => scrollTo(0, y - 200), pinAt);
+  await expect.poll(async () => (await turns()).every((turn) => turn < 0.01)).toBe(true);
+});
+
+test("phones keep stacked pages with reduced motion, without JavaScript and above 700px", async ({ browser, baseURL }) => {
+  const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+  const still = await reduced.newPage();
+  await still.goto(baseURL!);
+  await expect(still.locator(".landing-walkthrough")).toHaveAttribute("data-paper-motion", "ready");
+  await expect(still.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
+  await reduced.close();
+  const noScript = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  const plain = await noScript.newPage();
+  await plain.goto(baseURL!);
+  await expect(plain.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
+  expect(await plain.locator(".paper-page").evaluateAll((nodes) => nodes.every((node) => getComputedStyle(node).position !== "absolute"))).toBe(true);
+  await noScript.close();
+  const wide = await browser.newContext({ viewport: { width: 701, height: 844 }, reducedMotion: "no-preference" });
+  const tablet = await wide.newPage();
+  await tablet.goto(baseURL!);
+  await expect(tablet.locator(".landing-walkthrough")).toHaveAttribute("data-paper-motion", "ready");
+  await expect(tablet.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
+  await wide.close();
+});
