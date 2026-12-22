@@ -588,8 +588,15 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-cast { display: block; position: absolute; top: 0; bottom: 0; width: 50%; z-index: 30; pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-cast-right { left: 50%; opacity: var(--cast-right, 0); background: linear-gradient(to right, color-mix(in srgb, var(--news-shade) 38%, transparent), color-mix(in srgb, var(--news-shade) 8%, transparent) 45%, transparent 80%); }
 .landing-walkthrough[data-paper-book] .paper-cast-left { left: 0; opacity: var(--cast-left, 0); background: linear-gradient(to left, color-mix(in srgb, var(--news-shade) 38%, transparent), color-mix(in srgb, var(--news-shade) 8%, transparent) 45%, transparent 80%); }
-/* The print keeps its full width; when it is taller than the free space it is cut at the bottom only. */
-.landing-walkthrough[data-paper-book] .paper-shot { flex: 0 1 auto; min-height: 0; width: 100%; object-fit: cover; object-position: top center; }
+/* The print shrinks to the room left on its page instead of being cropped:
+   the picture takes the free height and the image keeps its proportions. */
+.landing-walkthrough[data-paper-book] .paper-picture { display: flex; flex: 1 1 0; min-height: 0; justify-content: center; align-items: flex-start; }
+.landing-walkthrough[data-paper-book] .paper-shot { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* Tall phone-layout prints (same breakpoint as their <source>) need the whole
+   page height to stay legible; the print page drops its column. */
+@media (max-width: 1279px), (max-height: 799px) {
+  .landing-walkthrough[data-paper-book] .paper-right .paper-column { display: none; }
+}
 .landing-walkthrough[data-paper-book] .paper-hint { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
 @media (max-width: 700px) {
   .paper-book { grid-template-columns: 1fr; --pu: 1cqi; }
@@ -608,6 +615,32 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
   .paper-caption { margin: 0.65rem 0 0; font-size: 0.8rem; }
   .paper-right:not(.paper-front-page) { padding-top: 0; }
   .paper-left, .paper-right { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .16 0 0 0 0 .15 0 0 0 0 .1 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"), var(--news-paper); }
+}
+/* Phone flip mode (data-paper-flip, set by the script): one page at a time.
+   The paper is pinned while the stage's spacer scrolls past, and each page
+   turns over its left edge onto the next. Each page carries its own
+   perspective: its parent sheet is display: contents. Pages take the tallest page's
+   height, so stories also print their quote and briefs. */
+.landing-walkthrough[data-paper-flip] { overflow-x: clip; }
+[data-paper-flip] .walkthrough-screen { position: sticky; top: var(--flip-top, 1rem); }
+[data-paper-flip] .paper-stage::after { content: ""; display: block; height: var(--flip-scroll, 0px); }
+[data-paper-flip] .paper-book { position: relative; display: block; height: var(--flip-height); }
+[data-paper-flip] .paper-page { position: absolute; top: 0; left: 0; right: 0; min-height: var(--flip-height); z-index: var(--flip-z); transform-origin: 0 50%; transform: perspective(1000px) rotateY(calc(var(--turn, 0) * -180deg)); backface-visibility: hidden; box-shadow: var(--page-shadow); filter: brightness(calc(1 - 0.35 * sin(var(--turn, 0) * 180deg))); }
+[data-paper-flip] .paper-front-seal { display: grid; width: 4.5rem; margin: 1.5rem auto; }
+[data-paper-flip] .paper-front-index { display: block; padding-top: 0.9rem; }
+[data-paper-flip] .paper-front-index strong { margin-bottom: 0.6rem; font-size: 0.7rem; }
+[data-paper-flip] .paper-front-index ol { gap: 0.5rem; }
+[data-paper-flip] .paper-front-index li { gap: 0.6rem; font-size: 1rem; }
+[data-paper-flip] .paper-front-index li span:last-child { font-size: 0.8rem; }
+[data-paper-flip] .paper-quote { display: block; max-width: none; margin-top: 1.25rem; padding: 0.6rem 0.75rem; font-size: 0.8rem; }
+[data-paper-flip] .paper-briefs { display: grid; gap: 0.9rem; padding-top: 0.9rem; }
+[data-paper-flip] .paper-briefs > div + div { padding-left: 0.9rem; }
+[data-paper-flip] .paper-briefs strong { margin-bottom: 0.3rem; font-size: 0.75rem; }
+[data-paper-flip] .paper-briefs p { font-size: 0.75rem; }
+/* Short phones drop the briefs and shrink the seal so a page fits the screen. */
+@media (max-height: 640px) {
+  [data-paper-flip] .paper-briefs { display: none; }
+  [data-paper-flip] .paper-front-seal { width: 3.5rem; margin: 1rem auto; }
 }
 .reading-controls { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; }
 .reading-controls h2 { margin-bottom: 0.75rem; }

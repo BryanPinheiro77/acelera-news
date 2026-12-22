@@ -108,6 +108,17 @@ test("folded newspaper opens from its front page and turns its sheets with sprin
   expect(await page.locator(".paper-curl").evaluateAll((curls) => curls.every((curl) => curl.getAttribute("aria-hidden") === "true" && curl.querySelector("[id]") === null))).toBe(true);
   // Every page's print fits inside the sheet.
   expect(await page.locator(".paper-book > .paper-page, .paper-leaf > .paper-page").evaluateAll((pages) => pages.every((node) => node.scrollHeight <= node.clientHeight))).toBe(true);
+  // Prints shrink to fit their page instead of being cropped.
+  for (const print of await page.locator(":is(.paper-book, .paper-leaf) > .paper-page .paper-shot").all()) {
+    await expect.poll(() => print.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+    const fit = await print.evaluate((node: HTMLImageElement) => {
+      const box = node.getBoundingClientRect();
+      const page = node.closest(".paper-page")!.getBoundingClientRect();
+      return { ratio: Math.abs(box.width / box.height - node.naturalWidth / node.naturalHeight), inside: box.bottom <= page.bottom + 1 && box.right <= page.right + 1 };
+    });
+    expect(fit.ratio).toBeLessThan(0.02);
+    expect(fit.inside).toBe(true);
+  }
 });
 
 test("newspaper keeps flat readable pages with reduced motion and on narrow screens", async ({ page }) => {
@@ -141,9 +152,20 @@ test("tablets turn the newspaper and phones get legible phone-layout prints", as
   await shot.scrollIntoViewIfNeeded();
   await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.currentSrc)).toContain("step-choose-mobile.jpg");
   expect(await page.locator(".paper-book > .paper-page, .paper-leaf > .paper-page").evaluateAll((pages) => pages.every((node) => node.scrollHeight <= node.clientHeight))).toBe(true);
+  // Prints shrink to fit their page instead of being cropped.
+  for (const print of await page.locator(":is(.paper-book, .paper-leaf) > .paper-page .paper-shot").all()) {
+    await expect.poll(() => print.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);
+    const fit = await print.evaluate((node: HTMLImageElement) => {
+      const box = node.getBoundingClientRect();
+      const page = node.closest(".paper-page")!.getBoundingClientRect();
+      return { ratio: Math.abs(box.width / box.height - node.naturalWidth / node.naturalHeight), inside: box.bottom <= page.bottom + 1 && box.right <= page.right + 1 };
+    });
+    expect(fit.ratio).toBeLessThan(0.02);
+    expect(fit.inside).toBe(true);
+  }
   await page.setViewportSize({ width: 700, height: 900 });
   await expect(root).not.toHaveAttribute("data-paper-book");
-  await expect(page.locator(".paper-briefs").first()).toBeHidden();
+  await expect(root).toHaveAttribute("data-paper-flip", "");
   await page.setViewportSize({ width: 390, height: 844 });
   await shot.scrollIntoViewIfNeeded();
   await expect.poll(() => shot.evaluate((node: HTMLImageElement) => node.currentSrc)).toContain("step-choose-mobile.jpg");
