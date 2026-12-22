@@ -35,6 +35,12 @@ test("landing offers the newsletter signup and explains the confirmation email",
   await page.goto("/");
   const section = page.locator("#newsletter");
   await expect(section.getByRole("heading", { name: "A semana tech, no seu e-mail." })).toBeVisible();
+  // The example address uses the muted text token, not the browser's gray.
+  const input = section.getByLabel("Seu e-mail");
+  await expect(input).toBeEnabled();
+  const [placeholder, muted] = await input.evaluate((node) => [getComputedStyle(node, "::placeholder").color,
+    getComputedStyle(document.querySelector(".newsletter-privacy")!).color]);
+  expect(placeholder).toBe(muted);
   await section.getByLabel("Seu e-mail").fill("synthetic@fixture.invalid");
   await section.getByRole("checkbox").check();
   await section.getByRole("button", { name: "Receber por e-mail" }).click();

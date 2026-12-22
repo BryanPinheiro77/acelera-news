@@ -81,6 +81,9 @@ body { margin: 0; background: var(--background); color: var(--ink); font-family:
 .newsletter-pill:focus-within { border-color: var(--accent); }
 .newsletter-form .newsletter-pill input[type="email"] { flex: 1; min-width: 0; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: transparent; font-size: 1.05rem; }
 .newsletter-form .newsletter-pill input[type="email"]:focus-visible { outline: none; }
+/* Browser placeholder grays fall below 4.5:1 on the surface; the muted token
+   keeps 5.5:1 (light) and more in the dark theme. */
+.newsletter-pill input::placeholder { color: var(--muted); opacity: 1; }
 .newsletter-pill button { flex-shrink: 0; border-radius: 999px; padding-inline: 1.4rem; }
 .newsletter-form-pill .newsletter-consent { justify-content: center; margin-block: 1rem .5rem; font-size: .85rem; color: var(--muted); }
 .newsletter-form-pill .newsletter-status, .newsletter-form-pill .newsletter-privacy { text-align: center; }
