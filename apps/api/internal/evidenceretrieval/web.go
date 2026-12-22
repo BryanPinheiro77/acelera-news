@@ -149,8 +149,10 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	rest := candidates[linked:]
 	sort.SliceStable(rest, func(i, j int) bool { return scores[rest[i].url] > scores[rest[j].url] })
 	var documents []WebDocument
-	for _, c := range candidates {
-		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
+	// maxWebFetches bounds fetch attempts, so unreachable pages and pages
+	// without a usable passage spend it too.
+	for attempts, c := range candidates {
+		if len(documents) == verification.MaxEvidenceDocuments || attempts == maxWebFetches {
 			break
 		}
 		if err := ctx.Err(); err != nil {

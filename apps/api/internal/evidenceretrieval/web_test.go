@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -146,6 +147,30 @@ func TestWebRetrieverRefusesPrivateDestinationsAndReportsNoEvidence(t *testing.T
 	}, "10.0.0.7")
 	if _, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims); !errors.Is(err, ErrNoEvidence) {
 		t.Fatal(err)
+	}
+}
+
+func TestWebRetrieverBoundsFetchAttemptsNotDocuments(t *testing.T) {
+	// Twenty admitted links: the first pages carry no passage about the story
+	// and the rest are missing. Neither kind may extend the fetch bound.
+	var story strings.Builder
+	pages := map[string]string{}
+	story.WriteString("<html><body><article>")
+	for i := range 20 {
+		link := "https://go.dev/doc/note" + strconv.Itoa(i)
+		if i < 3 {
+			pages[link] = "<html><body><p>Unrelated gardening advice.</p></body></html>"
+		}
+		story.WriteString(`<a href="` + link + `">note</a>`)
+	}
+	story.WriteString("</article></body></html>")
+	pages["https://www.infoq.com/news/go127/"] = story.String()
+	r, fetched := webFixture(t, pages, func(string) []SearchResult { return nil })
+	if _, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims); !errors.Is(err, ErrNoEvidence) {
+		t.Fatal(err)
+	}
+	if len(*fetched) != 1+maxWebFetches {
+		t.Fatalf("fetched %d pages, want the story and %d candidates: %v", len(*fetched), maxWebFetches, *fetched)
 	}
 }
 

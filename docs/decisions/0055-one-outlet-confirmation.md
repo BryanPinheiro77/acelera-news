@@ -47,18 +47,25 @@ revisit a labelled fallback with measured numbers.
 2. **Share markers.** Share markers and Cloudflare challenge tokens are dropped
    from candidate URLs like other tracking parameters. Content-selecting
    queries are still refused.
-3. **Registry v5.** It adds `bbc.co.uk/news/` (outlet), `press.eurostar.com`
+3. **Registry v6.** `trusted-evidence-v6` adds `bbc.co.uk/news/` (outlet),
+   `press.eurostar.com`
    and `developers.cloudflare.com/changelog/` (primary).
 4. **Cadence.** Checking takes 6 stories per 15-minute round instead of 3.
-   Six checks of up to five calls fit the 32-call run allowance.
+   Six checks of up to five calls fit the 32-call run allowance. Each check
+   fetches at most six candidate pages; failed or unusable pages count toward
+   that bound.
 
 ## Consequences
 
-- More news is published. The diagnostic suggests roughly a third of stories
-  can now be confirmed; opinion pieces and exclusives still cannot.
+- More news should be published. This is a hypothesis: in the diagnostic, 5 of
+  12 stories had at least one admissible search hit, but hits were never
+  assessed, so they do not show how many stories a check would confirm.
+  Opinion pieces and exclusives still cannot be confirmed.
 - A single outlet's error can be published. The source and original link stay
   visible, and corrections withdraw the story as before.
-- The backlog is checked about twice as fast, at under a cent per story.
+- Rounds check twice as many stories, so the backlog drains faster and the
+  variable provider cost per round can double. Per-run, daily and monthly
+  dollar limits (ADR 0008) still bound it.
 
 ## Revisit when
 

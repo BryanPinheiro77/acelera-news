@@ -3,7 +3,7 @@
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) lets DeepSeek
 search the web for evidence, but only documents classified by this registry
 can count as support. The registry lives in `apps/api/internal/trustedevidence`
-(version `trusted-evidence-v5`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech; v5 adds company newsrooms, [ADR 0054](decisions/0054-technology-scope-and-company-newsrooms.md)). A model never assigns a tier.
+(version `trusted-evidence-v6`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech; v5 adds company newsrooms, [ADR 0054](decisions/0054-technology-scope-and-company-newsrooms.md); v6 adds BBC News, the Eurostar press room and the Cloudflare changelog, [ADR 0055](decisions/0055-one-outlet-confirmation.md)). A model never assigns a tier.
 
 ## Tiers
 

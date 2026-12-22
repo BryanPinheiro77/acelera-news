@@ -9,7 +9,7 @@ const (
 	outlet    = verification.TierTrustedOutlet
 )
 
-// entries is the reviewed registry (trusted-evidence-v5). Each entry was checked
+// entries is the reviewed registry (trusted-evidence-v6). Each entry was checked
 // on 2026-12-14/15 to be published only by its subject or by an editorial outlet;
 // see docs/TRUSTED-EVIDENCE.md before adding one. A page outside this list never
 // counts as support.
