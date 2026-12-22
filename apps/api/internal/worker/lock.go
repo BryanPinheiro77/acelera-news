@@ -17,9 +17,10 @@ const (
 	PapersLockKey       int64 = 7192046204
 	AdvisoriesLockKey   int64 = 7192046205
 	ProceedingsLockKey  int64 = 7192046206
+	NewsletterLockKey   int64 = 7192046207
 )
 
-// MinPoolConns lets the six stages run together: each holds one connection
+// MinPoolConns lets the seven stages run together: each holds one connection
 // for its lock while its pass uses others, and health checks need one more.
 // pgxpool defaults to max(4, NumCPU), which starved concurrent stages on the
 // 1-vCPU production host (#123).

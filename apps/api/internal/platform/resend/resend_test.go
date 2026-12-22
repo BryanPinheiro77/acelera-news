@@ -19,6 +19,16 @@ func TestDisabledEvenWithCredentials(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestProductionClientIsEnabledWithTheGivenSender(t *testing.T) {
+	c := NewProduction("synthetic-secret", "Acelera News <newsletter@fixture.invalid>")
+	if !c.enabled || c.endpoint != "https://api.resend.com/emails" || c.from != "Acelera News <newsletter@fixture.invalid>" {
+		t.Fatalf("%+v", c)
+	}
+	if _, err := c.Send(context.Background(), newsletterdelivery.Message{}); !errors.Is(err, newsletterdelivery.ErrInvalid) {
+		t.Fatalf("an invalid message reached the provider: %v", err)
+	}
+}
+
 func TestSingleRecipientWireContractAndUnknownOutcomes(t *testing.T) {
 	for _, tc := range []struct {
 		name              string

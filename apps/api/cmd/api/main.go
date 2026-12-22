@@ -14,6 +14,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/resend"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
@@ -50,10 +51,21 @@ func run() error {
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
-	// Newsletter constructors remain disabled. No address, token secret, mail
-	// credential or scheduler is activated by starting the ordinary API.
+	// Newsletter mail turns on only with a complete configuration (ADR 0053);
+	// otherwise subscribing reports the newsletter as unavailable.
+	newsletterConfig, err := newsletterdelivery.LoadConfig(os.LookupEnv)
+	if err != nil {
+		return err
+	}
+	if newsletterConfig.Warning != "" {
+		slog.Error(newsletterConfig.Warning)
+	}
+	newsletter := newsletterdelivery.New(pool, nil, "")
+	if newsletterConfig.Enabled {
+		newsletter = newsletterdelivery.NewProduction(pool, newsletterConfig, resend.NewProduction(newsletterConfig.ResendKey, newsletterConfig.From))
+	}
 	mux := http.NewServeMux()
-	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletterdelivery.New(pool, nil, ""), os.Getenv("SITE_URL")))
+	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletter, os.Getenv("SITE_URL")))
 	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
 	server := &http.Server{
 		Addr:              cfg.Address,

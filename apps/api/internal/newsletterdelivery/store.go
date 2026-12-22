@@ -206,6 +206,7 @@ func (s *store) cleanup(ctx context.Context) (int64, error) {
 			`DELETE FROM newsletter_deliveries WHERE id IN (SELECT id FROM newsletter_deliveries WHERE created_at<=now()-interval '90 days' ORDER BY created_at LIMIT 100)`,
 			`DELETE FROM newsletter_subscriptions WHERE id IN (SELECT id FROM newsletter_subscriptions WHERE state='canceled' AND updated_at<=now()-interval '90 days' ORDER BY updated_at LIMIT 100)`,
 			`DELETE FROM newsletter_send_days WHERE day<(now() AT TIME ZONE 'UTC')::date-90`,
+			`DELETE FROM newsletter_rankings WHERE cutoff<=now()-interval '90 days'`,
 		}
 		for _, q := range queries {
 			tag, err := tx.Exec(ctx, q)

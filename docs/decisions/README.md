@@ -68,6 +68,7 @@
 | [0050 — Newsletter consent and delivery](0050-newsletter-consent-and-delivery.md) | Account-free opt-in/confirmation, Monday 09:00 São Paulo, Resend, single-attempt delivery and 7/90-day retention; simulated only |
 | [0051 — Automatic deploy with approval](0051-automatic-deploy-with-approval.md) | Release after CI passes on main; deployment waits for approval in `production`; stale requests skip; `AUTO_DEPLOY` switch; supersedes manual-only releases |
 | [0052 — SBC OpenLib proceedings](0052-sbc-proceedings.md) | SBSeg, SBBD, SBES, BRACIS and ENIAC papers over OAI-PMH, published as peer-reviewed primary sources; last 180 days, 20/day in turn across events |
+| [0053 — Newsletter activation](0053-newsletter-activation.md) | `NEWSLETTER_ENABLED` plus secret, sender, Resend key and https `SITE_URL` turn mail on; worker stage every 15 minutes for cleanup and the Monday edition; 100 subscribers and 100 sends/day |
 | [0054 — Technology scope and company newsrooms](0054-technology-scope-and-company-newsrooms.md) | `extraction-v5` technology flag withholds non-technology stories as `out_of_scope` before retrieval; registry v5 adds reachable company newsrooms |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
