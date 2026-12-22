@@ -53,6 +53,9 @@ func (s *Service) selection(ctx context.Context, cutoff time.Time, assessor news
 		}
 		return selection, nil
 	}
+	if assessor == nil {
+		return newsletter.Selection{}, newsletter.ErrInvalid
+	}
 	tag, err := s.store.pool.Exec(ctx, `INSERT INTO newsletter_rankings(cutoff,attempts) VALUES($1,1)
 		ON CONFLICT(cutoff) DO UPDATE SET attempts=newsletter_rankings.attempts+1,updated_at=now()
 		WHERE newsletter_rankings.attempts<$2 AND newsletter_rankings.selection IS NULL`, cutoff, MaxRankingAttempts)

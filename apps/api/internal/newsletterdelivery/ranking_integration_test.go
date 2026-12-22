@@ -74,3 +74,20 @@ func TestRankingAttemptsAreCappedAcrossRestarts(t *testing.T) {
 		t.Fatal("old rankings kept past 90 days")
 	}
 }
+
+// Without an assessor a new ranking is refused, not attempted; a stored
+// selection still serves later passes.
+func TestRankingWithoutAnAssessorIsRefused(t *testing.T) {
+	s, ctx := isolated(t)
+	cutoff, err := ScheduledCutoff(time.Now())
+	check(t, err)
+	seedSelection(t, s, ctx, cutoff, "en")
+	if _, err := s.RunWeekly(ctx, cutoff, nil); !errors.Is(err, newsletter.ErrInvalid) || scalar(t, s, ctx, `SELECT count(*) FROM newsletter_rankings`) != 0 {
+		t.Fatalf("nil assessor: %v", err)
+	}
+	calls := 0
+	_, _ = s.RunWeekly(ctx, cutoff, syntheticAssessor(&calls, nil))
+	if _, err := s.RunWeekly(ctx, cutoff, nil); !errors.Is(err, ErrUnavailable) || calls != 1 {
+		t.Fatalf("stored selection not reused without an assessor: %v", err)
+	}
+}

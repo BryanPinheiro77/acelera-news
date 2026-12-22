@@ -60,4 +60,12 @@ func TestMessagesEscapeUntrustedTextAndKeepTokensInFragments(t *testing.T) {
 	if err != nil || !strings.Contains(confirmation.Text, "24 horas") || !strings.Contains(confirmation.Text, "#token="+token) {
 		t.Fatal("confirmation incomplete", err)
 	}
+	// Both use the branded layout: the PNG wordmark from the site, the action
+	// links with the token in the fragment, and no tracking.
+	logo := `src="https://news.example/brand/acelera-news-email.png"`
+	if !strings.Contains(confirmation.HTML, logo) || !strings.Contains(confirmation.HTML, `href="https://news.example/newsletter/confirm#token=`+token+`"`) ||
+		!strings.Contains(m.HTML, logo) || !strings.Contains(m.HTML, `href="https://news.example/newsletter/unsubscribe#token=`+token+`"`) ||
+		!strings.Contains(m.HTML, `href="https://news.example/articles/1"`) || strings.Contains(m.HTML+confirmation.HTML, "?token=") {
+		t.Fatal("branded layout incomplete")
+	}
 }

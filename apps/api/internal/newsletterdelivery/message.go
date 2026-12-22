@@ -11,7 +11,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"html/template"
 	"net/mail"
 	"net/url"
 	"regexp"
@@ -154,8 +153,11 @@ func confirmationMessage(origin, email, key, token string) (Message, error) {
 	link := base + "/newsletter/confirm#token=" + token
 	text := "Confirme sua inscrição na newsletter do Acelera News.\n\nAté cinco destaques da semana, em português, às segundas às 9h de São Paulo.\n\n" + link + "\n\nO link expira em 24 horas. Se você não pediu a inscrição, ignore esta mensagem."
 	var out bytes.Buffer
-	t := template.Must(template.New("confirmation").Parse(`<h1>Confirme sua inscrição</h1><p>Até cinco destaques da semana, em português, às segundas às 9h de São Paulo.</p><p><a href="{{.}}">Confirmar inscrição</a></p><p>O link expira em 24 horas. Se você não pediu a inscrição, ignore esta mensagem.</p>`))
-	if err := t.Execute(&out, link); err != nil {
+	view := struct {
+		emailFrame
+		Link string
+	}{frame(base, "Confirme sua inscrição", "Falta um clique para receber os destaques de tecnologia toda segunda."), link}
+	if err := confirmationEmail.ExecuteTemplate(&out, "layout", view); err != nil {
 		return Message{}, ErrInvalid
 	}
 	return Message{Key: key, To: email, Subject: "Confirme sua inscrição — Acelera News", HTML: out.String(), Text: text}, nil
@@ -171,10 +173,12 @@ func editionMessage(origin, email, key, token string, cutoff time.Time, stories 
 		ReadingURL string
 	}
 	view := struct {
+		emailFrame
 		Stories     []item
 		Unsubscribe string
 		Date        string
 	}{Unsubscribe: base + "/newsletter/unsubscribe#token=" + token, Date: cutoff.In(mustZone()).Format("02/01/2006")}
+	view.emailFrame = frame(base, "Os destaques da semana", fmt.Sprintf("%d destaques de tecnologia da semana, escolhidos entre publicações verificadas.", len(stories)))
 	var text strings.Builder
 	fmt.Fprintf(&text, "Acelera News — destaques da semana, %s\n\n", view.Date)
 	for _, story := range stories {
@@ -190,9 +194,8 @@ func editionMessage(origin, email, key, token string, cutoff time.Time, stories 
 		fmt.Fprintf(&text, "%s\n%s%s\nFonte: %s\nLer no site: %s\nFonte original: %s\n\n", story.Title, story.Summary, label, story.SourceName, link, story.OriginalURL)
 	}
 	fmt.Fprintf(&text, "Você recebe esta edição porque confirmou sua inscrição.\nCancelar inscrição: %s\n", view.Unsubscribe)
-	const body = `<h1>Acelera News</h1><p>Destaques da semana · {{.Date}}</p>{{range .Stories}}<article><h2><a href="{{.ReadingURL}}">{{.Title}}</a></h2><p>{{.Summary}}</p>{{if .Translated}}<p>Tradução por IA</p>{{end}}<p>Fonte: {{.SourceName}} · <a href="{{.OriginalURL}}">Fonte original</a></p></article>{{end}}<hr><p>Você recebe esta edição porque confirmou sua inscrição.</p><p><a href="{{.Unsubscribe}}">Cancelar inscrição</a></p>`
 	var html bytes.Buffer
-	if err := template.Must(template.New("edition").Parse(body)).Execute(&html, view); err != nil {
+	if err := editionEmail.ExecuteTemplate(&html, "layout", view); err != nil {
 		return Message{}, ErrInvalid
 	}
 	return Message{Key: key, To: email, Subject: "Os destaques da semana — Acelera News", HTML: html.String(), Text: text.String()}, nil
