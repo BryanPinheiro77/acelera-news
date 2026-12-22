@@ -151,9 +151,11 @@ function AdvisoryDetails({ advisory: a }: { advisory: AdvisoryReading }) {
     <dl>
       <dt>{m.advisoryProduct}</dt><dd lang="en">{a.vendor} · {a.product}</dd>
       <dt>{m.advisoryName}</dt><dd lang="en">{a.name}</dd>
+      <dt>{m.advisoryDescription}</dt><dd lang="en">{a.description}</dd>
       <dt>{m.catalogAdded}</dt><dd>{day(a.date_added)}</dd>
       <dt>{m.advisoryAction}</dt><dd lang="en">{a.required_action}</dd>
       <dt>{m.advisoryDue}</dt><dd>{day(a.due_date)}</dd>
+      {a.forensic_triage ? <><dt>{m.advisoryForensic}</dt><dd lang="en">{a.forensic_triage}</dd></> : null}
       <dt>{m.advisoryRansomware}</dt><dd>{a.ransomware_use.toLowerCase() === "known" ? m.advisoryRansomwareKnown : m.advisoryRansomwareUnknown}</dd>
       {a.cwes.length ? <><dt>{m.advisoryWeaknesses}</dt><dd>{a.cwes.join(", ")}</dd></> : null}
       {references.length ? <><dt>{m.advisoryNotes}</dt><dd><ul>{references.map((url) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https:\/\//, "")}</a></li>)}</ul></dd></> : null}

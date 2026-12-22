@@ -41,6 +41,8 @@ export type AdvisoryReading = {
   product: string;
   name: string;
   date_added: string;
+  description: string;
+  forensic_triage: string;
   required_action: string;
   due_date: string;
   ransomware_use: string;
@@ -48,6 +50,13 @@ export type AdvisoryReading = {
   cwes: string[];
   nvd_url: string;
 };
+
+// A real UTC calendar day: 2026-02-31 or 2026-99-99 never reach Intl.
+export function isCalendarDay(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
 
 function parseAdvisory(value: unknown): AdvisoryReading {
   if (!value || typeof value !== "object") throw new Error("Invalid advisory");
@@ -59,7 +68,7 @@ function parseAdvisory(value: unknown): AdvisoryReading {
   };
   const day = (key: string): string => {
     const v = text(key, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error("Invalid advisory date");
+    if (!isCalendarDay(v)) throw new Error("Invalid advisory date");
     return v;
   };
   const cve = text("cve_id", 32);
@@ -67,6 +76,7 @@ function parseAdvisory(value: unknown): AdvisoryReading {
   const cwes = r.cwes;
   if (!Array.isArray(cwes) || cwes.length > 64 || cwes.some((c) => typeof c !== "string" || !/^CWE-\d{1,19}$/.test(c))) throw new Error("Invalid advisory weaknesses");
   return { cve_id: cve, vendor: text("vendor", 500), product: text("product", 500), name: text("name", 450), date_added: day("date_added"),
+    description: text("description", 16000), forensic_triage: text("forensic_triage", 100),
     required_action: text("required_action", 16000), due_date: day("due_date"), ransomware_use: text("ransomware_use", 100), notes: text("notes", 16000),
     cwes: [...cwes] as string[], nvd_url: r.nvd_url as string };
 }

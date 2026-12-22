@@ -142,6 +142,8 @@ const entries = {
   advisoryDetails: ["Registro no catálogo da CISA", "CISA catalog record", "Registro en el catálogo de CISA"],
   advisoryProduct: ["Fabricante e produto", "Vendor and product", "Fabricante y producto"],
   advisoryName: ["Vulnerabilidade", "Vulnerability", "Vulnerabilidad"],
+  advisoryDescription: ["Descrição", "Description", "Descripción"],
+  advisoryForensic: ["Triagem forense", "Forensic triage", "Triaje forense"],
   advisoryAction: ["Ação exigida pela CISA", "Action required by CISA", "Acción exigida por CISA"],
   advisoryDue: ["Prazo para órgãos federais dos EUA", "Deadline for US federal agencies", "Plazo para agencias federales de EE. UU."],
   advisoryRansomware: ["Uso em ataques de ransomware", "Use in ransomware campaigns", "Uso en campañas de ransomware"],
