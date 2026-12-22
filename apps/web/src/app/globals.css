@@ -114,6 +114,11 @@ h3 { font-size: 1.15rem; font-weight: 600; }
 .site-header nav a[aria-current="page"] { color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 10px; }
 .site-header nav a:hover { color: var(--accent); }
 .landing-hero { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 4rem; padding: 5.5rem 0 6rem; align-items: center; }
+/* On screens wide and tall enough, the hero fills the first view on its own
+   (below the 104px header), so the next sections start below the fold. */
+@media (min-width: 761px) and (min-height: 640px) {
+  .landing-hero { min-height: calc(100svh - 105px); padding-block: 3rem; box-sizing: border-box; }
+}
 .hero-copy h1 { margin-bottom: 1.75rem; }
 .hero-copy h1 > span { display: block; }
 .hero-copy h1 > .hero-accent, .feed-heading h1 > span { color: var(--accent); }

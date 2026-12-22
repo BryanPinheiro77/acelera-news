@@ -114,7 +114,8 @@ decisions and tradeoffs while delivering small functioning increments.
 
 - Landing `/` and open reading `/feed` share a domain but have distinct navigation.
   The feed is the main product and must remain readable without an account.
-  Keep selected landing CTAs outside the hero and the feed logo pointing to `/feed`.
+  The hero's single call to action opens `/feed` (Bryan, 2026-12-22); keep
+  other landing CTAs outside the hero and the feed logo pointing to `/feed`.
 - Preserve the electric-N identity, Tektur wordmark, Archivo/Inter typography,
   rounded surfaces and custom system/light/dark controls. Use device preference
   until the reader chooses. The mint TECH EM PAUTA cover belongs on the landing;

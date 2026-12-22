@@ -35,7 +35,7 @@ export default async function Home() {
               {m.heroDescription}
             </p>
             <div data-hero-reveal className="hero-actions">
-              <a className="text-link" href="#project">{m.discoverProject}</a>
+              <Link className="button-primary" href="/feed">{m.heroFeed} <Arrow /></Link>
             </div>
             <p data-hero-reveal className="availability">{m.construction}</p>
           </div>
