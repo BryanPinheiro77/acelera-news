@@ -50,7 +50,8 @@ test("newsletter relay compares the browser origin with the canonical site origi
   try {
     const post = (origin: string) => new Request("https://site.fixture.invalid/api/newsletter/subscribe", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: '{"email":"reader@fixture.invalid","consent":true}' });
     assert.equal((await forwardNewsletter(post("https://site.fixture.invalid"), "subscribe", "https://api.fixture.invalid", "https://site.fixture.invalid/")).status, 202);
+    assert.equal((await forwardNewsletter(post("https://site.fixture.invalid"), "subscribe", "https://api.fixture.invalid", "https://SITE.fixture.invalid:443")).status, 202);
     assert.equal((await forwardNewsletter(post("https://foreign.invalid"), "subscribe", "https://api.fixture.invalid", "https://site.fixture.invalid/")).status, 403);
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   } finally { globalThis.fetch = original; }
 });

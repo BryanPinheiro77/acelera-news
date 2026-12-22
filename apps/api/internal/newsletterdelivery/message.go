@@ -112,7 +112,12 @@ func siteOrigin(raw string) (string, error) {
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Path != "" && u.Path != "/" || u.RawQuery != "" || u.Fragment != "" {
 		return "", ErrInvalid
 	}
-	return strings.TrimSuffix(u.String(), "/"), nil
+	// The same origin browsers send: lowercase host, no default port.
+	host := strings.ToLower(u.Hostname())
+	if port := u.Port(); port != "" && port != "443" {
+		host += ":" + port
+	}
+	return "https://" + host, nil
 }
 
 // ScheduledCutoff returns the most recent Monday 09:00 in São Paulo, using the

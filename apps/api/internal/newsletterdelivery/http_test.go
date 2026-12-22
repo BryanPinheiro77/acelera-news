@@ -66,7 +66,7 @@ func TestGlobalSubscriptionLimiterRemainsIndependentOfAddress(t *testing.T) {
 
 // SITE_URL may end in a slash; browsers send the bare origin.
 func TestHandlerAcceptsTheCanonicalSiteOrigin(t *testing.T) {
-	for _, configured := range []string{"https://fixture.invalid/", "https://fixture.invalid"} {
+	for _, configured := range []string{"https://fixture.invalid/", "https://fixture.invalid", "https://FIXTURE.invalid", "https://fixture.invalid:443/"} {
 		handler := Handler(New(nil, nil, ""), configured)
 		for origin, want := range map[string]int{"https://fixture.invalid": 503, "https://fixture.invalid/": 403, "https://foreign.invalid": 403} {
 			r := httptest.NewRequest("POST", "/v1/newsletter/subscribe", strings.NewReader(`{"email":"reader@fixture.invalid","consent":true}`))
