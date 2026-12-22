@@ -7,6 +7,19 @@ Never paste `.env` contents, keys or passwords into issues, chats or logs.
 
 ## First look
 
+`status.sh` prints a one-screen summary. It is read-only and shows no
+addresses or secrets. It covers:
+- release and host load, memory and disk;
+- per-container CPU and memory;
+- published content by type;
+- estimated DeepSeek spend today and this month;
+- newsletter subscribers;
+- the last pass of each worker stage.
+
+Releases install it with the stack files. From a Mac with the `vps` SSH alias,
+add `alias vps-status='ssh vps sh /opt/acelera-news/status.sh'` to the shell
+profile. Then dig in:
+
 ```sh
 cd /opt/acelera-news
 docker compose ps                                  # anything restarting or unhealthy?
