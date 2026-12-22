@@ -116,3 +116,14 @@ func (p pacedOff) RoundTrip(r *http.Request) (*http.Response, error) {
 	p.c.last = time.Time{}
 	return response, err
 }
+
+func TestCollectorReportsCancellationDuringTheRequest(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	c := localCollector(t, func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		<-r.Context().Done()
+	})
+	if _, err := c.Fetch(ctx, "sbc-sbes", testSince); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancellation lost: %v", err)
+	}
+}

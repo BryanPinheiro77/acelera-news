@@ -91,6 +91,9 @@ func (p Proceedings) Run(ctx context.Context) (Result, error) {
 		all = append(all, c)
 	}
 	rows.Close()
+	if rows.Err() != nil {
+		return result, errors.New("proceedings candidates unavailable")
+	}
 	for _, c := range balance(all, remaining) {
 		if err := ctx.Err(); err != nil {
 			return result, err

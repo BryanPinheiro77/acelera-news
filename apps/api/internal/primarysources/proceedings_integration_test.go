@@ -93,3 +93,34 @@ func TestProceedingsPublishBalancedRecentPapers(t *testing.T) {
 		t.Fatalf("second pass exceeded the cap or stored unchanged papers: %+v %v", again, err)
 	}
 }
+
+// A failed candidate read is an error, and nothing is published from a
+// partial list.
+func TestProceedingsReportUnreadableCandidates(t *testing.T) {
+	pool, ctx := isolated(t)
+	published := 0
+	date := time.Now().UTC().AddDate(0, 0, -3)
+	paper := articles.Candidate{ExternalID: "article/1", URL: "https://sol.sbc.org.br/index.php/sbbd/article/view/1",
+		Title: "Artigo sintético", Summary: "Resumo sintético.", Language: "pt-BR", Published: &date}
+	round := Proceedings{Pool: pool, Events: []string{"sbc-sbbd", "sbc-sbes"},
+		Publish: func(context.Context, int64, int, []byte) (publication.Result, error) {
+			published++
+			return publication.Result{}, nil
+		},
+		Fetch: func(ctx context.Context, id string, _ time.Time) (sbc.Batch, error) {
+			if id == "sbc-sbbd" {
+				return sbc.Batch{Items: []articles.Candidate{paper}, FetchedAt: time.Now()}, nil
+			}
+			// After the first event is stored, reading a candidate's date
+			// fails while the rows stream, which pgx reports only in rows.Err.
+			if _, err := pool.Exec(ctx, `ALTER TABLE articles RENAME TO articles_data;
+				CREATE VIEW articles AS SELECT id,content_version,content_hash,source_id,publication_status,evidence_status,
+				published_at + make_interval(secs => 1/(id-id)) AS published_at FROM articles_data`); err != nil {
+				t.Fatal(err)
+			}
+			return sbc.Batch{FetchedAt: time.Now()}, nil
+		}}
+	if _, err := round.Run(ctx); err == nil || published != 0 {
+		t.Fatalf("unreadable candidates: %v, %d published", err, published)
+	}
+}

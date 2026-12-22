@@ -86,6 +86,9 @@ Bryan decided on 2026-12-22:
   translations into the other platform languages.
 - A paper with an English title and a Portuguese abstract keeps the record's
   language; only the title reads in English.
+- `language_evidence` is `record_metadata` for every SBC paper, including the
+  ones whose language the abstract check corrected; it does not tell the two
+  apart.
 - The complete abstract stays arXiv-only. SBC papers show the stored excerpt
   and link to the article page.
 - Every worker start harvests the five events again (about a minute of paced

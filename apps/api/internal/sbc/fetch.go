@@ -110,6 +110,9 @@ func (c *Collector) get(ctx context.Context, target string) ([]byte, error) {
 	request.Header.Set("Accept", "text/xml")
 	response, err := client.Do(request)
 	if err != nil {
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, errors.New("SBC OpenLib unavailable")
 	}
 	defer response.Body.Close()
@@ -117,6 +120,9 @@ func (c *Collector) get(ctx context.Context, target string) ([]byte, error) {
 		return nil, errors.New("SBC OpenLib refused the request")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, MaxPageBytes+1))
+	if err != nil && ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil || len(body) > MaxPageBytes {
 		return nil, errors.New("SBC OpenLib page exceeds read bounds")
 	}
