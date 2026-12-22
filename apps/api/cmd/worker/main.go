@@ -36,6 +36,9 @@ const (
 	// mirror changes a few times a week.
 	papersTick     = 6 * time.Hour
 	advisoriesTick = 6 * time.Hour
+	// Proceedings come out once a year per event; a daily pass also spends
+	// the daily allowance.
+	proceedingsTick = 24 * time.Hour
 )
 
 func main() {
@@ -76,13 +79,16 @@ func run() error {
 	}
 	var stages []worker.Stage
 	var feeds []string
+	var events []string
 	papers, advisories := false, false
 	for _, id := range cfg.Collection.Sources {
-		switch id {
-		case sources.ArxivSourceID:
+		switch {
+		case id == sources.ArxivSourceID:
 			papers = true
-		case sources.KEVSourceID:
+		case id == sources.KEVSourceID:
 			advisories = true
+		case sources.IsSBC(id):
+			events = append(events, id)
 		default:
 			feeds = append(feeds, id)
 		}
@@ -107,6 +113,17 @@ func run() error {
 			Pass: func(ctx context.Context) error {
 				result, err := round.Run(ctx)
 				slog.InfoContext(ctx, "advisories pass", "collected", result.Collected, "published", result.Published, "not_modified", result.NotModified)
+				return err
+			},
+		})
+	}
+	if cfg.Collection.Enabled && len(events) > 0 {
+		round := primarysources.NewProceedings(pool, events, publishPrimary)
+		stages = append(stages, worker.Stage{
+			Name: "proceedings", LockKey: worker.ProceedingsLockKey, Interval: proceedingsTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.Run(ctx)
+				slog.InfoContext(ctx, "proceedings pass", "collected", result.Collected, "published", result.Published)
 				return err
 			},
 		})

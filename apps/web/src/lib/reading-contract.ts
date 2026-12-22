@@ -18,6 +18,7 @@ export type ReadingDocument = {
   translation_kind: "" | "machine" | "human";
   content: { title: string; summary: string } | null;
   partial_summary?: boolean;
+  peer_reviewed?: boolean;
 };
 
 export type ResearchReading = {
@@ -96,5 +97,6 @@ export function parseReading(value: unknown): ReadingDocument {
     original_available: d.original_available, translation_kind: d.translation_kind as ReadingDocument["translation_kind"],
     content: ready ? { title: (d.content as ReadingDocument["content"])!.title, summary: (d.content as ReadingDocument["content"])!.summary } : null,
     ...(d.partial_summary === true ? { partial_summary: true } : {}),
+    ...(d.peer_reviewed === true ? { peer_reviewed: true } : {}),
   };
 }
