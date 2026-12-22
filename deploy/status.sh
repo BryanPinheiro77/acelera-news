@@ -20,7 +20,12 @@ df -h / | awk 'NR==2 {printf "disk: %s used of %s (%s)\n", $3, $2, $5}'
 echo
 echo "== Containers"
 docker stats --no-stream --format '{{.Name}}: cpu {{.CPUPerc}}, memory {{.MemUsage}}' | sed 's/acelera-news-//; s/-1:/:/'
-docker compose ps --format '{{.Service}}: {{.Status}}' | grep -vi 'up' || echo "all services up"
+# Every service with its state and health; never infer health from silence.
+if services="$(docker compose ps -a --format '{{.Service}}: {{.State}} ({{.Status}})' 2>/dev/null)"; then
+  if [ -n "$services" ]; then echo "$services"; else echo "no containers found"; fi
+else
+  echo "could not list containers"
+fi
 echo
 echo "== Content (published / total)"
 sql <<'SQL'
