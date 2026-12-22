@@ -40,7 +40,8 @@ Bryan asked for two things:
    - **False** when technology is incidental: earnings, stock moves,
      executives, lawsuits, politics, sports or general economy news.
 
-   A false flag records a withheld result with the new reason `out_of_scope`
+   The extraction prompt version is `extract-baseline-v7`. A false flag
+   records a withheld result with the new reason `out_of_scope`
    (migration 026) right after extraction. Retrieval and assessment are
    skipped, and the withheld result is terminal for that content version, so
    the story is never paid for again.
@@ -49,13 +50,17 @@ Bryan asked for two things:
    without redirects:
    - Uber's newsroom, Waymo, CrowdStrike, Palo Alto Networks and Zoom;
    - the Nubank blog, Anatel news, the TOTVS blog and Positivo Tecnologia's
-     press room;
+     site, whose articles sit at the site root;
    - the investor relations sites of Banco Inter, Bradesco, Banco do Brasil,
      TIM and Magazine Luiza.
 
    Some sites are not listed:
    - Itaú, Santander, Caixa, iFood and Telefônica refuse automated requests;
    - Banco Central news pages need JavaScript.
+
+   Worker logs report the outcome `out_of_scope`, and the pipeline report
+   counts `verification.out_of_scope`, so the share of non-technology stories
+   can be measured.
 
 ## Consequences
 

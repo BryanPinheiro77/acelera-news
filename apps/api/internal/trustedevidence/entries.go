@@ -478,7 +478,7 @@ var entries = []Entry{
 	{Host: "blog.nubank.com.br", Tier: primary, Subject: "Nubank", Aliases: []string{"Nu Holdings"}},
 	{Host: "gov.br", Paths: []string{"/anatel/pt-br/assuntos/noticias/"}, Tier: primary, Subject: "Anatel", Aliases: []string{"Agência Nacional de Telecomunicações"}},
 	{Host: "totvs.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "TOTVS"},
-	{Host: "positivotecnologia.com.br", Paths: []string{"/imprensa/"}, Tier: primary, Subject: "Positivo Tecnologia", Aliases: []string{"Positivo"}},
+	{Host: "positivotecnologia.com.br", Tier: primary, Subject: "Positivo Tecnologia", Aliases: []string{"Positivo"}},
 	{Host: "ri.bancointer.com.br", Tier: primary, Subject: "Banco Inter", Aliases: []string{"Inter&Co"}},
 	{Host: "bradescori.com.br", Tier: primary, Subject: "Bradesco", Aliases: []string{"Banco Bradesco"}},
 	{Host: "ri.bb.com.br", Tier: primary, Subject: "Banco do Brasil"},
