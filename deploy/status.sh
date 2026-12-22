@@ -6,8 +6,11 @@
 set -eu
 cd "$(dirname "$0")"
 
+# A failed query prints a fixed notice, never the database error, and the
+# other sections still run.
 sql() {
-  docker compose exec -T postgres sh -c 'psql -X -q -A -t -F " | " -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>/dev/null
+  docker compose exec -T postgres sh -c 'psql -X -q -A -t -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' 2>/dev/null ||
+    echo "(section unavailable: query failed)"
 }
 
 echo "== Acelera News — $(date -u '+%Y-%m-%d %H:%M UTC')"
