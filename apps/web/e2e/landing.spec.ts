@@ -514,6 +514,32 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await expect(rows.last()).not.toHaveAttribute("data-reveal-pending");
 });
 
+// Text the server already painted on screen must not hide to replay an entrance
+// once the page hydrates, at any scroll position the reader lands on.
+test("blocks already on screen never hide after hydration", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const hidden: string[] = [];
+    (window as unknown as { hiddenAfterPaint: string[] }).hiddenAfterPaint = hidden;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const node = record.target as HTMLElement;
+        if (!node.hasAttribute("data-reveal-pending") || node.closest(".cover-stage")) continue;
+        const box = node.getBoundingClientRect();
+        if (box.top < innerHeight && box.bottom > 0) hidden.push(node.className || node.tagName);
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-reveal-pending"] });
+  });
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+    await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { hiddenAfterPaint: string[] }).hiddenAfterPaint)).toEqual([]);
+  }
+});
+
 test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
