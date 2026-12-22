@@ -72,6 +72,18 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   expect(pinned!.y + pinned!.height).toBeLessThanOrEqual(750);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
+  // Mid-turn, re-centring the paper for a new height must not move the page.
+  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 2.6), pinAt);
+  await page.waitForTimeout(2000);
+  expect((await turns())[2]).toBeGreaterThan(0.55);
+  expect((await turns())[2]).toBeLessThan(0.95);
+  const partial = (await turns())[2];
+  await page.setViewportSize({ width: 390, height: 750 });
+  await page.waitForTimeout(1500);
+  expect(Math.abs((await turns())[2] - partial)).toBeLessThan(0.02);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 3), pinAt);
+  await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   // Switching to stacked pages (too short a screen, or reduced motion) and
   // back keeps the reader on the same page.
   for (const leave of [() => page.setViewportSize({ width: 390, height: 480 }), () => page.emulateMedia({ reducedMotion: "reduce" })]) {

@@ -27,6 +27,9 @@ export function LandingWalkthroughFlip() {
     let frame = 0;
     let last = 0;
     let top = 0;
+    // Where pinning began for progress, fixed with turnScroll: re-centring the
+    // paper on a height change must not read as the reader scrolling.
+    let origin = 0;
     // Scroll per turn, fixed while only the height changes (a phone's toolbar
     // showing or hiding) so the reader's place does not move.
     let turnScroll = 0;
@@ -38,7 +41,7 @@ export function LandingWalkthroughFlip() {
     }
     function readTargets() {
       // Distance scrolled since the paper was pinned, as pages turned.
-      const pinned = top - intro!.getBoundingClientRect().bottom;
+      const pinned = origin - intro!.getBoundingClientRect().bottom;
       const progress = Math.min(1, Math.max(0, pinned / (turnScroll * sheets.length))) * sheets.length;
       sheets.forEach((sheet, index) => {
         const linear = Math.min(1, Math.max(0, (progress - index - 0.2) / 0.6));
@@ -108,7 +111,8 @@ export function LandingWalkthroughFlip() {
       if (!narrow.matches || reduced.matches) { leave(); return; }
       const entering = !root!.hasAttribute("data-paper-flip");
       const place = entering ? stackedPlace() : undefined;
-      if (entering || innerWidth !== width) turnScroll = innerHeight * TURN_SCROLL;
+      const rebase = entering || innerWidth !== width;
+      if (rebase) turnScroll = innerHeight * TURN_SCROLL;
       width = innerWidth;
       root!.setAttribute("data-paper-flip", "");
       // Read each page's own height without changing the paper's, so the
@@ -122,13 +126,14 @@ export function LandingWalkthroughFlip() {
         return;
       }
       top = Math.max(16, (innerHeight - height) / 2);
+      if (rebase) origin = top;
       root!.style.setProperty("--flip-height", height + "px");
       root!.style.setProperty("--flip-top", top + "px");
       root!.style.setProperty("--flip-scroll", turnScroll * sheets.length + "px");
       pages.forEach((page, index) => page.style.setProperty("--flip-z", String(pages.length - index)));
       if (!entering) { schedule(); return; }
       // Coming from stacked pages mid-reading, scroll to the same page pinned.
-      if (place !== undefined) scrollBy({ top: intro!.getBoundingClientRect().bottom - top + Math.min(place, sheets.length) * turnScroll + 0.1 * turnScroll, behavior: "instant" });
+      if (place !== undefined) scrollBy({ top: intro!.getBoundingClientRect().bottom - origin + Math.min(place, sheets.length) * turnScroll + 0.1 * turnScroll, behavior: "instant" });
       // Jump to the current position without animating through earlier pages.
       readTargets();
       for (const sheet of sheets) { sheet.turn = sheet.target; sheet.velocity = 0; }
