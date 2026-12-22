@@ -61,8 +61,12 @@ Bryan decided on 2026-12-22:
    them `peer_reviewed`, and the feed and reader say "Revisado por pares"
    instead of "Revisão por pares não informada".
 3. **Volume.**
-   - Only papers published (`dc:date`) in the last **90 days** are harvested
-     and published, so activation does not publish years of proceedings.
+   - Only papers published (`dc:date`) in the last **180 days** are harvested
+     and published, so activation does not publish years of proceedings. A
+     90-day window was first chosen; on 2026-12-22 it would have left out
+     SBSeg, SBBD and SBES 2026 (published in September), so Bryan widened it
+     to keep each event's latest edition. About 930 papers, spread over about
+     six weeks.
    - At most **20 SBC papers per UTC day** are published. They are taken newest
      first and in turn across events, so one edition arrives over days and
      does not crowd out the other sources.
@@ -86,8 +90,8 @@ Bryan decided on 2026-12-22:
   and link to the article page.
 - Every worker start harvests the five events again (about a minute of paced
   requests). Unchanged papers are not stored again.
-- With the 90-day window, an edition published earlier, such as SBSeg, SBBD and
-  SBES 2026 in September, is not published.
+- An edition is published for about six months after it comes out; a paper
+  not yet published when it leaves the window stays withheld.
 
 ## Revisit when
 

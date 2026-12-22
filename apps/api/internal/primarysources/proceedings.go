@@ -18,7 +18,7 @@ const (
 	DailyProceedingsLimit = 20
 	// ProceedingsWindow bounds how old a paper may be, so activation does not
 	// publish years of proceedings.
-	ProceedingsWindow = 90 * 24 * time.Hour
+	ProceedingsWindow = 180 * 24 * time.Hour
 )
 
 // Proceedings harvests SBC OpenLib events and publishes up to the day's

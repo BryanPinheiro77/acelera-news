@@ -10,11 +10,12 @@ Resend domain `news.aceleranews.com.br` (São Paulo, tracking off) and a
 
 Bryan chose SBC OpenLib as the first peer-reviewed paper source
 ([ADR 0052](decisions/0052-sbc-proceedings.md)): SBSeg, SBBD, SBES, BRACIS and
-ENIAC, published as primary sources, last 90 days, 20 papers a day in turn
+ENIAC, published as primary sources, last 180 days (90 would have skipped the
+September editions), 20 papers a day in turn
 across events, labelled "Revisado por pares". `internal/sbc` harvests OAI-PMH;
 `primarysources.Proceedings` runs as the worker's sixth stage. A live harvest
-(180-day window) returned 927 papers; a local `-once` run with the 90-day
-window stored 545 BRACIS/ENIAC papers and published 20. ACL Anthology and
+(180-day window) returned 927 papers; a local `-once` run with an earlier
+90-day window stored 545 BRACIS/ENIAC papers and published 20. ACL Anthology and
 OpenReview stay in #132 for later.
 
 ## First production deploy and worker fixes — #123 (2026-12-22)
