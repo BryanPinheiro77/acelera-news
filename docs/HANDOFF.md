@@ -17,6 +17,70 @@ Their public launch still depends on approved delivery, retention and launch
 safeguards. Permanent deletion is the third slice.
 See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
 
+## First production deploy and worker fixes — #123 (2026-12-22)
+
+PR #122 merged at `ff8ac10` after five PR Reviewer rounds (final assessment
+with no blockers at 3fbf7b6). Bryan provisioned a Hostinger KVM 1 (1 vCPU,
+4 GB, Ubuntu 26.04.1 LTS). Section 1 of the deploy runbook ran as written; SSH
+password login was also disabled. Bryan approved creating the `production`
+environment (himself as required reviewer, `main` only), its four secrets and
+the server `.env` without the DeepSeek key. The first Release (run
+50939138618) built and was approved, but the SSH connection from the runner
+timed out; probes from eight countries reached the VPS and the rerun connected
+and rolled out `ff8ac10` (generation 108). The site answers on
+`http://187.127.49.58`; arXiv papers publish without verification, and no
+provider call is configured. `AUTO_DEPLOY` stays unset.
+
+Production showed two worker bugs (#123): with 1 vCPU pgxpool allowed four
+connections, so concurrent stages holding lock connections starved the others
+(collection and translation timed out at startup), and the KEV parser rejected
+the live catalog's top-level `title`, so advisories never collected. The
+server's `DATABASE_URL` carries `pool_max_conns=10` as a mitigation; remove it
+after this fix is deployed. This branch sizes the worker pool and accepts
+`title`; a local run against the live catalog collected 1861 records.
+Next: PR Reviewer, push approval, the approved deploy, a restore test, then
+`AUTO_DEPLOY`. A domain is still required for HTTPS links and Resend.
+
+## Automatic deploy with approval — ADR 0051 (2026-12-21)
+
+PR #121 merged; newsletter real sending stays disabled and #117 remains open
+for activation. Bryan is provisioning the Hostinger VPS for the first deploy and
+chose deployment requests after CI that wait for his approval in `production`
+([ADR 0051](decisions/0051-automatic-deploy-with-approval.md)). Branch
+`feat/auto-deploy-approval` (worktree `auto-deploy`) changes only
+`release.yml` and documentation: `workflow_run` after CI on `main`, release-path
+comparison with the newest earlier CI-passing commit, the `AUTO_DEPLOY` switch,
+and a staleness skip so an older approval cannot roll the site back. GHCR images
+were confirmed publicly pullable. The `production` environment, its reviewer,
+secrets and the variable do not exist yet. actionlint (with shellcheck) passed
+and the path comparison was exercised against real `main` history plus two
+synthetic local commits; the workflow itself has not run on GitHub. PR Reviewer
+(`msg_18db0a3db96d`, answer `msg_ed409573aab7`) found a P2 at d876197: the shared
+`release-images` queue let an older CI rerun replace the newest pending build.
+The correction removes that group, adds a current-release job before the deploy
+group and moves the `main` tag only for current main; the check script was
+exercised against a synthetic repository (older A/B false, C and C after a
+docs-only merge true). Re-review (`msg_f4e7d905c35e`) found the precheck is not
+atomic with joining the deploy group and that `main` tag promotion could still
+regress. The next correction removes the deploy concurrency group and the
+`main` tag; `rollout.sh` serializes with `flock`, skips releases below the live
+first-parent position and installs per-release staged stack files under the
+lock. `deploy/test-rollout.sh` (in CI's Go job) passed in Ubuntu 24.04 with a
+stub docker, and fails when the guard or the lock is removed. Re-review
+(`msg_3ab9a4e61d2d`) then found attempts of one SHA shared `incoming/<sha>`
+outside the lock; staging is now per run attempt and rollout.sh installs and
+removes only its own directory. The regression for two same-SHA attempts fails
+against the previous rollout.sh and a remove-all mutant.
+Bryan also approved an incident playbook and the report on the VPS: a separate
+commit adds `docs/OPERATIONS.md` and builds `pipeline-report` into the Go image
+(run through the `api` service, which receives only `DATABASE_URL`). Review
+(`msg_b72da34bbd1d`) accepted the staging fix at 754db54 and found the playbook
+told readers to remove a source from `WORKER_COLLECTION_SOURCES`, which selects
+every admitted source once empty; it now uses an explicit remaining list or
+`WORKER_COLLECTION_ENABLED=false`, and the prune note is corrected. Next: PR
+Reviewer, push approval, then VPS preparation once Bryan shares the IP. A domain
+is still required for HTTPS links and Resend.
+
 ## Newsletter delivery continuation — issue #117 (2026-12-21)
 
 Publication update: Bryan authorized the four commits through `ee5e89b` and a

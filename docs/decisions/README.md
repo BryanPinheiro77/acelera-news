@@ -54,7 +54,7 @@
 | [0035 — Provider submission follows display rights](0035-provider-submission-follows-display-rights.md) | Displayable fields may be sent to the provider for checking; supersedes per-source submission permission from ADR 0022 |
 | [0036 — Broad technology verification policy](0036-broad-tech-verification-policy.md) | All tech topics with claim kinds, model-led search and Go validation against a trusted domain registry; supersedes the release-only scope; not implemented |
 | [0037 — Provider terms, spending limits and checking cadence](0037-provider-terms-budget-and-cadence.md) | DeepSeek terms accepted for public text (no opt-out needed); USD 5 experiment, 2/day, 30/month; checks every 15 min, 3 per round |
-| [0038 — Single VPS hosting](0038-single-vps-hosting.md) | Hostinger VPS with Compose and Caddy, GHCR images from Actions, manual releases, daily dumps plus provider snapshots |
+| [0038 — Single VPS hosting](0038-single-vps-hosting.md) | Hostinger VPS with Compose and Caddy, GHCR images from Actions, manual releases (superseded by 0051), daily dumps plus provider snapshots |
 | [0039 — Registry expansion and incident evidence](0039-registry-expansion-and-incident-evidence.md) | 432 reviewed entries (190 primary subjects, BR outlets, regulators, statistics, careers); incidents may rest on two security outlets; subjects match whole words |
 | [0041 — Landing recent news and motion](0041-landing-recent-news-and-motion.md) | Accepted three News entries after the project, hide empty results, explicit retry and bounded accessible landing motion/hover |
 | [0042 — Partial publication](0042-partial-publication.md) | Publish the title plus only fully verified summary sentences; one fixed displayed text per content version |
@@ -66,6 +66,7 @@
 | [0048 — Paper language inference](0048-paper-language-inference.md) | Local en/pt/es inference with abstention; versioned recovery of stored und papers; existing title/summary translation scope |
 | [0049 — Weekly newsletter ranking](0049-newsletter-weekly-ranking.md) | AI editorial rubric; Go selects up to five current weekly highlights; offline ranking only, no email/provider activation |
 | [0050 — Newsletter consent and delivery](0050-newsletter-consent-and-delivery.md) | Account-free opt-in/confirmation, Monday 09:00 São Paulo, Resend, single-attempt delivery and 7/90-day retention; simulated only |
+| [0051 — Automatic deploy with approval](0051-automatic-deploy-with-approval.md) | Release after CI passes on main; deployment waits for approval in `production`; stale requests skip; `AUTO_DEPLOY` switch; supersedes manual-only releases |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 

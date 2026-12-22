@@ -6,7 +6,8 @@ Stack files live in [`deploy/`](../deploy); images are built by the
 
 ## 1. Prepare the VPS (once)
 
-On a fresh Hostinger KVM VPS with Ubuntu 24.04, as root:
+On a fresh Hostinger KVM VPS with Ubuntu 26.04 LTS (24.04 also works), with
+your own SSH key added in the panel, as root:
 
 ```sh
 apt-get update && apt-get -y upgrade
@@ -16,7 +17,16 @@ usermod -aG docker deploy   # docker access is root-equivalent; keep this key sa
 install -d -o deploy -g deploy -m 750 /opt/acelera-news /opt/acelera-news/backups
 install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
+# Keys only. The file sorts before the image's 50-cloud-init.conf, which enables
+# passwords; sshd keeps the first value it reads.
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' \
+  > /etc/ssh/sshd_config.d/01-acelera-hardening.conf
+sshd -t && systemctl reload ssh
 ```
+
+Before closing the session, open a new one to confirm your key still logs in.
+Skip Hostinger's Docker Manager and malware scanner: Docker comes from the
+script above, and the scanner targets PHP hosting while using scarce memory.
 
 Turn on Hostinger's automatic snapshots/backups for the VPS in its panel.
 
@@ -39,8 +49,8 @@ chown deploy:deploy /home/deploy/.ssh/authorized_keys
 chmod 600 /home/deploy/.ssh/authorized_keys
 ```
 
-In GitHub → Settings → Environments, create `production` (optionally require
-your approval) with these secrets:
+In GitHub → Settings → Environments, create `production`, add yourself under
+**Required reviewers** and add these secrets:
 
 | Secret | Value |
 |---|---|
@@ -49,9 +59,11 @@ your approval) with these secrets:
 | `VPS_SSH_KEY` | contents of the private key `acelera-deploy` |
 | `VPS_KNOWN_HOSTS` | output of `ssh-keyscan` |
 
-After the first Release run, open the two packages
-(`acelera-news-api`, `acelera-news-web`) under your GitHub profile → Packages
-and set their visibility to **public**, so the VPS can pull without a token.
+The two packages (`acelera-news-api`, `acelera-news-web`) must be **public**
+under your GitHub profile → Packages, so the VPS can pull without a token.
+
+Leave the repository variable `AUTO_DEPLOY` unset until the first release has
+worked (section 4).
 
 ## 3. Server configuration (once)
 
@@ -92,12 +104,28 @@ database shows the content version.
 
 ## 4. Release
 
-GitHub → Actions → Release → **Run workflow** on `main` with **deploy**
-checked. The job builds the commit's images, copies `compose.yaml`, `Caddyfile`
-and `rollout.sh`, and runs `rollout.sh <sha>` on the VPS: pull, migrations,
-start, then a check that Next.js answers. Only then is the SHA written to
-`RELEASE` in `.env` (and to `/opt/acelera-news/RELEASE`), so a later manual
-`docker compose up -d` keeps the last good release.
+Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
+
+**First release:** GitHub → Actions → Release → **Run workflow** on `main`
+with **deploy** checked, then approve it. The job builds the commit's images,
+stages `compose.yaml`, `Caddyfile` and `rollout.sh` in
+`incoming/<run>-<attempt>`, and
+runs `rollout.sh <sha> <position>` on the VPS. It waits for any other rollout,
+installs the staged files, then pulls, migrates, starts and checks that Next.js
+answers. Only then is the SHA written to `RELEASE` in `.env` (and to
+`/opt/acelera-news/RELEASE`), so a later manual `docker compose up -d` keeps
+the last good release. `GENERATION` keeps the release's position on `main`; a
+release below it is skipped.
+
+**After each merge:** once that works, set the repository variable
+`AUTO_DEPLOY=true` (Settings → Secrets and variables → Actions → Variables).
+Every merge to `main` that changes `apps/`, `deploy/` or the Release workflow
+then builds images after CI passes and waits for your approval in
+`production`. Approve the newest waiting run: it includes every earlier merge.
+A release already superseded on `main` does not ask for approval, and an older
+request approved by mistake skips the rollout with a notice instead of taking
+the site back. Reject the others or let them expire. Remove the
+variable to go back to manual releases.
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without
@@ -144,4 +172,7 @@ cd /opt/acelera-news
 docker compose ps
 docker compose logs -f --tail=100 web api worker
 docker compose exec postgres psql -U acelera acelera_news
+docker compose run --rm --no-deps --entrypoint /usr/local/bin/pipeline-report api -hours 24
 ```
+
+When something goes wrong, follow the [incident playbook](OPERATIONS.md).

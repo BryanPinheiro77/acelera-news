@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -81,5 +82,65 @@ func TestAdvisoryLockReleasesAfterCanceledOrFailedPass(t *testing.T) {
 	}
 	if ran, err := locker.TryRun(ctx, testLockKey, func(context.Context) error { return nil }); !ran || err != nil {
 		t.Fatal("lock leaked after cancellation", ran, err)
+	}
+}
+
+// On a 1-vCPU host pgxpool allows four connections, fewer than concurrent
+// stages need: each holds one for its lock and its pass needs more (#123).
+func TestSizedPoolRunsAllStagesTogether(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL for worker advisory lock tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	t.Cleanup(cancel)
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal("invalid test database configuration")
+	}
+	cfg.MaxConns = 4
+	SizePool(cfg)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal("invalid test database configuration")
+	}
+	t.Cleanup(pool.Close)
+	locker := AdvisoryLocker{Pool: pool}
+
+	const stages = 5
+	var holding atomic.Int32
+	all := make(chan struct{})
+	errs := make(chan error, stages)
+	for i := range stages {
+		go func() {
+			ran, err := locker.TryRun(ctx, 7192046290+int64(i), func(ctx context.Context) error {
+				// Hold two pass connections until every stage holds its own.
+				for range 2 {
+					conn, err := pool.Acquire(ctx)
+					if err != nil {
+						return err
+					}
+					defer conn.Release()
+				}
+				if holding.Add(1) == stages {
+					close(all)
+				}
+				select {
+				case <-all:
+					return nil
+				case <-ctx.Done():
+					return ctx.Err()
+				}
+			})
+			if err == nil && !ran {
+				err = errors.New("stage lock held elsewhere")
+			}
+			errs <- err
+		}()
+	}
+	for range stages {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
 	}
 }

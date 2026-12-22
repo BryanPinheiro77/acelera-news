@@ -1,6 +1,6 @@
 # 0038 — Single VPS hosting with Compose and manual releases
 
-- Status: Accepted. Images, stack files and the release workflow are implemented; the VPS is not provisioned and no domain exists yet.
+- Status: Accepted. Images, stack files and the release workflow are implemented; the VPS is not provisioned and no domain exists yet. Manual-only releases are superseded by [ADR 0051](0051-automatic-deploy-with-approval.md): merges now request an approved deployment.
 - Date: 2026-12-14
 - Tracking: [#20](https://github.com/BryanPinheiro77/acelera-news/issues/20), [#21](https://github.com/BryanPinheiro77/acelera-news/issues/21), [#56](https://github.com/BryanPinheiro77/acelera-news/issues/56)
 
@@ -24,7 +24,7 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
 - **Images:** one Go image holds `api`, `worker` and `migrate` (distroless,
   non-root); the web image is the Next.js standalone server. GitHub Actions
   builds and pushes both to GHCR for every change on `main`, tagged with the
-  commit SHA and `main`. Building in Actions keeps the small VPS free of
+  commit SHA (the mutable `main` tag was dropped by ADR 0051). Building in Actions keeps the small VPS free of
   compilation load.
 - **Releases are manual:** running the Release workflow with `deploy` checked
   copies the stack files over SSH and runs `deploy/rollout.sh <sha>`: pull,
