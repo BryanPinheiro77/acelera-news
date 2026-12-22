@@ -1,6 +1,6 @@
 # 0038 — Single VPS hosting with Compose and manual releases
 
-- Status: Accepted. Images, stack files and the release workflow are implemented; the VPS is not provisioned and no domain exists yet. Manual-only releases are superseded by [ADR 0051](0051-automatic-deploy-with-approval.md): merges now request an approved deployment.
+- Status: Accepted and implemented. The Hostinger VPS runs production since 2026-12-22 at `https://aceleranews.com.br`. [ADR 0051](0051-automatic-deploy-with-approval.md) adds approval in `production` to every deployment; Bryan keeps `AUTO_DEPLOY` unset, so each release is still dispatched by hand.
 - Date: 2026-12-14
 - Tracking: [#20](https://github.com/BryanPinheiro77/acelera-news/issues/20), [#21](https://github.com/BryanPinheiro77/acelera-news/issues/21), [#56](https://github.com/BryanPinheiro77/acelera-news/issues/56)
 
@@ -39,8 +39,9 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
   Each container receives only what it uses; the provider key reaches the
   worker alone.
   GitHub holds only the SSH deploy key, the VPS address and its host key.
-- **Domain:** none yet. `SITE_ADDRESS=:80` serves HTTP by IP; setting a domain
-  name makes Caddy obtain and renew HTTPS certificates automatically.
+- **Domain:** `aceleranews.com.br` since 2026-12-22, registered at Registro.br.
+  Until then `SITE_ADDRESS=:80` served HTTP by IP. With the domain set, Caddy
+  obtains and renews HTTPS certificates automatically.
 - **Backups:** Hostinger snapshots of the whole VPS, plus a daily `pg_dump`
   kept for seven days on the VPS for database-only restores. Both live with the
   same provider; an off-site copy was declined for the beta.

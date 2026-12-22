@@ -98,6 +98,21 @@ func (s Store) RecordFailure(ctx context.Context, id, reason string) (Result, er
 	return s.record(ctx, id, completion{fingerprint: sha256.Sum256([]byte("history-failure-v1:" + reason)), outcome: "failed", reason: reason, references: []byte(`{"version":"history-references-v1","claims":[],"evidence":[],"assessments":[]}`)})
 }
 
+// RecordOutOfScope withholds a story the extraction classified as not mainly
+// about technology (extraction-v5). It is terminal for this content version,
+// like any withheld result, so the story is never retrieved or assessed.
+func (s Store) RecordOutOfScope(ctx context.Context, id string, r verification.Request) (Result, error) {
+	if !token(id, false) {
+		return Result{}, ErrInvalid
+	}
+	snapshot, err := verification.SnapshotID(r)
+	if err != nil {
+		return Result{}, ErrInvalid
+	}
+	return s.record(ctx, id, completion{input: &r, snapshot: &snapshot, fingerprint: sha256.Sum256([]byte("history-out-of-scope-v1:" + snapshot)),
+		outcome: "withheld", reason: "out_of_scope", references: []byte(`{"version":"history-references-v1","claims":[],"evidence":[],"assessments":[]}`)})
+}
+
 func (s Store) record(ctx context.Context, id string, c completion) (Result, error) {
 	result := Result{AttemptID: id, RequestSnapshot: c.snapshot, PolicyOutcome: c.outcome, Reason: c.reason}
 	err := s.transaction(ctx, id, func(ctx context.Context, tx pgx.Tx) error {

@@ -146,3 +146,29 @@ func TestReadFailureBoundaries(t *testing.T) {
 		t.Fatal("not-found lost")
 	}
 }
+
+// A KEV record is served in full with the summary's read permission and not at
+// all when the source is revoked.
+func TestReadAdvisoryFollowsTheReadPermission(t *testing.T) {
+	s := fixtureService()
+	load := s.Load
+	description := "Synthetic description that is longer than the card excerpt. "
+	s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+		item, err := load(ctx, id)
+		item.SourceID = "cisa-kev"
+		item.Advisory = &articles.KEVRecord{CVEID: "CVE-2026-0001", Vendor: "Vendor", Product: "Product", Name: "Name", DateAdded: "2026-12-01",
+			Description: description, RequiredAction: "Apply updates.", DueDate: "2026-12-22", ForensicTriage: "Synthetic triage"}
+		return item, err
+	}
+	doc, err := s.Read(context.Background(), 1, "en", "original")
+	if err != nil || doc.Advisory == nil || doc.Advisory.Description != description || doc.Advisory.ForensicTriage != "Synthetic triage" ||
+		doc.Advisory.NVDURL != "https://nvd.nist.gov/vuln/detail/CVE-2026-0001" || doc.Advisory.CWEs == nil {
+		t.Fatalf("%+v %v", doc.Advisory, err)
+	}
+	s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
+		return readinglanguage.Permissions{}
+	}
+	if doc, err = s.Read(context.Background(), 1, "en", "original"); err != nil || doc.Advisory != nil {
+		t.Fatalf("revoked source exposed its advisory: %+v %v", doc.Advisory, err)
+	}
+}

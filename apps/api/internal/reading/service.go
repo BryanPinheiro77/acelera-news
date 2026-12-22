@@ -60,6 +60,25 @@ type Document struct {
 	PartialSummary bool `json:"partial_summary,omitempty"`
 	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
 	PeerReviewed bool `json:"peer_reviewed,omitempty"`
+	// Advisory is CISA's public catalog record for a KEV entry, in English.
+	Advisory *Advisory `json:"advisory,omitempty"`
+}
+
+// Advisory shows a KEV record in full; NVDURL links the CVE's own page.
+type Advisory struct {
+	CVEID          string   `json:"cve_id"`
+	Vendor         string   `json:"vendor"`
+	Product        string   `json:"product"`
+	Name           string   `json:"name"`
+	DateAdded      string   `json:"date_added"`
+	Description    string   `json:"description"`
+	ForensicTriage string   `json:"forensic_triage"`
+	RequiredAction string   `json:"required_action"`
+	DueDate        string   `json:"due_date"`
+	RansomwareUse  string   `json:"ransomware_use"`
+	Notes          string   `json:"notes"`
+	CWEs           []string `json:"cwes"`
+	NVDURL         string   `json:"nvd_url"`
 }
 
 type Research struct {
@@ -128,6 +147,17 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,
 		TranslationKind: plan.TranslationKind}
+	// The catalog record follows the same read permission as the summary: a
+	// revoked source exposes none of it.
+	if a := item.Advisory; a != nil && permissions.ReadOriginal {
+		cwes := a.CWEs
+		if cwes == nil {
+			cwes = []string{}
+		}
+		document.Advisory = &Advisory{CVEID: a.CVEID, Vendor: a.Vendor, Product: a.Product, Name: a.Name, DateAdded: a.DateAdded,
+			Description: a.Description, ForensicTriage: a.ForensicTriage, RequiredAction: a.RequiredAction, DueDate: a.DueDate, RansomwareUse: a.RansomwareUse, Notes: a.Notes, CWEs: cwes,
+			NVDURL: "https://nvd.nist.gov/vuln/detail/" + a.CVEID}
+	}
 	if plan.OriginalAvailable {
 		document.OriginalTitle = item.Title
 	}

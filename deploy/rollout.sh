@@ -39,6 +39,8 @@ if [ -n "$generation" ] && [ -f GENERATION ] && [ "$generation" -lt "$(cat GENER
 fi
 if [ -n "$staged" ]; then
   cp "$staged/compose.yaml" "$staged/Caddyfile" "$staged/rollout.sh" .
+  # Absent from a release staged before status.sh existed.
+  [ ! -f "$staged/status.sh" ] || cp "$staged/status.sh" .
   rm -rf "$staged"
 fi
 export RELEASE="$release"

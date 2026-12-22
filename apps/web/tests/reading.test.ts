@@ -101,3 +101,16 @@ test("abstract translation has its own scope, complete body and original title",
     assert.equal(parseReading({ ...document, status, research: undefined, content: null, display_language: "", translation_kind: "" }).status, status);
   }
 });
+
+test("advisory records need real calendar days and the CVE's NVD link", () => {
+  const advisory = { cve_id: "CVE-2026-0001", vendor: "Vendor", product: "Product", name: "Name", date_added: "2026-12-01",
+    description: "Synthetic full description.", forensic_triage: "", required_action: "Apply updates.", due_date: "2026-12-22",
+    ransomware_use: "Unknown", notes: "", cwes: ["CWE-79"], nvd_url: "https://nvd.nist.gov/vuln/detail/CVE-2026-0001" };
+  assert.equal(parseReading({ ...original, advisory }).advisory?.description, "Synthetic full description.");
+  for (const date of ["2026-99-99", "2026-02-31", "2026-13-01", "2026-1-1", "2026-12-01T00:00:00Z"]) {
+    assert.throws(() => parseReading({ ...original, advisory: { ...advisory, date_added: date } }), /Invalid advisory/);
+    assert.throws(() => parseReading({ ...original, advisory: { ...advisory, due_date: date } }), /Invalid advisory/);
+  }
+  assert.throws(() => parseReading({ ...original, advisory: { ...advisory, nvd_url: "https://example.invalid/CVE-2026-0001" } }));
+  assert.throws(() => parseReading({ ...original, advisory: { ...advisory, description: 7 } }));
+});

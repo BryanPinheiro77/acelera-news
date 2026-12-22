@@ -82,13 +82,16 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 	read("pt-BR", rl.Pending)
 	exec(`UPDATE translation_job_leases SET expires_at=clock_timestamp()-interval '1 second'`)
 	read("pt-BR", rl.Unavailable)
+	// Portuguese runs longer than English: a translated summary may exceed the
+	// 1,000-character original excerpt, up to translation.MaxTranslatedSummaryRunes.
+	longSummary := strings.Repeat("Resumo sintético mais longo. ", 41)
 	exec(`INSERT INTO translation_results (attempt_id,outcome,reason,translation_kind,title,summary,provider,model,prompt_version)
-		SELECT id,'ready','translation_completed','machine','Título sintético','Resumo sintético','fixture','fixture','fixture'
+		SELECT id,'ready','translation_completed','machine','Título sintético','` + longSummary + `','fixture','fixture','fixture'
 		FROM translation_attempts WHERE request_id='fixture-pt-BR'`)
 	exec(`INSERT INTO translation_results (attempt_id,outcome,reason)
 		SELECT id,'failed','provider_failure' FROM translation_attempts WHERE request_id='fixture-es'`)
 	if got := read("pt-BR", rl.Translated).Reading; got.Content == nil || got.Content.Title != "Título sintético" ||
-		got.Content.Summary != "Resumo sintético" || got.DisplayLanguage != "pt-BR" || got.TranslationKind != rl.Machine {
+		got.Content.Summary != longSummary || got.DisplayLanguage != "pt-BR" || got.TranslationKind != rl.Machine {
 		t.Fatalf("wrong translation: %+v", got)
 	}
 	read("es", rl.Failed)
