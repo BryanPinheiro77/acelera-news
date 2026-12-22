@@ -165,7 +165,9 @@ func TestReadAdvisoryFollowsTheReadPermission(t *testing.T) {
 		doc.Advisory.NVDURL != "https://nvd.nist.gov/vuln/detail/CVE-2026-0001" || doc.Advisory.CWEs == nil {
 		t.Fatalf("%+v %v", doc.Advisory, err)
 	}
-	s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions { return readinglanguage.Permissions{} }
+	s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
+		return readinglanguage.Permissions{}
+	}
 	if doc, err = s.Read(context.Background(), 1, "en", "original"); err != nil || doc.Advisory != nil {
 		t.Fatalf("revoked source exposed its advisory: %+v %v", doc.Advisory, err)
 	}
