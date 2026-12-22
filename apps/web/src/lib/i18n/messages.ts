@@ -105,7 +105,7 @@ const entries = {
   accountResetEmailSent: ["Se houver uma conta com esse e-mail, você receberá um código para redefinir a senha.", "If an account uses this email, you’ll receive a password reset code.", "Si hay una cuenta con este correo, recibirás un código para restablecer la contraseña."],
   accountPasswordReset: ["Senha redefinida. Entre com a nova senha.", "Password reset. Sign in with your new password.", "Contraseña restablecida. Inicia sesión con la nueva contraseña."],
   accountPasswordChanged: ["Senha trocada. As outras sessões foram encerradas.", "Password changed. Your other sessions were signed out.", "Contraseña cambiada. Se cerraron las demás sesiones."],
-  accountNewPassword: ["Nova senha (15 caracteres ou mais)", "New password (at least 15 characters)", "Nueva contraseña (al menos 15 caracteres)"],
+  accountNewPassword: ["Nova senha (12 caracteres ou mais)", "New password (at least 12 characters)", "Nueva contraseña (al menos 12 caracteres)"],
   accountCode: ["Código recebido por e-mail", "Code from your email", "Código recibido por correo"],
   accountSendCode: ["Enviar código", "Send code", "Enviar código"],
   accountVerify: ["Verificar e-mail", "Verify email", "Verificar correo"],

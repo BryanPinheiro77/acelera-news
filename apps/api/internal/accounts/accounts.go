@@ -174,24 +174,30 @@ func (s *Service) login(ctx context.Context, email, password string) (string, er
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return "", err
 	}
-	if !verifyPassword(password, encoded) {
+	storedCost, valid := verifyPassword(password, encoded)
+	if !valid {
 		return "", errDenied
 	}
-	return s.issueSession(ctx, id, encoded)
+	return s.issueSession(ctx, id, encoded, currentPasswordCost.upgradeHash(password, storedCost))
 }
 
 // Lock the same credential row as password changes and resets, and recheck
 // the verified credential after acquiring the lock. An in-flight login with
 // the old password must not issue a session after revocation.
-func (s *Service) issueSession(ctx context.Context, id int64, encoded string) (string, error) {
+func (s *Service) issueSession(ctx context.Context, id int64, encoded, upgradedHash string) (string, error) {
 	token, hash := newToken()
 	result, err := s.pool.Exec(ctx, `
 		WITH credential AS (
 			SELECT account_id FROM account_passwords
 			WHERE account_id = $1 AND password_hash = $2 FOR UPDATE
+		), upgraded AS (
+			UPDATE account_passwords p SET password_hash = $4
+			FROM credential c WHERE p.account_id = c.account_id AND $4 <> ''
+			RETURNING p.account_id
 		)
 		INSERT INTO account_sessions (account_id, token_hash, expires_at)
-		SELECT account_id, $3, statement_timestamp() + interval '7 days' FROM credential`, id, encoded, hash)
+		SELECT account_id, $3, statement_timestamp() + interval '7 days'
+		FROM credential WHERE $4 = '' OR EXISTS (SELECT 1 FROM upgraded)`, id, encoded, hash, upgradedHash)
 	if err != nil {
 		return "", err
 	}

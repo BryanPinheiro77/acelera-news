@@ -37,7 +37,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: st
       <form className={styles.form} action={submitChange}>
         <h2>{m.accountChangePassword}</h2>
         <label>{m.accountCurrentPassword}<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={1024} /></label>
-        <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={15} maxLength={1024} /></label>
+        <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} /></label>
         <button className="feed-button" disabled={changing}>{m.accountChangePassword}</button>
         {feedback(change)}
       </form>
@@ -65,7 +65,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: st
         </form>
         <form className={styles.form} action={completeReset}>
           <label>{m.accountCode}<input name="token" autoComplete="one-time-code" required maxLength={43} /></label>
-          <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={15} maxLength={1024} /></label>
+          <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} /></label>
           <button className="feed-button" disabled={resetting}>{m.accountResetPassword}</button>
           {feedback(reset)}
         </form>
@@ -79,7 +79,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: st
       <form className={styles.form} action={verify}>
         <h2>{m.accountVerify}</h2>
         <label>{m.accountCode}<input name="token" autoComplete="one-time-code" required maxLength={43} /></label>
-        <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={15} maxLength={1024} /></label>
+        <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} /></label>
         <button className="feed-button" disabled={verifying}>{m.accountVerify}</button>
         {feedback(verification)}
       </form>

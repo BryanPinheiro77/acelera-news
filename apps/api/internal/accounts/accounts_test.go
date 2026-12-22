@@ -110,6 +110,7 @@ func TestRegistrationDisabledInRuntimeComposition(t *testing.T) {
 }
 
 func TestAccountFlow(t *testing.T) {
+	const flowPassword = "long-enough!"
 	pool, ctx := isolatedPool(t)
 	sender := &fakeSender{}
 	handler := New(pool, sender).Handler()
@@ -122,7 +123,7 @@ func TestAccountFlow(t *testing.T) {
 		return response
 	}
 	registration := map[string]string{"email": " Reader@Example.TEST "}
-	credentials := map[string]string{"email": email, "password": password}
+	credentials := map[string]string{"email": email, "password": flowPassword}
 	accepted := run("POST", "register", registration, "", 202)
 	run("POST", "login", credentials, "", 401)
 	run("POST", "register", registration, "", 202)
@@ -140,11 +141,11 @@ func TestAccountFlow(t *testing.T) {
 	}
 
 	fakeToken, _ := newToken()
-	run("POST", "verify", map[string]string{"token": fakeToken, "password": password}, "", 401)
+	run("POST", "verify", map[string]string{"token": fakeToken, "password": flowPassword}, "", 401)
 	run("GET", "verify", nil, "", 405)
-	run("POST", "verify", map[string]string{"token": sender.token, "password": "short"}, "", 400)
+	run("POST", "verify", map[string]string{"token": sender.token, "password": strings.Repeat("x", 11)}, "", 400)
 
-	verification := map[string]string{"token": sender.token, "password": password}
+	verification := map[string]string{"token": sender.token, "password": flowPassword}
 	statuses := make(chan int, 2)
 	var workers sync.WaitGroup
 	for range 2 {
@@ -166,7 +167,7 @@ func TestAccountFlow(t *testing.T) {
 	if err := pool.QueryRow(ctx, "SELECT password_hash FROM account_passwords").Scan(&encoded); err != nil {
 		t.Fatal(err)
 	}
-	if encoded == password || !verifyPassword(password, encoded) || encoded == hashPassword(password) {
+	if _, valid := verifyPassword(flowPassword, encoded); encoded == flowPassword || !valid || encoded == hashPassword(flowPassword) {
 		t.Fatal("stored passwords must be salted and verifiable")
 	}
 	run("POST", "login", map[string]string{"email": email, "password": "wrong"}, "", 401)

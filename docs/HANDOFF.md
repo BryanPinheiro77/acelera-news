@@ -8,6 +8,9 @@ current password and rotates the current session without extending its absolute
 deadline. Both operations invalidate previous recovery codes. Login issuance
 rechecks the verified credential under the same row lock as password updates.
 Next.js owns cookie changes and the origin checks.
+The PR review follow-up sets a 12-character password minimum, validates
+Bearer authentication at the Go boundary and supports bounded Argon2id
+parameter upgrades on successful login without weakening existing hashes.
 
 Set the web server's `ACCOUNT_WEB_ORIGIN` to its exact origin to expose the
 account entry point (for example `http://127.0.0.1:3000` with `next dev`).

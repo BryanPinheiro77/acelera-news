@@ -121,7 +121,7 @@ func TestPasswordResetRevokesSessionsAndConsumesToken(t *testing.T) {
 	if owner, err := s.session(ctx, other); err != nil || owner != otherEmail {
 		t.Fatal("reset affected a different account:", err)
 	}
-	if _, err := s.issueSession(ctx, id, oldHash); !errors.Is(err, errDenied) {
+	if _, err := s.issueSession(ctx, id, oldHash, ""); !errors.Is(err, errDenied) {
 		t.Fatal("login with a previously verified credential was not fenced:", err)
 	}
 	if _, err := s.login(ctx, email, password); !errors.Is(err, errDenied) {

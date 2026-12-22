@@ -102,7 +102,7 @@ func (s *Service) changePassword(ctx context.Context, token, current, next strin
 	if err != nil {
 		return "", denyMissing(err)
 	}
-	if !verifyPassword(current, encoded) {
+	if _, valid := verifyPassword(current, encoded); !valid {
 		return "", errDenied
 	}
 	updated := hashPassword(next)

@@ -178,8 +178,11 @@ hosting is chosen.
   parallelism of 1, then benchmark on the intended hardware and follow current OWASP
   guidance before settling the parameters.
 - Store the encoded hash with its parameters and per-password salt, so parameters
-  can be raised and hashes upgraded at the next login.
-- Bound the accepted password length to avoid hashing-based resource exhaustion.
+  can be raised and hashes upgraded at the next login. Validate stored cost
+  parameters against bounded ranges before hashing. Upgrade a verified hash
+  atomically with session issuance and never lower its stored costs.
+- Require at least 12 characters and accept up to 1,024 UTF-8 bytes. The byte
+  limit bounds password input to Argon2id.
   Prefer length over composition rules and avoid forced periodic rotation.
 - No pepper for now. Defer it until there is a rotation plan.
 - Changing the password after sign-in and deleting the account require the current
