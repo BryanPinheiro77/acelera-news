@@ -143,8 +143,13 @@ export function LandingMotion() {
         if (entry.isIntersecting) above.delete(element);
         if (entry.isIntersecting) drive(element, true, element.matches(cascade) ? Math.min(order++, 5) * milliseconds("--dur-stagger") : 0);
         // Only a block that sinks back below the fold rewinds; one scrolled past upwards stays.
-        // Text painted on screen at load and not yet seen stays as it is.
-        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) { above.delete(element); if (seen.has(element)) drive(element, false); }
+        // Below the trigger band. A seen block rewinds only once it is entirely
+        // below the viewport; while part of it still shows, scrolling rechecks
+        // it. Text painted on screen at load and not yet seen stays as it is.
+        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) {
+          if (entry.boundingClientRect.top >= window.innerHeight) { above.delete(element); if (seen.has(element)) drive(element, false); }
+          else if (seen.has(element)) above.add(element);
+        }
         // Scrolled past without being seen (a jump downwards): never leave it hidden above.
         else { above.add(element); if (element.hasAttribute("data-reveal-pending")) showNow(element); }
       }
@@ -152,7 +157,8 @@ export function LandingMotion() {
     let observer = createObserver();
     function recheckAbove() {
       aboveFrame = 0;
-      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight - inset) { above.delete(element); drive(element, false); }
+      // Rewind only text that is no longer visible at all.
+      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight) { above.delete(element); drive(element, false); }
     }
     function scrolled() { if (above.size && !aboveFrame) aboveFrame = requestAnimationFrame(recheckAbove); }
     const selector = "[data-landing-reveal], [data-landing-watch]";
