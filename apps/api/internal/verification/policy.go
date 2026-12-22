@@ -5,7 +5,7 @@ import "strings"
 // PolicyVersion is the broad technology policy from ADR 0036. The eligible
 // reason keeps its historical name, offline_policy_satisfied, because stored
 // results, publication events and database checks already use it.
-const PolicyVersion = "broad-tech-evidence-v1"
+const PolicyVersion = "broad-tech-evidence-v2"
 
 // Decision is an offline eligibility result, never permission to write to the
 // publication table. Retrieval provenance and model quality are not yet evaluated.
@@ -195,6 +195,12 @@ var (
 		"vazamento", "invasão", "invasao", "ciber", "seguridad", "brecha"}
 )
 
+// MinIndependentOutlets is how many trusted outlets, other than the story's
+// own publisher, support a claim without a primary source. broad-tech-evidence-v2
+// lowers it from two to one (ADR 0055): two independent reports were rarely
+// both found by search, so almost nothing was published.
+const MinIndependentOutlets = 1
+
 // satisfied applies the ADR 0036 rule for one claim to the admitted documents
 // whose citations support it. Repeated citations of one document count once,
 // and identical text on several outlets counts as one report.
@@ -216,19 +222,19 @@ func satisfied(claim Claim, text string, support []Evidence) bool {
 	switch claim.Kind {
 	case KindSubjectFact:
 		// Company news (funding, layoffs, deals) often appears in the press
-		// before the company comments; two independent outlets also count.
-		return subjectPrimary || (len(outletDomains) >= 2 && len(outletTexts) >= 2)
+		// before the company comments; an independent outlet also counts.
+		return subjectPrimary || (len(outletDomains) >= MinIndependentOutlets && len(outletTexts) >= MinIndependentOutlets)
 	case KindAttributed:
 		return subjectPrimary
 	case KindSecurity:
-		// Incidents are often reported before the company confirms them, so two
-		// independent outlets also count (ADR 0039), still gated on the cue.
+		// Incidents are often reported before the company confirms them, so an
+		// independent outlet also counts (ADR 0039, 0055), still gated on the cue.
 		return subjectPrimary || (cue(text, securityCues) &&
-			(tiers[TierSecurityAuthority] || (len(outletDomains) >= 2 && len(outletTexts) >= 2)))
+			(tiers[TierSecurityAuthority] || (len(outletDomains) >= MinIndependentOutlets && len(outletTexts) >= MinIndependentOutlets)))
 	case KindResearch:
 		return tiers[TierResearch] && cue(text, researchCues)
 	case KindGeneralFact:
-		return subjectPrimary || (len(outletDomains) >= 2 && len(outletTexts) >= 2)
+		return subjectPrimary || (len(outletDomains) >= MinIndependentOutlets && len(outletTexts) >= MinIndependentOutlets)
 	default:
 		return false
 	}

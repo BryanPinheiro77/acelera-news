@@ -9,7 +9,7 @@ const (
 	outlet    = verification.TierTrustedOutlet
 )
 
-// entries is the reviewed registry (trusted-evidence-v5). Each entry was checked
+// entries is the reviewed registry (trusted-evidence-v6). Each entry was checked
 // on 2026-12-14/15 to be published only by its subject or by an editorial outlet;
 // see docs/TRUSTED-EVIDENCE.md before adding one. A page outside this list never
 // counts as support.
@@ -83,6 +83,7 @@ var entries = []Entry{
 	{Host: "axios.com", Paths: []string{"/20"}, Tier: outlet},
 	{Host: "baguete.com.br", Paths: []string{"/noticias/"}, Tier: outlet},
 	{Host: "bbc.com", Paths: []string{"/news/", "/portuguese/"}, Tier: outlet},
+	{Host: "bbc.co.uk", Paths: []string{"/news/"}, Tier: outlet},
 	{Host: "bleepingcomputer.com", Paths: []string{"/news/"}, Tier: outlet},
 	{Host: "bloomberg.com", Paths: []string{"/news/articles/"}, Tier: outlet},
 	{Host: "cnbc.com", Paths: []string{"/20"}, Tier: outlet},
@@ -195,6 +196,7 @@ var entries = []Entry{
 	// Occasional customer guest posts are accepted (ADR 0042): they must still match the
 	// story and pass assessment, and this is the official channel for Cloudflare news.
 	{Host: "blog.cloudflare.com", Tier: primary, Subject: "Cloudflare"},
+	{Host: "developers.cloudflare.com", Paths: []string{"/changelog/"}, Exclude: []string{"/community/"}, Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudflarestatus.com", Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudsmith.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Cloudsmith"},
 	{Host: "cncf.io", Paths: []string{"/announcements/"}, Tier: primary, Subject: "CNCF", Aliases: []string{"Cloud Native Computing Foundation"}},
@@ -472,6 +474,7 @@ var entries = []Entry{
 	// requests and the Banco Central news pages need JavaScript, so they are
 	// not listed.
 	{Host: "waymo.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Waymo"},
+	{Host: "press.eurostar.com", Tier: primary, Subject: "Eurostar"},
 	{Host: "crowdstrike.com", Paths: []string{"/en-us/press-releases/", "/en-us/blog/"}, Tier: primary, Subject: "CrowdStrike"},
 	{Host: "paloaltonetworks.com", Paths: []string{"/company/press/"}, Tier: primary, Subject: "Palo Alto Networks"},
 	{Host: "news.zoom.com", Tier: primary, Subject: "Zoom", Aliases: []string{"Zoom Communications", "Zoom Video Communications"}},

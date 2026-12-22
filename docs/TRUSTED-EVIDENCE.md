@@ -3,16 +3,16 @@
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) lets DeepSeek
 search the web for evidence, but only documents classified by this registry
 can count as support. The registry lives in `apps/api/internal/trustedevidence`
-(version `trusted-evidence-v5`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech; v5 adds company newsrooms, [ADR 0054](decisions/0054-technology-scope-and-company-newsrooms.md)). A model never assigns a tier.
+(version `trusted-evidence-v6`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech; v5 adds company newsrooms, [ADR 0054](decisions/0054-technology-scope-and-company-newsrooms.md); v6 adds BBC News, the Eurostar press room and the Cloudflare changelog, [ADR 0055](decisions/0055-one-outlet-confirmation.md)). A model never assigns a tier.
 
 ## Tiers
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `primary` (349 entries, 203 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
+| `primary` (351 entries, 204 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
 | `security_authority` (29) | Official vulnerability records | CISA, NVD, CVE, CERT.br, CERT-FR, NCSC, GitHub Advisories, OSV |
 | `research` (26) | Research archives and venues; supports what a study reports | arXiv, ACM DL, IEEE Xplore, OpenReview PDFs, Nature |
-| `trusted_outlet` (49) | Established technology or news outlets; two independent ones support a general fact or a security incident | InfoQ, Ars Technica, Reuters, BleepingComputer, The Record, Tecnoblog, Folha |
+| `trusted_outlet` (50) | Established technology or news outlets; one other than the story's own publisher supports a subject fact, a general fact or a security incident ([ADR 0055](decisions/0055-one-outlet-confirmation.md)) | InfoQ, Ars Technica, Reuters, BleepingComputer, The Record, Tecnoblog, Folha |
 
 Not admitted by rule: guest or community blogs without a separating path,
 forums, issues and pull requests, Q&A, package and model pages, Medium profiles,
@@ -56,11 +56,12 @@ controls. A removal takes effect for new checks; past results are unchanged.
 `evidenceretrieval.WebRetriever` (wired to checking through
 `publication.WebEvidence`) gathers evidence for one article:
 
-1. Up to two provider searches, using the displayed title and the first
-   summary sentence as queries (no extra model call), five results each.
+1. Up to three provider searches, five results each, using the displayed text
+   (no extra model call): the title restricted to a claim subject's official
+   site when the registry has one, the title, and the first summary sentence.
 2. Results outside the registry are dropped before any request. URLs must be
    canonical HTTPS without query strings or percent-encoding.
-3. Go fetches up to six pages itself through the direct boundary: public DNS
+3. Go attempts up to six pages itself (failed or unusable pages count) through the direct boundary: public DNS
    destinations only, no redirects, 10 seconds and 2 MB per page, text media types.
 4. Text a reader would see is extracted: scripts, styles, the title, navigation,
    headers, footers, forms and elements hidden by `hidden`, `aria-hidden` or an
@@ -71,7 +72,7 @@ controls. A removal takes effect for new checks; past results are unchanged.
    anchor. Up to three passages of 596 code points are kept, at most 1,800 per
    document.
 5. Each excerpt is bound to a provenance snapshot (`web` project, tier as
-   document type, `trusted-evidence-v2`), revalidated against the current
+   document type, the current registry version), revalidated against the current
    registry before assessment and again before publication. Observations are
    backdated five seconds so a database clock slightly behind the application
    does not invalidate fresh evidence; this only shortens validity.

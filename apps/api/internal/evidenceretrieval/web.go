@@ -133,24 +133,27 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	// category and section listings, which only carry teasers.
 	scored := candidates[:0]
 	scores := map[string]int{}
-	for _, c := range candidates {
+	keptLinks := 0
+	for i, c := range candidates {
 		score, listing := articleScore(c.url, words)
 		if listing {
 			continue
 		}
+		if i < linked {
+			keptLinks++
+		}
 		scores[c.url] = score
 		scored = append(scored, c)
 	}
-	candidates = scored
+	candidates, linked = scored, keptLinks
 	// Linked sources keep their lead; search results follow, best slugs first.
-	if linked > len(candidates) {
-		linked = len(candidates)
-	}
 	rest := candidates[linked:]
 	sort.SliceStable(rest, func(i, j int) bool { return scores[rest[i].url] > scores[rest[j].url] })
 	var documents []WebDocument
-	for _, c := range candidates {
-		if len(documents) == verification.MaxEvidenceDocuments || len(documents) == maxWebFetches {
+	// maxWebFetches bounds fetch attempts, so unreachable pages and pages
+	// without a usable passage spend it too.
+	for attempts, c := range candidates {
+		if len(documents) == verification.MaxEvidenceDocuments || attempts == maxWebFetches {
 			break
 		}
 		if err := ctx.Err(); err != nil {
