@@ -2,7 +2,10 @@
 
 [ADR 0050](decisions/0050-newsletter-consent-and-delivery.md) records the accepted
 Monday/Resend/consent/retention contract. Ranking remains described separately in
-[NEWSLETTER-RANKING.md](NEWSLETTER-RANKING.md). No live newsletter is enabled.
+[NEWSLETTER-RANKING.md](NEWSLETTER-RANKING.md).
+[ADR 0053](decisions/0053-newsletter-activation.md) turns mail on behind the
+server configuration (`NEWSLETTER_ENABLED` and its values). The worker runs
+cleanup and the Monday edition every 15 minutes.
 
 ## Flow
 
@@ -58,15 +61,16 @@ NEWSLETTER_CLEANUP_APPLY=1 go run ./cmd/newsletter-cleanup
 
 `DATABASE_URL` must target the specifically authorized database. This command
 changes data and must not be run on a deployed environment without approval.
-It prints only a removed-row count. No command or background timer is currently
-wired to send mail. Merely implementing cleanup does not enforce retention on
-an unattended server: its cadence must be established before collecting real
-addresses. Provider-side retention is not certified by this local policy.
+It prints only a removed-row count. On a server the worker's `newsletter`
+stage applies the same cleanup every 15 minutes (ADR 0053), so the command is
+only needed by hand. Provider-side retention is not certified by this local
+policy.
 
-All public `newsletterdelivery.New` and `resend.New` constructors remain disabled,
-even with credentials. The ordinary API mounts status/consent routes but does not
-load mail secrets, activate the sender or start a timer. Confirming is disabled
-with sending; cancellation/cleanup can still erase previously stored data.
+`newsletterdelivery.New` and `resend.New` stay disabled. Mail is enabled only by
+the production constructors that `cmd/api` and `cmd/worker` call after
+`newsletterdelivery.LoadConfig` accepts the configuration (ADR 0053). Without it,
+confirming and sending report the newsletter as unavailable, while cancellation
+and cleanup can still erase stored data.
 
 ## HTTP and presentation
 

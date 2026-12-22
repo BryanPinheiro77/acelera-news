@@ -5,12 +5,11 @@ import (
 	"strings"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletter"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 )
 
-// AssessNewsletter is deliberately unavailable from EVERY public constructor.
-// Only local TLS tests enable its private gate. Future activation needs a
-// separate runtime/budget/quality decision; no newsletter worker invokes it.
-// It reuses the shared ledger's assess operation as an editorial assessment,
+// AssessNewsletter is available only from NewNewsletterProduction, which the
+// worker's newsletter stage calls once per weekly edition (ADR 0053). It reuses the shared ledger's assess operation as an editorial assessment,
 // distinguished by newsletter.RankingVersion, never as factual verification.
 func (c *Client) AssessNewsletter(ctx context.Context, input newsletter.Request) (newsletter.Response, error) {
 	if c == nil || !c.newsletterRanking {
@@ -34,4 +33,13 @@ func (c *Client) AssessNewsletter(ctx context.Context, input newsletter.Request)
 		return newsletter.Response{}, &Failure{Code: "invalid_newsletter_output", cause: err}
 	}
 	return response, nil
+}
+
+// NewNewsletterProduction returns a production client that may also rank the
+// weekly newsletter. Every call passes the same budget and price review as
+// verification and translation.
+func NewNewsletterProduction(apiKey string, store providerbudget.Store, runID string, prices providerbudget.PriceBook) *Client {
+	c := NewProduction(apiKey, store, runID, prices)
+	c.newsletterRanking = true
+	return c
 }

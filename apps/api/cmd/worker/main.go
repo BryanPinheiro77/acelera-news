@@ -14,7 +14,9 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/checking"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/resend"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/primarysources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
@@ -39,6 +41,11 @@ const (
 	// Proceedings come out once a year per event; a daily pass also spends
 	// the daily allowance.
 	proceedingsTick = 24 * time.Hour
+	// The Monday edition goes out within minutes of 09:00 São Paulo, and
+	// retention cleanup keeps pace with it.
+	newsletterTick = 15 * time.Minute
+	// maxNewsletterFailures bounds paid ranking retries for one edition.
+	maxNewsletterFailures = 3
 )
 
 func main() {
@@ -191,6 +198,59 @@ func run() error {
 			},
 		})
 	}
+	// Newsletter (ADR 0050, 0053): retention cleanup always runs. With mail
+	// configured and a valid price review, the pass also ranks and sends the
+	// Monday edition; RunWeekly does nothing outside its 24 hours.
+	newsletterConfig, err := newsletterdelivery.LoadConfig(os.LookupEnv)
+	if err != nil {
+		return err
+	}
+	if newsletterConfig.Warning != "" {
+		slog.Error(newsletterConfig.Warning)
+	}
+	newsletter := newsletterdelivery.New(pool, nil, "")
+	weekly := newsletterConfig.Enabled && cfg.ProviderKey != "" && !cfg.PricesReviewedAt.IsZero()
+	if newsletterConfig.Enabled {
+		newsletter = newsletterdelivery.NewProduction(pool, newsletterConfig, resend.NewProduction(newsletterConfig.ResendKey, newsletterConfig.From))
+		if !weekly {
+			slog.Error("newsletter editions disabled: ranking needs DEEPSEEK_API_KEY and a current DEEPSEEK_PRICES_REVIEWED_AT")
+		}
+	}
+	// A failing edition (for example, a highlight not translated yet) is
+	// retried a few times per Monday, not every pass for a whole day.
+	var failedCutoff time.Time
+	failures := 0
+	stages = append(stages, worker.Stage{
+		Name: "newsletter", LockKey: worker.NewsletterLockKey, Interval: newsletterTick,
+		Pass: func(ctx context.Context) error {
+			removed, err := newsletterdelivery.CleanupAll(ctx, newsletter)
+			if err != nil || !weekly {
+				slog.InfoContext(ctx, "newsletter pass", "removed", removed)
+				return err
+			}
+			now := time.Now()
+			cutoff, err := newsletterdelivery.ScheduledCutoff(now)
+			if err != nil {
+				return err
+			}
+			if !cutoff.Equal(failedCutoff) {
+				failedCutoff, failures = cutoff, 0
+			}
+			if failures >= maxNewsletterFailures {
+				slog.InfoContext(ctx, "newsletter pass", "removed", removed, "skipped", "edition failed too often this week")
+				return nil
+			}
+			prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
+				ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
+			assessor := deepseek.NewNewsletterProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, "newsletter-"+now.UTC().Format("20060102T1504"), prices)
+			sent, err := newsletter.RunWeekly(ctx, now, assessor)
+			if err != nil && ctx.Err() == nil {
+				failures++
+			}
+			slog.InfoContext(ctx, "newsletter pass", "removed", removed, "sent", sent, "failures", failures)
+			return err
+		},
+	})
 	runner := worker.Runner{Stages: stages, Lock: worker.AdvisoryLocker{Pool: pool}}
 	slog.Info("worker starting", "collection", cfg.Collection.Enabled, "verification", cfg.Verification.Enabled,
 		"translation", cfg.Translation.Enabled, "once", *once)

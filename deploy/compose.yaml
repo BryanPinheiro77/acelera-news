@@ -43,6 +43,12 @@ services:
     environment:
       API_ADDR: 0.0.0.0:8080
       DATABASE_URL: ${DATABASE_URL:?}
+      # Newsletter signup checks the request origin and sends confirmations.
+      SITE_URL: ${SITE_URL:?}
+      NEWSLETTER_ENABLED: ${NEWSLETTER_ENABLED:-false}
+      NEWSLETTER_SECRET: ${NEWSLETTER_SECRET:-}
+      NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
 

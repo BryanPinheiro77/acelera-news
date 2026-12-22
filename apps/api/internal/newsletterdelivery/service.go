@@ -24,21 +24,30 @@ type Receipt struct {
 	ID       string
 	Rejected bool
 }
-type transport interface {
+
+// Transport sends one message once (platform/resend).
+type Transport interface {
 	Send(context.Context, Message) (Receipt, error)
 }
 
 type Service struct {
 	store   *store
 	origin  string
-	sender  transport
+	sender  Transport
 	enabled bool
 }
 
-// New prepares the domain boundary but deliberately cannot activate mail. There
-// is no exported enabled constructor or environment switch in this increment.
+// New prepares the domain boundary without mail: opt-out and cleanup work,
+// subscription and sending report ErrDisabled.
 func New(pool *pgxpool.Pool, secret []byte, origin string) *Service {
 	return &Service{store: &store{pool, bytes.Clone(secret)}, origin: origin}
+}
+
+// NewProduction enables mail for a configuration LoadConfig accepted (ADR 0053).
+func NewProduction(pool *pgxpool.Pool, cfg Config, sender Transport) *Service {
+	s := New(pool, cfg.Secret, cfg.Origin)
+	s.sender, s.enabled = sender, cfg.Enabled
+	return s
 }
 func (s *Service) Enabled() bool {
 	return s != nil && s.enabled && s.sender != nil && s.store != nil && s.store.pool != nil && len(s.store.secret) >= 32
@@ -82,6 +91,20 @@ func (s *Service) Cleanup(ctx context.Context) (int64, error) {
 		return 0, ErrDisabled
 	}
 	return s.store.cleanup(ctx)
+}
+
+// CleanupAll applies retention in bounded batches until nothing is left,
+// returning how many rows it removed.
+func CleanupAll(ctx context.Context, s *Service) (int64, error) {
+	total := int64(0)
+	for range 100 {
+		n, err := s.Cleanup(ctx)
+		if err != nil || n == 0 {
+			return total, err
+		}
+		total += n
+	}
+	return total, nil
 }
 
 // ReconcileAccepted records an acceptance established by an operator through

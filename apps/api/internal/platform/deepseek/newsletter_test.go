@@ -22,6 +22,8 @@ func newsletterInput() newsletter.Request {
 	return requests[0]
 }
 
+// Only the newsletter production constructor opens the ranking gate; every
+// other constructor keeps it closed (ADR 0053).
 func TestNewsletterRequiresItsOwnPrivateGateForAllConstructors(t *testing.T) {
 	var calls atomic.Int32
 	local := testClient(t, func(http.ResponseWriter, *http.Request) { calls.Add(1) })
@@ -34,6 +36,14 @@ func TestNewsletterRequiresItsOwnPrivateGateForAllConstructors(t *testing.T) {
 	}
 	if calls.Load() != 0 {
 		t.Fatal("disabled ranking reached HTTP")
+	}
+	if c := NewNewsletterProduction("synthetic", providerbudget.Store{}, "synthetic", prices); !c.newsletterRanking || !c.enabled {
+		t.Fatal("newsletter production constructor left ranking closed")
+	}
+	// Without a production price review the client stays disabled.
+	unreviewed := providerbudget.PriceBook{ReviewedAt: time.Now(), ValidUntil: time.Now().Add(time.Hour)}
+	if _, err := NewNewsletterProduction("synthetic", providerbudget.Store{}, "synthetic", unreviewed).AssessNewsletter(context.Background(), input); err == nil {
+		t.Fatal("ranking ran without a production price review")
 	}
 }
 
