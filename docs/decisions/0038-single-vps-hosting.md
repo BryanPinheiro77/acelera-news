@@ -1,6 +1,6 @@
 # 0038 — Single VPS hosting with Compose and manual releases
 
-- Status: Accepted. Images, stack files and the release workflow are implemented; the VPS is not provisioned and no domain exists yet. Manual-only releases are superseded by [ADR 0051](0051-automatic-deploy-with-approval.md): merges now request an approved deployment.
+- Status: Accepted and implemented. The Hostinger VPS runs production since 2026-12-22 at `https://aceleranews.com.br`. [ADR 0051](0051-automatic-deploy-with-approval.md) adds approval in `production` to every deployment; Bryan keeps `AUTO_DEPLOY` unset, so each release is still dispatched by hand.
 - Date: 2026-12-14
 - Tracking: [#20](https://github.com/BryanPinheiro77/acelera-news/issues/20), [#21](https://github.com/BryanPinheiro77/acelera-news/issues/21), [#56](https://github.com/BryanPinheiro77/acelera-news/issues/56)
 
