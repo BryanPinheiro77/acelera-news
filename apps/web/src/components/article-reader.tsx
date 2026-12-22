@@ -6,7 +6,7 @@ import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/rea
 import { useI18n } from "./i18n-provider";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
-import { parseReading, type ReadingDocument } from "@/lib/reading-contract";
+import { parseReading, type AdvisoryReading, type ReadingDocument } from "@/lib/reading-contract";
 
 export function ArticleReader({ id }: { id: number }) {
   const { locale } = useI18n();
@@ -100,7 +100,8 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
       <div className="reading-attribution">
         <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
-        <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
+        {doc.published_at || !doc.advisory ? <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
+          : <span>{m.catalogAdded} <time dateTime={doc.advisory.date_added}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.advisory.date_added))}</time></span>}
         {doc.source_updated_at ? <span>{m.updated} <time dateTime={doc.source_updated_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.source_updated_at))}</time></span> : null}
         <span>{m.originalLanguage}: {languageName(doc.original_language)}</span>
         {doc.peer_reviewed ? <span>{m.peerReviewed}</span> : null}
@@ -134,7 +135,29 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
+      {doc.advisory ? <AdvisoryDetails advisory={doc.advisory} /> : null}
       <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
+}
+
+// CISA's catalog record, shown in full: public data from the KEV catalog.
+function AdvisoryDetails({ advisory: a }: { advisory: AdvisoryReading }) {
+  const { locale, messages: m } = useI18n();
+  const day = (value: string) => <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(value))}</time>;
+  const references = a.notes.split(/[;\s]+/).filter((part) => URL.canParse(part) && new URL(part).protocol === "https:");
+  return <section className="reading-context advisory-details" aria-label={m.advisoryDetails}>
+    <h2>{m.advisoryDetails} · {a.cve_id}</h2>
+    <dl>
+      <dt>{m.advisoryProduct}</dt><dd lang="en">{a.vendor} · {a.product}</dd>
+      <dt>{m.advisoryName}</dt><dd lang="en">{a.name}</dd>
+      <dt>{m.catalogAdded}</dt><dd>{day(a.date_added)}</dd>
+      <dt>{m.advisoryAction}</dt><dd lang="en">{a.required_action}</dd>
+      <dt>{m.advisoryDue}</dt><dd>{day(a.due_date)}</dd>
+      <dt>{m.advisoryRansomware}</dt><dd>{a.ransomware_use.toLowerCase() === "known" ? m.advisoryRansomwareKnown : m.advisoryRansomwareUnknown}</dd>
+      {a.cwes.length ? <><dt>{m.advisoryWeaknesses}</dt><dd>{a.cwes.join(", ")}</dd></> : null}
+      {references.length ? <><dt>{m.advisoryNotes}</dt><dd><ul>{references.map((url) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https:\/\//, "")}</a></li>)}</ul></dd></> : null}
+    </dl>
+    <p>{m.advisoryEnglish} <a href={a.nvd_url} target="_blank" rel="noopener noreferrer">{m.advisoryNVD}<span className="sr-only"> ({m.sourceNewTab})</span></a></p>
+  </section>;
 }

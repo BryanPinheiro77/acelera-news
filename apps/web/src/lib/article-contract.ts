@@ -21,6 +21,7 @@ export type Article = {
   reading?: FeedReading;
   partial_summary?: boolean;
   peer_reviewed?: boolean;
+  catalog_added_at?: string;
 };
 
 export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
@@ -110,6 +111,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       source_updated_at: date(item.source_updated_at),
       ...(item.partial_summary === true ? { partial_summary: true } : {}),
       ...(item.peer_reviewed === true ? { peer_reviewed: true } : {}),
+      ...(typeof item.catalog_added_at === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

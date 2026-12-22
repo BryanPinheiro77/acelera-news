@@ -244,7 +244,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   return (
     <li data-landing-reveal={revealOnScroll ? "" : undefined} className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
+        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : <span>{m.missingDate}</span> : null}</div>
         <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
         }}>{shown?.title ?? article.title}</Link></Heading>

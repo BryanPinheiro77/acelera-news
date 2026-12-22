@@ -1,5 +1,6 @@
 export type ReadingDocument = {
   research?: ResearchReading;
+  advisory?: AdvisoryReading;
   id: number;
   source_name: string;
   original_url: string;
@@ -32,6 +33,43 @@ export type ResearchReading = {
   announced_at: string | null;
   review_status: "unknown";
 };
+
+// CISA's public KEV catalog record (English), shown in full by the reader.
+export type AdvisoryReading = {
+  cve_id: string;
+  vendor: string;
+  product: string;
+  name: string;
+  date_added: string;
+  required_action: string;
+  due_date: string;
+  ransomware_use: string;
+  notes: string;
+  cwes: string[];
+  nvd_url: string;
+};
+
+function parseAdvisory(value: unknown): AdvisoryReading {
+  if (!value || typeof value !== "object") throw new Error("Invalid advisory");
+  const r = value as Record<string, unknown>;
+  const text = (key: string, max: number): string => {
+    const v = r[key];
+    if (typeof v !== "string" || v.includes("\0") || Array.from(v).length > max) throw new Error("Invalid advisory text");
+    return v;
+  };
+  const day = (key: string): string => {
+    const v = text(key, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error("Invalid advisory date");
+    return v;
+  };
+  const cve = text("cve_id", 32);
+  if (!/^CVE-\d{4}-\d{4,19}$/.test(cve) || r.nvd_url !== `https://nvd.nist.gov/vuln/detail/${cve}`) throw new Error("Invalid advisory identity");
+  const cwes = r.cwes;
+  if (!Array.isArray(cwes) || cwes.length > 64 || cwes.some((c) => typeof c !== "string" || !/^CWE-\d{1,19}$/.test(c))) throw new Error("Invalid advisory weaknesses");
+  return { cve_id: cve, vendor: text("vendor", 500), product: text("product", 500), name: text("name", 450), date_added: day("date_added"),
+    required_action: text("required_action", 16000), due_date: day("due_date"), ransomware_use: text("ransomware_use", 100), notes: text("notes", 16000),
+    cwes: [...cwes] as string[], nvd_url: r.nvd_url as string };
+}
 
 function parseResearch(value: unknown): ResearchReading {
   if (!value || typeof value !== "object") throw new Error("Invalid research metadata");
@@ -89,6 +127,7 @@ export function parseReading(value: unknown): ReadingDocument {
   // Project public fields; unknown upstream properties never cross this boundary.
   return {
     ...(d.research === undefined ? {} : { research: parseResearch(d.research) }),
+    ...(d.advisory === undefined ? {} : { advisory: parseAdvisory(d.advisory) }),
     id: d.id as number, source_name: d.source_name as string, original_url: url.href,
     original_language: d.original_language as string, original_title: d.original_title as string, author: d.author as string,
     published_at: d.published_at as string | null, source_updated_at: d.source_updated_at as string | null,
