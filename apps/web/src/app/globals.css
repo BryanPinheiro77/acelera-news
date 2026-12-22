@@ -28,29 +28,31 @@
   --landing-paper: color-mix(in srgb, var(--background), var(--ink) 4%);
   --landing-reading: color-mix(in srgb, var(--background), var(--accent) 14%);
 }
+/* Light theme: warm paper rather than near-white, so long reading glares less;
+   every text pair stays above WCAG AA. */
 @media (prefers-color-scheme: light) {
   :root:not([data-theme="dark"]) {
     color-scheme: light;
-    --background: #f4f7f4;
-    --surface: #e7eeea;
-    --ink: #142d27;
-    --muted: #4f665e;
-    --line: #c5d3cb;
-    --accent: #076b57;
-    --accent-hover: #096950;
-    --accent-ink: #f2fffa;
+    --background: #f4eee2;
+    --surface: #eae2d2;
+    --ink: #1f2a24;
+    --muted: #5c5849;
+    --line: #d5c9b3;
+    --accent: #0a6652;
+    --accent-hover: #0d5a48;
+    --accent-ink: #fbf6ea;
   }
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --background: #f4f7f4;
-  --surface: #e7eeea;
-  --ink: #142d27;
-  --muted: #4f665e;
-  --line: #c5d3cb;
-  --accent: #076b57;
-  --accent-hover: #096950;
-  --accent-ink: #f2fffa;
+  --background: #f4eee2;
+  --surface: #eae2d2;
+  --ink: #1f2a24;
+  --muted: #5c5849;
+  --line: #d5c9b3;
+  --accent: #0a6652;
+  --accent-hover: #0d5a48;
+  --accent-ink: #fbf6ea;
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 2rem; scrollbar-color: var(--line) var(--background); }
