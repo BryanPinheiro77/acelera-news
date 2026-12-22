@@ -1,3 +1,27 @@
+## First production deploy and worker fixes — #123 (2026-12-22)
+
+PR #122 merged at `ff8ac10` after five PR Reviewer rounds (final assessment
+with no blockers at 3fbf7b6). Bryan provisioned a Hostinger KVM 1 (1 vCPU,
+4 GB, Ubuntu 26.04.1 LTS). Section 1 of the deploy runbook ran as written; SSH
+password login was also disabled. Bryan approved creating the `production`
+environment (himself as required reviewer, `main` only), its four secrets and
+the server `.env` without the DeepSeek key. The first Release (run
+50939138618) built and was approved, but the SSH connection from the runner
+timed out; probes from eight countries reached the VPS and the rerun connected
+and rolled out `ff8ac10` (generation 108). The site answers on
+`http://187.127.49.58`; arXiv papers publish without verification, and no
+provider call is configured. `AUTO_DEPLOY` stays unset.
+
+Production showed two worker bugs (#123): with 1 vCPU pgxpool allowed four
+connections, so concurrent stages holding lock connections starved the others
+(collection and translation timed out at startup), and the KEV parser rejected
+the live catalog's top-level `title`, so advisories never collected. The
+server's `DATABASE_URL` carries `pool_max_conns=10` as a mitigation; remove it
+after this fix is deployed. This branch sizes the worker pool and accepts
+`title`; a local run against the live catalog collected 1861 records.
+Next: PR Reviewer, push approval, the approved deploy, a restore test, then
+`AUTO_DEPLOY`. A domain is still required for HTTPS links and Resend.
+
 ## Automatic deploy with approval — ADR 0051 (2026-12-21)
 
 PR #121 merged; newsletter real sending stays disabled and #117 remains open
@@ -27,7 +51,7 @@ stub docker, and fails when the guard or the lock is removed. Re-review
 (`msg_3ab9a4e61d2d`) then found attempts of one SHA shared `incoming/<sha>`
 outside the lock; staging is now per run attempt and rollout.sh installs and
 removes only its own directory. The regression for two same-SHA attempts fails
-against the previous rollout.sh and a remove-all mutant. Re-review pending.
+against the previous rollout.sh and a remove-all mutant.
 Bryan also approved an incident playbook and the report on the VPS: a separate
 commit adds `docs/OPERATIONS.md` and builds `pipeline-report` into the Go image
 (run through the `api` service, which receives only `DATABASE_URL`). Review

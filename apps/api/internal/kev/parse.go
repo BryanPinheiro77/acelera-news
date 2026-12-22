@@ -28,6 +28,8 @@ func Parse(body []byte, at time.Time) (articles.KEVCatalog, error) {
 		return articles.KEVCatalog{}, errors.New("trailing KEV JSON")
 	}
 	var wire struct {
+		// The live catalog names itself in "title"; it is accepted, not stored.
+		Title    string                `json:"title"`
 		Version  string                `json:"catalogVersion"`
 		Released string                `json:"dateReleased"`
 		Count    *int                  `json:"count"`
@@ -134,7 +136,7 @@ func jsonValue(d *json.Decoder, depth int) error {
 func knownField(depth int, name string) bool {
 	if depth == 0 {
 		switch name {
-		case "catalogVersion", "dateReleased", "count", "vulnerabilities":
+		case "title", "catalogVersion", "dateReleased", "count", "vulnerabilities":
 			return true
 		}
 	}

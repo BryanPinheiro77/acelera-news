@@ -38,6 +38,29 @@ func TestOriginalMetadataAndCatalogDates(t *testing.T) {
 	}
 }
 
+// The live cisagov/kev-data catalog starts with a "title" field and lists
+// record keys in this order. Values are synthetic.
+const liveShapeCatalog = `{"title":"CISA Catalog of Known Exploited Vulnerabilities","catalogVersion":"2026.12.18","dateReleased":"2026-12-18T19:46:51.5617Z","count":1,"vulnerabilities":[{"cveID":"CVE-2026-99990001","vendorProject":"Fictional vendor","product":"Synthetic product","vulnerabilityName":"Synthetic vulnerability","dateAdded":"2026-12-18","shortDescription":"Synthetic source description.","requiredAction":"Synthetic action.","dueDate":"2027-01-08","knownRansomwareCampaignUse":"Unknown","forensicTriage":"No","notes":"Synthetic note.","cwes":["CWE-999999"]}]}`
+
+func TestAcceptLiveCatalogShape(t *testing.T) {
+	at := time.Date(2026, 12, 19, 0, 0, 0, 0, time.UTC)
+	got, err := Parse([]byte(liveShapeCatalog), at)
+	if err != nil || got.Version != "2026.12.18" || len(got.Records) != 1 || got.Records[0].CVEID != "CVE-2026-99990001" {
+		t.Fatalf("catalog=%+v err=%v", got, err)
+	}
+	for name, raw := range map[string]string{
+		"duplicate title":  strings.Replace(liveShapeCatalog, `"catalogVersion":`, `"title":"Other","catalogVersion":`, 1),
+		"non-string title": strings.Replace(liveShapeCatalog, `"title":"CISA Catalog of Known Exploited Vulnerabilities"`, `"title":{"publish":true}`, 1),
+		"title in record":  strings.Replace(liveShapeCatalog, `"cveID":`, `"title":"Synthetic","cveID":`, 1),
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := Parse([]byte(raw), at); err == nil {
+				t.Fatal("accepted unsafe catalog")
+			}
+		})
+	}
+}
+
 func TestUnicodeEscapesPreserveOriginalText(t *testing.T) {
 	c := syntheticCatalog()
 	body := string(encodeCatalog(t, c))
