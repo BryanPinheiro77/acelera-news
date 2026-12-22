@@ -174,6 +174,30 @@ func TestWebRetrieverBoundsFetchAttemptsNotDocuments(t *testing.T) {
 	}
 }
 
+func TestWebRetrieverRanksSearchHitsAfterDroppedListingLinks(t *testing.T) {
+	// The story links only section listings, which are dropped; the search
+	// hits must still be ranked so the best slug comes before the bound.
+	var story strings.Builder
+	story.WriteString("<html><body><article>")
+	for i := range 20 {
+		story.WriteString(`<a href="https://go.dev/doc/section` + strconv.Itoa(i) + `/">section</a>`)
+	}
+	story.WriteString("</article></body></html>")
+	var hits []SearchResult
+	for i := range 14 {
+		hits = append(hits, SearchResult{URL: "https://go.dev/doc/note" + strconv.Itoa(i)})
+	}
+	hits = append(hits, SearchResult{URL: "https://go.dev/doc/go1.27"})
+	r, _ := webFixture(t, map[string]string{
+		"https://www.infoq.com/news/go127/": story.String(),
+		"https://go.dev/doc/go1.27":         releasePage,
+	}, func(string) []SearchResult { return hits })
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+}
+
 func TestWebRetrieverPropagatesSearchFailureAndCancellation(t *testing.T) {
 	failure := errors.New("synthetic search failure")
 	r := NewWebRetriever(func(context.Context, string, int) ([]SearchResult, error) { return nil, failure })
