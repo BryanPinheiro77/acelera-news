@@ -27,6 +27,11 @@ export function LandingWalkthroughFlip() {
     let frame = 0;
     let last = 0;
     let top = 0;
+    // Scroll per turn, fixed while only the height changes (a phone's toolbar
+    // showing or hiding) so the reader's place does not move.
+    let turnScroll = 0;
+    let width = 0;
+    let disposed = false;
 
     function render() {
       for (const { page, turn } of sheets) page.style.setProperty("--turn", turn.toFixed(4));
@@ -34,7 +39,7 @@ export function LandingWalkthroughFlip() {
     function readTargets() {
       // Distance scrolled since the paper was pinned, as pages turned.
       const pinned = top - intro!.getBoundingClientRect().bottom;
-      const progress = Math.min(1, Math.max(0, pinned / (innerHeight * TURN_SCROLL * sheets.length))) * sheets.length;
+      const progress = Math.min(1, Math.max(0, pinned / (turnScroll * sheets.length))) * sheets.length;
       sheets.forEach((sheet, index) => {
         const linear = Math.min(1, Math.max(0, (progress - index - 0.2) / 0.6));
         sheet.target = linear * linear * (3 - 2 * linear);
@@ -71,22 +76,59 @@ export function LandingWalkthroughFlip() {
     function clear() {
       cancelAnimationFrame(frame); frame = 0; last = 0;
       root!.removeAttribute("data-paper-flip");
-      for (const name of ["--flip-height", "--flip-top", "--flip-turns"]) root!.style.removeProperty(name);
+      for (const name of ["--flip-height", "--flip-top", "--flip-scroll"]) root!.style.removeProperty(name);
       for (const page of pages) { page.style.removeProperty("--turn"); page.style.removeProperty("--flip-z"); }
       for (const sheet of sheets) sheet.turn = sheet.velocity = sheet.target = 0;
     }
-    function measure() {
+    // The page the reader is on while the paper is on screen, so a change
+    // between flip and stacked pages (rotation, a tall page) keeps it.
+    function onScreen() {
+      const box = root!.getBoundingClientRect();
+      return box.top < innerHeight && box.bottom > 0;
+    }
+    function flipPlace() {
+      if (!onScreen() || intro!.getBoundingClientRect().bottom > top) return undefined;
+      const index = sheets.findIndex(({ turn }) => turn < 0.5);
+      return index < 0 ? pages.length - 1 : index;
+    }
+    function stackedPlace() {
+      if (!onScreen()) return undefined;
+      let index: number | undefined;
+      // The page under the top of the screen.
+      pages.forEach((page, at) => { if (page.getBoundingClientRect().top <= 32) index = at; });
+      return index;
+    }
+    function leave() {
+      const place = root!.hasAttribute("data-paper-flip") ? flipPlace() : undefined;
       clear();
-      if (!narrow.matches || reduced.matches) return;
+      if (place !== undefined) scrollBy({ top: pages[place].getBoundingClientRect().top - 16, behavior: "instant" });
+    }
+    function measure() {
+      if (disposed) return;
+      if (!narrow.matches || reduced.matches) { leave(); return; }
+      const entering = !root!.hasAttribute("data-paper-flip");
+      const place = entering ? stackedPlace() : undefined;
+      if (entering || innerWidth !== width) turnScroll = innerHeight * TURN_SCROLL;
+      width = innerWidth;
       root!.setAttribute("data-paper-flip", "");
-      // Pages are stacked absolutely at their own height; all take the tallest.
+      // Read each page's own height without changing the paper's, so the
+      // document does not move under the reader; all pages take the tallest.
+      for (const page of pages) page.style.minHeight = "0px";
       const height = Math.max(...pages.map((page) => page.offsetHeight));
-      if (height + 32 > innerHeight) { clear(); return; }
+      for (const page of pages) page.style.removeProperty("min-height");
+      if (height + 32 > innerHeight) {
+        if (entering) { clear(); if (place !== undefined) scrollBy({ top: pages[place].getBoundingClientRect().top - 16, behavior: "instant" }); }
+        else leave();
+        return;
+      }
       top = Math.max(16, (innerHeight - height) / 2);
       root!.style.setProperty("--flip-height", height + "px");
       root!.style.setProperty("--flip-top", top + "px");
-      root!.style.setProperty("--flip-turns", String(sheets.length * TURN_SCROLL * 100));
+      root!.style.setProperty("--flip-scroll", turnScroll * sheets.length + "px");
       pages.forEach((page, index) => page.style.setProperty("--flip-z", String(pages.length - index)));
+      if (!entering) { schedule(); return; }
+      // Coming from stacked pages mid-reading, scroll to the same page pinned.
+      if (place !== undefined) scrollBy({ top: intro!.getBoundingClientRect().bottom - top + Math.min(place, sheets.length) * turnScroll + 0.1 * turnScroll, behavior: "instant" });
       // Jump to the current position without animating through earlier pages.
       readTargets();
       for (const sheet of sheets) { sheet.turn = sheet.target; sheet.velocity = 0; }
@@ -101,6 +143,7 @@ export function LandingWalkthroughFlip() {
     reduced.addEventListener("change", measure);
     document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
+      disposed = true;
       clear();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
