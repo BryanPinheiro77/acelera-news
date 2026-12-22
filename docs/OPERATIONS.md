@@ -56,10 +56,12 @@ GitHub Actions and `docker compose logs --tail=200 migrate web api worker`.
   **release** set to the SHA in `/opt/acelera-news/RELEASE` (or an earlier
   good one), then approve it. Later normal releases still cannot go below the
   live position in `GENERATION`.
-- **SSH timed out before the rollout:** the runner never reached the VPS, so
-  nothing changed. Check that the VPS answers (`ssh deploy@VPS_IP`), then
-  re-run the failed job in GitHub Actions and approve it again. The first
-  production deploy hit one such transient timeout.
+- **"The VPS SSH port is unreachable from this runner":** the job waited three
+  minutes for port 22 and changed nothing. Check that the VPS answers
+  (`ssh deploy@VPS_IP`), then re-run the failed job and approve it again; a
+  re-run gets another runner. The log's "Runner address" line goes in
+  [#125](https://github.com/BryanPinheiro77/acelera-news/issues/125), where
+  the first two deploys hit this before the cause was known.
 - **A deploy waits for the lock:** another rollout is running; the second one
   waits up to ten minutes and then fails without changing anything.
 
