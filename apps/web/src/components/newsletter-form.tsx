@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useI18n } from "./i18n-provider";
 
-export function NewsletterForm({ action = "subscribe" }: { action?: "subscribe" | "confirm" | "unsubscribe" }) {
+// layout "pill" puts the address and the button in one rounded field (landing).
+export function NewsletterForm({ action = "subscribe", layout = "card" }: { action?: "subscribe" | "confirm" | "unsubscribe"; layout?: "card" | "pill" }) {
   const { messages: m } = useI18n();
   const token = useRef("");
   const operations = useRef<{ generation: number; controller: AbortController | null }>({ generation: 0, controller: null });
@@ -51,7 +52,8 @@ export function NewsletterForm({ action = "subscribe" }: { action?: "subscribe" 
 
   const canSubmit = ready && credentialValid && (action === "unsubscribe" || available) && state !== "pending" && state !== "success";
   const label = action === "subscribe" ? m.newsletterSubscribe : action === "confirm" ? m.newsletterConfirm : m.newsletterUnsubscribe;
-  return <form className="newsletter-form" onSubmit={async (event) => {
+  const pill = layout === "pill" && action === "subscribe";
+  return <form className={pill ? "newsletter-form newsletter-form-pill" : "newsletter-form"} onSubmit={async (event) => {
     event.preventDefault();
     const lifecycle = operations.current;
     if (!canSubmit || lifecycle.controller) return;
@@ -75,12 +77,21 @@ export function NewsletterForm({ action = "subscribe" }: { action?: "subscribe" 
     } catch { if (operation === lifecycle.generation && !controller.signal.aborted) setState("failure"); }
     finally { if (lifecycle.controller === controller) lifecycle.controller = null; }
   }}>
-    {action === "subscribe" && <>
-      <label htmlFor="newsletter-email">{m.newsletterEmail}</label>
-      <input id="newsletter-email" name="email" type="email" autoComplete="email" required maxLength={254} disabled={!available || state === "pending" || state === "success"} />
+    {pill ? <>
+      <label className="sr-only" htmlFor="newsletter-email">{m.newsletterEmail}</label>
+      <div className="newsletter-pill">
+        <input id="newsletter-email" name="email" type="email" autoComplete="email" placeholder={m.newsletterPlaceholder} required maxLength={254} disabled={!available || state === "pending" || state === "success"} />
+        <button className="button button-primary" type="submit" disabled={!canSubmit}>{state === "pending" ? m.newsletterPending : label}</button>
+      </div>
       <label className="newsletter-consent"><input name="consent" type="checkbox" required disabled={!available || state === "pending" || state === "success"} /><span>{m.newsletterConsent}</span></label>
+    </> : <>
+      {action === "subscribe" && <>
+        <label htmlFor="newsletter-email">{m.newsletterEmail}</label>
+        <input id="newsletter-email" name="email" type="email" autoComplete="email" required maxLength={254} disabled={!available || state === "pending" || state === "success"} />
+        <label className="newsletter-consent"><input name="consent" type="checkbox" required disabled={!available || state === "pending" || state === "success"} /><span>{m.newsletterConsent}</span></label>
+      </>}
+      <button className="button button-primary" type="submit" disabled={!canSubmit}>{state === "pending" ? m.newsletterPending : label}</button>
     </>}
-    <button className="button button-primary" type="submit" disabled={!canSubmit}>{state === "pending" ? m.newsletterPending : label}</button>
     <p className={state === "success" ? "newsletter-status newsletter-success" : "newsletter-status"} role="status" aria-live="polite">
       {state === "success" && action === "subscribe" ? <><strong>{m.newsletterRequestedTitle}</strong> {m.newsletterRequested}</>
         : state === "success" ? action === "subscribe" ? m.newsletterRequested : action === "confirm" ? m.newsletterConfirmed : m.newsletterCanceled
