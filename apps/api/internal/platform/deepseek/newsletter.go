@@ -9,7 +9,8 @@ import (
 )
 
 // AssessNewsletter is available only from NewNewsletterProduction, which the
-// worker's newsletter stage calls once per weekly edition (ADR 0053). It reuses the shared ledger's assess operation as an editorial assessment,
+// worker's newsletter stage uses to rank a weekly edition: up to 16 requests,
+// stored once ranked (ADR 0053). It reuses the shared ledger's assess operation as an editorial assessment,
 // distinguished by newsletter.RankingVersion, never as factual verification.
 func (c *Client) AssessNewsletter(ctx context.Context, input newsletter.Request) (newsletter.Response, error) {
 	if c == nil || !c.newsletterRanking {

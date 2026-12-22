@@ -44,8 +44,6 @@ const (
 	// The Monday edition goes out within minutes of 09:00 São Paulo, and
 	// retention cleanup keeps pace with it.
 	newsletterTick = 15 * time.Minute
-	// maxNewsletterFailures bounds paid ranking retries for one edition.
-	maxNewsletterFailures = 3
 )
 
 func main() {
@@ -200,7 +198,8 @@ func run() error {
 	}
 	// Newsletter (ADR 0050, 0053): retention cleanup always runs. With mail
 	// configured and a valid price review, the pass also ranks and sends the
-	// Monday edition; RunWeekly does nothing outside its 24 hours.
+	// Monday edition; RunWeekly does nothing outside its 24 hours. Each pass
+	// has its own run ID, so its ranking batches share one run allowance.
 	newsletterConfig, err := newsletterdelivery.LoadConfig(os.LookupEnv)
 	if err != nil {
 		return err
@@ -216,10 +215,6 @@ func run() error {
 			slog.Error("newsletter editions disabled: ranking needs DEEPSEEK_API_KEY and a current DEEPSEEK_PRICES_REVIEWED_AT")
 		}
 	}
-	// A failing edition (for example, a highlight not translated yet) is
-	// retried a few times per Monday, not every pass for a whole day.
-	var failedCutoff time.Time
-	failures := 0
 	stages = append(stages, worker.Stage{
 		Name: "newsletter", LockKey: worker.NewsletterLockKey, Interval: newsletterTick,
 		Pass: func(ctx context.Context) error {
@@ -229,25 +224,16 @@ func run() error {
 				return err
 			}
 			now := time.Now()
-			cutoff, err := newsletterdelivery.ScheduledCutoff(now)
-			if err != nil {
-				return err
-			}
-			if !cutoff.Equal(failedCutoff) {
-				failedCutoff, failures = cutoff, 0
-			}
-			if failures >= maxNewsletterFailures {
-				slog.InfoContext(ctx, "newsletter pass", "removed", removed, "skipped", "edition failed too often this week")
-				return nil
-			}
 			prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
 				ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
 			assessor := deepseek.NewNewsletterProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, "newsletter-"+now.UTC().Format("20060102T1504"), prices)
+			// The stored ranking attempts bound paid retries per edition.
 			sent, err := newsletter.RunWeekly(ctx, now, assessor)
-			if err != nil && ctx.Err() == nil {
-				failures++
+			if errors.Is(err, newsletterdelivery.ErrRankingAttempts) {
+				slog.InfoContext(ctx, "newsletter pass", "removed", removed, "skipped", "ranking attempts exhausted for this edition")
+				return nil
 			}
-			slog.InfoContext(ctx, "newsletter pass", "removed", removed, "sent", sent, "failures", failures)
+			slog.InfoContext(ctx, "newsletter pass", "removed", removed, "sent", sent)
 			return err
 		},
 	})

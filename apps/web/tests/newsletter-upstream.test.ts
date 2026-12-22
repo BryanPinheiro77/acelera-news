@@ -38,3 +38,19 @@ test("newsletter status is fail-closed and never forwards an upstream body", asy
     }
   } finally { globalThis.fetch = original; }
 });
+
+test("newsletter relay compares the browser origin with the canonical site origin", async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async (_url, init) => {
+    calls++;
+    assert.equal(new Headers(init?.headers).get("origin"), "https://site.fixture.invalid");
+    return new Response(null, { status: 202 });
+  };
+  try {
+    const post = (origin: string) => new Request("https://site.fixture.invalid/api/newsletter/subscribe", { method: "POST", headers: { Origin: origin, "Content-Type": "application/json" }, body: '{"email":"reader@fixture.invalid","consent":true}' });
+    assert.equal((await forwardNewsletter(post("https://site.fixture.invalid"), "subscribe", "https://api.fixture.invalid", "https://site.fixture.invalid/")).status, 202);
+    assert.equal((await forwardNewsletter(post("https://foreign.invalid"), "subscribe", "https://api.fixture.invalid", "https://site.fixture.invalid/")).status, 403);
+    assert.equal(calls, 1);
+  } finally { globalThis.fetch = original; }
+});

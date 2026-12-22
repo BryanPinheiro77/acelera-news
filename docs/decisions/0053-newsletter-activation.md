@@ -41,17 +41,35 @@ tracking off, DKIM, SPF and a `p=none` DMARC record.
    - `deepseek.NewNewsletterProduction`.
 3. **API.** The newsletter routes use the enabled service, so `/newsletter`
    accepts signups and sends confirmations. Compose now passes `SITE_URL` and
-   the newsletter values to the API.
-4. **Worker.** A `newsletter` stage runs every 15 minutes. Each pass applies
+   the newsletter values to the API. Go and the Next.js proxy compare the
+   browser's `Origin` with the canonical origin of `SITE_URL`, so a trailing
+   slash does not refuse every action.
+4. **Privacy notice.** The public privacy policy describes the active
+   newsletter before mail is on. Resend's retention was checked on
+   2026-12-22 ([Resend: GDPR](https://resend.com/security/gdpr)):
+   - email content and delivery logs are kept for 30 days on the free plan;
+   - they are stored in the United States, whatever the sending region;
+   - a sent email cannot be deleted through the API, so an erasure request is
+     forwarded to Resend support with the email IDs.
+5. **Worker.** A `newsletter` stage runs every 15 minutes. Each pass applies
    retention cleanup (ADR 0050 deadlines), whether or not mail is enabled.
    - **Edition.** With mail enabled and a current DeepSeek price review
-     (ADR 0043), the pass also runs `RunWeekly`. That ranks the week's
-     highlights (one paid assessment per Monday edition, within the shared
-     budget), stores the edition and sends it within 24 hours of Monday 09:00
-     São Paulo.
-   - **Retries.** An edition that fails is retried at most three times per
-     Monday, so a missing translation cannot spend the day's budget.
-5. **Bounds for this activation.** The existing application caps stay: at most
+     (ADR 0043), the pass also runs `RunWeekly` within 24 hours of Monday
+     09:00 São Paulo. The worker loads the provider settings for the
+     newsletter even when verification and translation are off. `RunWeekly`:
+     1. ranks the week's highlights: up to 16 assessment requests (128
+        candidates in batches of eight), within the shared budget and one run
+        allowance per pass;
+     2. stores the ranked selection in `newsletter_rankings`;
+     3. prepares the edition, which needs a ready Portuguese title and summary
+        for every highlight;
+     4. sends it.
+   - **Retries.** A later pass reuses the stored selection, so waiting for a
+     translation does not pay for the ranking again. Rankings that reached the
+     provider are capped at three per Monday in the same table: the attempt is
+     committed before any paid call, so restarts and other workers keep the
+     count. A ranking refused by the budget before any request is not counted.
+6. **Bounds for this activation.** The existing application caps stay: at most
    100 active subscriptions and 100 sends a day, which matches Resend's free
    plan.
 
@@ -60,12 +78,14 @@ tracking off, DKIM, SPF and a `p=none` DMARC record.
 - Anyone can subscribe once the values are set; confirmation mail goes out at
   once. Editions need DeepSeek: without it, subscriptions work but no edition
   is ranked or sent.
-- A Portuguese title and summary must be ready for every highlight; a missing
-  translation blocks that week's edition after three attempts.
+- A Portuguese title and summary must be ready for every highlight. The
+  stored selection is retried every pass for 24 hours without paying again;
+  if a translation is still missing then, that week's edition is skipped.
 - **Still not done:**
-  - bounce and complaint handling relies on Resend's suppression, and a
-    refused send is recorded as rejected;
-  - Resend-side retention was not verified;
+  - bounces and complaints rely on Resend's automatic suppression list. The
+    application does not learn about them: a later send to a suppressed
+    address may still be recorded as accepted, since acceptance only means
+    Resend took the request;
   - deliverability and legal compliance are not certified;
   - growing past 100 subscribers needs a paid plan and a new decision.
 

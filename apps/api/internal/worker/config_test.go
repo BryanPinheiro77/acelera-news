@@ -144,3 +144,18 @@ func TestLoadConfigTranslationGenerationNeedsAPriceReview(t *testing.T) {
 		t.Fatal("malformed review must disable generation with a warning", cfg, err)
 	}
 }
+
+// ADR 0053: the newsletter ranking needs the provider settings even when
+// verification and translation stay off, and it never turns them on.
+func TestLoadConfigNewsletterAloneLoadsTheProviderSettings(t *testing.T) {
+	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	cfg, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "NEWSLETTER_ENABLED": "true",
+		"DEEPSEEK_API_KEY": "synthetic-key", "DEEPSEEK_PRICES_REVIEWED_AT": at.Format(time.RFC3339)}))
+	if err != nil || cfg.ProviderKey != "synthetic-key" || !cfg.PricesReviewedAt.Equal(at) || cfg.Verification.Enabled || cfg.Translation.Enabled || len(cfg.Warnings) != 0 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	cfg, err = LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "NEWSLETTER_ENABLED": "true"}))
+	if err != nil || cfg.ProviderKey != "" || !cfg.PricesReviewedAt.IsZero() {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+}

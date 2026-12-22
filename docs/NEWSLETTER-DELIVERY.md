@@ -38,7 +38,9 @@ cleanup and the Monday edition every 15 minutes.
 
 ## Boundaries and privacy
 
-Migration 024 adds consent, edition, delivery and daily-counter tables. Existing
+Migration 024 adds consent, edition, delivery and daily-counter tables.
+Migration 025 adds `newsletter_rankings`, the stored ranking and paid attempts
+per Monday (ADR 0053). Existing
 migrations are unchanged. Apply migrations explicitly; only random isolated
 synthetic schemas are used during author tests. No production migration ran.
 

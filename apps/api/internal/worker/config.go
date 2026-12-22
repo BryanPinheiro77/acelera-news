@@ -74,8 +74,9 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	}
 	// Paid work needs the provider key and a human price review (ADR 0043,
 	// 0044). Anything missing turns only the paid work off, with a warning, so
-	// a default configuration never takes collection down.
-	if cfg.Verification.Enabled || cfg.Translation.Enabled {
+	// a default configuration never takes collection down. The newsletter's
+	// weekly ranking is paid work too (ADR 0053); the worker reports it.
+	if cfg.Verification.Enabled || cfg.Translation.Enabled || value(lookup, "NEWSLETTER_ENABLED") == "true" {
 		cfg.ProviderKey = value(lookup, "DEEPSEEK_API_KEY")
 		raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
 		reviewed, parseErr := time.Parse(time.RFC3339, raw)
