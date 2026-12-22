@@ -14,10 +14,12 @@ import (
 )
 
 const (
-	// Accepted cadence (ADR 0037): newest first, collected in the last 7 days,
-	// at most 3 articles per 15-minute round, and at most 2 retries after the
-	// first attempt. MaxPerRound is the hard selection bound.
-	PerRound         = 3
+	// Accepted cadence (ADR 0037, raised by ADR 0055): newest first, collected
+	// in the last 7 days, at most 6 articles per 15-minute round, and at most 2
+	// retries after the first attempt. Six checks of at most five provider
+	// calls each fit the 32-call run allowance (providerbudget.PerRun).
+	// MaxPerRound is the hard selection bound.
+	PerRound         = 6
 	MaxPerRound      = 8
 	CandidateWindow  = 7 * 24 * time.Hour
 	MaxAttempts      = 3

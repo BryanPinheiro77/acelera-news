@@ -47,7 +47,11 @@ func targetFor(project, raw string) (sources.EvidenceTarget, error) {
 // trackingParams are query parameters that only record how a reader arrived;
 // they never select a different document.
 var trackingParams = map[string]bool{"ref": true, "source": true, "src": true, "fbclid": true, "gclid": true,
-	"mc_cid": true, "mc_eid": true, "topicpagesponsorship": true, "nav": true, "cmpid": true, "sc_channel": true}
+	"mc_cid": true, "mc_eid": true, "topicpagesponsorship": true, "nav": true, "cmpid": true, "sc_channel": true,
+	// Seen on registry pages returned by search (2026-12-22): share and
+	// campaign markers, and Cloudflare challenge tokens.
+	"status": true, "link_source": true, "taid": true, "ref_src": true, "smid": true, "ocid": true, "guccounter": true,
+	"__cf_chl_tk": true, "__cf_chl_rt_tk": true, "__cf_chl_f_tk": true}
 
 // canonicalWebURL applies the same strict shape as release documents: HTTPS,
 // no credentials, port or percent-encoded path, and an unambiguous path.

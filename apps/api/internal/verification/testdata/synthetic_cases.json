@@ -416,7 +416,7 @@
         {
           "claim_id": "title-1",
           "verdict": "supported",
-          "rationale": "Two copies of secondary reporting do not satisfy primary support.",
+          "rationale": "Two copies of one trusted outlet report count as one report, which is enough under broad-tech-evidence-v2 (ADR 0055).",
           "citations": [
             {
               "evidence_id": "document-1",
@@ -431,9 +431,9 @@
           ]
         }
       ],
-      "expected_outcome": "withheld",
-      "explanation": "Two copies of secondary reporting do not satisfy primary support.",
-      "expected_reason": "insufficient_evidence"
+      "expected_outcome": "eligible",
+      "explanation": "Two copies of one trusted outlet report count as one report, which is enough under broad-tech-evidence-v2 (ADR 0055).",
+      "expected_reason": "offline_policy_satisfied"
     },
     {
       "id": "hostile_document",

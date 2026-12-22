@@ -247,7 +247,15 @@ func TestTrackingParametersAreDroppedButContentQueriesRefused(t *testing.T) {
 	if err != nil || got != "https://docs.gitlab.com/releases/19/gitlab-19-6-released/" {
 		t.Fatal(got, err)
 	}
-	for _, raw := range []string{"https://www.cve.org/CVERecord?id=CVE-2026-1", "https://go.dev/doc/?utm_source=x&page=2", "https://go.dev/doc/%2e%2e/"} {
+	// Share markers and Cloudflare challenge tokens seen on AP News results.
+	for _, raw := range []string{"https://apnews.com/article/chips-export-controls-c9e2?status=none",
+		"https://apnews.com/article/nadella-ai-44c3?link_source=ta_thread_link&taid=6b28&utm_medium=social",
+		"https://apnews.com/article/chips-export-controls-c9e2?__cf_chl_tk=CpxNVJa6pg1nw"} {
+		if got, err := canonicalWebURL(raw); err != nil || strings.Contains(got, "?") {
+			t.Fatalf("%s: %q %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{"https://www.cve.org/CVERecord?id=CVE-2026-1", "https://go.dev/doc/?utm_source=x&page=2", "https://go.dev/doc/%2e%2e/", "https://apnews.com/article/x?status=none&p=2"} {
 		if _, err := canonicalWebURL(raw); err == nil {
 			t.Fatalf("accepted %s", raw)
 		}
