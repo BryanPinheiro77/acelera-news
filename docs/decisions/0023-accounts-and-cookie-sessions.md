@@ -1,6 +1,6 @@
 # 0023 — Account authentication and cookie sessions
 
-- Status: Proposed
+- Status: Accepted; registration, sessions, and password lifecycle implemented with test delivery
 - Date: 2026-12-13
 
 ## Context and constraints
@@ -24,17 +24,19 @@ Constraints already stated in the repository:
   a non-authentication presentation cookie, written only by a validated Server
   Action. Authenticated preference synchronization is explicitly open.
 
-Maintainer direction (discussion on #17): cookie sessions and salted password
-hashes are the current direction. This record documents alternatives and
-tradeoffs before the details are settled.
+Decisions agreed in the discussion on #17: email and password sign-in with
+PostgreSQL-backed cookie sessions, and the details recorded under Decision below.
+This record keeps the alternatives that were compared.
 
-Current state: no account code, tables or UI exist (migrations 001–010 contain no
-user data). Hosting (#20), a message-delivery channel and any paid service are
-undecided and unauthorized. This record covers identity and sessions only.
-Saved interests and notification preferences belong to #18, and topic surfaces to #11.
+Current state: the first slice implements email-first registration, verification,
+sign-in and sign-out with PostgreSQL and a test sender. The second slice adds
+password reset and signed-in password change. The runtime has no sender.
+Resend is the agreed provider, and real delivery awaits verified-domain setup and
+approval. Saved interests and notification preferences belong to #18, and topic
+surfaces to #11.
 
-Assumptions to confirm with Bryan: the expected number of accounts is small at
-first, and the first account feature is saved topic interests (#18).
+Assumptions: the expected number of accounts is small at first, and the first
+account feature is saved topic interests (#18).
 
 ## Options
 
@@ -63,18 +65,24 @@ B. **Signed stateless tokens.** No lookup per request, but revocation, rotation 
 
 ## Decision
 
-Recommendation, pending Bryan's acceptance. Nothing below is implemented.
+Agreed with Bryan in the discussion on #17. See implementation status below.
 
-- **Session model: A (opaque, server-side).** It fits the existing PostgreSQL
-  foundation and makes revocation and "sign out everywhere" straightforward. It also
-  avoids a long-lived signing secret.
-- **Login method: option 1 (email and password), following the current direction.**
-  It has the fewest external dependencies for the login itself. Its main cost is
-  that safe recovery needs email delivery, which is still undecided (see
-  Recovery). Options 2 and 3 stay documented as alternatives to revisit if
-  email delivery or provider tradeoffs change. Store credentials in a table
-  separate from users so another method can be added later without reshaping
-  accounts.
+- **Login method: option 1, email and password.** The email address is the sign-in
+  identifier. A public username can be added later if needed. Store credentials in a
+  table separate from users so another method can be added later without reshaping
+  accounts. Options 2 and 3 stay documented as alternatives.
+- **Session model: A (opaque, server-side, in PostgreSQL).** Go validates the
+  session against PostgreSQL, which stores the token hash and supports immediate
+  revocation. It fits the existing foundation and avoids a long-lived signing secret.
+- **Email verification before the first sign-in.** An account cannot sign in until
+  its email address is verified.
+- **Verification and password-reset email through Resend.** Go handles delivery and
+  keeps the API key server-side. Tests use a fake sender. Real delivery is enabled
+  only once the sending domain is verified and activation is approved. Both flows
+  must be available before public registration opens.
+- **CSRF:** validate `Origin` on state-changing requests. If it is missing, accept
+  the request only when `Sec-Fetch-Site` is `same-origin`. Login and logout are
+  covered by the tests (see CSRF and origin boundary).
 
 ### Session mechanics
 
@@ -83,17 +91,19 @@ Recommendation, pending Bryan's acceptance. Nothing below is implemented.
   random value), so a database read does not yield usable sessions.
 - Issue a new token at login and on password change. Never accept a client-chosen
   session identifier. This addresses session fixation.
-- Expiry: an idle timeout and an absolute timeout. The values are product decisions
-  to agree with Bryan. Update `last_seen_at` at a bounded rate rather than on every
-  request, to limit write load.
-- Revocation: logout deletes or revokes the server record. Password change revokes
-  the other sessions. A "sign out everywhere" action revokes all of a user's sessions.
+- Expiry: a 24-hour idle timeout and a 7-day absolute lifetime as the starting
+  values. Update `last_seen_at` at a bounded rate rather than on every request, to
+  limit write load.
+- Revocation: logout deletes or revokes the server record. Password change after
+  sign-in revokes the other sessions. A password reset revokes all of the user's
+  sessions. A "sign out everywhere" action does the same.
 - Cleanup: no scheduler exists (#9). Purge expired sessions through an explicit
   command or lazily on access, following the existing explicit-command pattern.
 
 ### Cookie and trust boundary
 
-- Host-only, HttpOnly, `Secure` in production, `SameSite=Lax`, `Path=/`. Evaluate the
+- Next.js stores only the random session token, in a host-only, HttpOnly,
+  `SameSite=Lax` cookie with `Path=/`, and `Secure` in production. Evaluate the
   `__Host-` prefix, which requires HTTPS, and verify its behavior in local development.
 - Written only by a validated Next.js Server Action or route handler, as in ADR 0011.
 - Next.js forwards the token to Go server-to-server. Go validates the token against
@@ -156,21 +166,27 @@ sends no CORS headers, so a cross-site browser request to Go carries no ambient
 credential and cannot be authorized. If the Go API were reachable from browsers by
 mistake, cookie replay would still not work against it.
 
-Open for discussion: whether rejecting a missing `Origin` is acceptable for privacy
-tools that strip it, whether `Sec-Fetch-Site` should be a primary signal, and whether
-`allowedOrigins` is needed once hosting is chosen.
+Agreed: validate `Origin` on state-changing requests, accept a missing `Origin` only
+when `Sec-Fetch-Site` is `same-origin`, and cover login and logout in the tests.
+Still to settle during implementation: whether `allowedOrigins` is needed once
+hosting is chosen.
 
-### Password handling (if option 1)
+### Password handling
 
-- argon2id through `golang.org/x/crypto`. This is a **new dependency** and needs
-  approval. Choose the algorithm and its parameters together, benchmark them on the
-  intended hardware, and follow current OWASP guidance for minimums.
+- Argon2id through `golang.org/x/crypto` (approved as a new dependency), with a
+  unique salt for each password. Start with 19 MiB of memory, 2 iterations and
+  parallelism of 1, then benchmark on the intended hardware and follow current OWASP
+  guidance before settling the parameters.
 - Store the encoded hash with its parameters and per-password salt, so parameters
-  can be raised and hashes upgraded at the next login.
-- Bound the accepted password length to avoid hashing-based resource exhaustion.
+  can be raised and hashes upgraded at the next login. Validate stored cost
+  parameters against bounded ranges before hashing. Upgrade a verified hash
+  atomically with session issuance and never lower its stored costs.
+- Require at least 12 characters and accept up to 1,024 UTF-8 bytes. The byte
+  limit bounds password input to Argon2id.
   Prefer length over composition rules and avoid forced periodic rotation.
-- An optional server-side pepper in a server-only environment variable adds
-  protection against database-only leaks but complicates rotation. Open question.
+- No pepper for now. Defer it until there is a rotation plan.
+- Changing the password after sign-in and deleting the account require the current
+  password.
 
 ### Abuse resistance
 
@@ -179,31 +195,43 @@ tools that strip it, whether `Sec-Fetch-Site` should be a primary signal, and wh
   lets an attacker lock out a victim.
 - Return the same response for unknown email and wrong password, and perform
   equivalent hashing work for unknown users to avoid timing differences.
-- Rate-limit registration and recovery requests. Where to enforce limits (the
-  application or the hosting layer) depends on #20.
+- Rate-limit every request that sends email (registration, verification resend and
+  password reset). Where to enforce limits (the application or the hosting layer)
+  depends on #20.
+- Registration and password-reset requests return the same public response whether
+  or not the email address is already registered.
 
-### Recovery
+### Email verification and recovery
 
-Open. Options are no recovery in the first iteration (documented as a limitation),
-or a single-use, short-lived token sent by email, stored only as a hash and
-revoking existing sessions when used. The second requires the email-delivery
-decision from ADR 0003. No paid messaging service is authorized.
+- Verification and password-reset tokens are random, short-lived, single-use and
+  stored only as hashes.
+- A successful password reset revokes all existing sessions.
+- Email is sent through Resend from Go, which keeps the API key server-side. Tests
+  use a fake sender. Real delivery is enabled only after the sending domain is
+  verified and activation is approved.
+- Verification and reset must both be available before public registration opens.
 
 ### Privacy and deletion
 
 - Store the minimum: normalized email, credential hash, timestamps. Do not store IP
   addresses or user agents unless a concrete need and retention period are defined.
-- Account deletion removes credentials, sessions and, once they exist, saved
-  interests and notification preferences (#18). Published articles are unaffected.
+- Deleting an account requires the current password and an explicit confirmation
+  that deletion is permanent and cannot be undone. Once confirmed, all sessions are
+  revoked immediately, and the account, credentials, saved interests and preferences
+  are deleted from active storage. Published articles are unaffected.
 - Never log passwords, tokens or reset secrets. Treat email addresses as personal
   data in logs.
-- Brazilian data-protection rules (LGPD) apply to account data. Bryan should review
-  retention and deletion obligations. This record is not legal advice.
+- Log and backup retention for deleted accounts is tracked in #19 and #21 and must
+  be defined before public registration opens.
+- Brazilian data-protection rules (LGPD) apply to account data. Retention and
+  deletion obligations should be reviewed. This record is not legal advice.
 
 ### Data model sketch (illustrative, not a migration)
 
-- `users`: id, normalized unique email, created_at, deletion state.
+- `users`: id, normalized unique email, email_verified_at, created_at.
 - `credentials`: user_id, kind, secret hash, updated_at.
+- `email_tokens`: user_id, purpose (verification or reset), unique token_hash,
+  expires_at, used_at.
 - `sessions`: id, user_id, unique token_hash, created_at, last_seen_at, idle and
   absolute expiry, revoked_at.
 
@@ -219,7 +247,8 @@ Implementation would add numbered migrations and never edit applied ones.
 | CSRF | SameSite, explicit origin check in Next.js before any mutation, no cookie handling in Go, no state change on GET |
 | Access to another account's data | Owner always derived from the session in Go, ownership checks, uniform responses |
 | Credential stuffing and brute force | Throttling, uniform errors, breached-password handling to be decided |
-| Account enumeration | Uniform responses and equivalent timing |
+| Account enumeration | Uniform responses (including registration and reset) and equivalent timing |
+| Email abuse (spam, sending quota) | Rate limits on every email-sending request, identical public responses |
 | Database leak | Hashed passwords, hashed session tokens |
 | Forged sessions | Random opaque tokens, no user-derived identifiers, no signing secret to leak |
 
@@ -232,7 +261,11 @@ change; idle and absolute expiry; logout and "sign out everywhere"; revocation
 effective on the next request; concurrent logins; throttling behavior; password
 verification and hash upgrade; token and password absence from logs and responses;
 deletion removing dependent rows; and cookie attributes for both development and
-production settings.
+production settings. Also cover: sign-in refused before email verification;
+single-use, expired and tampered verification and reset tokens; session revocation
+after a reset; identical public responses for registered and unregistered emails;
+rate limits on email-sending requests; a fake sender in every test; and deletion
+requiring the current password and an explicit confirmation.
 
 ### Negative tests: origin checks and cross-account access
 
@@ -287,31 +320,81 @@ Cross-account access (authorization):
 - Saved topic interests (#54) are coordinated with this decision. Interests never
   implicitly enable notifications.
 
+## First implementation slice
+
+- Start registration with an email address and choose the password when redeeming
+  the verification code. A pending request holds only the normalized email and
+  token hash. A successful redemption creates the account and its credential
+  atomically. Codes last 30 minutes. After five minutes a new request can replace
+  the previous code.
+- Go stores and validates opaque bearer sessions with 24-hour idle and seven-day
+  absolute expiry. Authenticated account-page activity refreshes the idle window
+  with a POST, at most once every five minutes. GET requests only read session
+  state. Logout revokes the current token before Next.js clears the cookie.
+- The Next.js account page requires a canonical server-only `ACCOUNT_WEB_ORIGIN`
+  (HTTPS in production). It exposes registration only when Go has a sender.
+  Go uses per-operation global minute budgets and a recipient cooldown for
+  verification email. These are provisional beta limits, not a public abuse
+  policy.
+- Before public registration, add the approved email adapter,
+  finalize per-client limits and expired-record cleanup, verify the
+  private API and HTTPS cookie in the deployment, and finish retention policy
+  under #19 and #21. The synchronous test sender shares response status and body
+  for existing and new addresses. Real delivery needs a design that also avoids
+  revealing the difference through request timing.
+
+## Second implementation slice
+
+- Password recovery requests return a generic response. Reset codes are random,
+  stored only by hash, valid for 15 minutes and subject to a five-minute
+  recipient cooldown. A resend after the cooldown supersedes the previous code.
+- Reset consumes the code, replaces the salted password hash and revokes every
+  session in one transaction. The reader signs in with the new password.
+- Signed-in password change requires the current password. It invalidates any
+  outstanding recovery code and revokes the previous sessions. The browser making
+  the change receives a new token with the previous session's absolute deadline.
+- Password updates, session issuance and reset-code issuance serialize on the
+  credential row. A login that verified a retired hash cannot insert a session
+  after revocation.
+- Both email flows use the same test-only sender boundary. The runtime leaves
+  recovery and public registration disabled pending delivery and launch safeguards.
+
 ## Consequences
 
 Readers keep full access without an account. Opaque sessions give simple, immediate
-revocation at the cost of one lookup per authenticated request. Whatever login
-method is chosen, the project takes on personal data, abuse handling and, for
-password login, recovery and hashing responsibilities. Recovery and the login
-method both depend on decisions about email delivery and hosting that are still open.
+revocation at the cost of one lookup per authenticated request. The project
+takes on personal data, abuse handling, password hashing and recovery
+responsibilities, and an external dependency on Resend for email delivery. Real
+delivery depends on a verified sending domain, approved activation and the hosting
+decision (#20), which are still open.
 
 ## Revisit when
 
-Bryan changes the login direction or selects an email-delivery channel; hosting (#20) determines
+The login direction changes, the sending domain is verified and real email delivery
+is approved; hosting (#20) determines
 whether rate limiting and the private Go API boundary can be enforced outside the
 application; #18 needs account-synchronized preferences; or measured session lookup
 cost justifies reconsidering the session model.
 
-## Open questions for Bryan
+## Questions
 
-1. Should the account identifier be an email address (needed for recovery and
-   later notifications) or a separate username with optional email?
-2. Is launching without account recovery acceptable, or is email delivery a
-   prerequisite for accounts?
-3. Idle and absolute session lifetimes, and whether a pepper is wanted.
-4. Approval to add `golang.org/x/crypto` if password login is chosen.
-5. Which retention and deletion commitments should be written in the product
-   documentation?
-6. Is rejecting state-changing requests with a missing `Origin` (unless
-   `Sec-Fetch-Site` is `same-origin`) acceptable, given that the framework default
-   lets them through?
+Resolved in the discussion on #17:
+
+1. Account identifier: email. A public username can be added later if needed.
+2. Verification and recovery: Resend email for both, available before public
+   registration opens.
+3. Session lifetimes: 24-hour idle and 7-day absolute. No pepper until there is a
+   rotation plan.
+4. `golang.org/x/crypto` is approved for Argon2id.
+5. Deletion: current password plus explicit confirmation, with immediate session
+   revocation.
+6. Missing `Origin`: accepted only when `Sec-Fetch-Site` is `same-origin`.
+
+Still open:
+
+- Log and backup retention for deleted accounts (#19, #21), before public
+  registration opens.
+- Final Argon2id parameters, after benchmarking.
+- A pepper rotation plan, if a pepper is wanted later.
+- Where rate limits are enforced (#20).
+- Whether to check new passwords against known breached passwords.

@@ -1,13 +1,21 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useCallback, type ReactNode } from "react";
+import Link from "next/link";
+import { createContext, useContext, useActionState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import { PersonIcon } from "@radix-ui/react-icons";
 import { setPlatformLanguage } from "@/app/actions/language";
 import { useI18n } from "./i18n-provider";
 
 const options = [{ value: "pt-BR", label: "Português" }, { value: "en", label: "English" }, { value: "es", label: "Español" }];
 
+const AccountAccessContext = createContext(false);
+
+export function AccountAccessProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
+  return <AccountAccessContext value={enabled}>{children}</AccountAccessContext>;
+}
+
 export function AccountMenu({ children }: { children: ReactNode }) {
+  const accountEnabled = useContext(AccountAccessContext);
   const { locale, messages: m } = useI18n();
   const [state, action, pending] = useActionState(setPlatformLanguage, { error: false });
   const details = useRef<HTMLDetailsElement>(null);
@@ -56,9 +64,11 @@ export function AccountMenu({ children }: { children: ReactNode }) {
   }}>
     <summary title={m.accountMenu} aria-label={m.accountMenu}><PersonIcon aria-hidden="true" /></summary>
     <div className="account-menu-panel" data-lenis-prevent>
-      <section className="preference-section" aria-label={m.accountAccess}>
+      <section className="preference-section" aria-label={accountEnabled ? m.account : m.accountAccess}>
+        {accountEnabled ? <Link href="/account" className="text-link" prefetch={false}>{m.account}</Link> : <>
         <h2 className="account-menu-heading">{m.account}<span>{m.soon}</span></h2>
         <div className="account-menu-actions"><button type="button" disabled>{m.signIn}</button><button type="button" disabled>{m.register}</button></div>
+        </>}
       </section>
       <section className="preference-section" aria-label={m.platformLanguage}><h2>{m.platformLanguage}</h2>
       <p className="preference-help">{m.platformLanguageHelp}</p>

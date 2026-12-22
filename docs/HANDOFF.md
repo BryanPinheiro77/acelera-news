@@ -1,3 +1,25 @@
+## Accounts, first two slices — issue #17 / PR #69
+
+ADR 0023 records the agreed design. Migration 025 and the private Go accounts
+API implement email-first registration, verification, Argon2id credentials and
+opaque PostgreSQL sessions. Migration 026 adds single-use password recovery
+codes. A reset revokes all sessions, while a signed-in change requires the
+current password and rotates the current session without extending its absolute
+deadline. Both operations invalidate previous recovery codes. Login issuance
+rechecks the verified credential under the same row lock as password updates.
+Next.js owns cookie changes and the origin checks.
+The PR review follow-up sets a 12-character password minimum, validates
+Bearer authentication at the Go boundary and supports bounded Argon2id
+parameter upgrades on successful login without weakening existing hashes.
+
+Set the web server's `ACCOUNT_WEB_ORIGIN` to its exact origin to expose the
+account entry point (for example `http://127.0.0.1:3000` with `next dev`).
+Production requires HTTPS. The normal Go runtime has no email sender.
+Registration and recovery are exercised with synthetic data and a test sender.
+Their public launch still depends on approved delivery, retention and launch
+safeguards. Permanent deletion is the third slice.
+See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
+
 ## First production deploy and worker fixes — #123 (2026-12-22)
 
 PR #122 merged at `ff8ac10` after five PR Reviewer rounds (final assessment

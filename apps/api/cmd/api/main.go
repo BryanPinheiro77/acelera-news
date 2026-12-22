@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/accounts"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
@@ -53,6 +54,7 @@ func run() error {
 	// Newsletter constructors remain disabled. No address, token secret, mail
 	// credential or scheduler is activated by starting the ordinary API.
 	mux := http.NewServeMux()
+	mux.Handle("/v1/accounts/", accounts.New(pool, nil).Handler())
 	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletterdelivery.New(pool, nil, ""), os.Getenv("SITE_URL")))
 	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
 	server := &http.Server{
