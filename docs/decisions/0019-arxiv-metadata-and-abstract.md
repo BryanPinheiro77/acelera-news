@@ -47,6 +47,10 @@ cannot guarantee coordination across machines; keep live execution disabled
 until a shared scheduling boundary exists. Combined feeds have a documented
 2,000-result ceiling; no completeness/backfill guarantee follows from one fetch.
 
+Amended 2026-12-22 (#134): the body bound is 8 MiB. A full announcement of
+1,974 entries reached 4.3 MB, so 2 MiB rejected it and no paper was collected
+that day. The 2,000-entry bound stays, matching arXiv's own ceiling.
+
 ## Alternatives and consequences
 
 Storing only the current short excerpt loses research context and misses changes
