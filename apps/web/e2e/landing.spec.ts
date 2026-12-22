@@ -514,6 +514,59 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await expect(rows.last()).not.toHaveAttribute("data-reveal-pending");
 });
 
+// Text the server already painted on screen must not hide to replay an entrance
+// once the page hydrates, at any scroll position the reader lands on.
+test("blocks already on screen never hide after hydration", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const hidden: string[] = [];
+    (window as unknown as { hiddenAfterPaint: string[] }).hiddenAfterPaint = hidden;
+    new MutationObserver((records) => {
+      for (const record of records) {
+        const node = record.target as HTMLElement;
+        if (!node.hasAttribute("data-reveal-pending") || node.closest(".cover-stage")) continue;
+        const box = node.getBoundingClientRect();
+        if (box.top < innerHeight && box.bottom > 0) hidden.push(node.className || node.tagName);
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-reveal-pending"] });
+  });
+  for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+    await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => (window as unknown as { hiddenAfterPaint: string[] }).hiddenAfterPaint)).toEqual([]);
+  }
+});
+
+// Scrolling back up rewinds a block only once it is entirely below the
+// viewport; while part of it is visible it stays shown.
+test("scrolling back keeps partly visible blocks shown", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
+  const target = page.locator(".landing-direction dl > div").last();
+  const scrollTop = (offset: number) => target.evaluate(async (node, offset) => {
+    document.documentElement.style.scrollBehavior = "auto";
+    window.scrollTo(0, node.getBoundingClientRect().top + scrollY - offset);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  }, offset);
+  await scrollTop(200);
+  await expect(target).not.toHaveAttribute("data-reveal-pending");
+  await expect.poll(() => target.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  // 80px of the block still visible at the bottom: it must not hide.
+  await scrollTop(900 - 80);
+  await page.waitForTimeout(1500);
+  await expect(target).not.toHaveAttribute("data-reveal-pending");
+  expect(await target.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+  // Entirely below the viewport: now it rewinds.
+  await scrollTop(900 + 40);
+  await expect(target).toHaveAttribute("data-reveal-pending", "", { timeout: 5000 });
+});
+
 test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

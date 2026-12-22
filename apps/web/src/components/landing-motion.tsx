@@ -51,7 +51,8 @@ export function LandingMotion() {
     const motions = new Map<HTMLElement, { animation: Animation; target: "shown" | "hidden" }>();
     const oneShots = new Set<Animation>();
     const observed = new Set<HTMLElement>();
-    // Blocks already on screen at load still play their entrance once.
+    // Blocks the reader has seen; text already on screen at load never hides
+    // to replay an entrance, which read as a flash after hydration.
     const seen = new WeakSet<HTMLElement>();
     // Blocks currently above the fold. A jump (anchor link, fast fling) can move
     // one straight below without an intersection change, so scroll rechecks them.
@@ -139,11 +140,16 @@ export function LandingMotion() {
           if (first) compose(element);
           continue;
         }
-        if (first && !element.hasAttribute("data-reveal-pending") && motionAllowed()) element.setAttribute("data-reveal-pending", "");
         if (entry.isIntersecting) above.delete(element);
         if (entry.isIntersecting) drive(element, true, element.matches(cascade) ? Math.min(order++, 5) * milliseconds("--dur-stagger") : 0);
         // Only a block that sinks back below the fold rewinds; one scrolled past upwards stays.
-        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) { above.delete(element); drive(element, false); }
+        // Below the trigger band. A seen block rewinds only once it is entirely
+        // below the viewport; while part of it still shows, scrolling rechecks
+        // it. Text painted on screen at load and not yet seen stays as it is.
+        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) {
+          if (entry.boundingClientRect.top >= window.innerHeight) { above.delete(element); if (seen.has(element)) drive(element, false); }
+          else if (seen.has(element)) above.add(element);
+        }
         // Scrolled past without being seen (a jump downwards): never leave it hidden above.
         else { above.add(element); if (element.hasAttribute("data-reveal-pending")) showNow(element); }
       }
@@ -151,16 +157,18 @@ export function LandingMotion() {
     let observer = createObserver();
     function recheckAbove() {
       aboveFrame = 0;
-      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight - inset) { above.delete(element); drive(element, false); }
+      // Rewind only text that is no longer visible at all.
+      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight) { above.delete(element); drive(element, false); }
     }
     function scrolled() { if (above.size && !aboveFrame) aboveFrame = requestAnimationFrame(recheckAbove); }
     const selector = "[data-landing-reveal], [data-landing-watch]";
     function register(element: HTMLElement) {
       if (observed.has(element)) return;
       observed.add(element);
-      // Only below-fold blocks wait. Initially visible content never depends on
-      // an observer callback, and reduced motion always keeps content visible.
-      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - inset && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      // Only blocks entirely below the viewport wait. Anything the server
+      // already painted on screen stays put, and reduced motion always keeps
+      // content visible.
+      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight && !preference.matches) element.setAttribute("data-reveal-pending", "");
       observer.observe(element);
     }
     function visit(node: HTMLElement, action: (element: HTMLElement) => void) {
