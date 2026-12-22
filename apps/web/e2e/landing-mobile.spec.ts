@@ -58,7 +58,8 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   // Past the end every page but the last has turned and the paper scrolls on.
   await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 6 + 200, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 1, 1, 1, 0]);
-  // Every print has loaded by now, and the paper matches the pages they left.
+  // Once every print has loaded, the paper matches the pages they left.
+  await expect.poll(() => root.locator(".paper-page img").evaluateAll((nodes) => nodes.every((node) => (node as HTMLImageElement).complete && (node as HTMLImageElement).naturalWidth > 0))).toBe(true);
   await expect.poll(() => root.evaluate((node) => {
     const all = Array.from(node.querySelectorAll<HTMLElement>(".paper-page"));
     for (const one of all) one.style.minHeight = "0px";

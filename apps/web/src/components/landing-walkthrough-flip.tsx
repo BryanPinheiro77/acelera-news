@@ -19,8 +19,8 @@ export function LandingWalkthroughFlip() {
     const intro = root?.querySelector<HTMLElement>(".walkthrough-intro");
     const book = root?.querySelector<HTMLElement>(".paper-book");
     const pages = Array.from(book?.querySelectorAll<HTMLElement>(".paper-page") ?? []);
-    // Prints load lazily, and a loaded print can be a little shorter than the
-    // space reserved for it, so each load measures the pages again.
+    // Prints load lazily, and a loaded or failed print can be shorter than the
+    // space reserved for it, so each one measures the pages again.
     const prints = Array.from(book?.querySelectorAll("img") ?? []);
     if (!root || !intro || !book || pages.length < 2) return;
     const narrow = matchMedia("(max-width: 700px)");
@@ -147,7 +147,7 @@ export function LandingWalkthroughFlip() {
     void document.fonts.ready.then(measure);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", measure);
-    for (const print of prints) print.addEventListener("load", measure);
+    for (const print of prints) { print.addEventListener("load", measure); print.addEventListener("error", measure); }
     narrow.addEventListener("change", measure);
     reduced.addEventListener("change", measure);
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -156,7 +156,7 @@ export function LandingWalkthroughFlip() {
       clear();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", measure);
-      for (const print of prints) print.removeEventListener("load", measure);
+      for (const print of prints) { print.removeEventListener("load", measure); print.removeEventListener("error", measure); }
       narrow.removeEventListener("change", measure);
       reduced.removeEventListener("change", measure);
       document.removeEventListener("visibilitychange", visibilityChanged);
