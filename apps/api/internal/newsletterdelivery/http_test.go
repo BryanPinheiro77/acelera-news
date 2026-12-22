@@ -80,3 +80,18 @@ func TestHandlerAcceptsTheCanonicalSiteOrigin(t *testing.T) {
 		}
 	}
 }
+
+func TestSiteOriginMatchesBrowserOrigins(t *testing.T) {
+	for raw, want := range map[string]string{
+		"https://Site.Fixture.Invalid/":      "https://site.fixture.invalid",
+		"https://site.fixture.invalid:443":   "https://site.fixture.invalid",
+		"https://site.fixture.invalid:8443/": "https://site.fixture.invalid:8443",
+		"https://[::1]/":                     "https://[::1]",
+		"https://[2001:DB8::1]:8443":         "https://[2001:db8::1]:8443",
+		"https://[::1]:443/":                 "https://[::1]",
+	} {
+		if got, err := siteOrigin(raw); err != nil || got != want {
+			t.Fatalf("%s: %q %v", raw, got, err)
+		}
+	}
+}

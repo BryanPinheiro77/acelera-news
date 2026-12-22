@@ -114,6 +114,9 @@ func siteOrigin(raw string) (string, error) {
 	}
 	// The same origin browsers send: lowercase host, no default port.
 	host := strings.ToLower(u.Hostname())
+	if strings.Contains(host, ":") {
+		host = "[" + host + "]" // IPv6 literals keep their brackets.
+	}
 	if port := u.Port(); port != "" && port != "443" {
 		host += ":" + port
 	}
