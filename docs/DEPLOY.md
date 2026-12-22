@@ -6,7 +6,8 @@ Stack files live in [`deploy/`](../deploy); images are built by the
 
 ## 1. Prepare the VPS (once)
 
-On a fresh Hostinger KVM VPS with Ubuntu 24.04, as root:
+On a fresh Hostinger KVM VPS with Ubuntu 26.04 LTS (24.04 also works), with
+your own SSH key added in the panel, as root:
 
 ```sh
 apt-get update && apt-get -y upgrade
@@ -16,7 +17,16 @@ usermod -aG docker deploy   # docker access is root-equivalent; keep this key sa
 install -d -o deploy -g deploy -m 750 /opt/acelera-news /opt/acelera-news/backups
 install -d -o deploy -g deploy -m 700 /home/deploy/.ssh
 ufw allow OpenSSH && ufw allow 80/tcp && ufw allow 443 && ufw --force enable
+# Keys only. The file sorts before the image's 50-cloud-init.conf, which enables
+# passwords; sshd keeps the first value it reads.
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin prohibit-password\n' \
+  > /etc/ssh/sshd_config.d/01-acelera-hardening.conf
+sshd -t && systemctl reload ssh
 ```
+
+Before closing the session, open a new one to confirm your key still logs in.
+Skip Hostinger's Docker Manager and malware scanner: Docker comes from the
+script above, and the scanner targets PHP hosting while using scarce memory.
 
 Turn on Hostinger's automatic snapshots/backups for the VPS in its panel.
 
