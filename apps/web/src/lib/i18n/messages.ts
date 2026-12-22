@@ -248,7 +248,7 @@ const entries = {
   landingAnswerLanguage: ["Sim. A interface tem português, inglês e espanhol. Quando uma publicação tem tradução feita por IA, ela aparece identificada, e o texto original continua a um clique.", "Yes. The interface is available in Portuguese, English and Spanish. When a publication has an AI translation, it is labeled, and the original text stays one click away.", "Sí. La interfaz está en portugués, inglés y español. Cuando una publicación tiene una traducción hecha por IA, aparece identificada y el texto original sigue a un clic."],
   landingQuestionNext: ["O que ainda está em preparação?", "What is still in preparation?", "¿Qué sigue en preparación?"],
   landingAnswerNext: ["Contas, interesses por assunto, notificações e um assistente vêm nas próximas etapas. A leitura continua aberta enquanto isso.", "Accounts, topic interests, notifications and an assistant come in later stages. Reading stays open in the meantime.", "Cuentas, intereses por tema, notificaciones y un asistente llegan en próximas etapas. Mientras tanto, la lectura sigue abierta."],
-  discoverProject: ["Conhecer o projeto", "Discover the project", "Conocer el proyecto"],
+  heroFeed: ["Ver as notícias de hoje", "See today's news", "Ver las noticias de hoy"],
   construction: ["Feed, busca e leitura abertos. Novas funções em preparação.", "Feed, search and reading are open. More features are on the way.", "Feed, búsqueda y lectura abiertos. Nuevas funciones en preparación."],
   coverLabel: ["Acelera News: tecnologia, pesquisa e mercado", "Acelera News: technology, research and business", "Acelera News: tecnología, investigación y mercado"],
   coverRegion: ["BRASIL + MUNDO", "BRAZIL + WORLD", "BRASIL + MUNDO"],
