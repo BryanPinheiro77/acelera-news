@@ -108,3 +108,23 @@ test("phones keep stacked pages with reduced motion, without JavaScript and abov
   await expect(tablet.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
   await wide.close();
 });
+
+test("phones never widen the page while side panels slide in", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  const widest = await page.evaluate(async () => {
+    let widest = 0;
+    for (const selector of [".why-solution", ".landing-direction dl > div:last-child"]) {
+      document.querySelector(selector)!.scrollIntoView({ block: "center" });
+      const start = performance.now();
+      while (performance.now() - start < 1500) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        widest = Math.max(widest, document.documentElement.scrollWidth);
+      }
+    }
+    return widest;
+  });
+  expect(widest).toBeLessThanOrEqual(390);
+});

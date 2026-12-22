@@ -22,6 +22,10 @@ const lightVariant: Partial<Record<Variant, Variant>> = { wipe: "fade", "wipe-x"
 
 function variantOf(element: HTMLElement, light: boolean): Variant {
   const chosen = pickVariant(element);
+  // A block that would slide in past the right edge of the page (a full-width
+  // block on phones) widens the page while it moves, so the page can be
+  // dragged sideways; it slides in from the left instead.
+  if (chosen === "slide-right" && element.getBoundingClientRect().right + 56 > document.documentElement.clientWidth) return "slide-left";
   return light ? lightVariant[chosen] ?? chosen : chosen;
 }
 

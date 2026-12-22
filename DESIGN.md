@@ -107,7 +107,10 @@ paper is pinned below the section heading and each page turns over its left
 edge onto the next with the desktop spring, darkening as it stands edge-on.
 Pages take the tallest page's height, so stories print their quote and briefs;
 phones shorter than 640px drop the briefs, and a page that still does not fit,
-reduced motion or no script keep the stacked pages.
+reduced motion or no script keep the stacked pages. In the two-page book, a
+print shrinks to the room on its page instead of being cropped; with the tall
+phone-layout prints (below 1280px wide or 800px tall) the print page drops its
+column so the print stays legible.
 
 Jersey 10 is an experimental wordmark face in the /brand study only. It approximates
 the pixel character of Bryan's Discord reference; the source font is unidentified.

@@ -589,7 +589,15 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .landing-walkthrough[data-paper-book] .paper-cast-right { left: 50%; opacity: var(--cast-right, 0); background: linear-gradient(to right, color-mix(in srgb, var(--news-shade) 38%, transparent), color-mix(in srgb, var(--news-shade) 8%, transparent) 45%, transparent 80%); }
 .landing-walkthrough[data-paper-book] .paper-cast-left { left: 0; opacity: var(--cast-left, 0); background: linear-gradient(to left, color-mix(in srgb, var(--news-shade) 38%, transparent), color-mix(in srgb, var(--news-shade) 8%, transparent) 45%, transparent 80%); }
 /* The print keeps its full width; when it is taller than the free space it is cut at the bottom only. */
-.landing-walkthrough[data-paper-book] .paper-shot { flex: 0 1 auto; min-height: 0; width: 100%; object-fit: cover; object-position: top center; }
+/* The print shrinks to the room left on its page instead of being cropped:
+   the picture takes the free height and the image keeps its proportions. */
+.landing-walkthrough[data-paper-book] .paper-picture { display: flex; flex: 1 1 0; min-height: 0; justify-content: center; align-items: flex-start; }
+.landing-walkthrough[data-paper-book] .paper-shot { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+/* Tall phone-layout prints (same breakpoint as their <source>) need the whole
+   page height to stay legible; the print page drops its column. */
+@media (max-width: 1279px), (max-height: 799px) {
+  .landing-walkthrough[data-paper-book] .paper-right .paper-column { display: none; }
+}
 .landing-walkthrough[data-paper-book] .paper-hint { display: block; margin-top: 0.25rem; font-size: 0.75rem; color: var(--muted); text-align: center; }
 @media (max-width: 700px) {
   .paper-book { grid-template-columns: 1fr; --pu: 1cqi; }
