@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -107,6 +108,7 @@ func discover(ctx context.Context, db interface {
 		for i, topic := range raw {
 			item.Topics[i] = Topic(topic)
 		}
+		item.PeerReviewed = sources.PeerReviewed(item.SourceID)
 		items = append(items, item)
 	}
 	if rows.Err() != nil {

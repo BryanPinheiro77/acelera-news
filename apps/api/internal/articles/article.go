@@ -31,4 +31,6 @@ type Article struct {
 	// PartialSummary means the summary was reduced to its verified sentences
 	// (ADR 0042); readers should say so.
 	PartialSummary bool `json:"partial_summary,omitempty"`
+	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
+	PeerReviewed bool `json:"peer_reviewed,omitempty"`
 }

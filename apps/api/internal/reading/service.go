@@ -11,6 +11,7 @@ import (
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
 var ErrPreference = errors.New("invalid reading preference")
@@ -57,6 +58,8 @@ type Document struct {
 	Content           *Text                           `json:"content"`
 	// PartialSummary: the summary holds only verified sentences (ADR 0042).
 	PartialSummary bool `json:"partial_summary,omitempty"`
+	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
+	PeerReviewed bool `json:"peer_reviewed,omitempty"`
 }
 
 type Research struct {
@@ -120,7 +123,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 			}
 		}
 	}
-	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL,
+	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID),
 		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,

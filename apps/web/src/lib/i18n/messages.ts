@@ -139,6 +139,7 @@ const entries = {
   discoveryNav: ["Notícias, papers e tópicos", "News, papers and topics", "Noticias, papers y temas"],
   securityAdvisory: ["Aviso de vulnerabilidade", "Vulnerability advisory", "Aviso de vulnerabilidad"],
   peerReviewUnknown: ["Revisão por pares não informada", "Peer review not specified", "Revisión por pares no indicada"],
+  peerReviewed: ["Revisado por pares", "Peer reviewed", "Revisado por pares"],
   discoveryEmptyTitle: ["Nenhuma publicação nesta seleção.", "No publications match this selection.", "No hay publicaciones en esta selección."],
   discoveryEmptyDetail: ["Tente outros tópicos ou selecione Todos. Novas publicações aparecerão aqui quando estiverem disponíveis.", "Try other topics or select All. New publications will appear here when available.", "Prueba otros temas o selecciona Todos. Las nuevas publicaciones aparecerán aquí cuando estén disponibles."],
   invalidFilters: ["Não foi possível usar estes filtros.", "These filters could not be applied.", "No se pudieron aplicar estos filtros."],

@@ -83,6 +83,11 @@ func TestProceedingsPublishBalancedRecentPapers(t *testing.T) {
 		WHERE a.source_id LIKE 'sbc-%' AND t.target_language='en'`).Scan(&queued); err != nil || queued != DailyProceedingsLimit {
 		t.Fatalf("translation intents: %d %v", queued, err)
 	}
+	// The public listing marks them peer-reviewed; arXiv papers stay unmarked.
+	listed, err := articles.Store{Pool: pool}.ListPublished(ctx, 50, 0)
+	if err != nil || len(listed) != DailyProceedingsLimit || !listed[0].PeerReviewed {
+		t.Fatalf("listing: %d %v", len(listed), err)
+	}
 	again, err := round.Run(ctx)
 	if again.Published != 0 || again.Collected != 0 {
 		t.Fatalf("second pass exceeded the cap or stored unchanged papers: %+v %v", again, err)
