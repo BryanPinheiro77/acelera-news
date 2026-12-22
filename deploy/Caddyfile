@@ -1,5 +1,6 @@
 # SITE_ADDRESS is ":80" until a domain exists (HTTP by IP), then the domain
-# name, for which Caddy obtains and renews HTTPS certificates automatically.
+# name and its www name ("example.com.br, www.example.com.br"), for which
+# Caddy obtains and renews HTTPS certificates automatically.
 # While a release restarts Next.js, hold requests for up to 10 seconds
 # instead of answering 502.
 (web) {
@@ -10,6 +11,9 @@
 }
 
 {$SITE_ADDRESS} {
+	# The www name only sends readers to the bare domain.
+	@www header_regexp www Host (?i)^www\.([^:]+)
+	redir @www https://{re.www.1}{uri} 308
 	encode zstd gzip
 	header {
 		Strict-Transport-Security "max-age=31536000"

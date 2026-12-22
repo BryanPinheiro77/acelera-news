@@ -140,9 +140,11 @@ by itself and returns to the same reading position.
 
 ## 5. Domain (later)
 
-Point an `A` record at the VPS IP, then set `SITE_ADDRESS=noticias.example.com`
-and `SITE_URL=https://noticias.example.com` in `.env` and run a release. Caddy
-obtains and renews the certificate automatically. Search engines may index the
+Point `A` records for the domain and its `www` name at the VPS IP, then set
+`SITE_ADDRESS=noticias.example.com, www.noticias.example.com` and
+`SITE_URL=https://noticias.example.com` in `.env` and run a release. Caddy
+obtains and renews both certificates automatically and sends the `www` name to
+the bare domain. Search engines may index the
 site only from then on: `robots.txt` disallows everything while `SITE_URL` is an
 IP or plain HTTP.
 
