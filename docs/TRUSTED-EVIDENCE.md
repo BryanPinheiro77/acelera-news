@@ -3,13 +3,13 @@
 [ADR 0036](decisions/0036-broad-tech-verification-policy.md) lets DeepSeek
 search the web for evidence, but only documents classified by this registry
 can count as support. The registry lives in `apps/api/internal/trustedevidence`
-(version `trusted-evidence-v4`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech). A model never assigns a tier.
+(version `trusted-evidence-v5`, [ADR 0039](decisions/0039-registry-expansion-and-incident-evidence.md); v4 adds official sources found missing in qualification and refuses forge issues, pull requests, discussions and wikis as owner speech; v5 adds company newsrooms, [ADR 0054](decisions/0054-technology-scope-and-company-newsrooms.md)). A model never assigns a tier.
 
 ## Tiers
 
 | Tier | Meaning | Examples |
 |---|---|---|
-| `primary` (328 entries, 190 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
+| `primary` (349 entries, 203 subjects) | Official channel of a named subject; supports claims about that subject | go.dev for Go, openai.com for OpenAI, IBGE news for IBGE, a company's careers site for its openings |
 | `security_authority` (29) | Official vulnerability records | CISA, NVD, CVE, CERT.br, CERT-FR, NCSC, GitHub Advisories, OSV |
 | `research` (26) | Research archives and venues; supports what a study reports | arXiv, ACM DL, IEEE Xplore, OpenReview PDFs, Nature |
 | `trusted_outlet` (49) | Established technology or news outlets; two independent ones support a general fact or a security incident | InfoQ, Ars Technica, Reuters, BleepingComputer, The Record, Tecnoblog, Folha |
