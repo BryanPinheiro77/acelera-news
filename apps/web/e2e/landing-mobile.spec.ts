@@ -48,20 +48,30 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   const turns = () => pages.evaluateAll((nodes) => nodes.map((node) => Number(node.style.getPropertyValue("--turn") || 0)));
   expect(await turns()).toEqual([0, 0, 0, 0, 0, 0, 0]);
   const pinAt = await page.evaluate(() => scrollY + document.querySelector(".walkthrough-intro")!.getBoundingClientRect().bottom - Number.parseFloat(document.querySelector<HTMLElement>(".landing-walkthrough")!.style.getPropertyValue("--flip-top")));
+  // Scrolls jump: the landing scrolls smoothly, and Firefox keeps a smooth
+  // scroll going after the paper moves the reader.
   // Halfway through the scroll: the first pages have turned, the rest wait, in order.
-  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 3), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 3, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   const screen = await root.locator(".walkthrough-screen").boundingBox();
   expect(Math.abs(screen!.y - Number.parseFloat(await root.evaluate((node) => node.style.getPropertyValue("--flip-top"))))).toBeLessThan(2);
   // Past the end every page but the last has turned and the paper scrolls on.
-  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 6 + 200), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 6 + 200, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 1, 1, 1, 0]);
+  // Every print has loaded by now, and the paper matches the pages they left.
+  await expect.poll(() => root.evaluate((node) => {
+    const all = Array.from(node.querySelectorAll<HTMLElement>(".paper-page"));
+    for (const one of all) one.style.minHeight = "0px";
+    const height = Math.max(...all.map((one) => one.offsetHeight));
+    for (const one of all) one.style.removeProperty("min-height");
+    return node.style.getPropertyValue("--flip-height") === height + "px";
+  })).toBe(true);
   // Turned pages lie outside the paper without widening the page (landing
   // reveals elsewhere can widen it for a frame, so wait for them).
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   // A phone toolbar showing or hiding changes only the height: the reader stays
   // on the same page and the paper stays pinned.
-  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 3), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 3, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   const before = await page.evaluate(() => scrollY);
   await page.setViewportSize({ width: 390, height: 750 });
@@ -73,7 +83,7 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   // Mid-turn, re-centring the paper for a new height must not move the page.
-  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 2.6), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 2.6, behavior: "instant" }), pinAt);
   await page.waitForTimeout(2000);
   expect((await turns())[2]).toBeGreaterThan(0.55);
   expect((await turns())[2]).toBeLessThan(0.95);
@@ -82,7 +92,7 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   await page.waitForTimeout(1500);
   expect(Math.abs((await turns())[2] - partial)).toBeLessThan(0.02);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.evaluate((y) => scrollTo(0, y + 0.55 * innerHeight * 3), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y + 0.55 * innerHeight * 3, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   // Switching to stacked pages (too short a screen, or reduced motion) and
   // back keeps the reader on the same page.
@@ -96,7 +106,7 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
     await expect.poll(async () => (await turns()).map((turn) => Math.round(turn))).toEqual([1, 1, 1, 0, 0, 0, 0]);
   }
   // Back to the top turns the pages back.
-  await page.evaluate((y) => scrollTo(0, y - 200), pinAt);
+  await page.evaluate((y) => scrollTo({ top: y - 200, behavior: "instant" }), pinAt);
   await expect.poll(async () => (await turns()).every((turn) => turn < 0.01)).toBe(true);
 });
 
