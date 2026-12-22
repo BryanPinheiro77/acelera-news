@@ -39,8 +39,9 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
   Each container receives only what it uses; the provider key reaches the
   worker alone.
   GitHub holds only the SSH deploy key, the VPS address and its host key.
-- **Domain:** none yet. `SITE_ADDRESS=:80` serves HTTP by IP; setting a domain
-  name makes Caddy obtain and renew HTTPS certificates automatically.
+- **Domain:** `aceleranews.com.br` since 2026-12-22, registered at Registro.br.
+  Until then `SITE_ADDRESS=:80` served HTTP by IP. With the domain set, Caddy
+  obtains and renews HTTPS certificates automatically.
 - **Backups:** Hostinger snapshots of the whole VPS, plus a daily `pg_dump`
   kept for seven days on the VPS for database-only restores. Both live with the
   same provider; an off-site copy was declined for the beta.
