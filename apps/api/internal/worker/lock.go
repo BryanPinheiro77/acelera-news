@@ -18,6 +18,18 @@ const (
 	AdvisoriesLockKey   int64 = 7192046205
 )
 
+// MinPoolConns lets the five stages run together: each holds one connection
+// for its lock while its pass uses others, and health checks need one more.
+// pgxpool defaults to max(4, NumCPU), which starved concurrent stages on the
+// 1-vCPU production host (#123).
+const MinPoolConns = 16
+
+// SizePool raises the pool's connection limit to MinPoolConns; a larger
+// pool_max_conns in the database URL is kept.
+func SizePool(cfg *pgxpool.Config) {
+	cfg.MaxConns = max(cfg.MaxConns, MinPoolConns)
+}
+
 var ErrLockUnavailable = errors.New("worker stage lock unavailable")
 
 // AdvisoryLocker holds a session-level PostgreSQL advisory lock on a dedicated
