@@ -28,6 +28,12 @@ type Source struct {
 	// DefaultTopics classify a story until verification classifies it
 	// (issue: feed classification). IDs from the articles topic catalog.
 	DefaultTopics []string
+	// ContentType is "paper" for sources that only publish papers; empty
+	// means news, classified further by verification.
+	ContentType string
+	// PeerReviewed marks sources whose papers passed peer review before
+	// publication (conference proceedings), unlike preprints.
+	PeerReviewed bool
 }
 
 // sponsoredAuthors marks paid posts that publishers place in ordinary news

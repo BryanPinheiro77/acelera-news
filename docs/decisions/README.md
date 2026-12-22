@@ -67,6 +67,7 @@
 | [0049 — Weekly newsletter ranking](0049-newsletter-weekly-ranking.md) | AI editorial rubric; Go selects up to five current weekly highlights; offline ranking only, no email/provider activation |
 | [0050 — Newsletter consent and delivery](0050-newsletter-consent-and-delivery.md) | Account-free opt-in/confirmation, Monday 09:00 São Paulo, Resend, single-attempt delivery and 7/90-day retention; simulated only |
 | [0051 — Automatic deploy with approval](0051-automatic-deploy-with-approval.md) | Release after CI passes on main; deployment waits for approval in `production`; stale requests skip; `AUTO_DEPLOY` switch; supersedes manual-only releases |
+| [0052 — SBC OpenLib proceedings](0052-sbc-proceedings.md) | SBSeg, SBBD, SBES, BRACIS and ENIAC papers over OAI-PMH, published as peer-reviewed primary sources; last 90 days, 20/day in turn across events |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 

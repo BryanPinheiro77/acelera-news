@@ -1,3 +1,22 @@
+## SBC OpenLib proceedings — #132 (2026-12-22)
+
+Production runs `005d90f` (phone page turning, #128/#129). Bryan decided not
+to use `AUTO_DEPLOY`: every release is dispatched by hand and approved in
+`production`. He registered `aceleranews.com.br` at Registro.br with A records
+for the apex and `www`; #130 tracks the switch from the IP (PR #131 already
+sends `www` to the bare domain once `SITE_ADDRESS` lists both names). The
+Resend domain `news.aceleranews.com.br` (São Paulo, tracking off) and a
+`p=none` DMARC record were added; no API key exists and sending stays disabled.
+
+Bryan chose SBC OpenLib as the first peer-reviewed paper source
+([ADR 0052](decisions/0052-sbc-proceedings.md)): SBSeg, SBBD, SBES, BRACIS and
+ENIAC, published as primary sources, last 90 days, 20 papers a day in turn
+across events, labelled "Revisado por pares". `internal/sbc` harvests OAI-PMH;
+`primarysources.Proceedings` runs as the worker's sixth stage. A live harvest
+(180-day window) returned 927 papers; a local `-once` run with the 90-day
+window stored 545 BRACIS/ENIAC papers and published 20. ACL Anthology and
+OpenReview stay in #132 for later.
+
 ## First production deploy and worker fixes — #123 (2026-12-22)
 
 PR #122 merged at `ff8ac10` after five PR Reviewer rounds (final assessment
