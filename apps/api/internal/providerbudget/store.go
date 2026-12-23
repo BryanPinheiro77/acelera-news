@@ -17,7 +17,7 @@ import (
 )
 
 const PerRun = 32
-const PerDay = 512
+const PerDay = 2000
 
 var (
 	ErrInvalid     = errors.New("invalid provider budget input")
