@@ -11,9 +11,11 @@ test("admin page asks for the password, stays unindexed and shows nothing while 
   await expect(page.locator("main").getByRole("alert")).toHaveText("O painel não respondeu. Tente de novo em instantes.");
   expect((await context.cookies()).some((cookie) => cookie.name.includes("acelera-admin"))).toBe(false);
 
-  // Browsers refuse a __Host- cookie over plain HTTP, so send it as a header.
-  await page.setExtraHTTPHeaders({ cookie: `__Host-acelera-admin=${"A".repeat(43)}` });
-  await page.goto("/admin");
-  await expect(page.getByText("O painel de admin não está configurado neste servidor.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Newsletter" })).toHaveCount(0);
+  // Browsers refuse a __Host- cookie over plain HTTP, and WebKit drops an
+  // injected Cookie header, so send the session cookie over plain HTTP.
+  const response = await page.request.get("/admin", { headers: { cookie: `__Host-acelera-admin=${"A".repeat(43)}` } });
+  const html = await response.text();
+  expect(response.status()).toBe(200);
+  expect(html).toContain("O painel de admin não está configurado neste servidor.");
+  expect(html).not.toContain("admin-newsletter");
 });
