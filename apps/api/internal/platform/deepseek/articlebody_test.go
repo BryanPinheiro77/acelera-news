@@ -119,3 +119,26 @@ func TestArticleWritingMarksOnlyRefusalsBeforeSending(t *testing.T) {
 		t.Fatalf("uncertain dispatch marked as not sent: %v", err)
 	}
 }
+
+// An expired price review closes the gate before anything is sent; renewing
+// it reopens the gate.
+func TestArticleWritingGateFollowsThePriceReview(t *testing.T) {
+	expired := providerbudget.PriceBook{Version: providerbudget.PriceVersion, Production: true,
+		ReviewedAt: time.Now().Add(-31 * 24 * time.Hour), ValidUntil: time.Now().Add(-time.Hour)}
+	c := NewArticleProduction("synthetic", providerbudget.Store{}, "synthetic", expired)
+	if c.WritingEnabled() {
+		t.Fatal("expired review left writing enabled")
+	}
+	if _, _, err := c.WriteArticle(context.Background(), articleInput()); !errors.Is(err, articlebody.ErrNotSent) || !errors.Is(err, ErrDisabled) {
+		t.Fatalf("got %v", err)
+	}
+	renewed := providerbudget.PriceBook{Version: providerbudget.PriceVersion, Production: true,
+		ReviewedAt: time.Now().Add(-time.Hour), ValidUntil: time.Now().Add(time.Hour)}
+	if !NewArticleProduction("synthetic", providerbudget.Store{}, "synthetic", renewed).WritingEnabled() {
+		t.Fatal("renewed review left writing disabled")
+	}
+	var plain *Client
+	if plain.WritingEnabled() || New("synthetic").WritingEnabled() {
+		t.Fatal("writing enabled without its gate")
+	}
+}

@@ -31,8 +31,11 @@ type Reader interface {
 }
 
 // Writer is the budgeted provider call. It returns the model that answered.
+// WritingEnabled is false while the provider gate is closed, for example
+// after the price review expires; the round then records nothing.
 type Writer interface {
 	WriteArticle(ctx context.Context, request Request) (Response, string, error)
+	WritingEnabled() bool
 }
 
 type Round struct {
@@ -86,6 +89,10 @@ func (r Round) Run(ctx context.Context) (Result, error) {
 		return result, nil
 	}
 	writer := r.NewWriter(fmt.Sprintf("body-%s-%s", r.Now().UTC().Format("2006010215"), strings.ToLower(rand.Text()[:10])))
+	if !writer.WritingEnabled() {
+		result.Stopped = true
+		return result, nil
+	}
 	for _, c := range candidates {
 		if err := ctx.Err(); err != nil {
 			return result, err

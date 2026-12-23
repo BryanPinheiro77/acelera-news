@@ -80,6 +80,9 @@ blocked stories.
   - A budget refusal known to precede sending (busy ledger, limits, pricing) is
     recorded as `deferred`. It waits the same 30 minutes but does not count
     toward the three tries. An uncertain send always counts.
+  - While the provider gate is closed, for example after the price review
+    expires in a running worker, a round records nothing. Stories become
+    eligible again as soon as prices are reviewed.
   - Fetched page text, prompts and raw responses are never stored.
   - A body is saved only if the story is still published with the same content
     hash. A source edit invalidates the story, and its next publication gets a

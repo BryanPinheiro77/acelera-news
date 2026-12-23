@@ -64,7 +64,10 @@ func (f fakeReader) page(url string) (string, error) {
 type fakeWriter struct {
 	requests []Request
 	respond  func(Request) (Response, error)
+	disabled bool
 }
+
+func (f *fakeWriter) WritingEnabled() bool { return !f.disabled }
 
 func (f *fakeWriter) WriteArticle(_ context.Context, r Request) (Response, string, error) {
 	f.requests = append(f.requests, r)
@@ -237,5 +240,25 @@ func TestRoundDefersBudgetRefusalsBeforeSending(t *testing.T) {
 	}
 	if a := store.attempts[0]; a.outcome != "deferred" || a.reason != "budget_refused" {
 		t.Fatalf("%+v", a)
+	}
+}
+
+// A closed provider gate (an expired price review) records nothing, so the
+// stories stay eligible once prices are reviewed again.
+func TestRoundRecordsNothingWhileTheProviderGateIsClosed(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(12)}}
+	writer := &fakeWriter{respond: written, disabled: true}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/12": story("a")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 0 || len(store.attempts) != 0 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	// If the gate closes mid-round, the refusal is deferred, not a try.
+	writer = &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{}, errors.Join(ErrNotSent, errors.New("synthetic disabled"))
+	}}
+	result, err = round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(store.attempts) != 1 || store.attempts[0].outcome != "deferred" {
+		t.Fatalf("%+v %v %+v", result, err, store.attempts)
 	}
 }

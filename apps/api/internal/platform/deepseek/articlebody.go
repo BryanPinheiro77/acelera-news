@@ -13,11 +13,13 @@ import (
 // article-body stage uses (ADR 0058). The material is untrusted page text sent
 // for this one call; neither it nor the raw response is persisted here.
 func (c *Client) WriteArticle(ctx context.Context, input articlebody.Request) (articlebody.Response, string, error) {
+	// A closed gate (for example a price review that expired while the
+	// worker runs) refuses before anything is sent.
 	if c == nil || !c.articleWriting {
-		return articlebody.Response{}, "", ErrDisabled
+		return articlebody.Response{}, "", errors.Join(articlebody.ErrNotSent, ErrDisabled)
 	}
 	if err := c.checkEnabled(); err != nil {
-		return articlebody.Response{}, "", err
+		return articlebody.Response{}, "", errors.Join(articlebody.ErrNotSent, err)
 	}
 	if input.Validate() != nil {
 		return articlebody.Response{}, "", &Failure{Code: "invalid_article_body_input"}
@@ -45,6 +47,11 @@ func refusedBeforeSending(err error) bool {
 	var uncertain *executionFailure
 	var failure *Failure
 	return !errors.As(err, &uncertain) && errors.As(err, &failure) && failure != nil && strings.HasPrefix(failure.Code, "budget_")
+}
+
+// WritingEnabled reports whether WriteArticle may reach the provider now.
+func (c *Client) WritingEnabled() bool {
+	return c != nil && c.articleWriting && c.checkEnabled() == nil
 }
 
 // NewArticleProduction returns a production client that may also write article
