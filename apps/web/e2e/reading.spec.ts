@@ -237,3 +237,42 @@ test("an open topic panel highlights the hovered destination, not the selected o
   await page.mouse.move(700, 600);
   await expect(news).toHaveAttribute("aria-expanded", "false");
 });
+
+test("the language switch fits a narrow screen with an original outside the locales", async ({ page }) => {
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    await route.fulfill({ response, json: { ...document, original_language: "fr" } });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/articles/4");
+  const original = page.getByRole("button", { name: "Ver original" });
+  await expect(original).toBeVisible();
+  await expect(page.locator(".language-switch button")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await original.click();
+  await expect(original).toHaveAttribute("aria-pressed", "true");
+  await expect(original).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("rechecks a queued title translation without hiding the body", async ({ page }) => {
+  let requests = 0;
+  const body = { language: "pt-BR", paragraphs: ["Parágrafo fictício um.", "Parágrafo fictício dois.", "Parágrafo fictício três."],
+    sources: [{ url: "https://www.infoq.com/news/synthetic-ui-fixture-4/", name: "Fictional publisher — UI fixture", role: "original" }] };
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    requests++;
+    await route.fulfill({ response, json: requests === 1
+      ? { ...document, status: "queued", reason: "translation_missing", target_language: "pt-BR", display_language: "", translation_kind: "", content: null, body }
+      : { ...document, status: "translated", reason: "translation_matched", target_language: "pt-BR", display_language: "pt-BR", translation_kind: "machine",
+        content: { title: "Título sintético traduzido", summary: "Resumo sintético traduzido." }, body } });
+  });
+  await page.goto("/articles/4");
+  await expect(page.getByText(/^Título no idioma original: inglês/i)).toBeVisible();
+  await page.getByRole("button", { name: "Verificar novamente" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Título sintético traduzido" })).toBeVisible();
+  await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
+  await expect(page.getByRole("button", { name: "Verificar novamente" })).toHaveCount(0);
+});

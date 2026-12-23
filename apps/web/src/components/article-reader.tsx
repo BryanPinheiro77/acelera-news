@@ -51,7 +51,8 @@ function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; c
     {result === "error" ? <button className="feed-button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>{m.retry}</button> : null}
   </>;
   if (!result) return <><ReadingBack id={id} /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-meta" /><span className="skeleton-tools" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
-  return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { setResult(null); setAttempt((value) => value + 1); }} />;
+  // Rechecking a title translation keeps the body on screen until the new reading arrives.
+  return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { if (!result.body) setResult(null); setAttempt((value) => value + 1); }} />;
 }
 
 function ReadingBack({ preview = false, id }: { preview?: boolean; id: number }) {
@@ -123,7 +124,8 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
           <h2 className="reading-scope">{m.articleBodyScope}</h2>
           {/* The body is written in this language, not translated: only the title is. */}
           {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p>
-            : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {languageName(doc.original_language)}</p> : null}
+            : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {languageName(doc.original_language)}
+              {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <> <button type="button" className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button></> : null}</p> : null}
           <p className="reading-label">{m.articleBodyLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
           <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
         </> : doc.content ? <>
