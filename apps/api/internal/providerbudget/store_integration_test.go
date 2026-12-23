@@ -102,7 +102,13 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		// are stored in PostgreSQL, not attached to a client or a local clock.
 		fresh := providerbudget.Store{Pool: s.Pool}
 		run, id := fmt.Sprintf("run-%d", i/providerbudget.PerRun), fmt.Sprintf("op-%d", i)
-		r, err := fresh.Reserve(ctx, run, id, []string{"search", "fetch", "extract", "assess"}[i%4], fixtureQuote(t, []string{"search", "fetch", "extract", "assess"}[i%4]))
+		// Model calls are only mixed in early: their worst-case charges would
+		// reach the dollar limit before the attempt limit.
+		operation := []string{"search", "fetch", "extract", "assess"}[i%4]
+		if i >= providerbudget.PerRun*4 {
+			operation = []string{"search", "fetch"}[i%2]
+		}
+		r, err := fresh.Reserve(ctx, run, id, operation, fixtureQuote(t, operation))
 		must(t, err)
 		if !r.Day.Equal(utcDay) {
 			t.Fatal("reservation did not use database UTC day")
@@ -127,7 +133,7 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 	_, err := s.Reserve(ctx, "new-run", "day-exhausted", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrDayLimit)
 	runs, days, attempts := counts(t, s, ctx)
-	if runs != 512 || days != 512 || attempts != 512 {
+	if runs != providerbudget.PerDay || days != providerbudget.PerDay || attempts != providerbudget.PerDay {
 		t.Fatalf("partial or excess charges: %d %d %d", runs, days, attempts)
 	}
 	var leaked bool

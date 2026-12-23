@@ -1,7 +1,8 @@
 # Persistent provider attempt budget
 
 The PostgreSQL ledger in `internal/providerbudget` implements the accepted limits:
-32 attempts per backend-owned run and 512 attempts per application-wide UTC day.
+32 attempts per backend-owned run and 2,000 attempts per application-wide UTC day
+([ADR 0056](decisions/0056-daily-attempt-limit.md); 512 before).
 Migration 002 adds the gate, run/day counters and attempt history; 003 adds recovery
 and ownership; 004 adds currency accounting. Apply these additive migrations through
 the existing explicit migration command. Previously applied files remain immutable.
@@ -107,7 +108,7 @@ make check-api-db
 ```
 
 Tests create/drop random isolated schemas and use no paid service. Coverage includes
-the exact 32/512 boundaries, concurrent final-slot reservations, unresolved-work
+the exact 32/2,000 boundaries, concurrent final-slot reservations, unresolved-work
 exclusion, repeated dispatch/finish/cancel, cancellation while awaiting a lock,
 database UTC dates, original-day refunds, nullable usage and reconnecting all
 application connections to persisted state.

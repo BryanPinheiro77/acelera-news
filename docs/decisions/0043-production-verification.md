@@ -27,7 +27,7 @@ Bryan decided on 2026-12-15:
    safe.
 2. **Budget.** Production keeps the limits already in code:
    - USD 0.25 per run (also 32 calls per run);
-   - USD 2 per day (also 512 calls per day);
+   - USD 2 per day (also 512 calls per day, 2,000 since ADR 0056);
    - USD 30 per month.
 
    The qualification runs cost about USD 0.003 per story, so the daily limit
