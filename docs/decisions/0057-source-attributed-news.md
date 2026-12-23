@@ -53,7 +53,10 @@ Bryan chose the first option on 2026-12-23.
 5. **Recovery.** If a failure interrupts publication after the result was
    applied, each round's recovery pass (at most 20 stories, no provider calls)
    completes `insufficient_evidence` attributions, as does replaying the same
-   attempt. A `retrieval_failure` result is retried by the next round.
+   attempt. Stories that cannot qualify are filtered out before the bound, so
+   they never block others. Only checks under the current extraction contract
+   (with the technology flag) and policy qualify; older results stay withheld.
+   A `retrieval_failure` result is retried by the next round.
 6. **Labels.** The API returns `confirmation`: `confirmed` for news published
    through verification, `reported` for `source_attributed`, and nothing for
    primary-source papers and advisories. The feed and reader say "Confirmada
@@ -71,8 +74,9 @@ Bryan chose the first option on 2026-12-23.
 - An outlet's error is published unless a trusted source contradicts it; the
   label tells readers no other source confirmed it. Corrections still withdraw
   stories as before.
-- Stories withheld before this decision with `insufficient_evidence` are
-  published by the recovery pass when their outlet qualifies. Stories that
+- Stories withheld before this decision with `insufficient_evidence` under
+  the current contracts are published by the recovery pass when their outlet
+  qualifies. Stories that
   failed retrieval are retried and can now be published.
 - Checking can use about three times more provider calls per hour while a
   backlog exists. This is an estimate; daily limits bound it.

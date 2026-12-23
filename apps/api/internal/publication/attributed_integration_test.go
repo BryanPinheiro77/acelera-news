@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -225,5 +226,76 @@ func TestInterruptedAttributionIsRecovered(t *testing.T) {
 				t.Fatalf("second recovery %d %v", again, err)
 			}
 		})
+	}
+}
+
+// Stories that can never qualify must not block recovery of older ones that can.
+func TestRecoveryProgressesPastUnqualifiedStories(t *testing.T) {
+	s, ctx, eligible, _ := fixture(t)
+	insufficient := func(id int64, attempt string) {
+		r, a := capture(t, s, ctx, id, attempt)
+		for i := range a.Claims {
+			a.Claims[i].Verdict = "insufficient"
+			a.Claims[i].Citations = []verification.Citation{}
+		}
+		complete(t, s, ctx, attempt, r, a)
+		_, err := s.Apply(ctx, attempt)
+		must(t, err)
+	}
+	insufficient(eligible, "eligible-infoq")
+	source, err := sources.Find("securityweek")
+	must(t, err)
+	store := articles.Store{Pool: s.pool}
+	must(t, store.AdmitSource(ctx, source))
+	for i := range MaxRecoveredAttributions + 1 {
+		candidate := articles.Candidate{ExternalID: fmt.Sprintf("synthetic-sw-%d", i), URL: fmt.Sprintf("https://www.securityweek.com/synthetic-%d/", i),
+			Title: fmt.Sprintf("Synthetic patch %d released.", i), Summary: "Synthetic summary.", Language: "en"}
+		_, err := store.Save(ctx, source.ID, []articles.Candidate{candidate}, time.Now().UTC(), 0, 0)
+		must(t, err)
+		var id int64
+		must(t, s.pool.QueryRow(ctx, `SELECT id FROM articles WHERE source_entry_id=$1`, candidate.ExternalID).Scan(&id))
+		insufficient(id, fmt.Sprintf("unqualified-%d", i))
+	}
+	recovered, err := s.RecoverAttributions(ctx)
+	must(t, err)
+	if status, _, _ := state(t, s, ctx, eligible); recovered != 1 || status != "published" {
+		t.Fatalf("recovered %d, eligible story %s", recovered, status)
+	}
+	var published int
+	must(t, s.pool.QueryRow(ctx, `SELECT count(*) FROM articles WHERE publication_status='published'`).Scan(&published))
+	if published != 1 {
+		t.Fatalf("published %d", published)
+	}
+}
+
+// Results of an extraction contract without the technology flag never prove
+// the gate, so they are not recovered. Rewriting the immutable row is a
+// test-only stand-in for history recorded before extraction-v5.
+func TestRecoveryIgnoresContractsWithoutTheTechnologyGate(t *testing.T) {
+	s, ctx, id, _ := fixture(t)
+	r, a := capture(t, s, ctx, id, "historical")
+	for i := range a.Claims {
+		a.Claims[i].Verdict = "insufficient"
+		a.Claims[i].Citations = []verification.Citation{}
+	}
+	complete(t, s, ctx, "historical", r, a)
+	_, err := s.Apply(ctx, "historical")
+	must(t, err)
+	for _, statement := range []string{
+		`ALTER TABLE verification_attempts DISABLE TRIGGER verification_attempts_immutable`,
+		`UPDATE verification_attempts SET extraction_contract='extraction-v4' WHERE id='historical'`,
+		`ALTER TABLE verification_attempts ENABLE TRIGGER verification_attempts_immutable`,
+	} {
+		_, err := s.pool.Exec(ctx, statement)
+		must(t, err)
+	}
+	recovered, err := s.RecoverAttributions(ctx)
+	must(t, err)
+	var hash []byte
+	must(t, s.pool.QueryRow(ctx, `SELECT content_hash FROM articles WHERE id=$1`, id).Scan(&hash))
+	_, err = s.publishAttributed(ctx, "historical", id, 1, hash)
+	want(t, err, ErrConflict)
+	if status, _, _ := state(t, s, ctx, id); recovered != 0 || status != "withheld" {
+		t.Fatalf("recovered %d, status %s", recovered, status)
 	}
 }
