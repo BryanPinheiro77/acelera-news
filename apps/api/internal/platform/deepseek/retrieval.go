@@ -45,13 +45,15 @@ type Client struct {
 	// Newsletter ranking remains a separate private offline gate. Existing
 	// qualification/production constructors do not activate this new use.
 	newsletterRanking bool
-	apiKey            string
-	endpoint          string
-	http              http.Client
-	fetchTarget       func(string) bool
-	prices            *providerbudget.PriceBook
-	budget            attemptLedger
-	runID             string
+	// Article writing (ADR 0058) is likewise a separate gate.
+	articleWriting bool
+	apiKey         string
+	endpoint       string
+	http           http.Client
+	fetchTarget    func(string) bool
+	prices         *providerbudget.PriceBook
+	budget         attemptLedger
+	runID          string
 }
 
 // New returns a disabled client. Supplying a key does not authorize spending.

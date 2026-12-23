@@ -121,3 +121,24 @@ func TestDefaultTopicsUseTheCatalog(t *testing.T) {
 		}
 	}
 }
+
+func TestArticleBodiesCoverOnlyNewsSourcesThatHaveNotOptedOut(t *testing.T) {
+	ids := ArticleBodyIDs()
+	if len(ids) != len(AdmittedIDs()) {
+		t.Fatal("a news source is unexpectedly opted out")
+	}
+	for _, id := range []string{ArxivSourceID, KEVSourceID, "sbc-sbseg", "unknown"} {
+		if AllowsArticleBody(id) {
+			t.Fatalf("%s allows article bodies", id)
+		}
+	}
+	if !AllowsArticleBody(ids[0]) {
+		t.Fatal("admitted news source refused")
+	}
+	saved := registry[0]
+	t.Cleanup(func() { registry[0] = saved })
+	registry[0].NoArticleBody = true
+	if AllowsArticleBody(saved.ID) || len(ArticleBodyIDs()) != len(AdmittedIDs())-1 {
+		t.Fatal("opt-out ignored")
+	}
+}

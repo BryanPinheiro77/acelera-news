@@ -69,4 +69,7 @@ Bryan chose option 2.
 - A publisher objects or its terms explicitly forbid automated processing.
 - The provider's retention or training terms change in a way that conflicts
   with source terms.
-- The product starts displaying more than title, summary and link.
+- The product starts displaying more than title, summary and link. Revisited
+  by [ADR 0058](0058-ai-written-article-bodies.md): the story page, or pages the
+  check confirmed, may go to the provider for one `write` call. Their text
+  stays unstored, and only the model's own retelling is displayed.

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -170,5 +171,69 @@ func TestReadAdvisoryFollowsTheReadPermission(t *testing.T) {
 	}
 	if doc, err = s.Read(context.Background(), 1, "en", "original"); err != nil || doc.Advisory != nil {
 		t.Fatalf("revoked source exposed its advisory: %+v %v", doc.Advisory, err)
+	}
+}
+
+// ADR 0058: a stored body appears in the displayed language, credited to the
+// pages it was written from; any failure leaves the summary alone.
+func TestReadAddsTheBodyInTheDisplayedLanguage(t *testing.T) {
+	s := fixtureService()
+	var asked []string
+	s.LoadBody = func(_ context.Context, id int64, version int, language string) (*articlebody.Body, error) {
+		asked = append(asked, language)
+		if id != 1 || version != 1 {
+			t.Fatalf("wrong key %d %d", id, version)
+		}
+		return &articlebody.Body{Paragraphs: []string{language + " one.", "two.", "three."}, Sources: []articlebody.Source{
+			{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal},
+			{URL: "https://www.registry.invalid/report", Role: articlebody.RoleCorroborating}}}, nil
+	}
+	doc, err := s.Read(context.Background(), 1, "pt-BR", "original")
+	if err != nil || doc.Body == nil || doc.Body.Language != "en" || doc.Body.Paragraphs[0] != "en one." {
+		t.Fatalf("%+v %v", doc.Body, err)
+	}
+	want := []BodySource{{URL: "https://example.invalid/original", Name: "Synthetic source", Role: "original"},
+		{URL: "https://www.registry.invalid/report", Name: "registry.invalid", Role: "corroborating"}}
+	if len(doc.Body.Sources) != 2 || doc.Body.Sources[0] != want[0] || doc.Body.Sources[1] != want[1] || doc.Content.Summary != "Synthetic summary" {
+		t.Fatalf("%+v", doc.Body.Sources)
+	}
+
+	for name, load := range map[string]func(context.Context, int64, int, string) (*articlebody.Body, error){
+		"missing": func(context.Context, int64, int, string) (*articlebody.Body, error) { return nil, nil },
+		"failure": func(context.Context, int64, int, string) (*articlebody.Body, error) {
+			return nil, errors.New("synthetic")
+		},
+		"unsafe source": func(context.Context, int64, int, string) (*articlebody.Body, error) {
+			return &articlebody.Body{Paragraphs: []string{"a", "b", "c"}, Sources: []articlebody.Source{{URL: "javascript:alert(1)", Role: "original"}}}, nil
+		},
+	} {
+		s.LoadBody = load
+		doc, err := s.Read(context.Background(), 1, "pt-BR", "original")
+		if err != nil || doc.Body != nil || doc.Content == nil {
+			t.Fatalf("%s: %+v %v", name, doc.Body, err)
+		}
+	}
+
+	// Without read permission there is no content, so no body either.
+	s.LoadBody = func(context.Context, int64, int, string) (*articlebody.Body, error) {
+		t.Fatal("body loaded without permission")
+		return nil, nil
+	}
+	s.Admit = func(string, string, readinglanguage.Scope) readinglanguage.Permissions {
+		return readinglanguage.Permissions{}
+	}
+	if doc, err := s.Read(context.Background(), 1, "en", "original"); err != nil || doc.Body != nil {
+		t.Fatal("revoked source exposed a body")
+	}
+	if len(asked) != 1 {
+		t.Fatalf("asked %v", asked)
+	}
+}
+
+func TestBodyLanguageMapsDisplayLanguages(t *testing.T) {
+	for display, want := range map[string]string{"pt-BR": "pt-BR", "pt": "pt-BR", "en": "en", "en-US": "en", "es": "es", "fr": "", "": ""} {
+		if got := bodyLanguage(display); got != want {
+			t.Errorf("%q: got %q", display, got)
+		}
 	}
 }

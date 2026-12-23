@@ -19,6 +19,8 @@ type Config struct {
 	Collection   CollectionConfig
 	Verification StageConfig
 	Translation  StageConfig
+	// ArticleBody writes AI bodies for published news (ADR 0058).
+	ArticleBody StageConfig
 	// ProviderKey is required by provider-backed stages. The key alone never
 	// authorizes spending: verification also needs PricesReviewedAt (ADR 0043).
 	ProviderKey string
@@ -72,11 +74,14 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 	if cfg.Translation.Enabled, err = gate(lookup, "WORKER_TRANSLATION_ENABLED"); err != nil {
 		return Config{}, err
 	}
+	if cfg.ArticleBody.Enabled, err = gate(lookup, "WORKER_ARTICLE_BODY_ENABLED"); err != nil {
+		return Config{}, err
+	}
 	// Paid work needs the provider key and a human price review (ADR 0043,
 	// 0044). Anything missing turns only the paid work off, with a warning, so
 	// a default configuration never takes collection down. The newsletter's
 	// weekly ranking is paid work too (ADR 0053); the worker reports it.
-	if cfg.Verification.Enabled || cfg.Translation.Enabled || value(lookup, "NEWSLETTER_ENABLED") == "true" {
+	if cfg.Verification.Enabled || cfg.Translation.Enabled || cfg.ArticleBody.Enabled || value(lookup, "NEWSLETTER_ENABLED") == "true" {
 		cfg.ProviderKey = value(lookup, "DEEPSEEK_API_KEY")
 		raw := value(lookup, "DEEPSEEK_PRICES_REVIEWED_AT")
 		reviewed, parseErr := time.Parse(time.RFC3339, raw)
@@ -99,6 +104,10 @@ func LoadConfig(lookup func(string) (string, bool)) (Config, error) {
 			if cfg.Verification.Enabled {
 				cfg.Verification.Enabled = false
 				cfg.Warnings = append(cfg.Warnings, "verification disabled: "+reason)
+			}
+			if cfg.ArticleBody.Enabled {
+				cfg.ArticleBody.Enabled = false
+				cfg.Warnings = append(cfg.Warnings, "article bodies disabled: "+reason)
 			}
 			if cfg.Translation.Enabled {
 				// The stage still reconciles and recovers without provider calls.

@@ -12,6 +12,8 @@ Search, Fetch, Extract, Assess and Translate share one allowance; RSS is outside
 this budget. Migration 009 adds translate to the operation constraint without
 resetting historical attempts or counters. Translation uses the same offline
 model/token-bound pricing contract; no separate allowance or paid activation is added.
+Migration 029 adds write (AI-written article bodies, ADR 0058) the same way. Its
+worker stage yields once the day has used 60% of its attempts or dollars.
 An hourly cadence does not guarantee capacity for 32 attempts every hour.
 
 ## Reservation protocol

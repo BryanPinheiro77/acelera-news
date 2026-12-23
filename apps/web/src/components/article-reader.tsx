@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
@@ -119,10 +119,18 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
       {doc.content ? <>
-        <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
-        {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
-        <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
-        {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
+        {doc.body ? <>
+          <h2 className="reading-scope">{m.articleBodyScope}</h2>
+          {/* The body is written in this language, not translated: only the title is. */}
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p> : null}
+          <p className="reading-label">{m.articleBodyLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
+          <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
+        </> : <>
+          <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
+          <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+          {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
+        </>}
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
           <h2>arXiv:{doc.research.id}v{doc.research.version}</h2>
           <p>{doc.research.authors.length ? doc.research.authors.join(", ") : doc.research.creator || m.unknown}</p>
@@ -137,7 +145,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
       {doc.advisory ? <AdvisoryDetails advisory={doc.advisory} /> : null}
-      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
+      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : doc.body ? m.articleBodyDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
 }

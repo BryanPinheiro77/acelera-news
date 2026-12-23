@@ -344,7 +344,7 @@ func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
 	book := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
 	model := ""
 	var input, output int64
-	if operation == "extract" || operation == "assess" || operation == "translate" {
+	if operation == "extract" || operation == "assess" || operation == "translate" || operation == "write" {
 		model = "deepseek-flash"
 		input = 1000
 		output = 4096
@@ -355,4 +355,23 @@ func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
 	}
 	must(t, err)
 	return q
+}
+
+// ADR 0058: the database admits the write operation, and Today reports the
+// committed day usage optional stages yield to.
+func TestWriteReservationsAndTodayUsage(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	if usage, err := s.Today(ctx); err != nil || usage != (providerbudget.DayUsage{}) {
+		t.Fatal("empty day", usage, err)
+	}
+	r, err := s.Reserve(ctx, "body-run", "body-op", "write", fixtureQuote(t, "write"))
+	must(t, err)
+	usage, err := s.Today(ctx)
+	if err != nil || usage.Attempts != 1 || usage.USDNanos != 5_215_200 {
+		t.Fatal("reserved write", usage, err)
+	}
+	must(t, s.Cancel(ctx, r.ID, r.Owner))
+	if usage, err := s.Today(ctx); err != nil || usage.USDNanos != 0 {
+		t.Fatal("cancelled write still charged", usage, err)
+	}
 }

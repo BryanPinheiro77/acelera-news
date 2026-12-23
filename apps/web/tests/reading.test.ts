@@ -114,3 +114,37 @@ test("advisory records need real calendar days and the CVE's NVD link", () => {
   assert.throws(() => parseReading({ ...original, advisory: { ...advisory, nvd_url: "https://example.invalid/CVE-2026-0001" } }));
   assert.throws(() => parseReading({ ...original, advisory: { ...advisory, description: 7 } }));
 });
+
+test("AI-written bodies are bounded, credited and dropped back to the summary when malformed", () => {
+  const body = {
+    language: "en", paragraphs: [" Fictional one. ", "Fictional two.", "Fictional three."],
+    sources: [{ url: "https://example.invalid/source", name: "Synthetic test source", role: "original" },
+      { url: "https://registry.invalid/report", name: "registry.invalid", role: "corroborating", private_field: "x" }],
+  };
+  const parsed = parseReading({ ...original, body });
+  assert.deepEqual(parsed.body, {
+    language: "en", paragraphs: ["Fictional one.", "Fictional two.", "Fictional three."],
+    sources: [{ url: "https://example.invalid/source", name: "Synthetic test source", role: "original" },
+      { url: "https://registry.invalid/report", name: "registry.invalid", role: "corroborating" }],
+  });
+  const long = "é".repeat(1500);
+  for (const patch of [
+    { language: "pt-BR" }, // Not the displayed language.
+    { language: "fr" },
+    { paragraphs: ["a", "b"] },
+    { paragraphs: [long + "x", "b", "c"] },
+    { paragraphs: [long, long, long, long, "x"] }, // Over 6,000 characters in total.
+    { paragraphs: ["a", " ", "c"] },
+    { sources: [] },
+    { sources: [{ url: "javascript:alert(1)", name: "x", role: "original" }] },
+    { sources: [{ url: "http://example.invalid/x", name: "x", role: "original" }] },
+    { sources: [{ url: "https://example.invalid/x", name: "x", role: "author" }] },
+  ]) {
+    const reading = parseReading({ ...original, body: { ...body, ...patch } });
+    assert.equal(reading.body, undefined, JSON.stringify(patch).slice(0, 80));
+    assert.equal(reading.content?.summary, original.content.summary);
+  }
+  assert.equal(parseReading({ ...original, body: { ...body, paragraphs: [long, long, long, long] } }).body?.paragraphs.length, 4);
+  // A non-ready reading never carries a body.
+  assert.equal(parseReading({ ...original, status: "queued", display_language: "", content: null, body }).body, undefined);
+});
