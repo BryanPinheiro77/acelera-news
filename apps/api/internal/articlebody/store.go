@@ -64,8 +64,9 @@ type Store struct{ Pool *pgxpool.Pool }
 // may be about something else); primary-source and outlet-credited stories
 // have none. Only stories classified as news, or not yet classified (RSS
 // sources are news outlets), qualify: papers and advisories keep their own
-// reading. A deferred try (a budget refusal before
-// sending) spaces retries but does not count toward MaxAttempts.
+// reading. A deferred try (a budget refusal before sending) and a rejection
+// under the former 12-word copy guard (migration 032) space retries but do not
+// count toward MaxAttempts.
 const selectCandidates = `
 SELECT * FROM (
   SELECT a.id, a.content_version, a.content_hash, a.source_id, a.original_language, a.title,
@@ -86,7 +87,8 @@ SELECT * FROM (
             AND (t.outcome = 'insufficient' OR t.started_at > clock_timestamp() - $4::bigint * interval '1 microsecond'))
         AND (SELECT count(*) FROM article_body_attempts t
           WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
-            AND t.outcome IS DISTINCT FROM 'deferred') < $5
+            AND t.outcome IS DISTINCT FROM 'deferred'
+            AND t.reason IS DISTINCT FROM 'copied_text_strict') < $5
       ORDER BY ord) AS missing
   FROM articles a
   WHERE a.publication_status = 'published' AND a.evidence_status = 'passed'

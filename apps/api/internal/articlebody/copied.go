@@ -6,8 +6,10 @@ import (
 )
 
 // copyRun is the number of consecutive words that counts as copied text. The
-// prompt allows at most eight; names and version numbers rarely reach twelve.
-const copyRun = 12
+// prompt allows at most eight. Bryan loosened it from 12 to 25 on 2026-12-23:
+// retelling a story in its own language often repeats a long phrase, while a
+// copied passage still exceeds 25 words.
+const copyRun = 25
 
 // Copied reports whether any run of copyRun consecutive words in the body also
 // appears in a material. It catches verbatim reproduction the prompt forbids;
