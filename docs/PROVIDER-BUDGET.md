@@ -21,9 +21,13 @@ An hourly cadence does not guarantee capacity for 32 attempts every hour.
    the reservation. Rejected transactions leave no partial counter increments.
    Only one attempt may be unresolved at a time. Verification and translation
    start on the same five-minute tick, so the DeepSeek adapter retries a
-   reservation refused only for unresolved work every 500 ms for at most 20
-   seconds (inside the one-minute translation job lease) before reporting
-   `budget_unresolved`. Every other refusal returns immediately.
+   reservation refused only for unresolved work every 500 ms for up to 20
+   seconds before reporting `budget_unresolved`. It stops earlier when the
+   caller's deadline would no longer cover the 15-second transport timeout plus
+   a 5-second persistence margin (translation's 30-second call leaves about 10
+   seconds), so a late valid response is never cut off into an unknown attempt.
+   The bound applies between attempts; a running `Reserve` keeps its own store
+   deadline. Every other refusal returns immediately.
 2. `Dispatch` commits a single-use transition before a network attempt. A duplicate
    operation ID or repeated dispatch never authorizes another send. No network
    operation belongs inside the database transaction.

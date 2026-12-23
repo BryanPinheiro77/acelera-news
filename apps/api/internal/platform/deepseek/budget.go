@@ -82,19 +82,28 @@ func budgetFailure(err error) error {
 // The ledger admits one unresolved provider attempt at a time, and the
 // verification and translation stages start on the same five-minute tick.
 // A reservation refused only because another call is in flight waits briefly
-// for its turn instead of ending the round. The wait stays well inside the
-// one-minute translation job lease; an attempt left unknown for longer still
-// returns ErrBusy and recovers through the ledger's five-minute deadline.
+// for its turn instead of ending the round. The wait stops early enough that
+// the caller's deadline still covers a full transport timeout plus
+// persistence; otherwise a late valid response would be cut off and leave an
+// unknown attempt occupying the only slot until recovery. The bound applies
+// between attempts: a Reserve already running keeps its own store deadline.
 var (
-	busyWait = 20 * time.Second
-	busyPoll = 500 * time.Millisecond
+	busyWait         = 20 * time.Second
+	busyPoll         = 500 * time.Millisecond
+	transportTimeout = 15 * time.Second
+	busyMargin       = 5 * time.Second
 )
 
 func (c *Client) reserveWhenFree(ctx context.Context, id, operation string, quote providerbudget.Quote) (providerbudget.Reservation, error) {
-	deadline := time.Now().Add(busyWait)
+	stop := time.Now().Add(busyWait)
+	if deadline, ok := ctx.Deadline(); ok {
+		if latest := deadline.Add(-transportTimeout - busyMargin); latest.Before(stop) {
+			stop = latest
+		}
+	}
 	for {
 		r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
-		if !errors.Is(err, providerbudget.ErrBusy) || !time.Now().Add(busyPoll).Before(deadline) {
+		if !errors.Is(err, providerbudget.ErrBusy) || !time.Now().Add(busyPoll).Before(stop) {
 			return r, err
 		}
 		timer := time.NewTimer(busyPoll)

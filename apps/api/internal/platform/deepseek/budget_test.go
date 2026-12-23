@@ -253,18 +253,64 @@ func TestBusyLedgerGivesUpAfterTheBoundedWait(t *testing.T) {
 }
 
 func TestBusyWaitStopsOnCancellation(t *testing.T) {
-	shortBusyWait(t, time.Minute, time.Minute)
-	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {})
+	shortBusyWait(t, time.Minute, 50*time.Millisecond)
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
 	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
 	c.budget = f
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-	defer cancel()
+	ctx, cancel := context.WithCancel(context.Background())
+	f.onReserve = func() { time.AfterFunc(10*time.Millisecond, cancel) } // While the poll timer is pending.
 	started := time.Now()
 	if _, err := c.Search(ctx, "synthetic", 1); err == nil {
 		t.Fatal("busy ledger allowed a request")
 	}
-	if time.Since(started) > time.Second || len(f.operations) != 1 {
-		t.Fatal("cancellation did not end the wait")
+	if ctx.Err() == nil || time.Since(started) > time.Second || len(f.operations) != 1 || f.dispatched != 0 || calls.Load() != 0 {
+		t.Fatalf("ctx=%v reserves=%d dispatched=%d calls=%d", ctx.Err(), len(f.operations), f.dispatched, calls.Load())
+	}
+}
+
+// A slot freed too late must not be taken: the caller's deadline would cut
+// off a valid response and leave an unknown attempt holding the slot.
+func TestBusyWaitLeavesTheCallerDeadlineForTransport(t *testing.T) {
+	shortBusyWait(t, time.Minute, 20*time.Millisecond)
+	transport, margin := transportTimeout, busyMargin
+	transportTimeout, busyMargin = 400*time.Millisecond, 100*time.Millisecond
+	t.Cleanup(func() { transportTimeout, busyMargin = transport, margin })
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		time.Sleep(350 * time.Millisecond) // Valid, within the transport timeout.
+		_, _ = w.Write([]byte(syntheticSearch))
+	})
+	started := time.Now()
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	f.onReserve = func() {
+		if time.Since(started) > 700*time.Millisecond {
+			f.reserveErr = nil
+		}
+	}
+	c.budget = f
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err := c.Search(ctx, "synthetic", 1)
+	if !errors.Is(err, providerbudget.ErrBusy) || ctx.Err() != nil {
+		t.Fatalf("got %v ctx=%v", err, ctx.Err())
+	}
+	if f.dispatched != 0 || calls.Load() != 0 || len(f.outcomes) != 0 {
+		t.Fatalf("dispatched=%d calls=%d outcomes=%v", f.dispatched, calls.Load(), f.outcomes)
+	}
+
+	// With room left, the same late response completes once the slot frees.
+	f.reserveErr, started = providerbudget.ErrBusy, time.Now()
+	f.onReserve = func() {
+		if time.Since(started) > 200*time.Millisecond {
+			f.reserveErr = nil
+		}
+	}
+	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if _, err := c.Search(ctx, "synthetic", 1); err != nil || f.dispatched != 1 || len(f.outcomes) != 1 || f.outcomes[0] != "succeeded" {
+		t.Fatalf("got %v dispatched=%d outcomes=%v", err, f.dispatched, f.outcomes)
 	}
 }
 

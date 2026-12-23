@@ -208,7 +208,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	defer dispatchCancel()
 	req = req.WithContext(dispatchContext)
 	client := c.http
-	client.Timeout = 15 * time.Second
+	client.Timeout = transportTimeout
 	// Never forward authentication across a provider redirect, even same-origin.
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	response, err := client.Do(req)
