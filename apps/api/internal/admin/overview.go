@@ -56,7 +56,8 @@ type SourceActivity struct {
 	LastCollectedAt *time.Time `json:"last_collected_at"`
 }
 
-// ReadOverview takes one read-only snapshot. Subscriber emails are personal
+// ReadOverview reads two read-only snapshots, the pipeline report and then
+// the rest, so their numbers can differ by moments. Subscriber emails are personal
 // data: they are returned only to an authorized admin and never logged.
 func ReadOverview(ctx context.Context, pool *pgxpool.Pool) (Overview, error) {
 	pipeline, err := opsreport.Read(ctx, pool, 24, "")
@@ -114,8 +115,11 @@ func readArticles(ctx context.Context, tx pgx.Tx, view *Overview) error {
 	if err != nil {
 		return err
 	}
+	// Every entry into published counts: checking applies it as
+	// assessment_applied, while attribution and primary sources are audited as
+	// state_changed. The reason is the publication path.
 	if a.Published24h, err = counts(ctx, tx, `SELECT reason, count(*) FROM publication_events
-		WHERE kind='assessment_applied' AND to_status='published' AND occurred_at > now() - interval '24 hours' GROUP BY reason`); err != nil {
+		WHERE to_status='published' AND from_status<>'published' AND occurred_at > now() - interval '24 hours' GROUP BY reason`); err != nil {
 		return err
 	}
 	if a.Withheld24h, err = counts(ctx, tx, `SELECT reason, count(*) FROM publication_events

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -12,7 +13,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -181,6 +184,39 @@ func TestOverviewListsCurrentSubscribers(t *testing.T) {
 	}
 }
 
+// Attribution and primary-source publication are audited as state_changed,
+// checking as assessment_applied; the 24-hour breakdown counts every entry
+// into published by its path, and nothing else.
+func TestOverviewCountsEveryPublicationPath(t *testing.T) {
+	pool, ctx := fixture(t)
+	store := articles.Store{Pool: pool}
+	source, err := sources.Find("infoq")
+	must(t, err)
+	must(t, store.AdmitSource(ctx, source))
+	var candidates []articles.Candidate
+	for i := range 3 {
+		candidates = append(candidates, articles.Candidate{ExternalID: fmt.Sprintf("synthetic-admin-%d", i),
+			URL: fmt.Sprintf("https://www.infoq.com/news/synthetic-admin-%d/", i), Title: "Synthetic story.", Summary: "Synthetic summary.", Language: "en"})
+	}
+	_, err = store.Save(ctx, source.ID, candidates, time.Now().UTC(), 0, 0)
+	must(t, err)
+	publish := func(entry, reason, key string) {
+		_, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published', evidence_status='passed', withheld_reason=$2,
+			publication_action_key=$3, display_summary=summary WHERE source_entry_id=$1`, entry, reason, key)
+		must(t, err)
+	}
+	publish("synthetic-admin-0", "source_attributed", "attributed:synthetic-0")
+	publish("synthetic-admin-1", "primary_source", "primary:synthetic-1")
+	// A later state change of a published story is not a new publication.
+	publish("synthetic-admin-1", "primary_source", "primary:synthetic-1-again")
+	view, err := ReadOverview(ctx, pool)
+	must(t, err)
+	got := view.Articles.Published24h
+	if len(got) != 2 || got["source_attributed"] != 1 || got["primary_source"] != 1 || view.Articles.Published != 2 {
+		t.Fatalf("published %d, by reason %v", view.Articles.Published, got)
+	}
+}
+
 func TestHandlerRequiresASession(t *testing.T) {
 	pool, ctx := fixture(t)
 	auth := configured(t, pool, testPassword)
@@ -216,6 +252,24 @@ func TestHandlerRequiresASession(t *testing.T) {
 	}
 	if code := serve("GET", "/v1/admin/overview", "", token).Code; code != http.StatusOK || calls != 1 {
 		t.Fatalf("overview: %d", code)
+	}
+	// Only the Bearer scheme carries the token; rejections neither read the
+	// overview nor refresh the session's idle clock.
+	_, err := pool.Exec(ctx, `UPDATE admin_sessions SET last_seen_at=now()-interval '10 minutes'`)
+	must(t, err)
+	for _, header := range []string{token, "bearer " + token, "Basic " + token, "Bearer  " + token, "Token " + token} {
+		request := httptest.NewRequestWithContext(ctx, "GET", "/v1/admin/overview", nil)
+		request.Header.Set("Authorization", header)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusUnauthorized || calls != 1 {
+			t.Errorf("header %.12q: %d, %d overview reads", header, recorder.Code, calls)
+		}
+	}
+	var refreshed bool
+	must(t, pool.QueryRow(ctx, `SELECT last_seen_at > now()-interval '1 minute' FROM admin_sessions`).Scan(&refreshed))
+	if refreshed {
+		t.Fatal("a rejected request refreshed the session")
 	}
 	if code := serve("POST", "/v1/admin/logout", "", token).Code; code != http.StatusNoContent {
 		t.Fatalf("logout: %d", code)

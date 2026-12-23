@@ -42,17 +42,24 @@ Option 1, chosen by Bryan on 2026-12-23 ("Senha única de admin").
 - Failed logins are throttled in PostgreSQL: 5 per client address and 30
   overall per 15 minutes, checked under an advisory lock so concurrent guesses
   cannot pass together. Rows older than a day are pruned on each login. The
-  overall ceiling can briefly lock Bryan out during a distributed attempt; it
-  clears after 15 minutes, or by deleting `admin_login_failures` rows.
+  overall ceiling lets anyone who keeps failing block new logins, including
+  Bryan's, for as long as the failures continue; each window is 15 minutes,
+  so continuous attempts can extend it indefinitely. Existing sessions are
+  unaffected. To recover, wait, or delete `admin_login_failures` rows on the
+  server (blocking the source in Caddy if the attempts persist).
 - Next.js presents. `/admin` is a server component; login and logout are
-  Server Actions that first apply ADR 0023's origin check against `SITE_URL`.
+  Server Actions that first apply ADR 0023's origin check against `SITE_URL`,
+  which must be the canonical origin readers end on (the apex domain, since
+  Caddy redirects `www`).
   The token lives in an HttpOnly, `SameSite=Strict`, `__Host-` cookie (Secure,
   production) and is forwarded to Go as `Authorization: Bearer`; Go never reads
   cookies. The API port stays unpublished (ADR 0038). `/admin` is `noindex`
   and disallowed in robots.txt.
-- `GET /v1/admin/overview` reads one read-only snapshot: newsletter counts and
+- `GET /v1/admin/overview` reads two read-only snapshots (the existing
+  pipeline report, then the rest), so their numbers can differ by moments: newsletter counts and
   up to 500 newest active or pending subscribers (email, state, dates), stored
-  articles and publication/withholding reasons in the last 24 hours, the news
+  articles, entries into published by path (checking, attribution, primary
+  source) and withholding reasons in the last 24 hours, the news
   backlog awaiting checking, per-source activity over 7 days, stored
   translations and AI bodies per language, and the existing 24-hour pipeline
   report with DeepSeek allowances.

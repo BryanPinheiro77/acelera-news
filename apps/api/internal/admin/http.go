@@ -67,8 +67,13 @@ func Handler(auth Auth, overview func(context.Context) (Overview, error)) http.H
 	})
 }
 
+// bearer returns the token of a "Bearer" Authorization header, or "" for any
+// other scheme or a bare value, which Authorize refuses.
 func bearer(r *http.Request) string {
-	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok {
+		return ""
+	}
 	return token
 }
 
