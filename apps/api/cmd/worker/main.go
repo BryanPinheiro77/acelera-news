@@ -29,10 +29,10 @@ import (
 )
 
 // Sources carry their own 15-minute due times; the tick only bounds how soon a
-// due source is noticed. Checking runs every 15 minutes (ADR 0037).
+// due source is noticed. Checking runs every 5 minutes (ADR 0057).
 const (
 	collectionTick   = time.Minute
-	verificationTick = 15 * time.Minute
+	verificationTick = 5 * time.Minute
 	translationTick  = 5 * time.Minute
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.
@@ -154,7 +154,8 @@ func run() error {
 		// disabled and each round stops before capturing anything.
 		prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
 			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
-		check := checking.Checker(publication.NewProduction(pool), versions, func(runID string) checking.Provider {
+		store := publication.NewProduction(pool)
+		check := checking.Checker(store, versions, func(runID string) checking.Provider {
 			return deepseek.NewProduction(cfg.ProviderKey, providerbudget.Store{Pool: pool}, runID, prices)
 		}, articles.Store{Pool: pool}.SetClassification)
 		round := checking.Round{
@@ -166,6 +167,12 @@ func run() error {
 		stages = append(stages, worker.Stage{
 			Name: "verification", LockKey: worker.VerificationLockKey, Interval: verificationTick,
 			Pass: func(ctx context.Context) error {
+				// Finish attributions an earlier failure interrupted (ADR 0057).
+				if recovered, err := store.RecoverAttributions(ctx); err != nil {
+					slog.WarnContext(ctx, "attribution recovery failed")
+				} else if recovered > 0 {
+					slog.InfoContext(ctx, "attribution recovery", "published", recovered)
+				}
 				result, err := round.RunRound(ctx)
 				slog.InfoContext(ctx, "verification round", "selected", result.Selected, "checked", result.Checked,
 					"failed", result.Failed, "stopped", result.Stopped)

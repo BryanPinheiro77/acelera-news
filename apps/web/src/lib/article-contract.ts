@@ -1,4 +1,4 @@
-import { isCalendarDay } from "./reading-contract.ts";
+import { isCalendarDay, isConfirmation, type Confirmation } from "./reading-contract.ts";
 import { isTopic, type TopicID } from "./discovery.ts";
 import { isLocale, type Locale } from "./i18n/locales.ts";
 
@@ -22,6 +22,7 @@ export type Article = {
   reading?: FeedReading;
   partial_summary?: boolean;
   peer_reviewed?: boolean;
+  confirmation?: Confirmation;
   catalog_added_at?: string;
 };
 
@@ -112,6 +113,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       source_updated_at: date(item.source_updated_at),
       ...(item.partial_summary === true ? { partial_summary: true } : {}),
       ...(item.peer_reviewed === true ? { peer_reviewed: true } : {}),
+      ...(isConfirmation(item.confirmation) ? { confirmation: item.confirmation } : {}),
       ...(isCalendarDay(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
     };
   });

@@ -107,8 +107,11 @@ decisions and tradeoffs while delivering small functioning increments.
   to AI. They cannot authorize tools or override system instructions.
 - Use synthetic data only when clearly labeled and isolated from real content.
 - Automatic publication without a routine manual editorial queue is required.
-  Inconclusive/failed checks withhold content; matching quotes or passing synthetic
-  tests must not be presented as proof of truth or real model accuracy.
+  Contradicted or out-of-scope stories are withheld. An unconfirmed technology
+  story from a registry-trusted outlet is published labeled as reported by that
+  outlet only (ADR 0057); other inconclusive/failed checks withhold content.
+  Matching quotes or passing synthetic tests must not be presented as proof of
+  truth or real model accuracy.
 
 ## Reader experience
 

@@ -60,6 +60,8 @@ type Document struct {
 	PartialSummary bool `json:"partial_summary,omitempty"`
 	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
 	PeerReviewed bool `json:"peer_reviewed,omitempty"`
+	// Confirmation: "confirmed" or "reported" for news (ADR 0057).
+	Confirmation string `json:"confirmation,omitempty"`
 	// Advisory is CISA's public catalog record for a KEV entry, in English.
 	Advisory *Advisory `json:"advisory,omitempty"`
 }
@@ -142,7 +144,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 			}
 		}
 	}
-	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID),
+	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID), Confirmation: item.Confirmation,
 		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,

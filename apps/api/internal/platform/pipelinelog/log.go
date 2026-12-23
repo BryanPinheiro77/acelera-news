@@ -31,7 +31,7 @@ func Record(ctx context.Context, stage, outcome string, started time.Time) {
 	}
 	switch outcome {
 	case "completed", "published", "withheld", "withdrawn", "refused", "ignored", "reused", "ready",
-		"failed", "budget_denied", "halted", "uncertain", "canceled", "timeout", "out_of_scope":
+		"failed", "budget_denied", "halted", "uncertain", "canceled", "timeout", "out_of_scope", "source_attributed":
 	default:
 		outcome = "other"
 	}

@@ -147,3 +147,15 @@ test("searches published stories from the feed and keeps the query in the URL", 
   await expect(page).toHaveURL(/\/feed$/);
   await expect(titles).toHaveCount(20);
 });
+
+test("labels whether news was confirmed by other sources or only reported by its outlet", async ({ page }) => {
+  await page.goto("/feed");
+  const newest = page.locator(".article-row").first();
+  await expect(newest.getByRole("heading", { name: /^Synthetic publication 42 —/ })).toBeVisible();
+  await expect(newest.getByText("Confirmada por outras fontes", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Reportada por /)).toHaveCount(0);
+  await page.goto("/articles/1");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 01 —/ })).toBeVisible();
+  await expect(page.getByText("Reportada por Fictional publisher — UI fixture", { exact: true })).toBeVisible();
+  await expect(page.getByText("Confirmada por outras fontes", { exact: true })).toHaveCount(0);
+});

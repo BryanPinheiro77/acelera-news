@@ -71,10 +71,21 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 	if !created {
 		label = "reused"
+		// An attribution interrupted after the result was applied completes
+		// here, without repeating any provider call.
+		if services.AllowsArticle(capture) {
+			if _, err := s.recoverAttributions(ctx, attempt); err != nil {
+				return Result{}, err
+			}
+		}
 		var event Result
 		err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 			var err error
-			event, err = recorded(ctx, tx, "apply:"+attempt)
+			// A publication credited to the outlet follows the apply event.
+			event, err = recorded(ctx, tx, "attributed:"+attempt)
+			if errors.Is(err, ErrNotFound) {
+				event, err = recorded(ctx, tx, "apply:"+attempt)
+			}
 			return err
 		})
 		if errors.Is(err, ErrNotFound) {
@@ -83,6 +94,28 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return event, err
 	}
 
+	// technology is set once the extraction kept the story in scope, and
+	// noEvidence once retrieval found nothing to assess. Only then may a
+	// retrieval_failure become a story credited to its outlet: an operational
+	// failure says nothing about the story and is retried instead.
+	technology, noEvidence := false, false
+	attribute := func(applied Result, reason string) (Result, error) {
+		if reason == "retrieval_failure" && !noEvidence {
+			return applied, nil
+		}
+		if !technology || !attributable(reason) || ctx.Err() != nil || !services.AllowsArticle(capture) {
+			return applied, nil
+		}
+		published, err := s.publishAttributed(ctx, attempt, articleID, capture.Input.ContentVersion, capture.ContentHash)
+		if errors.Is(err, ErrConflict) {
+			return applied, nil
+		}
+		if err != nil {
+			return applied, err
+		}
+		label = SourceAttributed
+		return published, nil
+	}
 	fail := func(reason string) (Result, error) {
 		label = "failed"
 		if reason == "budget_exhausted" {
@@ -97,7 +130,11 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		if _, err := history.RecordFailure(ctx, attempt, reason); err != nil {
 			return Result{}, err
 		}
-		return s.Apply(ctx, attempt)
+		applied, err := s.Apply(ctx, attempt)
+		if err != nil {
+			return applied, err
+		}
+		return attribute(applied, reason)
 	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
@@ -123,6 +160,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		}
 		return s.Apply(ctx, attempt)
 	}
+	technology = true
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
 		return fail("retrieval_failure")
 	}
@@ -130,6 +168,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if err != nil && checkCallFailure(err) == "budget_exhausted" {
 		return fail("budget_exhausted")
 	}
+	noEvidence = errors.Is(err, evidenceretrieval.ErrNoEvidence) || (err == nil && len(evidence) == 0)
 	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
 		return fail("retrieval_failure")
 	}
@@ -214,7 +253,11 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	policy.AllowsExcerpt = func(target sources.EvidenceTarget, excerpt string) bool {
 		return services.AllowsArticle(capture) && allowsExcerpt(target, excerpt)
 	}
-	return s.ApplyObserved(ctx, attempt, policy, excerpts)
+	applied, err := s.ApplyObserved(ctx, attempt, policy, excerpts)
+	if err != nil || checked.PolicyOutcome != "withheld" {
+		return applied, err
+	}
+	return attribute(applied, checked.Reason)
 }
 
 func checkCallFailure(err error) string {
