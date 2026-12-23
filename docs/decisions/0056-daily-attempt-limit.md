@@ -38,10 +38,12 @@ stops new calls.
 
 ## Consequences
 
-- The translation queue can drain within a day; at about USD 0.0007 per
-  translation, the 446 queued jobs are estimated at USD 0.31.
-- Estimated daily spending can rise toward the USD 2 limit, which is now the
-  binding bound on busy days. Estimates are not provider invoices.
+- The translation queue may drain within a day; this is an estimate, not an
+  operating guarantee. At about USD 0.0007 per translation, the 446 queued jobs
+  are estimated at USD 0.31.
+- Estimated daily spending can rise toward the USD 2 limit, which may become
+  binding depending on the operation mix and reserved bounds. Estimates are
+  not provider invoices.
 - Existing day rows keep their counts; the new limit applies to new
   reservations at once.
 
