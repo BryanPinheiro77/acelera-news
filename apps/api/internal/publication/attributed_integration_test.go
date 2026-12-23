@@ -85,6 +85,52 @@ func TestUnconfirmedStoryFromTrustedOutletIsPublishedAsReported(t *testing.T) {
 	}
 }
 
+// ADR 0059: an announcement from an official company feed, whose own page is
+// a registry primary page, is published as that company's official
+// announcement; other independent sources need not exist.
+func TestOfficialAnnouncementIsPublishedAsOfficial(t *testing.T) {
+	source, err := sources.Find("openai")
+	must(t, err)
+	s, ctx, id := publicationFixture(t, source, articles.Candidate{ExternalID: "synthetic-openai",
+		URL: "https://openai.com/index/synthetic-announcement/", Title: "Synthetic model released.", Summary: "Synthetic summary.", Language: "en"})
+	result, err := s.RunObservedCheck(ctx, "unconfirmed-openai", id, attributedVersions, attributedPolicy(), unconfirmedServices(t, true))
+	must(t, err)
+	if result.Status != "published" || result.Reason != SourceAttributed {
+		t.Fatalf("result %+v", result)
+	}
+	feed, err := articles.Store{Pool: s.pool}.ListPublished(ctx, 10, 0)
+	must(t, err)
+	if len(feed) != 1 || feed[0].Confirmation != "official" {
+		t.Fatalf("feed %+v", feed)
+	}
+	reading, err := articles.Store{Pool: s.pool}.ReadPublished(ctx, id)
+	if err != nil || reading.Confirmation != "official" {
+		t.Fatalf("reading %+v %v", reading.Confirmation, err)
+	}
+}
+
+func TestOfficialSourcesOnlyCreditTheirOwnPrimaryPages(t *testing.T) {
+	for _, c := range []struct {
+		source, url string
+		want        bool
+	}{
+		{"openai", "https://openai.com/index/synthetic/", true},
+		{"google-deepmind", "https://deepmind.google/blog/synthetic/", true},
+		{"meta-newsroom", "https://about.fb.com/news/2026/12/synthetic/", true},
+		{"openai", "https://community.openai.com/t/synthetic", false}, // not a registry page
+		{"openai", "https://deepmind.google/blog/synthetic/", false},  // another lab's primary page
+		{"meta-newsroom", "https://openai.com/index/synthetic/", false},
+		{"google-deepmind", "https://about.fb.com/news/2026/12/synthetic/", false},
+		{"openai", "https://openai.com/careers/synthetic/", false}, // the company's page outside its admitted paths
+		{"openai", "https://www.infoq.com/news/synthetic/", false}, // an outlet page is not the company's announcement
+		{"infoq", "https://openai.com/index/synthetic/", false},    // a primary page under an outlet source
+	} {
+		if got := attributableSource(c.source, c.url); got != c.want {
+			t.Errorf("%s %s: %v", c.source, c.url, got)
+		}
+	}
+}
+
 func TestUnconfirmedStoriesStayWithheldOutsideTheRule(t *testing.T) {
 	t.Run("outlet outside the registry", func(t *testing.T) {
 		source, err := sources.Find("securityweek")

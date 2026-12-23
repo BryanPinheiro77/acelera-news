@@ -34,6 +34,13 @@ type Source struct {
 	// PeerReviewed marks sources whose papers passed peer review before
 	// publication (conference proceedings), unlike preprints.
 	PeerReviewed bool
+	// MaxItemAge drops feed items published longer ago (or undated), for
+	// feeds that keep their whole archive; 0 keeps every item.
+	MaxItemAge time.Duration
+	// Official marks a company's own announcement feed (ADR 0059): its page
+	// is the primary source for the story, so an unconfirmed announcement is
+	// published credited as an official announcement.
+	Official bool
 	// NoArticleBody opts a news source out of AI-written bodies (ADR 0058),
 	// for example after a publisher objects. Stored bodies stop showing too.
 	NoArticleBody bool
@@ -86,7 +93,22 @@ var registry = []Source{
 	{ID: "neofeed", PermissionURL: "https://neofeed.com.br/termos-de-uso/", Name: "NeoFeed", FeedURL: "https://neofeed.com.br/feed/",
 		WebsiteURL: "https://neofeed.com.br/", Language: "pt-BR", ArticleHosts: []string{"neofeed.com.br", "www.neofeed.com.br"},
 		ExcludePaths: []string{"/brand-stories/"}, ExcludeCategories: []string{"branded content", "apresentado por"}},
+	// Official AI lab announcements (ADR 0059): primary sources for model
+	// releases, research and policy. Their feeds keep the whole archive.
+	{ID: "openai", DefaultTopics: []string{"ai"}, PermissionURL: "https://openai.com/policies/row-terms-of-use/", Name: "OpenAI",
+		FeedURL: "https://openai.com/news/rss.xml", WebsiteURL: "https://openai.com/news/", Language: "en",
+		ArticleHosts: []string{"openai.com"}, IncludePaths: []string{"/index/"}, ExcludeCategories: []string{"startup", "guides"},
+		MaxItemAge: officialFeedAge, Official: true},
+	{ID: "google-deepmind", DefaultTopics: []string{"ai"}, PermissionURL: "https://policies.google.com/terms", Name: "Google DeepMind",
+		FeedURL: "https://deepmind.google/blog/rss.xml", WebsiteURL: "https://deepmind.google/blog/", Language: "en",
+		ArticleHosts: []string{"deepmind.google"}, IncludePaths: []string{"/blog/"}, MaxItemAge: officialFeedAge, Official: true},
+	{ID: "meta-newsroom", PermissionURL: "https://about.meta.com/legal/", Name: "Meta",
+		FeedURL: "https://about.fb.com/feed/", WebsiteURL: "https://about.fb.com/news/", Language: "en",
+		ArticleHosts: []string{"about.fb.com"}, IncludePaths: []string{"/news/"}, MaxItemAge: officialFeedAge, Official: true},
 }
+
+// officialFeedAge bounds the first collection of archive-sized feeds.
+const officialFeedAge = 14 * 24 * time.Hour
 
 // AdmittedIDs lists every admitted news source, for queries that must stay
 // within the registry.
@@ -118,6 +140,12 @@ func AllowsArticleBody(id string) bool {
 		}
 	}
 	return false
+}
+
+// IsOfficial reports whether id is an admitted official announcement feed.
+func IsOfficial(id string) bool {
+	source, err := Find(id)
+	return err == nil && source.Official
 }
 
 func Find(id string) (Source, error) {

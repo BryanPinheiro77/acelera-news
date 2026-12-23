@@ -99,6 +99,11 @@ func TestAdmitsItemAppliesEditorialFilters(t *testing.T) {
 		{"lwn", "https://lwn.net/Articles/1002/", "Security updates for Monday", nil, false, ""},
 		{"convergenciadigital", "https://convergenciadigital.com.br/opiniao/x/", "Coluna", []string{"Opinião"}, false, ""},
 		{"convergenciadigital", "https://convergenciadigital.com.br/governo/x/", "Notícia", []string{"Governo"}, true, ""},
+		{"openai", "https://openai.com/index/new-model/", "Introducing a model", []string{"Release"}, true, ""},
+		{"openai", "https://openai.com/index/customer-story/", "How a startup uses ChatGPT", []string{"Startup"}, false, ""},
+		{"openai", "https://openai.com/business/guides-and-resources/x/", "Guide", nil, false, ""},
+		{"google-deepmind", "https://deepmind.google/blog/x/", "Research", nil, true, ""},
+		{"meta-newsroom", "https://about.fb.com/news/2026/12/x/", "Announcement", []string{"AI"}, true, ""},
 	}
 	for _, tc := range cases {
 		source, err := Find(tc.source)
@@ -140,5 +145,19 @@ func TestArticleBodiesCoverOnlyNewsSourcesThatHaveNotOptedOut(t *testing.T) {
 	registry[0].NoArticleBody = true
 	if AllowsArticleBody(saved.ID) || len(ArticleBodyIDs()) != len(AdmittedIDs())-1 {
 		t.Fatal("opt-out ignored")
+	}
+}
+
+func TestOfficialFeedsAreTheLabAnnouncementSources(t *testing.T) {
+	for id, want := range map[string]bool{"openai": true, "google-deepmind": true, "meta-newsroom": true,
+		"infoq": false, "unknown-source": false} {
+		if got := IsOfficial(id); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	for _, source := range registry {
+		if source.Official && IsPrimary(source.ID) {
+			t.Errorf("%s is both official and primary", source.ID)
+		}
 	}
 }

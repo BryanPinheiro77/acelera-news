@@ -1,9 +1,9 @@
 import { isLocale } from "./i18n/locales.ts";
 
 /** How a news story was published (ADR 0057). */
-export type Confirmation = "confirmed" | "reported";
+export type Confirmation = "confirmed" | "reported" | "official";
 
-export function isConfirmation(value: unknown): value is Confirmation { return value === "confirmed" || value === "reported"; }
+export function isConfirmation(value: unknown): value is Confirmation { return value === "confirmed" || value === "reported" || value === "official"; }
 
 export type ReadingDocument = {
   research?: ResearchReading;
