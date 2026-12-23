@@ -1,0 +1,34 @@
+.page { width: min(100% - 2rem, 72rem); margin: 0 auto; padding: 2.5rem 0 4rem; }
+.page h1 { font-family: var(--display-font); font-size: 1.9rem; }
+.page h2 { font-family: var(--display-font); font-size: 1.25rem; margin: 2.5rem 0 1rem; }
+.page h3 { font-size: 0.95rem; margin-bottom: 0.75rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.note { color: var(--muted); }
+.error { color: var(--ink); font-weight: 600; min-height: 1.5em; }
+
+.login { display: grid; gap: 0.75rem; max-width: 22rem; margin: 10vh auto 0; }
+.login input { padding: 0.7rem 0.85rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font: inherit; }
+.login button, .secondary { padding: 0.65rem 1.1rem; border-radius: var(--radius-control); font: inherit; font-weight: 600; cursor: pointer; }
+.login button { border: 0; background: var(--accent); color: var(--accent-ink); }
+.login button:hover { background: var(--accent-hover); }
+.login button:disabled { opacity: 0.6; cursor: progress; }
+.secondary { border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.secondary:hover { border-color: var(--ink); }
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.stat, .card { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); padding: 1rem 1.1rem; }
+.stat { display: grid; gap: 0.3rem; }
+.stat span, .stat small { color: var(--muted); font-size: 0.85rem; }
+.stat strong { font-family: var(--display-font); font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+.list { display: grid; gap: 0.4rem; }
+.list div { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; }
+.list dt { color: var(--muted); }
+.list dd { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.tableWrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.tableWrap table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.tableWrap caption { text-align: left; padding: 0.75rem 1rem; color: var(--muted); font-size: 0.85rem; }
+.tableWrap th, .tableWrap td { padding: 0.6rem 1rem; text-align: left; border-top: 1px solid var(--line); white-space: nowrap; }
+.tableWrap th { font-weight: 600; color: var(--muted); }
+.tableWrap td:not(:first-child), .tableWrap th:not(:first-child) { font-variant-numeric: tabular-nums; }

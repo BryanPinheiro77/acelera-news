@@ -49,6 +49,8 @@ services:
       NEWSLETTER_SECRET: ${NEWSLETTER_SECRET:-}
       NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Admin panel (ADR 0060); empty keeps /admin disabled.
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
     depends_on:
       migrate: { condition: service_completed_successfully }
 

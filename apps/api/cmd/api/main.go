@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/admin"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
@@ -66,7 +67,15 @@ func run() error {
 	if newsletterConfig.Enabled {
 		newsletter = newsletterdelivery.NewProduction(pool, newsletterConfig, resend.NewProduction(newsletterConfig.ResendKey, newsletterConfig.From))
 	}
+	// The admin panel exists only with a configured password hash (ADR 0060).
+	adminAuth, err := admin.NewAuth(pool, os.Getenv("ADMIN_PASSWORD_HASH"))
+	if err != nil {
+		return err
+	}
 	mux := http.NewServeMux()
+	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
+		return admin.ReadOverview(ctx, pool)
+	}))
 	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletter, os.Getenv("SITE_URL")))
 	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))
 	server := &http.Server{

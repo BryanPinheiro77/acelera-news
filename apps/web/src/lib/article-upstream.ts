@@ -21,7 +21,7 @@ async function upstreamUnavailable(response: Response, error: string): Promise<R
 // The reader's address for Go's per-client limit (issue #56). Caddy, the only
 // published entry point, replaces X-Forwarded-For with the peer address; the
 // last entry is the one it added. Anything that is not a plain IP is dropped.
-export function clientAddress(request: Request): string | null {
+export function clientAddress(request: { headers: Pick<Headers, "get"> }): string | null {
   const forwarded = request.headers.get("x-forwarded-for");
   const last = forwarded?.split(",").at(-1)?.trim() ?? "";
   if (last.length < 2 || last.length > 45) return null;

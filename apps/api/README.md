@@ -1,5 +1,14 @@
 # Acelera News API
 
+## Admin panel — issue #138
+
+`internal/admin` and migration 030 implement the single-operator panel of
+[ADR 0060](../../docs/decisions/0060-admin-panel.md): a PBKDF2 password hash
+from `ADMIN_PASSWORD_HASH` (generate it with `go run ./cmd/admin-hash`, which
+reads standard input), opaque sessions stored as SHA-256 digests, PostgreSQL
+login throttling and a read-only `GET /v1/admin/overview`. An empty hash
+returns 404 for every `/v1/admin/` route.
+
 ## Offline newsletter delivery — issue #117
 
 Migration 024 and `internal/newsletterdelivery` implement explicit consent,
