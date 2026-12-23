@@ -93,6 +93,21 @@ func TestCarriesTitle(t *testing.T) {
 			t.Errorf("%s: %v", test.name, got)
 		}
 	}
+	// Versions and numbers must match exactly.
+	for _, test := range []struct {
+		story, page string
+		want        bool
+	}{
+		{"Introducing GPT-5.1", "<title>Introducing GPT-4.1 | OpenAI</title>", false},
+		{"Gemini Decision 3: A frontier decision model", "<title>Gemini Decision 2: A frontier decision model</title>", false},
+		{"Introducing GPT\u20115.1", "<title>Introducing GPT-5.1 | OpenAI</title>", true},
+		{"Patch for CVE-2026-1234 released", "<h1>Patch released for CVE-2026-1234</h1>", true},
+		{"Patch for CVE-2026-1234 released", "<h1>Patch released for CVE-2026-1235</h1>", false},
+	} {
+		if got := carriesTitle(html(test.page), test.story); got != test.want {
+			t.Errorf("%q on %q: %v", test.story, test.page, got)
+		}
+	}
 	if carriesTitle(html(`<title>AI</title>`), "AI") {
 		t.Error("a title without usable words matches nothing")
 	}

@@ -116,6 +116,11 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 	if encoding == "gzip" {
 		unzipped, err := gzip.NewReader(res.Body)
 		if err != nil {
+			// Waiting for the gzip header can end in cancellation; report
+			// that, not a malformed response.
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return directDocument{}, ctxErr
+			}
 			return directDocument{}, errResponse
 		}
 		defer unzipped.Close()

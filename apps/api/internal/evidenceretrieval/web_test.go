@@ -30,7 +30,7 @@ func webFixture(t *testing.T, pages map[string]string, search func(string) []Sea
 
 func webFixtureWithDNS(t *testing.T, pages map[string]string, search func(string) []SearchResult, address string) (WebRetriever, *[]string) {
 	t.Helper()
-	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid", "www.infoq.com"}
+	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid", "www.infoq.com", "deepmind.google", "blog.google"}
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -386,5 +386,32 @@ func TestPageTextSurvivesHiddenVoidElements(t *testing.T) {
 	got := pageText("text/html", `<p>Before</p><img aria-hidden="true" src="x"><input hidden><p>The release shipped.</p>`)
 	if got != "Before The release shipped." {
 		t.Fatalf("%q", got)
+	}
+}
+
+// A story's publisher includes the hosts its pages redirect to: a DeepMind
+// story cannot be confirmed by blog.google, from links or search, while an
+// independent page still counts.
+func TestWebRetrieverExcludesThePublishersRedirectDomains(t *testing.T) {
+	story := `<html><body><article><p>The Golang team shipped Go 1.27,
+<a href="https://blog.google/models/go127/">as announced</a>.</p></article></body></html>`
+	r, fetched := webFixture(t, map[string]string{
+		"https://deepmind.google/blog/go127/": story,
+		"https://blog.google/models/go127/":   releasePage,
+		"https://go.dev/doc/go1.27":           releasePage,
+	}, func(string) []SearchResult {
+		return []SearchResult{{URL: "https://blog.google/models/go127/"}, {URL: "https://go.dev/doc/go1.27"}}
+	})
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://deepmind.google/blog/go127/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+	for _, url := range *fetched {
+		if strings.Contains(url, "blog.google") {
+			t.Fatal("fetched the publisher's own redirect domain as evidence")
+		}
+	}
+	if got := publisherDomains("https://deepmind.google/blog/x/"); !got["deepmind.google"] || !got["blog.google"] || len(got) != 2 {
+		t.Fatalf("publisher domains %v", got)
 	}
 }

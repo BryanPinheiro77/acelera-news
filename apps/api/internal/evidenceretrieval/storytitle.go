@@ -13,14 +13,28 @@ import (
 const titleOverlap = 0.6
 
 // carriesTitle reports whether an HTML page's <title>, og:title or first
-// <h1> contains most words of the story title. The check is deterministic:
+// <h1> contains every identifier and most words of the story title. The check is deterministic:
 // page text cannot argue its way past it.
 func carriesTitle(doc directDocument, title string) bool {
 	want := titleWords(title)
 	if doc.mediaType != "text/html" || len(want) == 0 {
 		return false
 	}
+	ids := identifiers(title)
 	for _, candidate := range pageTitles(doc.body) {
+		// Versions and numbers tell stories apart ("GPT-5.1" and "GPT-4.1"
+		// share every other word), so each must appear exactly.
+		pageIDs := map[string]bool{}
+		for _, id := range identifiers(candidate) {
+			pageIDs[id] = true
+		}
+		missing := false
+		for _, id := range ids {
+			missing = missing || !pageIDs[id]
+		}
+		if missing {
+			continue
+		}
 		have := map[string]bool{}
 		for _, word := range titleWords(candidate) {
 			have[word] = true
@@ -103,4 +117,24 @@ func pageTitles(body string) []string {
 			}
 		}
 	}
+}
+
+// identifiers returns the title's tokens that contain a digit, such as "2",
+// "gpt-5.1" or "cve-2026-1234", lowercased with dashes normalized and outer
+// punctuation removed.
+func identifiers(text string) []string {
+	var out []string
+	for _, field := range strings.Fields(strings.ToLower(text)) {
+		field = strings.Map(func(r rune) rune {
+			if unicode.Is(unicode.Pd, r) {
+				return '-'
+			}
+			return r
+		}, field)
+		field = strings.TrimFunc(field, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		if strings.ContainsFunc(field, unicode.IsDigit) {
+			out = append(out, field)
+		}
+	}
+	return out
 }

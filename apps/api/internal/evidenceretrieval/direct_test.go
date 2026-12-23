@@ -277,3 +277,22 @@ func TestDirectFetcherReadsGzipDespiteIdentity(t *testing.T) {
 		t.Fatalf("got %q, %v", doc.body, err)
 	}
 }
+
+// Cancellation while waiting for the gzip header is reported as such.
+func TestDirectFetcherReportsCancellationDuringGzipHeader(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	ctx, cancel := context.WithCancel(t.Context())
+	f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write([]byte{0x1f})
+		w.(http.Flusher).Flush()
+		// Cancel only once the client holds the headers and waits inside
+		// the gzip header read.
+		time.AfterFunc(100*time.Millisecond, cancel)
+		<-r.Context().Done()
+	})
+	if _, err := f.fetch(ctx, "go", documentURL); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v", err)
+	}
+}
