@@ -109,10 +109,14 @@ blocked stories.
     is longer than checking waits, so with all stages on the same tick, two
     checking rounds in a row checked nothing.
   - The stage now runs half a tick (2.5 minutes) after checking and
-    translation, and takes one story per round.
-  - Version 1 of the prompt allowed a 25-word quote, which the 12-word copy
-    guard rejected: 4 of the first 11 tries failed that way. Version 2 asks
-    for attributed paraphrase instead of quotes.
+    translation, and takes one story per round. This separates phases. It is
+    not a priority queue: a long round can still overlap, and then the busy
+    wait and the deferred handling apply. If checking still stalls, the
+    ledger's consumers need admission coordination that favors checking.
+  - 4 of the first 11 tries were rejected as `copied_text`. The responses
+    were not stored, so their cause is unexamined. Version 1 of the prompt
+    allowed a 25-word quote, which conflicts with the 12-word copy guard.
+    Version 2 asks for attributed paraphrase instead of quotes.
 
 ## Consequences
 

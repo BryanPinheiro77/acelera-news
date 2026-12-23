@@ -38,8 +38,9 @@ const (
 	translationTick  = 5 * time.Minute
 	articleBodyTick  = 5 * time.Minute
 	// Writing a body holds the one-at-a-time provider ledger for tens of
-	// seconds, longer than checking waits for it. Half a tick out of phase,
-	// bodies write after the checking and translation rounds have finished.
+	// seconds, longer than checking waits for it. Half a tick out of phase is
+	// meant to let checking and translation finish first; it is a phase
+	// separation, not a priority guarantee.
 	articleBodyOffset = articleBodyTick / 2
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.
