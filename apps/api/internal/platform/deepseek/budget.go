@@ -96,13 +96,22 @@ var (
 
 func (c *Client) reserveWhenFree(ctx context.Context, id, operation string, quote providerbudget.Quote) (providerbudget.Reservation, error) {
 	stop := time.Now().Add(busyWait)
-	if deadline, ok := ctx.Deadline(); ok {
-		if latest := deadline.Add(-transportTimeout - busyMargin); latest.Before(stop) {
-			stop = latest
-		}
+	deadline, bounded := ctx.Deadline()
+	if latest := deadline.Add(-transportTimeout - busyMargin); bounded && latest.Before(stop) {
+		stop = latest
 	}
-	for {
+	for waited := false; ; waited = true {
 		r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+		if err == nil && waited && bounded && time.Now().After(deadline.Add(-transportTimeout-busyMargin)) {
+			// A slow Reserve after waiting may succeed too late for a full
+			// transport. Nothing was sent yet, so release it and refuse.
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			defer cancel()
+			if cancelErr := c.budget.Cancel(cleanup, id, r.Owner); cancelErr != nil {
+				return providerbudget.Reservation{}, cancelErr
+			}
+			return providerbudget.Reservation{}, providerbudget.ErrBusy
+		}
 		if !errors.Is(err, providerbudget.ErrBusy) || !time.Now().Add(busyPoll).Before(stop) {
 			return r, err
 		}

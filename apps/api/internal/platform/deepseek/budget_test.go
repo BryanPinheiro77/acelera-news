@@ -314,6 +314,38 @@ func TestBusyWaitLeavesTheCallerDeadlineForTransport(t *testing.T) {
 	}
 }
 
+// A Reserve that starts in time but succeeds too late is released unsent.
+func TestSlowReserveAfterWaitingIsCanceledUnsent(t *testing.T) {
+	shortBusyWait(t, time.Minute, 20*time.Millisecond)
+	transport, margin := transportTimeout, busyMargin
+	transportTimeout, busyMargin = 400*time.Millisecond, 100*time.Millisecond
+	t.Cleanup(func() { transportTimeout, busyMargin = transport, margin })
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		_, _ = w.Write([]byte(syntheticSearch))
+	})
+	started := time.Now()
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	f.onReserve = func() {
+		if time.Since(started) > 440*time.Millisecond {
+			time.Sleep(220 * time.Millisecond) // Slow commit, then success.
+			f.reserveErr = nil
+		}
+	}
+	c.budget = f
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err := c.Search(ctx, "synthetic", 1)
+	var failure *Failure
+	if !errors.As(err, &failure) || failure.Code != "budget_unresolved" || ctx.Err() != nil {
+		t.Fatalf("got %v ctx=%v", err, ctx.Err())
+	}
+	if f.canceled != 1 || f.dispatched != 0 || calls.Load() != 0 || len(f.outcomes) != 0 {
+		t.Fatalf("canceled=%d dispatched=%d calls=%d outcomes=%v", f.canceled, f.dispatched, calls.Load(), f.outcomes)
+	}
+}
+
 func TestOtherRefusalsAreNotRetried(t *testing.T) {
 	shortBusyWait(t, time.Second, time.Millisecond)
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {})

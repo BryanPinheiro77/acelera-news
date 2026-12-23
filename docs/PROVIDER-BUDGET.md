@@ -27,7 +27,9 @@ An hourly cadence does not guarantee capacity for 32 attempts every hour.
    a 5-second persistence margin (translation's 30-second call leaves about 10
    seconds), so a late valid response is never cut off into an unknown attempt.
    The bound applies between attempts; a running `Reserve` keeps its own store
-   deadline. Every other refusal returns immediately.
+   deadline, so a reservation that succeeds after waiting is checked again and,
+   if the time left no longer covers transport plus margin, cancelled unsent.
+   Every other refusal returns immediately.
 2. `Dispatch` commits a single-use transition before a network attempt. A duplicate
    operation ID or repeated dispatch never authorizes another send. No network
    operation belongs inside the database transaction.
