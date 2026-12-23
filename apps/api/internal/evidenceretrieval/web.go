@@ -205,7 +205,7 @@ func (r WebRetriever) storyLinks(ctx context.Context, originalURL string) []stri
 	if originalURL == "" {
 		return nil
 	}
-	doc, err := r.story.fetch(ctx, StoryProject, originalURL)
+	doc, err := fetchStory(ctx, r.story, originalURL)
 	if err != nil || doc.mediaType != "text/html" {
 		return nil
 	}

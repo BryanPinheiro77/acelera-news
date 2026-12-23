@@ -42,8 +42,8 @@ Bryan chose option 2, including the fallback to confirmed pages for paywalled or
 blocked stories.
 
 - A worker stage (`WORKER_ARTICLE_BODY_ENABLED`) writes bodies for published
-  news stories. It runs every five minutes, takes one story per round
-  and goes newest first.
+  news stories. It runs every five minutes, takes three stories per round
+  (one until 2026-12-23) and goes newest first.
 - Only stories from RSS news sources qualify, and only when their current
   classification is `news` or `unknown` (not yet classified). Papers, advisories, arXiv,
   SBC and KEV records keep their own reading.
@@ -147,6 +147,15 @@ blocked stories.
     page-written languages without calls, but not the own language when it
     is translated from a body.
   - The attempt does not record which body it was translated from.
+  - On 2026-12-23 Bryan raised the round to three stories. Three one-story
+    samples took 8 to 16 seconds, so three stories are projected, not
+    guaranteed, to finish in the 90 seconds before the next checking round;
+    nothing bounds a round's duration, so watch for checking rounds that
+    check nothing. Feed URLs that omit the trailing slash the site
+    redirects to (OpenAI) are read once more only when the refused
+    redirect's Location is exactly that slashed URL; no other redirect is
+    followed. Pages behind bot challenges (InfoQ's AWS WAF,
+    for example) stay unreadable: the stage does not try to pass them.
 
 ## Consequences
 

@@ -1,6 +1,7 @@
 package evidenceretrieval
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"path"
@@ -90,4 +91,48 @@ func canonicalWebURL(raw string) (string, error) {
 	u.Host = strings.ToLower(u.Host)
 	u.Fragment, u.RawFragment = "", ""
 	return u.String(), nil
+}
+
+// fetchStory reads a story page. Feed URLs can omit the trailing slash the
+// site redirects to (OpenAI does). When the refused redirect points exactly
+// at that slashed form of the same URL, it is read once under the same rules;
+// no other redirect is followed.
+func fetchStory(ctx context.Context, f directFetcher, rawURL string) (directDocument, error) {
+	doc, err := f.fetch(ctx, StoryProject, rawURL)
+	var redirect redirectError
+	if !errors.As(err, &redirect) {
+		return doc, err
+	}
+	slashed, ok := slashRedirect(rawURL, redirect.location)
+	if !ok {
+		return doc, err
+	}
+	return f.fetch(ctx, StoryProject, slashed)
+}
+
+// slashRedirect returns the canonical slashed URL when location, resolved
+// against the canonical request, is exactly the request with "/" appended.
+func slashRedirect(raw, location string) (string, bool) {
+	requested, err := canonicalWebURL(raw)
+	if err != nil || location == "" {
+		return "", false
+	}
+	base, err := url.Parse(requested)
+	if err != nil || strings.HasSuffix(base.Path, "/") {
+		return "", false
+	}
+	next, err := base.Parse(location)
+	if err != nil {
+		return "", false
+	}
+	resolved, err := canonicalWebURL(next.String())
+	if err != nil {
+		return "", false
+	}
+	want := *base
+	want.Path += "/"
+	if resolved != want.String() {
+		return "", false
+	}
+	return resolved, true
 }

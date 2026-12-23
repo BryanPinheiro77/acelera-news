@@ -230,3 +230,58 @@ func TestPublicDestination(t *testing.T) {
 		}
 	}
 }
+
+// Feed URLs can omit the trailing slash a site redirects to; the story is read
+// from the slashed URL once, only when the redirect points exactly there.
+func TestStoryFetchFollowsOnlyItsOwnTrailingSlash(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	for _, test := range []struct {
+		name, location string
+		follow         bool
+	}{
+		{"relative slash", "/doc/go1.26/", true},
+		{"absolute slash", "https://go.dev/doc/go1.26/", true},
+		{"other host", "https://evil.example/doc/go1.26/", false},
+		{"other path", "/doc/go1.25/", false},
+		{"no location", "", false},
+		{"slash with query", "/doc/go1.26/?x=1", false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			var paths []string
+			f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
+				paths = append(paths, r.URL.Path)
+				if r.URL.Path == "/doc/go1.26/" {
+					// An unrelated page answers at the slashed path too.
+					w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+					_, _ = w.Write([]byte(excerpt))
+					return
+				}
+				if test.location != "" {
+					w.Header().Set("Location", test.location)
+				}
+				w.WriteHeader(http.StatusPermanentRedirect)
+			})
+			f.allowFetch = func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }
+			doc, err := fetchStory(t.Context(), f, documentURL)
+			if test.follow {
+				if err != nil || doc.body != excerpt || doc.observation.RequestedURL != documentURL+"/" ||
+					strings.Join(paths, ",") != "/doc/go1.26,/doc/go1.26/" {
+					t.Fatalf("followed: %v %v %+v", err, paths, doc.observation)
+				}
+				return
+			}
+			if !errors.Is(err, ErrRedirect) || strings.Join(paths, ",") != "/doc/go1.26" {
+				t.Fatalf("refused: %v %v", err, paths)
+			}
+		})
+	}
+	// A slashed page that redirects again is refused.
+	f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", r.URL.Path+"/")
+		w.WriteHeader(http.StatusMovedPermanently)
+	})
+	f.allowFetch = func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }
+	if _, err := fetchStory(t.Context(), f, documentURL); !errors.Is(err, ErrRedirect) {
+		t.Fatalf("second redirect: %v", err)
+	}
+}
