@@ -1,0 +1,250 @@
+package articlebody
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"os"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func isolated(t *testing.T) (*pgxpool.Pool, context.Context) {
+	t.Helper()
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL for isolated article body tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+	t.Cleanup(cancel)
+	admin, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(admin.Close)
+	schema := "articlebody_" + rand.Text()
+	quoted := pgx.Identifier{schema}.Sanitize()
+	if _, err := admin.Exec(ctx, "CREATE SCHEMA "+quoted); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		c, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		_, _ = admin.Exec(c, "DROP SCHEMA "+quoted+" CASCADE")
+	})
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.ConnConfig.RuntimeParams["search_path"] = quoted
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	_, err = pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+		('news-fixture','Fictional outlet fixture','https://fixture.invalid/feed','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary'),
+		('other-fixture','Fictional other fixture','https://other.invalid/feed','https://other.invalid','https://other.invalid/terms','metadata_and_summary')`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pool, ctx
+}
+
+// Every story here is fictional.
+func seedStory(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64, source, status, reason string) {
+	t.Helper()
+	evidence := "passed"
+	if status != "published" {
+		evidence = "not_checked"
+	}
+	_, err := pool.Exec(ctx, `INSERT INTO articles(id,source_id,source_entry_id,original_url,title,summary,display_summary,author,original_language,
+		collected_at,last_seen_at,content_hash,publication_status,evidence_status,withheld_reason) OVERRIDING SYSTEM VALUE
+		VALUES($1::bigint,$2,$1::bigint::text,'https://fixture.invalid/story/'||$1::bigint::text,'Synthetic story '||$1::bigint::text,'Synthetic summary','Synthetic shown summary','','en',
+		clock_timestamp(),clock_timestamp(),decode(repeat('01',32),'hex'),$3,$4,$5)`, id, source, status, evidence, reason)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// attachCheck records the confirming check a published story cites: two
+// registry pages and one release document.
+func attachCheck(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64) {
+	t.Helper()
+	attempt := "synthetic-attempt-" + rand.Text()
+	_, err := pool.Exec(ctx, `INSERT INTO verification_attempts(id,article_id,source_id,original_url,original_language,content_version,content_hash,
+		title,summary,input_snapshot,extraction_contract,assessment_contract,policy_version,extraction_prompt,assessment_prompt,model)
+		SELECT $2,id,source_id,original_url,original_language,content_version,content_hash,title,summary,repeat('a',64),$3,'v1',$4,'synthetic','synthetic','synthetic'
+		FROM articles WHERE id=$1`, id, attempt, verification.ExtractionVersion, verification.PolicyVersion)
+	if err != nil {
+		t.Fatal(err)
+	}
+	manifest := `{"version":"synthetic","claims":[],"assessments":[],"evidence":[
+		{"id":"e1","url":"https://registry.invalid/first","provenance":{"project":"web"}},
+		{"id":"e2","url":"https://release.invalid/notes","provenance":{"project":"go"}},
+		{"id":"e3","url":"https://registry.invalid/second","provenance":{"project":"web"}}]}`
+	_, err = pool.Exec(ctx, `INSERT INTO verification_results(attempt_id,request_snapshot,completion_hash,policy_outcome,reason,applicability,
+		observed_content_version,observed_content_hash,references_manifest)
+		VALUES($1,repeat('b',64),decode(repeat('02',32),'hex'),'eligible','offline_policy_satisfied','current',1,decode(repeat('01',32),'hex'),$2::jsonb)`, attempt, manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET last_verification_attempt_id=$2 WHERE id=$1`, id, attempt); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func byID(candidates []Candidate) map[int64]Candidate {
+	out := map[int64]Candidate{}
+	for _, c := range candidates {
+		out[c.ArticleID] = c
+	}
+	return out
+}
+
+func TestCandidatesAreCurrentPublishedNewsWithTheirCheckEvidence(t *testing.T) {
+	pool, ctx := isolated(t)
+	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
+	attachCheck(t, pool, ctx, 1)
+	seedStory(t, pool, ctx, 2, "news-fixture", "published", "primary_source")
+	seedStory(t, pool, ctx, 3, "news-fixture", "withheld", "evidence_policy_pending")
+	seedStory(t, pool, ctx, 4, "other-fixture", "published", "")
+	seedStory(t, pool, ctx, 5, "news-fixture", "published", "source_attributed")
+	attachCheck(t, pool, ctx, 5) // A credited story cites no confirming pages.
+
+	store := Store{Pool: pool}
+	got, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got[0].ArticleID != 5 || got[1].ArticleID != 2 || got[2].ArticleID != 1 {
+		t.Fatalf("got %+v", got)
+	}
+	c := byID(got)
+	if !slices.Equal(c[1].Evidence, []string{"https://registry.invalid/first", "https://registry.invalid/second"}) {
+		t.Fatalf("evidence %v", c[1].Evidence)
+	}
+	if len(c[2].Evidence) != 0 || len(c[5].Evidence) != 0 {
+		t.Fatalf("unexpected evidence %v %v", c[2].Evidence, c[5].Evidence)
+	}
+	if !slices.Equal(c[1].Missing, Languages) || c[1].Summary != "Synthetic shown summary" || c[1].URL != "https://fixture.invalid/story/1" {
+		t.Fatalf("%+v", c[1])
+	}
+}
+
+func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
+	pool, ctx := isolated(t)
+	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
+	store := Store{Pool: pool}
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	if err != nil || len(candidates) != 1 {
+		t.Fatal(candidates, err)
+	}
+	c := candidates[0]
+
+	attempt, err := store.Begin(ctx, c, "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sources := []Source{{URL: c.URL, Role: RoleOriginal}}
+	paragraphs := []string{"Um.", "Dois.", "Três."}
+	if err := store.Save(ctx, attempt, c, "pt-BR", paragraphs, sources, "synthetic-model"); err != nil {
+		t.Fatal(err)
+	}
+	body, err := store.Read(ctx, 1, 1, "pt-BR")
+	if err != nil || body == nil || !slices.Equal(body.Paragraphs, paragraphs) || len(body.Sources) != 1 || body.Sources[0] != sources[0] {
+		t.Fatalf("%+v %v", body, err)
+	}
+	if body, err := store.Read(ctx, 1, 1, "en"); err != nil || body != nil {
+		t.Fatalf("missing language: %+v %v", body, err)
+	}
+
+	// English was judged insufficient: terminal. Spanish failed just now:
+	// it waits RetryAfter before the next try.
+	for language, outcome := range map[string]string{"en": "insufficient", "es": "failed"} {
+		id, err := store.Begin(ctx, c, language)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Finish(ctx, id, outcome, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	// Old failures retry until MaxAttempts.
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET started_at=started_at-interval '1 hour' WHERE language='es'`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+		t.Fatalf("%+v %v", got, err)
+	}
+	for range MaxAttempts - 1 {
+		if _, err := pool.Exec(ctx, `INSERT INTO article_body_attempts(article_id,content_version,language,started_at)
+			VALUES(1,1,'es',clock_timestamp()-interval '2 hours')`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+		t.Fatalf("attempt bound: %+v %v", got, err)
+	}
+}
+
+func TestBodyForChangedStoryIsDiscarded(t *testing.T) {
+	pool, ctx := isolated(t)
+	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
+	store := Store{Pool: pool}
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	if err != nil || len(candidates) != 1 {
+		t.Fatal(candidates, err)
+	}
+	c := candidates[0]
+	attempt, err := store.Begin(ctx, c, "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The source edited the story while the body was being written.
+	if _, err := pool.Exec(ctx, `UPDATE articles SET title='Synthetic edited title', content_hash=decode(repeat('03',32),'hex') WHERE id=1`); err != nil {
+		t.Fatal(err)
+	}
+	err = store.Save(ctx, attempt, c, "pt-BR", []string{"Um.", "Dois.", "Três."}, []Source{{URL: c.URL, Role: RoleOriginal}}, "synthetic-model")
+	if !errors.Is(err, ErrConflict) {
+		t.Fatalf("got %v", err)
+	}
+	var stored int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM article_bodies`).Scan(&stored); err != nil || stored != 0 {
+		t.Fatal(stored, err)
+	}
+	// The edited story is withheld until checked again, so it is no candidate.
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+		t.Fatalf("%+v %v", got, err)
+	}
+}
+
+func TestDatabaseBoundsBodies(t *testing.T) {
+	pool, ctx := isolated(t)
+	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
+	store := Store{Pool: pool}
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	if err != nil || len(candidates) != 1 {
+		t.Fatal(candidates, err)
+	}
+	attempt, err := store.Begin(ctx, candidates[0], "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Two paragraphs are below the database minimum.
+	if err := store.Save(ctx, attempt, candidates[0], "pt-BR", []string{"Um.", "Dois."}, []Source{{URL: candidates[0].URL, Role: RoleOriginal}}, "synthetic-model"); err == nil {
+		t.Fatal("database accepted a two-paragraph body")
+	}
+}

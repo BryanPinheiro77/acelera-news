@@ -1,0 +1,226 @@
+package articlebody
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+)
+
+type attemptRecord struct {
+	article         int64
+	language        string
+	outcome, reason string
+	saved           []string
+	sources         []Source
+}
+
+type fakeStore struct {
+	candidates []Candidate
+	attempts   []*attemptRecord
+	saveErr    error
+}
+
+func (f *fakeStore) Candidates(context.Context, int, []string) ([]Candidate, error) {
+	return f.candidates, nil
+}
+func (f *fakeStore) Begin(_ context.Context, c Candidate, language string) (int64, error) {
+	f.attempts = append(f.attempts, &attemptRecord{article: c.ArticleID, language: language})
+	return int64(len(f.attempts)), nil
+}
+func (f *fakeStore) Finish(_ context.Context, id int64, outcome, reason string) error {
+	a := f.attempts[id-1]
+	if a.outcome == "" {
+		a.outcome, a.reason = outcome, reason
+	}
+	return nil
+}
+func (f *fakeStore) Save(_ context.Context, id int64, _ Candidate, _ string, paragraphs []string, sources []Source, _ string) error {
+	if f.saveErr != nil {
+		return f.saveErr
+	}
+	a := f.attempts[id-1]
+	a.outcome, a.saved, a.sources = "written", paragraphs, sources
+	return nil
+}
+
+type fakeReader struct{ pages map[string]string }
+
+func (f fakeReader) Story(_ context.Context, url string) (string, error) { return f.page(url) }
+func (f fakeReader) Evidence(_ context.Context, url string) (string, error) {
+	return f.page(url)
+}
+func (f fakeReader) page(url string) (string, error) {
+	if text, ok := f.pages[url]; ok {
+		return text, nil
+	}
+	return "", errors.New("synthetic fetch failure")
+}
+
+type fakeWriter struct {
+	requests []Request
+	respond  func(Request) (Response, error)
+}
+
+func (f *fakeWriter) WriteArticle(_ context.Context, r Request) (Response, string, error) {
+	f.requests = append(f.requests, r)
+	response, err := f.respond(r)
+	return response, "synthetic-model", err
+}
+
+// story is long enough to count as readable and shares no 12-word run with
+// the synthetic bodies below.
+func story(seed string) string {
+	var b strings.Builder
+	for i := 0; b.Len() < 1500; i++ {
+		fmt.Fprintf(&b, "%s fact %d. ", seed, i)
+	}
+	return b.String()
+}
+
+func written(r Request) (Response, error) {
+	return Response{Paragraphs: []string{r.Language + " one.", r.Language + " two.", r.Language + " three."}}, nil
+}
+
+func round(store *fakeStore, reader fakeReader, writer *fakeWriter, usage providerbudget.DayUsage) Round {
+	return Round{Store: store, Read: reader, NewWriter: func(string) Writer { return writer },
+		Today:   func(context.Context) (providerbudget.DayUsage, error) { return usage, nil },
+		Sources: []string{"synthetic"}, Now: time.Now,
+		Name: func(id string) (string, bool) { return "Synthetic Outlet", id == "synthetic" }}
+}
+
+func candidate(id int64, evidence ...string) Candidate {
+	return Candidate{ArticleID: id, ContentVersion: 1, ContentHash: make([]byte, 32), SourceID: "synthetic", Title: "Synthetic",
+		Summary: "Synthetic summary.", URL: fmt.Sprintf("https://outlet.invalid/%d", id), Evidence: evidence, Missing: Languages}
+}
+
+func TestRoundWritesEveryLanguageFromTheStoryPage(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(1, "https://registry.invalid/a")}}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/1": story("original"), "https://registry.invalid/a": story("other")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 || len(writer.requests) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for i, language := range Languages {
+		r := writer.requests[i]
+		if r.Language != language || len(r.Materials) != 1 || r.Materials[0].Role != RoleOriginal || r.Validate() != nil {
+			t.Fatalf("request %d: %+v", i, r)
+		}
+		if a := store.attempts[i]; a.outcome != "written" || len(a.sources) != 1 || a.sources[0].URL != "https://outlet.invalid/1" {
+			t.Fatalf("attempt %d: %+v", i, a)
+		}
+	}
+}
+
+func TestRoundFallsBackToConfirmedPagesWhenTheStoryIsBlocked(t *testing.T) {
+	c := candidate(2, "https://registry.invalid/a", "https://registry.invalid/blocked", "https://registry.invalid/b")
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{
+		"https://outlet.invalid/2":   "Subscribe to read.", // A paywall teaser.
+		"https://registry.invalid/a": story("first"), "https://registry.invalid/b": story("second"),
+	}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	m := writer.requests[0].Materials
+	if len(m) != 2 || m[0].Role != RoleCorroborating || m[0].URL != "https://registry.invalid/a" || m[1].URL != "https://registry.invalid/b" {
+		t.Fatalf("materials: %+v", m)
+	}
+	if s := store.attempts[0].sources; len(s) != 2 || s[0].Role != RoleCorroborating {
+		t.Fatalf("sources: %+v", s)
+	}
+}
+
+func TestRoundRecordsUnreadableStoriesWithoutCalling(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(3)}}
+	writer := &fakeWriter{respond: written}
+	result, err := round(store, fakeReader{}, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Unwritable != 1 || len(writer.requests) != 0 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "unavailable" || a.reason != "no_readable_material" {
+			t.Fatalf("%+v", a)
+		}
+	}
+}
+
+func TestRoundStopsAfterInsufficientMaterial(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(4)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) { return Response{Insufficient: true}, nil }}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/4": story("teaser")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || len(writer.requests) != 1 || result.Unwritable != 1 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v requests=%d", result, err, len(writer.requests))
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "insufficient" {
+			t.Fatalf("%+v", a)
+		}
+	}
+}
+
+func TestRoundRejectsCopiedBodies(t *testing.T) {
+	page := story("original")
+	store := &fakeStore{candidates: []Candidate{candidate(5)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/5": page}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 0 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "failed" || a.reason != "copied_text" || a.saved != nil {
+			t.Fatalf("%+v", a)
+		}
+	}
+}
+
+func TestRoundStopsOnBudgetRefusalAndYieldsToPaidPriorities(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(6), candidate(7)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{}, fmt.Errorf("synthetic: %w", providerbudget.ErrDayLimit)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/6": story("a"), "https://outlet.invalid/7": story("b")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 1 || store.attempts[0].outcome != "failed" {
+		t.Fatalf("%+v %v requests=%d", result, err, len(writer.requests))
+	}
+
+	for _, usage := range []providerbudget.DayUsage{{Attempts: YieldAttempts}, {USDNanos: YieldUSDNanos}} {
+		store := &fakeStore{candidates: []Candidate{candidate(8)}}
+		writer := &fakeWriter{respond: written}
+		result, err := round(store, reader, writer, usage).Run(context.Background())
+		if err != nil || !result.Yielded || len(writer.requests) != 0 || len(store.attempts) != 0 {
+			t.Fatalf("%+v: %+v %v", usage, result, err)
+		}
+	}
+}
+
+func TestRoundDiscardsABodyForAChangedStory(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(9)}, saveErr: ErrConflict}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/9": story("a")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 0 || len(writer.requests) != 1 || store.attempts[0].reason != "article_changed" {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+func TestFitBytesKeepsRuneBoundaries(t *testing.T) {
+	if got := fitBytes("aé", 2); got != "a" {
+		t.Fatalf("%q", got)
+	}
+	if got := fitBytes("abc", 5); got != "abc" {
+		t.Fatalf("%q", got)
+	}
+}

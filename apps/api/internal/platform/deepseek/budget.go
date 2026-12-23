@@ -142,7 +142,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 	}
 	model := ""
 	var inputBound, outputBound int64
-	if operation == "extract" || operation == "assess" || operation == "translate" {
+	if operation == "extract" || operation == "assess" || operation == "translate" || operation == "write" {
 		request, ok := input.(chatRequest)
 		if !ok {
 			return providerbudget.Reservation{}, budgetFailure(providerbudget.ErrInvalid)

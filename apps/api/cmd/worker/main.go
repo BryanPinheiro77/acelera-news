@@ -11,9 +11,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/checking"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/resend"
@@ -34,6 +36,7 @@ const (
 	collectionTick   = time.Minute
 	verificationTick = 5 * time.Minute
 	translationTick  = 5 * time.Minute
+	articleBodyTick  = 5 * time.Minute
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.
 	papersTick     = 6 * time.Hour
@@ -199,6 +202,31 @@ func run() error {
 				result, err := round.RunRound(ctx)
 				slog.InfoContext(ctx, "translation round", "reconciled", result.Reconciled, "enqueued", result.Enqueued,
 					"recovered", result.Recovered, "claimed", result.Claimed, "consume_skipped", result.ConsumeSkipped)
+				return err
+			},
+		})
+	}
+	if cfg.ArticleBody.Enabled {
+		// ADR 0058: bodies for published news, after checking and translation
+		// in priority; the round yields once the day's budget is 60% used.
+		prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
+			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
+		budget := providerbudget.Store{Pool: pool}
+		round := articlebody.Round{Store: articlebody.Store{Pool: pool}, Read: evidenceretrieval.NewMaterialReader(),
+			NewWriter: func(runID string) articlebody.Writer {
+				return deepseek.NewArticleProduction(cfg.ProviderKey, budget, runID, prices)
+			},
+			Today: budget.Today, Sources: sources.ArticleBodyIDs(), Now: time.Now,
+			Name: func(id string) (string, bool) {
+				source, err := sources.Find(id)
+				return source.Name, err == nil
+			}}
+		stages = append(stages, worker.Stage{
+			Name: "article_body", LockKey: worker.ArticleBodyLockKey, Interval: articleBodyTick,
+			Pass: func(ctx context.Context) error {
+				result, err := round.Run(ctx)
+				slog.InfoContext(ctx, "article body round", "yielded", result.Yielded, "selected", result.Selected,
+					"written", result.Written, "unwritable", result.Unwritable, "stopped", result.Stopped)
 				return err
 			},
 		})

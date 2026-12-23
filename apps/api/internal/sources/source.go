@@ -34,6 +34,9 @@ type Source struct {
 	// PeerReviewed marks sources whose papers passed peer review before
 	// publication (conference proceedings), unlike preprints.
 	PeerReviewed bool
+	// NoArticleBody opts a news source out of AI-written bodies (ADR 0058),
+	// for example after a publisher objects. Stored bodies stop showing too.
+	NoArticleBody bool
 }
 
 // sponsoredAuthors marks paid posts that publishers place in ordinary news
@@ -93,6 +96,28 @@ func AdmittedIDs() []string {
 		ids = append(ids, source.ID)
 	}
 	return ids
+}
+
+// ArticleBodyIDs lists the news sources whose stories get AI-written bodies.
+func ArticleBodyIDs() []string {
+	ids := []string{}
+	for _, source := range registry {
+		if !source.NoArticleBody {
+			ids = append(ids, source.ID)
+		}
+	}
+	return ids
+}
+
+// AllowsArticleBody reports whether a story's AI-written body may be shown:
+// an admitted news source that has not opted out.
+func AllowsArticleBody(id string) bool {
+	for _, source := range registry {
+		if source.ID == id {
+			return !source.NoArticleBody
+		}
+	}
+	return false
 }
 
 func Find(id string) (Source, error) {

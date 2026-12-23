@@ -1,0 +1,220 @@
+package articlebody
+
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
+)
+
+const (
+	// PerRound bounds stories per five-minute round; each story needs up to
+	// one provider call per language.
+	PerRound = 2
+	// Bodies are optional and yield to checking and translation: a round is
+	// skipped once the day has used this share of its attempts or dollars.
+	YieldAttempts = providerbudget.PerDay * 6 / 10
+	YieldUSDNanos = providerbudget.DayUSDNanos * 6 / 10
+	// maxCorroborating bounds fallback pages per story.
+	maxCorroborating = 3
+)
+
+// Reader fetches readable page text. Errors only mean the page is unusable.
+type Reader interface {
+	Story(ctx context.Context, url string) (string, error)
+	Evidence(ctx context.Context, url string) (string, error)
+}
+
+// Writer is the budgeted provider call. It returns the model that answered.
+type Writer interface {
+	WriteArticle(ctx context.Context, request Request) (Response, string, error)
+}
+
+type Round struct {
+	Store interface {
+		Candidates(context.Context, int, []string) ([]Candidate, error)
+		Begin(context.Context, Candidate, string) (int64, error)
+		Finish(context.Context, int64, string, string) error
+		Save(context.Context, int64, Candidate, string, []string, []Source, string) error
+	}
+	Read      Reader
+	NewWriter func(runID string) Writer
+	Today     func(context.Context) (providerbudget.DayUsage, error)
+	// Sources lists admitted news sources and names them for the request.
+	Sources []string
+	Name    func(sourceID string) (string, bool)
+	Now     func() time.Time
+}
+
+type Result struct {
+	Yielded, Stopped              bool
+	Selected, Written, Unwritable int
+}
+
+// budgetRefusal ends the round: later calls would meet the same limit.
+func budgetRefusal(err error) bool {
+	for _, limit := range []error{providerbudget.ErrBusy, providerbudget.ErrRunLimit, providerbudget.ErrDayLimit,
+		providerbudget.ErrDollars, providerbudget.ErrHalted, providerbudget.ErrPricing, providerbudget.ErrUnavailable} {
+		if errors.Is(err, limit) {
+			return true
+		}
+	}
+	return false
+}
+
+func (r Round) Run(ctx context.Context) (Result, error) {
+	var result Result
+	usage, err := r.Today(ctx)
+	if err != nil {
+		return result, err
+	}
+	if usage.Attempts >= YieldAttempts || usage.USDNanos >= YieldUSDNanos {
+		result.Yielded = true
+		return result, nil
+	}
+	candidates, err := r.Store.Candidates(ctx, PerRound, r.Sources)
+	if err != nil {
+		return result, err
+	}
+	result.Selected = len(candidates)
+	if len(candidates) == 0 {
+		return result, nil
+	}
+	writer := r.NewWriter(fmt.Sprintf("body-%s-%s", r.Now().UTC().Format("2006010215"), strings.ToLower(rand.Text()[:10])))
+	for _, c := range candidates {
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+		stop, err := r.story(ctx, writer, c, &result)
+		if err != nil {
+			return result, err
+		}
+		if stop {
+			result.Stopped = true
+			return result, nil
+		}
+	}
+	return result, nil
+}
+
+// story writes every missing language for one candidate. It returns stop when
+// the provider budget refuses further calls.
+func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Result) (bool, error) {
+	name, ok := r.Name(c.SourceID)
+	if !ok {
+		return false, nil
+	}
+	materials := r.materials(ctx, c)
+	if len(materials) == 0 {
+		result.Unwritable++
+		for _, language := range c.Missing {
+			if err := r.record(ctx, c, language, "unavailable", "no_readable_material"); err != nil {
+				return false, err
+			}
+		}
+		return false, nil
+	}
+	sources := make([]Source, len(materials))
+	for i, m := range materials {
+		sources[i] = Source{URL: m.URL, Role: m.Role}
+	}
+	for i, language := range c.Missing {
+		attempt, err := r.Store.Begin(ctx, c, language)
+		if err != nil {
+			return false, err
+		}
+		request := Request{Version: PromptVersion, Language: language, Title: c.Title, Summary: c.Summary, SourceName: name, Materials: materials}
+		response, model, err := writer.WriteArticle(ctx, request)
+		switch {
+		case err != nil && ctx.Err() != nil:
+			_ = r.Store.Finish(ctx, attempt, "failed", "canceled")
+			return false, ctx.Err()
+		case err != nil:
+			if finishErr := r.Store.Finish(ctx, attempt, "failed", "provider_failure"); finishErr != nil {
+				return false, finishErr
+			}
+			if budgetRefusal(err) {
+				return true, nil
+			}
+			continue
+		case response.Insufficient:
+			// The material is the same for every language: none will be written.
+			if err := r.Store.Finish(ctx, attempt, "insufficient", ""); err != nil {
+				return false, err
+			}
+			result.Unwritable++
+			for _, rest := range c.Missing[i+1:] {
+				if err := r.record(ctx, c, rest, "insufficient", ""); err != nil {
+					return false, err
+				}
+			}
+			return false, nil
+		case Copied(response.Paragraphs, materials):
+			if err := r.Store.Finish(ctx, attempt, "failed", "copied_text"); err != nil {
+				return false, err
+			}
+			continue
+		}
+		err = r.Store.Save(ctx, attempt, c, language, response.Paragraphs, sources, model)
+		if errors.Is(err, ErrConflict) {
+			return false, r.Store.Finish(ctx, attempt, "failed", "article_changed")
+		}
+		if err != nil {
+			_ = r.Store.Finish(ctx, attempt, "failed", "storage_failure")
+			return false, err
+		}
+		result.Written++
+	}
+	return false, nil
+}
+
+func (r Round) record(ctx context.Context, c Candidate, language, outcome, reason string) error {
+	attempt, err := r.Store.Begin(ctx, c, language)
+	if err != nil {
+		return err
+	}
+	return r.Store.Finish(ctx, attempt, outcome, reason)
+}
+
+// materials prefers the story page. When it is unreadable (a paywall, a block
+// or a teaser) the pages the check confirmed stand in, within the byte bound.
+func (r Round) materials(ctx context.Context, c Candidate) []Material {
+	if text, err := r.Read.Story(ctx, c.URL); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
+		return []Material{{Role: RoleOriginal, URL: c.URL, Text: fitBytes(text, MaxMaterialBytes)}}
+	}
+	var out []Material
+	budget := MaxMaterialBytes
+	for _, url := range c.Evidence {
+		if len(out) == maxCorroborating || budget < 2*minMaterialRunes {
+			break
+		}
+		text, err := r.Read.Evidence(ctx, url)
+		if err != nil || utf8.RuneCountInString(text) < minMaterialRunes {
+			continue
+		}
+		text = fitBytes(text, min(budget, MaxMaterialBytes/maxCorroborating))
+		budget -= len(text)
+		out = append(out, Material{Role: RoleCorroborating, URL: url, Text: text})
+	}
+	return out
+}
+
+// minMaterialRunes mirrors evidenceretrieval.MinMaterialRunes.
+const minMaterialRunes = 1200
+
+// fitBytes truncates text to at most limit bytes on a rune boundary.
+func fitBytes(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	cut := limit
+	for cut > 0 && !utf8.RuneStart(text[cut]) {
+		cut--
+	}
+	return text[:cut]
+}
