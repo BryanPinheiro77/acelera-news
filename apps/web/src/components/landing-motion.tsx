@@ -100,7 +100,7 @@ export function LandingMotion() {
       animation.onfinish = () => {
         if (motions.get(element) !== motion) return;
         motions.delete(element);
-        if (motion.target === "hidden") element.setAttribute("data-reveal-pending", "");
+        if (motion.target === "hidden" && armable(element.getBoundingClientRect().top)) element.setAttribute("data-reveal-pending", "");
         animation.cancel();
       };
     }
@@ -155,6 +155,22 @@ export function LandingMotion() {
       }
     }, { threshold: 0, rootMargin: `-${inset}px 0px -${inset}px 0px` }); }
     let observer = createObserver();
+    // A block waits hidden only while it is close below the screen (within half
+    // a viewport). Blocks further down stay visible, so print, full-page
+    // captures and tools that jump instead of scrolling never see blank
+    // sections; a block that moves back out of reach is shown again unseen.
+    function armable(top: number) { return top >= window.innerHeight && top < window.innerHeight * 1.5; }
+    function canWait(element: HTMLElement) {
+      return element.hasAttribute("data-landing-reveal") && !preference.matches && !motions.has(element) && !element.contains(document.activeElement);
+    }
+    const arming = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        const element = entry.target;
+        if (!(element instanceof HTMLElement) || !canWait(element)) continue;
+        if (entry.isIntersecting && armable(entry.boundingClientRect.top)) element.setAttribute("data-reveal-pending", "");
+        else if (!entry.isIntersecting && entry.boundingClientRect.top >= window.innerHeight) element.removeAttribute("data-reveal-pending");
+      }
+    }, { threshold: 0, rootMargin: "0px 0px 50% 0px" });
     function recheckAbove() {
       aboveFrame = 0;
       // Rewind only text that is no longer visible at all.
@@ -165,11 +181,12 @@ export function LandingMotion() {
     function register(element: HTMLElement) {
       if (observed.has(element)) return;
       observed.add(element);
-      // Only blocks entirely below the viewport wait. Anything the server
-      // already painted on screen stays put, and reduced motion always keeps
-      // content visible.
-      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      // Only blocks just below the viewport wait. Anything the server already
+      // painted on screen stays put, and reduced motion always keeps content
+      // visible.
+      if (canWait(element) && armable(element.getBoundingClientRect().top)) element.setAttribute("data-reveal-pending", "");
       observer.observe(element);
+      arming.observe(element);
     }
     function visit(node: HTMLElement, action: (element: HTMLElement) => void) {
       if (node.matches(selector)) action(node);
@@ -182,7 +199,7 @@ export function LandingMotion() {
     const additions = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.removedNodes) if (node instanceof HTMLElement) visit(node, (element) => {
-          observer.unobserve(element); observed.delete(element);
+          observer.unobserve(element); arming.unobserve(element); observed.delete(element);
           stop(element);
           element.removeAttribute("data-reveal-pending"); element.removeAttribute("data-landing-visible");
         });
@@ -234,7 +251,7 @@ export function LandingMotion() {
     return () => {
       cancelAnimationFrame(aboveFrame);
       window.removeEventListener("scroll", scrolled);
-      additions.disconnect(); observer.disconnect(); showPending();
+      additions.disconnect(); observer.disconnect(); arming.disconnect(); showPending();
       root.removeAttribute("data-page-hidden"); root.removeAttribute("data-landing-motion");
       for (const element of observed) element.removeAttribute("data-landing-visible");
       preference.removeEventListener("change", preferenceChanged);

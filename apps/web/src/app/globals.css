@@ -527,8 +527,9 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 }
 
 .landing-page[data-page-hidden] .landing-recent .feed-skeleton { animation-play-state: paused; }
-/* Waiting is enabled only after the controller attaches; static HTML is visible. */
-@media (prefers-reduced-motion: no-preference) {
+/* Waiting is enabled only after the controller attaches; static HTML is visible.
+   Print always shows every block. */
+@media screen and (prefers-reduced-motion: no-preference) {
   .landing-page[data-landing-motion="ready"] [data-reveal-pending] { opacity: 0; transform: translateY(32px); }
   .landing-page[data-landing-motion="ready"] .cover-stage[data-reveal-pending] { opacity: 1; transform: none; }
   .landing-page[data-landing-motion="ready"] .cover-stage[data-reveal-pending] .cover-paper { clip-path: inset(0 100% 0 0); }
