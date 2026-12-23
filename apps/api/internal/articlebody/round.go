@@ -29,7 +29,7 @@ const (
 
 // Reader fetches readable page text. Errors only mean the page is unusable.
 type Reader interface {
-	Story(ctx context.Context, url string) (string, error)
+	Story(ctx context.Context, url, title string) (string, error)
 	Evidence(ctx context.Context, url string) (string, error)
 }
 
@@ -305,7 +305,7 @@ func (r Round) record(ctx context.Context, c Candidate, language, outcome, reaso
 // materials prefers the story page. When it is unreadable (a paywall, a block
 // or a teaser) the pages the check confirmed stand in, within the byte bound.
 func (r Round) materials(ctx context.Context, c Candidate) []Material {
-	if text, err := r.Read.Story(ctx, c.URL); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
+	if text, err := r.Read.Story(ctx, c.URL, c.Title); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
 		return []Material{{Role: RoleOriginal, URL: c.URL, Text: fitBytes(text, MaxMaterialBytes)}}
 	}
 	var out []Material

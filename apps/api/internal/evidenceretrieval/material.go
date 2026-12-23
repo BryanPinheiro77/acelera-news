@@ -21,8 +21,8 @@ const (
 
 // MaterialReader fetches readable text for the article writer: the story page
 // itself, or a registry-admitted page the check confirmed. It uses the same
-// direct fetcher rules as verification (HTTPS, 2 MiB, UTF-8 text, no redirects
-// except the story's trailing-slash form).
+// direct fetcher rules as verification (HTTPS, 2 MiB, UTF-8 text); a story may
+// follow up to two redirects within its publisher's hosts (fetchStory).
 type MaterialReader struct {
 	story, web directFetcher
 }
@@ -34,9 +34,9 @@ func NewMaterialReader() MaterialReader {
 	}
 }
 
-// Story returns the readable text of the article page.
-func (m MaterialReader) Story(ctx context.Context, rawURL string) (string, error) {
-	doc, err := fetchStory(ctx, m.story, rawURL)
+// Story returns the readable text of the article page titled title.
+func (m MaterialReader) Story(ctx context.Context, rawURL, title string) (string, error) {
+	doc, err := fetchStory(ctx, m.story, rawURL, title)
 	if err != nil {
 		return "", err
 	}

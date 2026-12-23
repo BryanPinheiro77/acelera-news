@@ -161,3 +161,15 @@ func TestOfficialFeedsAreTheLabAnnouncementSources(t *testing.T) {
 		}
 	}
 }
+
+func TestStoryHostsStayWithThePublisher(t *testing.T) {
+	for host, want := range map[string]string{
+		"deepmind.google": "deepmind.google,deepmind.google,blog.google",
+		"openai.com":      "openai.com,openai.com",
+		"unknown.example": "unknown.example",
+	} {
+		if got := strings.Join(StoryHosts(host), ","); got != want {
+			t.Errorf("%s: %s", host, got)
+		}
+	}
+}

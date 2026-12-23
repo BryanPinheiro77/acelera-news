@@ -96,7 +96,7 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	seen := map[string]bool{}
 	// A story usually links the official sources it reports on. Those links
 	// are the strongest candidates; the article text itself is never evidence.
-	for _, link := range r.storyLinks(ctx, originalURL) {
+	for _, link := range r.storyLinks(ctx, originalURL, title) {
 		canonical, err := canonicalWebURL(link)
 		if err != nil || seen[strings.TrimSuffix(canonical, "/")] {
 			continue
@@ -201,11 +201,11 @@ const maxStoryLinks = 200
 
 // storyLinks returns absolute HTTPS links cited by the candidate article. A
 // failure only means no linked candidates; search still runs.
-func (r WebRetriever) storyLinks(ctx context.Context, originalURL string) []string {
+func (r WebRetriever) storyLinks(ctx context.Context, originalURL, title string) []string {
 	if originalURL == "" {
 		return nil
 	}
-	doc, err := fetchStory(ctx, r.story, originalURL)
+	doc, err := fetchStory(ctx, r.story, originalURL, title)
 	if err != nil || doc.mediaType != "text/html" {
 		return nil
 	}
