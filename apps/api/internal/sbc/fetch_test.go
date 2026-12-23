@@ -3,6 +3,7 @@ package sbc
 import (
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -123,6 +124,31 @@ func TestCollectorReportsCancellationDuringTheRequest(t *testing.T) {
 		cancel()
 		<-r.Context().Done()
 	})
+	if _, err := c.Fetch(ctx, "sbc-sbes", testSince); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancellation lost: %v", err)
+	}
+}
+
+// cancelOnRead cancels the caller while the response body is read and then
+// reports a clean EOF: the empty page that can race a cancellation.
+type cancelOnRead struct{ cancel context.CancelFunc }
+
+func (c cancelOnRead) RoundTrip(*http.Request) (*http.Response, error) {
+	return &http.Response{StatusCode: 200, Header: http.Header{}, Body: io.NopCloser(readFunc(func([]byte) (int, error) {
+		c.cancel()
+		return 0, io.EOF
+	}))}, nil
+}
+
+type readFunc func([]byte) (int, error)
+
+func (f readFunc) Read(p []byte) (int, error) { return f(p) }
+
+func TestCollectorReportsCancellationOverAnEmptyRacingPage(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	c := New()
+	c.enabled, c.client = true, &http.Client{Transport: cancelOnRead{cancel}}
 	if _, err := c.Fetch(ctx, "sbc-sbes", testSince); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancellation lost: %v", err)
 	}

@@ -10,14 +10,12 @@ for (const [locale, privacy, terms] of [
     await context.addCookies([{ name: languageCookie, value: locale, url: baseURL! }]);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
-    // A click that lands while the landing hydrates can be dropped by the
-    // client router; wait for the page to settle, then retry until it navigates.
-    await page.waitForLoadState("networkidle");
+    // The landing marks itself ready once its client code has hydrated; one
+    // click after that must navigate.
+    await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
     const footer = page.locator(".site-footer");
-    await expect(async () => {
-      await footer.getByRole("link", { name: privacy, exact: true }).click();
-      await expect(page).toHaveURL(/\/privacy$/, { timeout: 2000 });
-    }).toPass();
+    await footer.getByRole("link", { name: privacy, exact: true }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.getByRole("heading", { name: privacy, exact: true })).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     for (const [width, colorScheme] of [[390, "dark"], [1440, "light"]] as const) {
