@@ -72,3 +72,64 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 	})
 	return result, err
 }
+
+// MaxRecoveredAttributions bounds one recovery pass.
+const MaxRecoveredAttributions = 20
+
+// RecoverAttributions completes publications credited to their outlet that a
+// failure interrupted after the check result was applied, without any
+// provider call. Only insufficient_evidence results qualify: the assessment
+// itself proves the story passed the technology gate, and that result is never
+// selected for checking again. A retrieval_failure result is retried by the
+// next round instead. publishAttributed revalidates everything.
+func (s *Store) RecoverAttributions(ctx context.Context) (int, error) {
+	if err := s.gate(); err != nil {
+		return 0, err
+	}
+	return s.recoverAttributions(ctx, "")
+}
+
+// recoverAttributions limits recovery to attempt when it is not empty.
+func (s *Store) recoverAttributions(ctx context.Context, attempt string) (int, error) {
+	rows, err := s.pool.Query(ctx, `SELECT a.id,va.id,a.content_version,a.content_hash FROM articles a
+		JOIN verification_attempts va ON va.id=a.last_verification_attempt_id AND va.content_version=a.content_version
+		JOIN verification_results vr ON vr.attempt_id=va.id
+		WHERE a.publication_status='withheld' AND vr.policy_outcome='withheld' AND vr.reason='insufficient_evidence'
+		  AND NOT EXISTS (SELECT 1 FROM publication_events pe WHERE pe.action_key='attributed:'||va.id)
+		  AND ($2='' OR va.id=$2)
+		ORDER BY a.id DESC LIMIT $1`, MaxRecoveredAttributions, attempt)
+	if err != nil {
+		return 0, ErrUnavailable
+	}
+	type pending struct {
+		article int64
+		attempt string
+		version int
+		hash    []byte
+	}
+	var found []pending
+	for rows.Next() {
+		var p pending
+		if err := rows.Scan(&p.article, &p.attempt, &p.version, &p.hash); err != nil {
+			rows.Close()
+			return 0, ErrUnavailable
+		}
+		found = append(found, p)
+	}
+	rows.Close()
+	if rows.Err() != nil {
+		return 0, ErrUnavailable
+	}
+	published := 0
+	for _, p := range found {
+		_, err := s.publishAttributed(ctx, p.attempt, p.article, p.version, p.hash)
+		switch {
+		case err == nil:
+			published++
+		case errors.Is(err, ErrConflict):
+		default:
+			return published, err
+		}
+	}
+	return published, nil
+}

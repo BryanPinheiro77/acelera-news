@@ -179,3 +179,51 @@ func TestOnlyMissingConfirmationIsAttributable(t *testing.T) {
 		}
 	}
 }
+
+// An attribution interrupted after its insufficient_evidence result was
+// applied completes on recovery or replay, without provider calls; a
+// contradicted result is never recovered.
+func TestInterruptedAttributionIsRecovered(t *testing.T) {
+	for _, verdict := range []string{"insufficient", "contradicted", "replay"} {
+		t.Run(verdict, func(t *testing.T) {
+			s, ctx, id, _ := fixture(t)
+			r, a := capture(t, s, ctx, id, "interrupted")
+			for i := range a.Claims {
+				a.Claims[i].Verdict = map[string]string{"replay": "insufficient"}[verdict]
+				if a.Claims[i].Verdict == "" {
+					a.Claims[i].Verdict = verdict
+				}
+				if a.Claims[i].Verdict == "insufficient" {
+					a.Claims[i].Citations = []verification.Citation{}
+				} else {
+					a.Claims[i].Citations[0].Relation = "contradicts"
+				}
+			}
+			complete(t, s, ctx, "interrupted", r, a)
+			_, err := s.Apply(ctx, "interrupted")
+			must(t, err)
+			if verdict == "replay" {
+				replayed, err := s.RunObservedCheck(ctx, "interrupted", id, verificationhistory.Versions{ExtractionPrompt: "synthetic-extract-v1", AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1"}, attributedPolicy(), unconfirmedServices(t, true))
+				if err != nil || replayed.Status != "published" || replayed.Reason != SourceAttributed {
+					t.Fatalf("replay %+v %v", replayed, err)
+				}
+				return
+			}
+			recovered, err := s.RecoverAttributions(ctx)
+			must(t, err)
+			status, _, _ := state(t, s, ctx, id)
+			if verdict == "contradicted" {
+				if recovered != 0 || status != "withheld" {
+					t.Fatalf("contradicted story recovered: %d %s", recovered, status)
+				}
+				return
+			}
+			if recovered != 1 || status != "published" {
+				t.Fatalf("recovered %d, status %s", recovered, status)
+			}
+			if again, err := s.RecoverAttributions(ctx); err != nil || again != 0 {
+				t.Fatalf("second recovery %d %v", again, err)
+			}
+		})
+	}
+}

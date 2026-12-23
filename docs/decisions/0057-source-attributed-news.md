@@ -47,13 +47,19 @@ Bryan chose the first option on 2026-12-23.
    outside the registry.
 4. **History.** The check result is kept as recorded. Publication is a separate
    event keyed `attributed:<attempt>`, and translation is queued as for any
-   publication.
-5. **Labels.** The API returns `confirmation`: `confirmed` for news published
+   publication. It requires the attempt Apply last applied, no newer check
+   started since and the publication barrier. Only an empty search counts as
+   no evidence; operational retrieval or assessment failures are retried.
+5. **Recovery.** If a failure interrupts publication after the result was
+   applied, each round's recovery pass (at most 20 stories, no provider calls)
+   completes `insufficient_evidence` attributions, as does replaying the same
+   attempt. A `retrieval_failure` result is retried by the next round.
+6. **Labels.** The API returns `confirmation`: `confirmed` for news published
    through verification, `reported` for `source_attributed`, and nothing for
    primary-source papers and advisories. The feed and reader say "Confirmada
    por outras fontes" or "Reportada por {outlet}". The landing copy no longer
    says unconfirmed news is never published.
-6. **Cadence.** Checking runs every 5 minutes instead of 15, still at most 6
+7. **Cadence.** Checking runs every 5 minutes instead of 15, still at most 6
    stories per round, to check the backlog within hours. Each round stays
    within 32 calls, and the daily call and dollar limits (ADR 0056) still
    apply.
@@ -65,9 +71,9 @@ Bryan chose the first option on 2026-12-23.
 - An outlet's error is published unless a trusted source contradicts it; the
   label tells readers no other source confirmed it. Corrections still withdraw
   stories as before.
-- Stories withheld for good before this decision (`insufficient_evidence`) are
-  not rechecked. Stories that failed retrieval are retried and can now be
-  published.
+- Stories withheld before this decision with `insufficient_evidence` are
+  published by the recovery pass when their outlet qualifies. Stories that
+  failed retrieval are retried and can now be published.
 - Checking can use about three times more provider calls per hour while a
   backlog exists. This is an estimate; daily limits bound it.
 
