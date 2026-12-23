@@ -7,6 +7,7 @@ const reasons: Record<string, string> = {
   source_attributed: "Atribuída à fonte",
   partial_summary: "Resumo parcial",
   plain: "Confirmada",
+  offline_policy_satisfied: "Aprovada na checagem",
   retrieval_failure: "Sem evidência encontrada",
   insufficient_evidence: "Evidência insuficiente",
   contradictory_evidence: "Contradita",
