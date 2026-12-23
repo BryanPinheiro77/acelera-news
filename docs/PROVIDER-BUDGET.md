@@ -19,6 +19,11 @@ An hourly cadence does not guarantee capacity for 32 attempts every hour.
 1. `Reserve` locks the shared gate in a short read-committed transaction. It checks
    the unique operation ID, pricing, unresolved work and all limits before committing
    the reservation. Rejected transactions leave no partial counter increments.
+   Only one attempt may be unresolved at a time. Verification and translation
+   start on the same five-minute tick, so the DeepSeek adapter retries a
+   reservation refused only for unresolved work every 500 ms for at most 20
+   seconds (inside the one-minute translation job lease) before reporting
+   `budget_unresolved`. Every other refusal returns immediately.
 2. `Dispatch` commits a single-use transition before a network attempt. A duplicate
    operation ID or repeated dispatch never authorizes another send. No network
    operation belongs inside the database transaction.

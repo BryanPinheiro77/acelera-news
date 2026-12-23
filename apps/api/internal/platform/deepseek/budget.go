@@ -79,6 +79,34 @@ func budgetFailure(err error) error {
 	return &Failure{Code: code, cause: err}
 }
 
+// The ledger admits one unresolved provider attempt at a time, and the
+// verification and translation stages start on the same five-minute tick.
+// A reservation refused only because another call is in flight waits briefly
+// for its turn instead of ending the round. The wait stays well inside the
+// one-minute translation job lease; an attempt left unknown for longer still
+// returns ErrBusy and recovers through the ledger's five-minute deadline.
+var (
+	busyWait = 20 * time.Second
+	busyPoll = 500 * time.Millisecond
+)
+
+func (c *Client) reserveWhenFree(ctx context.Context, id, operation string, quote providerbudget.Quote) (providerbudget.Reservation, error) {
+	deadline := time.Now().Add(busyWait)
+	for {
+		r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+		if !errors.Is(err, providerbudget.ErrBusy) || !time.Now().Add(busyPoll).Before(deadline) {
+			return r, err
+		}
+		timer := time.NewTimer(busyPoll)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return r, err
+		case <-timer.C:
+		}
+	}
+}
+
 type dispatchPlan struct {
 	id        string
 	authorize func(context.Context, providerbudget.Reservation) error
@@ -118,7 +146,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 	if len(plans) == 1 {
 		id = plans[0].id
 	}
-	r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+	r, err := c.reserveWhenFree(ctx, id, operation, quote)
 	if err != nil {
 		return providerbudget.Reservation{}, budgetFailure(err)
 	}
