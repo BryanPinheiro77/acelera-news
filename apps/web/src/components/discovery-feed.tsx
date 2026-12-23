@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArticleFeed } from "./article-feed";
+import { BackToTop } from "./back-to-top";
 import { DiscoveryNav } from "./discovery-nav";
 import { SiteHeader } from "./site-header";
 import { useI18n } from "./i18n-provider";
@@ -49,6 +50,7 @@ export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | nul
       {value ? <ArticleFeed key={key} selection={selection} /> : <div className="feed-empty" role="alert">
         <h2>{m.invalidFilters}</h2><p>{m.invalidFiltersDetail}</p><Link href={area === "papers" ? "/papers" : "/feed"}>{m.clearFilters}</Link>
       </div>}
+      <BackToTop target="feed-title" />
     </main>
   </>;
 }

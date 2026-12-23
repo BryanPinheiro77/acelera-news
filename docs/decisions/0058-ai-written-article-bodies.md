@@ -94,6 +94,10 @@ blocked stories.
     original source link stays prominent.
   - A translated title gets its own label ("Título traduzido …"), because the
     body is written in that language rather than translated.
+  - The body does not wait for the title/summary translation (amended
+    2026-12-23): while that translation is queued, pending or failed, the
+    body in the target language reads under the original title, labeled
+    "Título no idioma original", provided the original is admitted.
   - Without a body, or if loading it fails, the page shows the summary as
     before.
 - **Budget.**

@@ -145,6 +145,10 @@ test("AI-written bodies are bounded, credited and dropped back to the summary wh
     assert.equal(reading.content?.summary, original.content.summary);
   }
   assert.equal(parseReading({ ...original, body: { ...body, paragraphs: [long, long, long, long] } }).body?.paragraphs.length, 4);
-  // A non-ready reading never carries a body.
-  assert.equal(parseReading({ ...original, status: "queued", display_language: "", content: null, body }).body, undefined);
+  // Before the title/summary translation is ready, a body reads in the target
+  // language only, and only while the original is admitted.
+  const queued = { ...original, status: "queued", display_language: "", content: null, target_language: "pt-BR" };
+  assert.equal(parseReading({ ...queued, body: { ...body, language: "pt-BR" } }).body?.language, "pt-BR");
+  assert.equal(parseReading({ ...queued, body }).body, undefined);
+  assert.equal(parseReading({ ...queued, original_available: false, original_title: "", body: { ...body, language: "pt-BR" } }).body, undefined);
 });

@@ -202,8 +202,16 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		copy := *record.Text
 		document.Content = &copy
 	}
-	if document.Content != nil && item.Research == nil && item.Advisory == nil && permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
-		document.Body = s.body(ctx, item, bodyLanguage(plan.DisplayLanguage))
+	if item.Research == nil && item.Advisory == nil && permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
+		switch {
+		case document.Content != nil:
+			document.Body = s.body(ctx, item, bodyLanguage(plan.DisplayLanguage))
+		case plan.OriginalAvailable && plan.TargetLanguage != "":
+			// The body is written in the target language, not translated, so
+			// it reads before the title/summary translation is ready; the
+			// title stays in the original language.
+			document.Body = s.body(ctx, item, bodyLanguage(plan.TargetLanguage))
+		}
 	}
 
 	return document, nil

@@ -117,8 +117,9 @@ test("reads a complete abstract with separate attribution and preserves the orig
   await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
   await expect(page.locator(".reading-label")).toContainText("Tradução por IA");
-  await page.locator(".article-language summary").click();
-  await page.locator(".article-language-options button").nth(1).click();
+  // English is this paper's original language, so it reads the original.
+  await page.locator('.language-switch button[lang="en"]').click();
+  await expect(page.locator('.language-switch button[lang="en"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".reading-prose")).toHaveText(originalAbstract);
   await expect(page.locator(".reading-scope")).toHaveText("Abstract original");
   await expect(page.locator(".reading-label")).toHaveCount(0);
@@ -163,7 +164,14 @@ test("labels whether news was confirmed by other sources or only reported by its
 test("shows an AI-written full story credited to the pages it was written from", async ({ page }) => {
   await page.goto("/articles/4");
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
-  await page.getByRole("button", { name: "Ler original aqui" }).click();
+  // The body is written in Portuguese, so it reads before the title has a
+  // translation; the title stays in the original and says so.
+  await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
+  await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
+  await expect(page.locator(".reading-prose p").first()).toHaveText("Fictional body paragraph one (pt-BR) for UI tests.");
+  await expect(page.getByText(/^Título no idioma original: inglês$/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ler original aqui" })).toHaveCount(0);
+  await page.locator('.language-switch button[lang="en"]').click();
   await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
   const label = page.locator(".reading-label", { hasText: "Texto gerado por IA a partir de" });
   await expect(label.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "https://www.infoq.com/news/synthetic-ui-fixture-4/");
@@ -197,4 +205,80 @@ test("labels a translated title apart from a body written in that language", asy
   await expect(page.getByText(/^Tradução humana/)).toHaveCount(0);
   await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
   await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
+});
+
+test("feed offers a way back to the top after a long scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/feed");
+  const button = page.getByRole("button", { name: "Voltar ao topo" });
+  await expect(page.locator(".back-to-top")).toHaveAttribute("data-visible", "false");
+  await expect(button).toHaveCount(0);
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+    document.body.style.minHeight = "6000px";
+  });
+  // Real wheel input fires scroll events in every engine.
+  await page.mouse.move(700, 400);
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, 800);
+    return page.evaluate(() => window.scrollY);
+  }).toBeGreaterThan(1500);
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator("#feed-title")).toBeFocused();
+  await expect(page.locator(".back-to-top")).toHaveAttribute("data-visible", "false");
+});
+
+test("an open topic panel highlights the hovered destination, not the selected one", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/papers");
+  const news = page.getByRole("button", { name: /^Notícias/ });
+  const papers = page.getByRole("button", { name: /^Papers/ });
+  await expect(papers).toHaveAttribute("aria-pressed", "true");
+  await news.hover();
+  await expect(news).toHaveAttribute("aria-expanded", "true");
+  const colors = await page.evaluate(() => [...document.querySelectorAll("nav button[aria-pressed]")].slice(0, 2).map((b) => getComputedStyle(b).color));
+  expect(colors[0]).not.toBe(colors[1]);
+  await page.mouse.move(700, 600);
+  await expect(news).toHaveAttribute("aria-expanded", "false");
+});
+
+test("the language switch fits a narrow screen with an original outside the locales", async ({ page }) => {
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    await route.fulfill({ response, json: { ...document, original_language: "fr" } });
+  });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/articles/4");
+  const original = page.getByRole("button", { name: "Ver original" });
+  await expect(original).toBeVisible();
+  await expect(page.locator(".language-switch button")).toHaveCount(4);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await original.click();
+  await expect(original).toHaveAttribute("aria-pressed", "true");
+  await expect(original).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test("rechecks a queued title translation without hiding the body", async ({ page }) => {
+  let requests = 0;
+  const body = { language: "pt-BR", paragraphs: ["Parágrafo fictício um.", "Parágrafo fictício dois.", "Parágrafo fictício três."],
+    sources: [{ url: "https://www.infoq.com/news/synthetic-ui-fixture-4/", name: "Fictional publisher — UI fixture", role: "original" }] };
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    requests++;
+    await route.fulfill({ response, json: requests === 1
+      ? { ...document, status: "queued", reason: "translation_missing", target_language: "pt-BR", display_language: "", translation_kind: "", content: null, body }
+      : { ...document, status: "translated", reason: "translation_matched", target_language: "pt-BR", display_language: "pt-BR", translation_kind: "machine",
+        content: { title: "Título sintético traduzido", summary: "Resumo sintético traduzido." }, body } });
+  });
+  await page.goto("/articles/4");
+  await expect(page.getByText(/^Título no idioma original: inglês/i)).toBeVisible();
+  await page.getByRole("button", { name: "Verificar novamente" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Título sintético traduzido" })).toBeVisible();
+  await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
+  await expect(page.getByRole("button", { name: "Verificar novamente" })).toHaveCount(0);
 });
