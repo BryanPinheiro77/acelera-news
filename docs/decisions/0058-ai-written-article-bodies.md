@@ -13,10 +13,15 @@
 source's RSS feed. Bryan wants a complete reading in Portuguese, English and
 Spanish, so the platform is useful without leaving it.
 
-Copying a publisher's article, even with attribution, reproduces protected text
-(Brazilian Lei 9.610/98 allows only short quotations). A takedown or a blocked
-feed would hurt the product more than a shorter page does. Facts are not
-protected; the wording is.
+Copying a publisher's article, even with attribution, republishes its text.
+Copyright protects the expression, not the facts. Brazilian law
+([Lei 9.610/98](https://www.planalto.gov.br/ccivil_03/leis/l9610.htm), arts.
+46 and 47) lists specific limits, such as quotation and paraphrase, each with
+its own conditions. They do not grant a general right to republish articles.
+The sources' own terms cover their summaries with a link back, for example the
+[InfoQ copyright statement](https://www.infoq.com/guidelines/#InfoQ-copyright-statement).
+They do not cover this new processing. A takedown or a blocked feed would hurt
+the product more than a shorter page does.
 
 The check already reads the story page, for its links only, and fetches up to
 eight registry pages about the same story. Their text is transient and never
@@ -36,16 +41,22 @@ stored (evidence excerpt policy).
 Bryan chose option 2, including the fallback to confirmed pages for paywalled or
 blocked stories.
 
-- A worker stage (`WORKER_ARTICLE_BODY_ENABLED`) writes bodies for published news.
-  It covers only RSS sources, never papers or KEV records. It runs every five
-  minutes, takes at most two stories per round and goes newest first.
+- A worker stage (`WORKER_ARTICLE_BODY_ENABLED`) writes bodies for published
+  news stories. It runs every five minutes, takes at most two stories per round
+  and goes newest first.
+- Only stories from RSS news sources qualify, and only when their current
+  classification is `news` or `unknown` (not yet classified). Papers, advisories, arXiv,
+  SBC and KEV records keep their own reading.
 - **Material.**
   - The story page comes first. It is fetched with the verification direct
     fetcher: HTTPS, no redirects, 2 MiB, UTF-8 text. The fetcher prefers the
     `<article>` or `<main>` element and keeps at most 12,000 characters.
   - A page with fewer than 1,200 readable characters counts as blocked.
   - Blocked stories use up to three registry pages that the confirming check
-    cited (from `references_manifest`).
+    cited as supporting a claim. These come from `references_manifest`:
+    evidence entries joined to their `supports` citations. Pages that were
+    retrieved but not cited, or cited only as contradicting, are never used.
+    A story with no such page keeps its summary.
   - Stories published from a primary source or credited to their outlet have
     no such pages, so they get a body only when the story page is readable.
   - The material sent per request is capped at 24,000 bytes.
@@ -66,6 +77,9 @@ blocked stories.
     language.
   - `article_body_attempts` bounds retries: three tries per language, 30
     minutes apart. `insufficient` is final.
+  - A budget refusal known to precede sending (busy ledger, limits, pricing) is
+    recorded as `deferred`. It waits the same 30 minutes but does not count
+    toward the three tries. An uncertain send always counts.
   - Fetched page text, prompts and raw responses are never stored.
   - A body is saved only if the story is still published with the same content
     hash. A source edit invalidates the story, and its next publication gets a
@@ -74,6 +88,8 @@ blocked stories.
   - The reader shows the body in the displayed language's locale, labeled
     "Texto gerado por IA a partir de" with a link to every source page. The
     original source link stays prominent.
+  - A translated title gets its own label ("Título traduzido …"), because the
+    body is written in that language rather than translated.
   - Without a body, or if loading it fails, the page shows the summary as
     before.
 - **Budget.**
@@ -95,9 +111,10 @@ blocked stories.
 - **Accuracy.** Bodies are model prose. The prompt and the copy guard reduce
   invented facts and copying but cannot prove accuracy or originality. The
   label, the source links and the "about this reading" note say so.
-- **Legal.** A retelling may still be contested by a publisher. This ADR is a
-  product decision, not legal advice. Objections are handled with
-  `NoArticleBody` and recorded here.
+- **Legal.** A retelling may still be contested by a publisher. The 12-word
+  copy guard is a technical heuristic, not a legal threshold. This ADR is a
+  product decision, not legal advice or a legal conclusion about any use.
+  Objections are handled with `NoArticleBody` and recorded here.
 - **Pages the fetcher cannot read** keep the summary: JavaScript-only pages,
   query-string URLs, non-UTF-8 pages, and redirects.
 
