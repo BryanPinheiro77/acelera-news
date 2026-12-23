@@ -130,7 +130,9 @@ decisions and tradeoffs while delivering small functioning increments.
   Release mechanisms still need design. Preserve reading state.
 - Card titles open `/articles/{id}` in the same tab; keep a separate original-source
   link. Internal reading starts with admitted source summaries, never an assumed
-  full-text mirror. See [internal reading](docs/INTERNAL-READING.md).
+  full-text mirror. News may add an AI retelling in its own words, labeled and
+  credited to its pages (ADR 0058); never display the publisher's text. See
+  [internal reading](docs/INTERNAL-READING.md).
 - Use three-column compact article cards on wide desktop screens, two at intermediate
   widths, and an editorial list on mobile,
   in the feed and future topic pages. Topic pages are required; taxonomy/URLs remain
