@@ -37,11 +37,13 @@ const (
 	verificationTick = 5 * time.Minute
 	translationTick  = 5 * time.Minute
 	articleBodyTick  = 5 * time.Minute
-	// Writing a body holds the one-at-a-time provider ledger for tens of
-	// seconds, longer than checking waits for it. Half a tick out of phase is
-	// meant to let checking and translation finish first; it is a phase
-	// separation, not a priority guarantee.
-	articleBodyOffset = articleBodyTick / 2
+	// The provider ledger admits one attempt at a time, and back-to-back
+	// translation or writing calls leave a waiting check no gap. Checking
+	// (about a minute) starts each tick; translation (about 20 seconds) and
+	// writing (one story) follow in their own phases. This separates phases;
+	// it is not a priority guarantee.
+	translationOffset = 2 * time.Minute
+	articleBodyOffset = 3*time.Minute + 30*time.Second
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.
 	papersTick     = 6 * time.Hour
@@ -202,7 +204,7 @@ func run() error {
 					ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true})
 			}}
 		stages = append(stages, worker.Stage{
-			Name: "translation", LockKey: worker.TranslationLockKey, Interval: translationTick,
+			Name: "translation", LockKey: worker.TranslationLockKey, Interval: translationTick, Offset: translationOffset,
 			Pass: func(ctx context.Context) error {
 				result, err := round.RunRound(ctx)
 				slog.InfoContext(ctx, "translation round", "reconciled", result.Reconciled, "enqueued", result.Enqueued,
