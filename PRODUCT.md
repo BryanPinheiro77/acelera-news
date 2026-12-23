@@ -71,7 +71,7 @@
 - Accepted cadence: Go RSS/Atom collection every 15 minutes and checking rounds
   every 15 minutes with at most 3 articles (ADR 0037). The gated worker implements
   them, but live provider execution remains disabled.
-- PostgreSQL-backed provider limits: 32 attempts per execution and 2,000 per UTC day,
+- PostgreSQL-backed provider limits: 32 attempts per execution and 4,000 per UTC day (ADR 0061),
   shared across search, fetch, extraction and assessment. Offline accounting is
   implemented with five-minute uncertainty recovery. Accepted dollar limits are
   USD 0.25/run, USD 3/day (ADR 0061), USD 30/month (ADR 0037) and USD 5 for the first experiment.

@@ -18,7 +18,7 @@ constructors return enabled clients:
 `NewBudgeted(apiKey, store, runID)` attaches the PostgreSQL budget and also returns
 a disabled client. The shared transport refuses to send without a confirmed
 reservation and single-use dispatch. All five operations share the ledger's
-32-per-run and 2,000-per-UTC-day allowance. A completion-accounting failure is
+32-per-run and 4,000-per-UTC-day allowance (ADR 0061). A completion-accounting failure is
 returned as a controlled budget error; it never triggers an automatic retry.
 Transport/read uncertainty retains its maximum charge and is retired after five
 minutes by the recovery protocol without replay. Finishing uses
