@@ -108,11 +108,18 @@ blocked stories.
   - Writing holds the one-at-a-time provider ledger for tens of seconds. That
     is longer than checking waits, so with all stages on the same tick, two
     checking rounds in a row checked nothing.
-  - The stage now runs half a tick (2.5 minutes) after checking and
+  - The stage then ran half a tick (2.5 minutes) after checking and
     translation, and takes one story per round. This separates phases. It is
     not a priority queue: a long round can still overlap, and then the busy
     wait and the deferred handling apply. If checking still stalls, the
     ledger's consumers need admission coordination that favors checking.
+  - Checking stalled again after that change, this time behind translation:
+    eight back-to-back translation calls (about 20 seconds) left a waiting
+    check no gap, and from 05:24 to 05:34 UTC every checking round checked
+    nothing. Translation now runs 2 minutes into each tick and writing 3.5
+    minutes in, after checking (about a minute). This is still phase
+    separation; admission coordination remains the follow-up if rounds keep
+    overlapping.
   - 4 of the first 11 tries were rejected as `copied_text`. The responses
     were not stored, so their cause is unexamined. Version 1 of the prompt
     allowed a 25-word quote, which conflicts with the 12-word copy guard.
