@@ -138,7 +138,7 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	own := locale(c.Language)
 	c.Missing = ownLast(c.Missing, own)
 	var other []string
-	pageInsufficient := false
+	pageInsufficient, counted := false, false
 	for _, language := range c.Missing {
 		input, credit := materials, sources
 		if language == own {
@@ -190,9 +190,12 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			if err := r.Store.Finish(ctx, attempt, "insufficient", ""); err != nil {
 				return false, err
 			}
-			if !retold && !pageInsufficient {
-				pageInsufficient = true
+			if !counted {
+				counted = true
 				result.Unwritable++
+			}
+			if !retold {
+				pageInsufficient = true
 			}
 			continue
 		case Copied(response.Paragraphs, materials):

@@ -403,3 +403,17 @@ func TestAFailedBodyReadDefersTheOwnLanguage(t *testing.T) {
 		t.Fatalf("requests=%d attempts=%d", len(writer.requests), len(store.attempts))
 	}
 }
+
+// An insufficient retelling still counts the story as unwritable.
+func TestAnInsufficientRetellingCountsAsUnwritable(t *testing.T) {
+	c := candidate(27)
+	c.Language, c.Missing = "en", []string{"en"}
+	store := &fakeStore{candidates: []Candidate{c}, stored: map[string]*Body{"pt-BR": {Paragraphs: []string{"um.", "dois.", "três."},
+		Sources: []Source{{URL: "https://outlet.invalid/27", Role: RoleOriginal}}}}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) { return Response{Insufficient: true}, nil }}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/27": story("original")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Unwritable != 1 || store.attempts[0].outcome != "insufficient" {
+		t.Fatalf("%+v %v", result, err)
+	}
+}
