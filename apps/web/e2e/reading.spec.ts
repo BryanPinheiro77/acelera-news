@@ -282,3 +282,16 @@ test("rechecks a queued title translation without hiding the body", async ({ pag
   await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
   await expect(page.getByRole("button", { name: "Verificar novamente" })).toHaveCount(0);
 });
+
+test("selected topics show under the heading and can be removed one by one", async ({ page }) => {
+  await page.goto("/feed?topic=ai&topic=security");
+  const active = page.getByRole("list", { name: "Tópicos selecionados" });
+  await expect(active.getByRole("button", { name: "Remover tópico: IA" })).toBeVisible();
+  await active.getByRole("button", { name: "Remover tópico: Segurança" }).click();
+  await expect(page).toHaveURL(/\/topics\/ai$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("IA · Notícias");
+  await page.getByRole("list", { name: "Tópicos selecionados" }).getByRole("button", { name: "Remover tópico: IA" }).click();
+  await expect(page).toHaveURL(/\/feed$/);
+  await expect(page.getByRole("list", { name: "Tópicos selecionados" })).toHaveCount(0);
+  await expect(page.getByText("Notícias de tecnologia do Brasil e do mundo, com link para a fonte original.")).toBeVisible();
+});

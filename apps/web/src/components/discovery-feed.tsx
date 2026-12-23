@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ArrowRightIcon, Cross2Icon, MagnifyingGlassIcon } from "@radix-ui/react-icons";
 import { ArticleFeed } from "./article-feed";
 import { BackToTop } from "./back-to-top";
 import { DiscoveryNav } from "./discovery-nav";
@@ -24,6 +25,10 @@ export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | nul
   const key = `${locale}:${selectedArea}:${topicsKey}:${search}`;
   const topic = selection.topics.length === 1 ? topicCatalog.find((topic) => topic.id === selection.topics[0]) : null;
   const areaName = selectedArea === "papers" ? m.papers : m.news;
+  const go = (topics: typeof selection.topics) => startTransition(() => {
+    setNavigation({ area: selection.area, topics });
+    router.push(discoveryHref(selection.area, topics, search || undefined));
+  });
   return <>
     <SiteHeader active="feed" className={styles.header}>
       <DiscoveryNav area={navigation.area} topics={navigation.topics} onSelect={(area,topics) => {
@@ -32,20 +37,32 @@ export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | nul
     </SiteHeader>
     <main id="main-content" className="feed-main" aria-busy={pending}>
       <div className="feed-heading">
-        <h1 id="feed-title" tabIndex={-1}>{search ? <>{m.searchResultsFor} <span>“{search}”</span></> : topic ? `${m[topic.message]} · ${areaName}` : areaName}</h1>
-        <p>{m.feedDescription}</p>
+        <div className="feed-heading-copy">
+          <h1 id="feed-title" tabIndex={-1}>{search ? <>{m.searchResultsFor} <span>“{search}”</span></> : topic ? `${m[topic.message]} · ${areaName}` : areaName}</h1>
+          <p>{selectedArea === "papers" ? m.papersDescription : m.newsDescription}</p>
+        </div>
+        <form className="feed-search" role="search" onSubmit={(event) => {
+          event.preventDefault();
+          const next = draft.trim();
+          startTransition(() => router.push(discoveryHref(selection.area, selection.topics, next || undefined)));
+        }}>
+          <label className="sr-only" htmlFor="feed-search-input">{m.searchLabel}</label>
+          <div className="feed-search-field">
+            <MagnifyingGlassIcon aria-hidden="true" />
+            <input id="feed-search-input" type="search" name="q" value={draft} maxLength={100} placeholder={m.searchPlaceholder}
+              onChange={(event) => setDraft(event.target.value)} autoComplete="off" enterKeyHint="search" />
+            <button type="submit" className="feed-search-submit" aria-label={m.searchSubmit}><ArrowRightIcon aria-hidden="true" /></button>
+          </div>
+          {search ? <Link className="text-link" href={discoveryHref(selection.area, selection.topics)} onClick={() => setDraft("")}>{m.clearSearch}</Link> : null}
+        </form>
       </div>
-      <form className="feed-search" role="search" onSubmit={(event) => {
-        event.preventDefault();
-        const next = draft.trim();
-        startTransition(() => router.push(discoveryHref(selection.area, selection.topics, next || undefined)));
-      }}>
-        <label className="sr-only" htmlFor="feed-search-input">{m.searchLabel}</label>
-        <input id="feed-search-input" type="search" name="q" value={draft} maxLength={100} placeholder={m.searchPlaceholder}
-          onChange={(event) => setDraft(event.target.value)} autoComplete="off" enterKeyHint="search" />
-        <button type="submit" className="feed-button">{m.searchSubmit}</button>
-        {search ? <Link className="text-link" href={discoveryHref(selection.area, selection.topics)} onClick={() => setDraft("")}>{m.clearSearch}</Link> : null}
-      </form>
+      {selection.topics.length > 0 ? <ul className="feed-active-topics" aria-label={m.activeFilters}>
+        {selection.topics.map((id) => {
+          const name = m[topicCatalog.find((entry) => entry.id === id)!.message];
+          return <li key={id}><button type="button" aria-label={`${m.removeTopic}: ${name}`} onClick={() => go(selection.topics.filter((other) => other !== id))}>{name}<Cross2Icon aria-hidden="true" /></button></li>;
+        })}
+        {selection.topics.length > 1 ? <li><button type="button" className="feed-clear-topics" onClick={() => go([])}>{m.clearFilters}</button></li> : null}
+      </ul> : null}
       <p className="sr-only" role="status">{pending ? m.changingFilters : ""}</p>
       {value ? <ArticleFeed key={key} selection={selection} /> : <div className="feed-empty" role="alert">
         <h2>{m.invalidFilters}</h2><p>{m.invalidFiltersDetail}</p><Link href={area === "papers" ? "/papers" : "/feed"}>{m.clearFilters}</Link>
