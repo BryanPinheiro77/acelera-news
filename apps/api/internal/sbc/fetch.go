@@ -120,7 +120,9 @@ func (c *Collector) get(ctx context.Context, target string) ([]byte, error) {
 		return nil, errors.New("SBC OpenLib refused the request")
 	}
 	body, err := io.ReadAll(io.LimitReader(response.Body, MaxPageBytes+1))
-	if err != nil && ctx.Err() != nil {
+	// A response can race a cancellation and arrive empty; the caller asked
+	// to stop, so report that rather than parse a truncated page.
+	if ctx.Err() != nil {
 		return nil, ctx.Err()
 	}
 	if err != nil || len(body) > MaxPageBytes {

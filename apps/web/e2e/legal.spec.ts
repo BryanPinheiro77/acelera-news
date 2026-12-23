@@ -10,6 +10,9 @@ for (const [locale, privacy, terms] of [
     await context.addCookies([{ name: languageCookie, value: locale, url: baseURL! }]);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
+    // The landing marks itself ready once its client code has hydrated; one
+    // click after that must navigate.
+    await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
     const footer = page.locator(".site-footer");
     await footer.getByRole("link", { name: privacy, exact: true }).click();
     await expect(page).toHaveURL(/\/privacy$/);
