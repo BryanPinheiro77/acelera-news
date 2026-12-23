@@ -17,5 +17,11 @@ test("inline TeX from paper titles reads as plain Unicode", () => {
 });
 
 test("dollar amounts and unmatched signs stay as written", () => {
-  for (const text of ["Raised $5 million and $10 million", "Costs $5", "No math here"]) assert.equal(plainMath(text), text);
+  for (const text of ["Raised $5 million and $10 million", "Costs $5", "Cost $5-$10", "Between $3.5$ and more", "No math here"]) assert.equal(plainMath(text), text);
+});
+
+test("math it cannot render faithfully keeps its original form", () => {
+  for (const text of ["Root $\\sqrt{x+1}$", "Ratio $\\frac{1}{2}$", "Space $\\mathcal{H}$", "Nested $x^{a_{1}}$",
+    "Paper $\\unicode{xFFFFFF}$", "Surrogate $\\unicode{xD800}$", "Unknown $\\foo$ macro"]) assert.equal(plainMath(text), text, text);
+  assert.equal(plainMath("Edge $\\unicode{x10FFFF}$"), "Edge \u{10FFFF}");
 });

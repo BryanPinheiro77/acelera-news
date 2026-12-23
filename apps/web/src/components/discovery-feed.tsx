@@ -25,9 +25,11 @@ export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | nul
   const key = `${locale}:${selectedArea}:${topicsKey}:${search}`;
   const topic = selection.topics.length === 1 ? topicCatalog.find((topic) => topic.id === selection.topics[0]) : null;
   const areaName = selectedArea === "papers" ? m.papers : m.news;
+  // Removals read the optimistic selection, so a second click while the
+  // first navigation is pending builds on it instead of restoring a topic.
   const go = (topics: typeof selection.topics) => startTransition(() => {
-    setNavigation({ area: selection.area, topics });
-    router.push(discoveryHref(selection.area, topics, search || undefined));
+    setNavigation({ area: navigation.area, topics });
+    router.push(discoveryHref(navigation.area, topics, search || undefined));
   });
   return <>
     <SiteHeader active="feed" className={styles.header}>
@@ -56,12 +58,12 @@ export function DiscoveryFeed({ value, area }: { value: DiscoverySelection | nul
           {search ? <Link className="text-link" href={discoveryHref(selection.area, selection.topics)} onClick={() => setDraft("")}>{m.clearSearch}</Link> : null}
         </form>
       </div>
-      {selection.topics.length > 0 ? <ul className="feed-active-topics" aria-label={m.activeFilters}>
-        {selection.topics.map((id) => {
+      {navigation.topics.length > 0 ? <ul className="feed-active-topics" aria-label={m.activeFilters}>
+        {navigation.topics.map((id) => {
           const name = m[topicCatalog.find((entry) => entry.id === id)!.message];
-          return <li key={id}><button type="button" aria-label={`${m.removeTopic}: ${name}`} onClick={() => go(selection.topics.filter((other) => other !== id))}>{name}<Cross2Icon aria-hidden="true" /></button></li>;
+          return <li key={id}><button type="button" aria-label={`${m.removeTopic}: ${name}`} onClick={() => go(navigation.topics.filter((other) => other !== id))}>{name}<Cross2Icon aria-hidden="true" /></button></li>;
         })}
-        {selection.topics.length > 1 ? <li><button type="button" className="feed-clear-topics" onClick={() => go([])}>{m.clearFilters}</button></li> : null}
+        {navigation.topics.length > 1 ? <li><button type="button" className="feed-clear-topics" onClick={() => go([])}>{m.clearFilters}</button></li> : null}
       </ul> : null}
       <p className="sr-only" role="status">{pending ? m.changingFilters : ""}</p>
       {value ? <ArticleFeed key={key} selection={selection} /> : <div className="feed-empty" role="alert">
