@@ -63,6 +63,7 @@ const entries = {
   researchTranslatedAbstract: ["Abstract traduzido", "Translated abstract", "Abstract traducido"],
   researchAbstractDetail: ["A leitura inclui o abstract completo; traduções são identificadas. O artigo completo permanece no arXiv.", "Reading includes the complete abstract; translations are labeled. The full paper remains on arXiv.", "La lectura incluye el abstract completo; las traducciones están identificadas. El artículo completo permanece en arXiv."],
   researchMetadata: ["Dados da pesquisa", "Research metadata", "Datos de la investigación"],
+  announcedOnArxiv: ["Anunciado no arXiv em", "Announced on arXiv on", "Anunciado en arXiv el"],
   researchAnnounced: ["Anúncio no feed", "Feed announcement", "Anuncio en el feed"],
   researchReviewUnknown: ["Revisão por pares: não confirmada. A presença no arXiv ou um DOI não comprova revisão por pares.", "Peer review: unconfirmed. Presence on arXiv or a DOI does not establish peer review.", "Revisión por pares: no confirmada. La presencia en arXiv o un DOI no acredita revisión por pares."],
   researchLicense: ["Licença informada pela fonte", "Source-supplied license", "Licencia indicada por la fuente"],

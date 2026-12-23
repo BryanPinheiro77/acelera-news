@@ -24,6 +24,8 @@ export type Article = {
   peer_reviewed?: boolean;
   confirmation?: Confirmation;
   catalog_added_at?: string;
+  /** When arXiv announced a paper; not a publication date. */
+  announced_at?: string;
 };
 
 export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
@@ -115,6 +117,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       ...(item.peer_reviewed === true ? { peer_reviewed: true } : {}),
       ...(isConfirmation(item.confirmation) ? { confirmation: item.confirmation } : {}),
       ...(isCalendarDay(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
+      ...(typeof item.announced_at === "string" && Number.isFinite(Date.parse(item.announced_at)) ? { announced_at: item.announced_at } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

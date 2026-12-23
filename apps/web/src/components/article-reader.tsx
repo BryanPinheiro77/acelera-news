@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
@@ -99,7 +100,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     <ReadingBack preview={preview} id={doc.id} />
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
     <article className="reading-article">
-      <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{doc.content?.title ?? (doc.original_title || m.articleReading)}</h1>
+      <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{plainMath(doc.content?.title ?? (doc.original_title || m.articleReading))}</h1>
       <div className="reading-attribution">
         <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
         {doc.published_at || !doc.advisory ? <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
@@ -131,7 +132,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         </> : doc.content ? <>
           <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
           {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
-          <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
+          <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{plainMath(paragraph)}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
           {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
         </> : null}
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>

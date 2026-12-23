@@ -1,5 +1,6 @@
 "use client";
 
+import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
@@ -244,11 +245,11 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   return (
     <li data-landing-reveal={revealOnScroll ? "" : undefined} className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : <span>{m.missingDate}</span> : null}</div>
+        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : article.announced_at ? <ArticleDate value={article.announced_at} label={m.announcedOnArxiv} /> : <span>{m.missingDate}</span> : null}</div>
         <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
-        }}>{shown?.title ?? article.title}</Link></Heading>
-        {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{shown?.summary ?? article.summary}</p> : null}
+        }}>{plainMath(shown?.title ?? article.title)}</Link></Heading>
+        {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{plainMath(shown?.summary ?? article.summary)}</p> : null}
         {article.partial_summary ? <p className="article-partial-note">{m.partialSummary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
