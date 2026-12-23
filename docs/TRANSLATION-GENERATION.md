@@ -151,7 +151,9 @@ before text returns to the executor. Completed malformed domain output remains
 charged; missing usage retains the maximum reservation. Transport/read or dispatch/
 accounting uncertainty becomes uncertain_execution, preventing new domain attempts.
 Known pre-send budget refusals become budget_denied. No automatic retry, refund,
-manual editorial queue or uncertainty reconciliation was introduced.
+manual editorial queue or uncertainty reconciliation was introduced then;
+[ADR 0062](decisions/0062-translation-retry-policy.md) later retries
+budget_denied and a bounded number of charged failures, never uncertain sends.
 
 Provider tests use synthetic credentials/responses and a private local TLS endpoint.
 Twelve authored reference cases traverse that adapter without executing a model.
