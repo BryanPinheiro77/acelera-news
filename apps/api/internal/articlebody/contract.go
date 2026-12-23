@@ -49,6 +49,9 @@ var ResponseSchema string
 var (
 	ErrRequest  = errors.New("invalid article body request")
 	ErrResponse = errors.New("invalid article body response")
+	// ErrNotSent marks a provider refusal known to precede sending, such as a
+	// budget limit or a busy ledger. Uncertain sends never carry it.
+	ErrNotSent = errors.New("article body request refused before sending")
 )
 
 // Material is untrusted page text for one call. It is never persisted.

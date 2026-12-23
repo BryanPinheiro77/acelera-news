@@ -224,3 +224,18 @@ func TestFitBytesKeepsRuneBoundaries(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+func TestRoundDefersBudgetRefusalsBeforeSending(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(10), candidate(11)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{}, errors.Join(ErrNotSent, providerbudget.ErrBusy)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/10": story("a"), "https://outlet.invalid/11": story("b")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 1 || len(store.attempts) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if a := store.attempts[0]; a.outcome != "deferred" || a.reason != "budget_refused" {
+		t.Fatalf("%+v", a)
+	}
+}

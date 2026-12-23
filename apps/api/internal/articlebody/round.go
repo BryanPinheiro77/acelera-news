@@ -134,6 +134,12 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 		case err != nil && ctx.Err() != nil:
 			_ = r.Store.Finish(ctx, attempt, "failed", "canceled")
 			return false, ctx.Err()
+		case errors.Is(err, ErrNotSent):
+			// Nothing reached the provider: retry later without using an attempt.
+			if finishErr := r.Store.Finish(ctx, attempt, "deferred", "budget_refused"); finishErr != nil {
+				return false, finishErr
+			}
+			return true, nil
 		case err != nil:
 			if finishErr := r.Store.Finish(ctx, attempt, "failed", "provider_failure"); finishErr != nil {
 				return false, finishErr

@@ -29,8 +29,8 @@ var (
 )
 
 // Candidate is a published news story missing at least one body. Evidence is
-// the registry pages its confirming check cited; it is empty for stories
-// published from a primary source or credited to their outlet.
+// the registry pages its confirming check cited as support; it is empty for
+// stories published from a primary source or credited to their outlet.
 type Candidate struct {
 	ArticleID      int64
 	ContentVersion int
@@ -56,9 +56,13 @@ type Body struct {
 
 type Store struct{ Pool *pgxpool.Pool }
 
-// Bodies follow the story's current publication: confirmed stories cite their
-// check's registry evidence; primary-source and outlet-credited stories have
-// none. Papers and KEV records are not news and keep their own reading.
+// Bodies follow the story's current publication: confirmed stories offer the
+// registry pages their check cited as support (pages retrieved but not cited
+// may be about something else); primary-source and outlet-credited stories
+// have none. Only stories classified as news, or not yet classified (RSS
+// sources are news outlets), qualify: papers and advisories keep their own
+// reading. A deferred try (a budget refusal before
+// sending) spaces retries but does not count toward MaxAttempts.
 const selectCandidates = `
 SELECT * FROM (
   SELECT a.id, a.content_version, a.content_hash, a.source_id, a.title,
@@ -66,7 +70,10 @@ SELECT * FROM (
     CASE WHEN COALESCE(a.withheld_reason, '') IN ('primary_source', 'source_attributed') THEN '{}'::text[]
       ELSE COALESCE((SELECT array_agg(e->>'url' ORDER BY ord)
         FROM verification_results vr, jsonb_array_elements(vr.references_manifest->'evidence') WITH ORDINALITY AS x(e, ord)
-        WHERE vr.attempt_id = a.last_verification_attempt_id AND e->'provenance'->>'project' = 'web'), '{}'::text[])
+        WHERE vr.attempt_id = a.last_verification_attempt_id AND e->'provenance'->>'project' = 'web'
+          AND EXISTS (SELECT 1 FROM jsonb_array_elements(vr.references_manifest->'assessments') s,
+              jsonb_array_elements(s->'citations') cite
+            WHERE cite->>'evidence_id' = e->>'id' AND cite->>'relation' = 'supports')), '{}'::text[])
     END,
     ARRAY(SELECT l FROM unnest($3::text[]) WITH ORDINALITY AS langs(l, ord)
       WHERE NOT EXISTS (SELECT 1 FROM article_bodies b
@@ -75,12 +82,16 @@ SELECT * FROM (
           WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
             AND (t.outcome = 'insufficient' OR t.started_at > clock_timestamp() - $4::bigint * interval '1 microsecond'))
         AND (SELECT count(*) FROM article_body_attempts t
-          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l) < $5
+          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
+            AND t.outcome IS DISTINCT FROM 'deferred') < $5
       ORDER BY ord) AS missing
   FROM articles a
   WHERE a.publication_status = 'published' AND a.evidence_status = 'passed'
     AND a.source_id = ANY($2::text[])
     AND NOT EXISTS (SELECT 1 FROM paper_metadata p WHERE p.article_id = a.id)
+    AND NOT EXISTS (SELECT 1 FROM article_discovery d
+      WHERE d.article_id = a.id AND d.content_version = a.content_version AND d.content_hash = a.content_hash
+        AND d.content_type NOT IN ('news', 'unknown'))
 ) c
 WHERE cardinality(c.missing) > 0
 ORDER BY c.id DESC

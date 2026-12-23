@@ -104,3 +104,18 @@ func TestArticleWritingRejectsInvalidInputAndOutput(t *testing.T) {
 		})
 	}
 }
+
+// Budget refusals at reservation are known not to have been sent; an
+// uncertain dispatch is not.
+func TestArticleWritingMarksOnlyRefusalsBeforeSending(t *testing.T) {
+	c := testClient(t, func(http.ResponseWriter, *http.Request) { t.Error("refused call reached HTTP") })
+	c.articleWriting = true
+	c.budget = &fakeLedger{reserveErr: providerbudget.ErrDayLimit}
+	if _, _, err := c.WriteArticle(context.Background(), articleInput()); !errors.Is(err, articlebody.ErrNotSent) || !errors.Is(err, providerbudget.ErrDayLimit) {
+		t.Fatalf("got %v", err)
+	}
+	c.budget = &fakeLedger{dispatchErr: providerbudget.ErrUnavailable}
+	if _, _, err := c.WriteArticle(context.Background(), articleInput()); err == nil || errors.Is(err, articlebody.ErrNotSent) {
+		t.Fatalf("uncertain dispatch marked as not sent: %v", err)
+	}
+}

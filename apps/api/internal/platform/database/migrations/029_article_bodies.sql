@@ -5,14 +5,16 @@ ALTER TABLE provider_attempts ADD CONSTRAINT provider_attempts_operation_check
     CHECK (operation IN ('search', 'fetch', 'extract', 'assess', 'translate', 'write'));
 
 -- One row per try. A row without an outcome belongs to a stopped worker and
--- counts toward the retry bound like a failure.
+-- counts toward the retry bound like a failure. 'deferred' records a provider
+-- budget refusal before anything was sent: it spaces retries but does not
+-- count toward the bound.
 CREATE TABLE article_body_attempts (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     article_id bigint NOT NULL REFERENCES articles(id),
     content_version integer NOT NULL CHECK (content_version > 0),
     language text NOT NULL CHECK (language IN ('pt-BR', 'en', 'es')),
     started_at timestamptz NOT NULL DEFAULT clock_timestamp(),
-    outcome text CHECK (outcome IN ('written', 'insufficient', 'unavailable', 'failed')),
+    outcome text CHECK (outcome IN ('written', 'insufficient', 'unavailable', 'failed', 'deferred')),
     reason text CHECK (reason IS NULL OR reason ~ '^[a-z_]{1,64}$'),
     finished_at timestamptz,
     CHECK ((outcome IS NULL) = (finished_at IS NULL))

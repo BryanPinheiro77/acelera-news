@@ -76,8 +76,10 @@ func seedStory(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64, 
 	}
 }
 
-// attachCheck records the confirming check a published story cites: two
-// registry pages and one release document.
+// attachCheck records the confirming check a published story cites. Only
+// registry pages cited as support qualify: e1 and e4. e2 is a release
+// document, e3 is cited only as contradicting and e5 was retrieved but not
+// cited; they come first so a selection that ignores citations would pick them.
 func attachCheck(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64) {
 	t.Helper()
 	attempt := "synthetic-attempt-" + rand.Text()
@@ -88,10 +90,15 @@ func attachCheck(t *testing.T, pool *pgxpool.Pool, ctx context.Context, id int64
 	if err != nil {
 		t.Fatal(err)
 	}
-	manifest := `{"version":"synthetic","claims":[],"assessments":[],"evidence":[
-		{"id":"e1","url":"https://registry.invalid/first","provenance":{"project":"web"}},
+	manifest := `{"version":"synthetic","claims":[],"evidence":[
+		{"id":"e5","url":"https://registry.invalid/uncited","provenance":{"project":"web"}},
+		{"id":"e3","url":"https://registry.invalid/contradicting","provenance":{"project":"web"}},
 		{"id":"e2","url":"https://release.invalid/notes","provenance":{"project":"go"}},
-		{"id":"e3","url":"https://registry.invalid/second","provenance":{"project":"web"}}]}`
+		{"id":"e1","url":"https://registry.invalid/first","provenance":{"project":"web"}},
+		{"id":"e4","url":"https://registry.invalid/second","provenance":{"project":"web"}}],
+		"assessments":[
+		{"claim_id":"c1","verdict":"supported","citations":[{"evidence_id":"e3","relation":"contradicts"},{"evidence_id":"e2","relation":"supports"},{"evidence_id":"e1","relation":"supports"}]},
+		{"claim_id":"c2","verdict":"supported","citations":[{"evidence_id":"e4","relation":"supports"}]}]}`
 	_, err = pool.Exec(ctx, `INSERT INTO verification_results(attempt_id,request_snapshot,completion_hash,policy_outcome,reason,applicability,
 		observed_content_version,observed_content_hash,references_manifest)
 		VALUES($1,repeat('b',64),decode(repeat('02',32),'hex'),'eligible','offline_policy_satisfied','current',1,decode(repeat('01',32),'hex'),$2::jsonb)`, attempt, manifest)
@@ -120,13 +127,21 @@ func TestCandidatesAreCurrentPublishedNewsWithTheirCheckEvidence(t *testing.T) {
 	seedStory(t, pool, ctx, 4, "other-fixture", "published", "")
 	seedStory(t, pool, ctx, 5, "news-fixture", "published", "source_attributed")
 	attachCheck(t, pool, ctx, 5) // A credited story cites no confirming pages.
+	// RSS stories classified as another content type keep their own reading.
+	for id, kind := range map[int64]string{6: "paper", 7: "security-advisory", 8: "news", 9: "unknown"} {
+		seedStory(t, pool, ctx, id, "news-fixture", "published", "")
+		if _, err := pool.Exec(ctx, `INSERT INTO article_discovery(article_id,content_version,content_hash,content_type,topics)
+			VALUES($1,1,decode(repeat('01',32),'hex'),$2,ARRAY['security'])`, id, kind); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	store := Store{Pool: pool}
 	got, err := store.Candidates(ctx, 10, []string{"news-fixture"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 3 || got[0].ArticleID != 5 || got[1].ArticleID != 2 || got[2].ArticleID != 1 {
+	if len(got) != 5 || got[0].ArticleID != 9 || got[1].ArticleID != 8 || got[2].ArticleID != 5 || got[3].ArticleID != 2 || got[4].ArticleID != 1 {
 		t.Fatalf("got %+v", got)
 	}
 	c := byID(got)
@@ -181,6 +196,13 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	}
 	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
 		t.Fatalf("%+v %v", got, err)
+	}
+	// Budget refusals before sending space retries but never use attempts.
+	for range MaxAttempts + 1 {
+		if _, err := pool.Exec(ctx, `INSERT INTO article_body_attempts(article_id,content_version,language,started_at,outcome,finished_at)
+			VALUES(1,1,'es',clock_timestamp()-interval '2 hours','deferred',clock_timestamp())`); err != nil {
+			t.Fatal(err)
+		}
 	}
 	// Old failures retry until MaxAttempts.
 	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET started_at=started_at-interval '1 hour' WHERE language='es'`); err != nil {
