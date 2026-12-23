@@ -299,3 +299,58 @@ func TestRecoveryIgnoresContractsWithoutTheTechnologyGate(t *testing.T) {
 		t.Fatalf("recovered %d, status %s", recovered, status)
 	}
 }
+
+// The registry admits evidence pages, not publication of a collected source:
+// a source no longer admitted, or a capture the current rights refuse, is
+// never published by recovery or replay.
+func TestRecoveryRespectsCurrentSourceAdmission(t *testing.T) {
+	insufficient := func(s *Store, ctx context.Context, id int64, attempt string) {
+		r, a := capture(t, s, ctx, id, attempt)
+		for i := range a.Claims {
+			a.Claims[i].Verdict = "insufficient"
+			a.Claims[i].Citations = []verification.Citation{}
+		}
+		complete(t, s, ctx, attempt, r, a)
+		_, err := s.Apply(ctx, attempt)
+		must(t, err)
+	}
+	t.Run("source no longer admitted", func(t *testing.T) {
+		// An eligible InfoQ story, then more stories than the bound from a
+		// source no longer admitted whose URLs are still trusted outlets.
+		s, ctx, eligible, _ := fixture(t)
+		insufficient(s, ctx, eligible, "eligible")
+		retired, err := sources.Find("infoq")
+		must(t, err)
+		retired.ID, retired.Name, retired.FeedURL = "retired-outlet", "Retired outlet", "https://feed.infoq.com/retired"
+		store := articles.Store{Pool: s.pool}
+		must(t, store.AdmitSource(ctx, retired))
+		for i := range MaxRecoveredAttributions + 1 {
+			candidate := articles.Candidate{ExternalID: fmt.Sprintf("synthetic-retired-%d", i), URL: fmt.Sprintf("https://www.infoq.com/news/synthetic-retired-%d/", i),
+				Title: fmt.Sprintf("Synthetic release %d announced.", i), Summary: "Synthetic beta announcement.", Language: "en"}
+			_, err := store.Save(ctx, retired.ID, []articles.Candidate{candidate}, time.Now().UTC(), 0, 0)
+			must(t, err)
+			var id int64
+			must(t, s.pool.QueryRow(ctx, `SELECT id FROM articles WHERE source_entry_id=$1`, candidate.ExternalID).Scan(&id))
+			insufficient(s, ctx, id, fmt.Sprintf("retired-%d", i))
+		}
+		recovered, err := s.RecoverAttributions(ctx)
+		must(t, err)
+		var published int
+		must(t, s.pool.QueryRow(ctx, `SELECT count(*) FROM articles WHERE publication_status='published'`).Scan(&published))
+		if status, _, _ := state(t, s, ctx, eligible); recovered != 1 || published != 1 || status != "published" {
+			t.Fatalf("recovered %d, published %d, eligible %s", recovered, published, status)
+		}
+	})
+	t.Run("replay refused by current rights", func(t *testing.T) {
+		s, ctx, id, _ := fixture(t)
+		insufficient(s, ctx, id, "refused")
+		services := unconfirmedServices(t, true)
+		services.AllowsArticle = func(verificationhistory.Capture) bool { return false }
+		_, err := s.RunObservedCheck(ctx, "refused", id, verificationhistory.Versions{ExtractionPrompt: "synthetic-extract-v1",
+			AssessmentPrompt: "synthetic-assess-v1", Model: "synthetic-model-v1"}, attributedPolicy(), services)
+		must(t, err)
+		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
+			t.Fatalf("status %s", status)
+		}
+	})
+}

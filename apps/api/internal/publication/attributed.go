@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/trustedevidence"
@@ -24,9 +25,15 @@ func attributable(reason string) bool {
 	return reason == "retrieval_failure" || reason == "insufficient_evidence"
 }
 
-// attributableOutlet reports whether url is a registry trusted outlet or
-// security authority page.
-func attributableOutlet(url string) bool {
+// attributableSource reports whether a story from sourceID at url may be
+// credited to its outlet: the source is currently admitted and not a primary
+// source, and url is a registry trusted outlet or security authority page.
+// The registry admits evidence pages; publishing the collected title and
+// summary still needs the source's current admission.
+func attributableSource(sourceID, url string) bool {
+	if _, err := sources.Find(sourceID); err != nil || sources.IsPrimary(sourceID) {
+		return false
+	}
 	class, ok := trustedevidence.Lookup(url)
 	return ok && (class.Tier == verification.TierTrustedOutlet || class.Tier == verification.TierSecurityAuthority)
 }
@@ -50,7 +57,7 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 		} else if !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		if sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" ||
+		if a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" ||
 			a.lastAttempt == nil || *a.lastAttempt != attempt {
 			return ErrConflict
 		}
@@ -73,7 +80,7 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 		if err != nil {
 			return ErrUnavailable
 		}
-		if newer || !attributableOutlet(url) || !attributable(reason) {
+		if newer || !attributableSource(a.source, url) || !attributable(reason) {
 			return ErrConflict
 		}
 		result, err = s.publishAsCollected(ctx, tx, a, key, SourceAttributed)
@@ -82,8 +89,12 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 	return result, err
 }
 
-// MaxRecoveredAttributions bounds the publications one recovery pass attempts.
-const MaxRecoveredAttributions = 20
+// MaxRecoveredAttributions bounds the publications one recovery pass attempts,
+// and recoveryScanTimeout the time its candidate scan may take.
+const (
+	MaxRecoveredAttributions = 20
+	recoveryScanTimeout      = 5 * time.Second
+)
 
 // RecoverAttributions completes publications credited to their outlet that a
 // failure interrupted after the check result was applied, without any
@@ -104,7 +115,9 @@ func (s *Store) RecoverAttributions(ctx context.Context) (int, error) {
 // reads only withheld insufficient_evidence stories, which grow only with
 // checked news.
 func (s *Store) recoverAttributions(ctx context.Context, attempt string) (int, error) {
-	rows, err := s.pool.Query(ctx, `SELECT a.id,va.id,a.content_version,a.content_hash,a.original_url FROM articles a
+	scan, cancel := context.WithTimeout(ctx, recoveryScanTimeout)
+	defer cancel()
+	rows, err := s.pool.Query(scan, `SELECT a.id,va.id,a.content_version,a.content_hash,a.source_id,a.original_url FROM articles a
 		JOIN verification_attempts va ON va.id=a.last_verification_attempt_id AND va.content_version=a.content_version
 		JOIN verification_results vr ON vr.attempt_id=va.id
 		JOIN publication_events applied ON applied.action_key='apply:'||va.id AND applied.kind='assessment_applied'
@@ -126,12 +139,12 @@ func (s *Store) recoverAttributions(ctx context.Context, attempt string) (int, e
 	var found []pending
 	for rows.Next() && len(found) < MaxRecoveredAttributions {
 		var p pending
-		var url string
-		if err := rows.Scan(&p.article, &p.attempt, &p.version, &p.hash, &url); err != nil {
+		var source, url string
+		if err := rows.Scan(&p.article, &p.attempt, &p.version, &p.hash, &source, &url); err != nil {
 			rows.Close()
 			return 0, ErrUnavailable
 		}
-		if attributableOutlet(url) {
+		if attributableSource(source, url) {
 			found = append(found, p)
 		}
 	}

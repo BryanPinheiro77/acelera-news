@@ -73,8 +73,10 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		label = "reused"
 		// An attribution interrupted after the result was applied completes
 		// here, without repeating any provider call.
-		if _, err := s.recoverAttributions(ctx, attempt); err != nil {
-			return Result{}, err
+		if services.AllowsArticle(capture) {
+			if _, err := s.recoverAttributions(ctx, attempt); err != nil {
+				return Result{}, err
+			}
 		}
 		var event Result
 		err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {

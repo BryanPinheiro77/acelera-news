@@ -54,7 +54,9 @@ Bryan chose the first option on 2026-12-23.
    applied, each round's recovery pass (at most 20 stories, no provider calls)
    completes `insufficient_evidence` attributions, as does replaying the same
    attempt. Stories that cannot qualify are filtered out before the bound, so
-   they never block others. Only checks under the current extraction contract
+   they never block others. The source must still be admitted, and a replay
+   also respects the current article rights. Only checks under the current
+   extraction contract
    (with the technology flag) and policy qualify; older results stay withheld.
    A `retrieval_failure` result is retried by the next round.
 6. **Labels.** The API returns `confirmation`: `confirmed` for news published
