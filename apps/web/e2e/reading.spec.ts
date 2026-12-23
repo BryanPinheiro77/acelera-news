@@ -179,3 +179,22 @@ test("shows an AI-written full story credited to the pages it was written from",
   await expect(page.getByRole("heading", { level: 2, name: "Resumo da fonte" })).toBeVisible();
   await expect(page.getByText("Texto gerado por IA a partir de")).toHaveCount(0);
 });
+
+test("labels a translated title apart from a body written in that language", async ({ page }) => {
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    await route.fulfill({ response, json: {
+      ...document, status: "translated", display_language: "pt-BR", translation_kind: "human", reason: "translation_matched",
+      content: { title: "Título sintético traduzido", summary: "Resumo sintético traduzido." },
+      body: { language: "pt-BR", paragraphs: ["Parágrafo fictício um.", "Parágrafo fictício dois.", "Parágrafo fictício três."],
+        sources: [{ url: "https://www.infoq.com/news/synthetic-ui-fixture-4/", name: "Fictional publisher — UI fixture", role: "original" }] },
+    } });
+  });
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 1, name: "Título sintético traduzido" })).toBeVisible();
+  await expect(page.getByText(/^Título traduzido por pessoa para português \(Brasil\)$/i)).toBeVisible();
+  await expect(page.getByText(/^Tradução humana/)).toHaveCount(0);
+  await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
+  await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
+});

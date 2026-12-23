@@ -65,6 +65,8 @@ const entries = {
   researchAnnounced: ["Anúncio no feed", "Feed announcement", "Anuncio en el feed"],
   researchReviewUnknown: ["Revisão por pares: não confirmada. A presença no arXiv ou um DOI não comprova revisão por pares.", "Peer review: unconfirmed. Presence on arXiv or a DOI does not establish peer review.", "Revisión por pares: no confirmada. La presencia en arXiv o un DOI no acredita revisión por pares."],
   researchLicense: ["Licença informada pela fonte", "Source-supplied license", "Licencia indicada por la fuente"],
+  titleMachineTranslation: ["Título traduzido automaticamente para", "Title machine-translated into", "Título traducido automáticamente al"],
+  titleHumanTranslation: ["Título traduzido por pessoa para", "Title translated by a person into", "Título traducido por una persona al"],
   articleBodyScope: ["Matéria completa", "Full story", "Nota completa"],
   articleBodyLabel: ["Texto gerado por IA a partir de", "AI-written from", "Texto generado por IA a partir de"],
   articleBodyDetail: ["Este texto foi escrito por IA, com palavras próprias, a partir das páginas citadas. Ele não substitui a matéria original: confira os detalhes na fonte.", "This text was written by AI, in its own words, from the pages cited. It does not replace the original story: check the details at the source.", "Este texto fue escrito por IA, con palabras propias, a partir de las páginas citadas. No sustituye la nota original: consulta los detalles en la fuente."],

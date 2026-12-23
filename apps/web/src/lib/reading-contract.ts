@@ -1,3 +1,5 @@
+import { isLocale } from "./i18n/locales.ts";
+
 /** How a news story was published (ADR 0057). */
 export type Confirmation = "confirmed" | "reported";
 
@@ -36,12 +38,21 @@ export type ArticleBody = {
   sources: { url: string; name: string; role: "original" | "corroborating" }[];
 };
 
-function parseBody(value: unknown): ArticleBody | undefined {
+// Mirrors the Go contract (articlebody): 3–8 paragraphs of at most 1,500
+// characters, 6,000 in total, in the locale of the displayed language.
+function parseBody(value: unknown, displayLanguage: string): ArticleBody | undefined {
   if (!value || typeof value !== "object") return undefined;
   const b = value as Record<string, unknown>;
-  if (typeof b.language !== "string" || !Array.isArray(b.paragraphs) || !Array.isArray(b.sources)) return undefined;
+  if (!isLocale(b.language) || b.language !== bodyLocale(displayLanguage) || !Array.isArray(b.paragraphs) || !Array.isArray(b.sources)) return undefined;
   if (b.paragraphs.length < 3 || b.paragraphs.length > 8 || b.sources.length < 1 || b.sources.length > 9) return undefined;
-  if (!b.paragraphs.every((p) => typeof p === "string" && p.trim() !== "" && p.length <= 1500)) return undefined;
+  let total = 0;
+  for (const p of b.paragraphs as unknown[]) {
+    if (typeof p !== "string" || !p.trim()) return undefined;
+    const length = [...p].length;
+    if (length > 1500) return undefined;
+    total += length;
+  }
+  if (total > 6000) return undefined;
   const sources: ArticleBody["sources"] = [];
   for (const raw of b.sources as unknown[]) {
     if (!raw || typeof raw !== "object") return undefined;
@@ -53,6 +64,15 @@ function parseBody(value: unknown): ArticleBody | undefined {
     sources.push({ url: url.href, name: s.name, role: s.role });
   }
   return { language: b.language, paragraphs: (b.paragraphs as string[]).map((p) => p.trim()), sources };
+}
+
+/** The locale a body is written in for a displayed language (see Go reading.bodyLanguage). */
+function bodyLocale(display: string): string {
+  const lower = display.toLowerCase();
+  if (lower.startsWith("pt")) return "pt-BR";
+  if (lower === "en" || lower.startsWith("en-")) return "en";
+  if (lower === "es" || lower.startsWith("es-")) return "es";
+  return "";
 }
 
 export type ResearchReading = {
@@ -167,6 +187,7 @@ export function parseReading(value: unknown): ReadingDocument {
   if (d.scope === "research_abstract" && ready) {
     if (d.research === undefined || (d.content as Record<string, unknown>).summary !== "" || (d.content as Record<string, unknown>).title !== d.original_title) throw new Error("Invalid abstract reading");
   }
+  const body = ready ? parseBody(d.body, d.display_language as string) : undefined;
   // Project public fields; unknown upstream properties never cross this boundary.
   return {
     ...(d.research === undefined ? {} : { research: parseResearch(d.research) }),
@@ -182,6 +203,6 @@ export function parseReading(value: unknown): ReadingDocument {
     ...(d.peer_reviewed === true ? { peer_reviewed: true } : {}),
     ...(isConfirmation(d.confirmation) ? { confirmation: d.confirmation } : {}),
     // A malformed body is dropped: the summary still reads correctly.
-    ...(ready && parseBody(d.body) ? { body: parseBody(d.body) } : {}),
+    ...(body ? { body } : {}),
   };
 }

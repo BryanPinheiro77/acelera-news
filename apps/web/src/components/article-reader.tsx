@@ -121,7 +121,8 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       {doc.content ? <>
         {doc.body ? <>
           <h2 className="reading-scope">{m.articleBodyScope}</h2>
-          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
+          {/* The body is written in this language, not translated: only the title is. */}
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p> : null}
           <p className="reading-label">{m.articleBodyLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
           <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
         </> : <>
