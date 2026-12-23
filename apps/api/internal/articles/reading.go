@@ -27,13 +27,14 @@ func (s Store) ReadPublished(ctx context.Context, id int64) (PublishedReading, e
 	var item PublishedReading
 	var hash []byte
 	var research, advisory []byte
-	err := s.Pool.QueryRow(ctx, `SELECT a.id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.content_version,a.content_hash,s.content_scope,p.metadata,a.display_summary<>a.summary,k.metadata
+	var reason string
+	err := s.Pool.QueryRow(ctx, `SELECT a.id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.content_version,a.content_hash,s.content_scope,p.metadata,a.display_summary<>a.summary,k.metadata,a.withheld_reason
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	LEFT JOIN paper_metadata p ON p.article_id=a.id AND p.content_version=a.content_version AND p.content_hash=a.content_hash AND a.source_id='arxiv'
 	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash AND a.source_id='cisa-kev'
 	WHERE a.id=$1 AND a.publication_status='published' AND a.evidence_status='passed'`, id).Scan(
 		&item.ID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName,
-		&item.Snapshot.ContentVersion, &hash, &item.ContentScope, &research, &item.PartialSummary, &advisory)
+		&item.Snapshot.ContentVersion, &hash, &item.ContentScope, &research, &item.PartialSummary, &advisory, &reason)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublishedReading{}, ErrNotFound
 	}
@@ -55,6 +56,7 @@ func (s Store) ReadPublished(ctx context.Context, id int64) (PublishedReading, e
 		item.Advisory = &record
 		item.CatalogAdded = record.DateAdded
 	}
+	item.Confirmation = confirmation(item.SourceID, reason)
 	item.Snapshot.ArticleID = item.ID
 	item.Snapshot.OriginalLanguage = item.Language
 	item.Snapshot.Scope = readinglanguage.TitleSummary

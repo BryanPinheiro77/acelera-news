@@ -187,9 +187,21 @@ func (s Store) RecordFailure(ctx context.Context, sourceID string, at time.Time)
 	return nil
 }
 
+// confirmation labels a published news story from its publication reason.
+func confirmation(sourceID, reason string) string {
+	switch {
+	case sources.IsPrimary(sourceID):
+		return ""
+	case reason == "source_attributed":
+		return "reported"
+	default:
+		return "confirmed"
+	}
+}
+
 // ListPublished intentionally excludes technically valid but unverified candidates.
 func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Article, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary
+	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary,a.withheld_reason
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	WHERE a.publication_status='published' AND a.evidence_status='passed' AND ($2::bigint=0 OR a.id<$2)
 	ORDER BY a.id DESC LIMIT $1`, limit, before)
@@ -200,10 +212,12 @@ func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Ar
 	items := make([]Article, 0)
 	for rows.Next() {
 		var item Article
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary); err != nil {
+		var reason string
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &reason); err != nil {
 			return nil, errors.New("articles unavailable")
 		}
 		item.PeerReviewed = sources.PeerReviewed(item.SourceID)
+		item.Confirmation = confirmation(item.SourceID, reason)
 		items = append(items, item)
 	}
 	if rows.Err() != nil {

@@ -29,10 +29,10 @@ import (
 )
 
 // Sources carry their own 15-minute due times; the tick only bounds how soon a
-// due source is noticed. Checking runs every 15 minutes (ADR 0037).
+// due source is noticed. Checking runs every 5 minutes (ADR 0057).
 const (
 	collectionTick   = time.Minute
-	verificationTick = 15 * time.Minute
+	verificationTick = 5 * time.Minute
 	translationTick  = 5 * time.Minute
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.

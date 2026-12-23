@@ -71,4 +71,5 @@ revisit a labelled fallback with measured numbers.
 
 - A week of production checks gives the real pass rate.
 - Readers report wrong stories confirmed by a single outlet.
-- Bryan decides on labelled publication of unconfirmed stories.
+- Bryan decides on labelled publication of unconfirmed stories. He did on
+  2026-12-23: [ADR 0057](0057-source-attributed-news.md).

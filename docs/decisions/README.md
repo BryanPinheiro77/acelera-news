@@ -70,6 +70,7 @@
 | [0052 — SBC OpenLib proceedings](0052-sbc-proceedings.md) | SBSeg, SBBD, SBES, BRACIS and ENIAC papers over OAI-PMH, published as peer-reviewed primary sources; last 180 days, 20/day in turn across events |
 | [0053 — Newsletter activation](0053-newsletter-activation.md) | `NEWSLETTER_ENABLED` plus secret, sender, Resend key and https `SITE_URL` turn mail on; worker stage every 15 minutes for cleanup and the Monday edition; 100 subscribers and 100 sends/day |
 | [0054 — Technology scope and company newsrooms](0054-technology-scope-and-company-newsrooms.md) | `extraction-v5` technology flag withholds non-technology stories as `out_of_scope` before retrieval; registry v5 adds reachable company newsrooms |
+| [0057 — Unconfirmed news credited to its trusted outlet](0057-source-attributed-news.md) | Unconfirmed technology stories from registry-trusted outlets publish labeled "Reportada por"; others say "Confirmada por outras fontes"; checks every 5 minutes |
 | [0056 — 2,000 provider calls per day](0056-daily-attempt-limit.md) | Daily attempt limit 512 → 2,000; dollar limits unchanged |
 | [0055 — One trusted outlet confirms a story](0055-one-outlet-confirmation.md) | `broad-tech-evidence-v2`: one independent trusted outlet suffices; share markers dropped from URLs; BBC, Eurostar and Cloudflare changelog added; 6 checks per round |
 

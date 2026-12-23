@@ -1,3 +1,8 @@
+/** How a news story was published (ADR 0057). */
+export type Confirmation = "confirmed" | "reported";
+
+export function isConfirmation(value: unknown): value is Confirmation { return value === "confirmed" || value === "reported"; }
+
 export type ReadingDocument = {
   research?: ResearchReading;
   advisory?: AdvisoryReading;
@@ -20,6 +25,7 @@ export type ReadingDocument = {
   content: { title: string; summary: string } | null;
   partial_summary?: boolean;
   peer_reviewed?: boolean;
+  confirmation?: Confirmation;
 };
 
 export type ResearchReading = {
@@ -147,5 +153,6 @@ export function parseReading(value: unknown): ReadingDocument {
     content: ready ? { title: (d.content as ReadingDocument["content"])!.title, summary: (d.content as ReadingDocument["content"])!.summary } : null,
     ...(d.partial_summary === true ? { partial_summary: true } : {}),
     ...(d.peer_reviewed === true ? { peer_reviewed: true } : {}),
+    ...(isConfirmation(d.confirmation) ? { confirmation: d.confirmation } : {}),
   };
 }

@@ -68,7 +68,9 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 		if !published {
 			return nil
 		}
-		_, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, id)
+		// The first story is published credited to its outlet only (ADR 0057).
+		reason := map[bool]string{true: "source_attributed", false: ""}[n == 1]
+		_, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary),withheld_reason=$2 WHERE id=$1`, id, reason)
 		return err
 	}
 	topics := []articles.Topic{articles.TopicAI, articles.TopicSecurity, articles.TopicDevelopment, articles.TopicScience, articles.TopicOpenSource, articles.TopicWeb}
