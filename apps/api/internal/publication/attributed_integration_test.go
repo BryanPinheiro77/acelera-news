@@ -3,6 +3,7 @@ package publication
 import (
 	"bytes"
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -72,10 +73,14 @@ func TestUnconfirmedStoryFromTrustedOutletIsPublishedAsReported(t *testing.T) {
 	if queued == 0 {
 		t.Fatal("published story was not queued for translation")
 	}
-	// Repeating the step is idempotent.
+	// Repeating the step, or the whole check, returns the same publication.
 	again, err := s.publishAttributed(ctx, "unconfirmed-infoq", id, 1, reading.Snapshot.ContentHash[:])
 	if err != nil || again.EventID != result.EventID {
 		t.Fatalf("repeat %+v %v", again, err)
+	}
+	replay, err := s.RunObservedCheck(ctx, "unconfirmed-infoq", id, attributedVersions, attributedPolicy(), unconfirmedServices(t, true))
+	if err != nil || replay.EventID != result.EventID || replay.Status != "published" {
+		t.Fatalf("replay %+v %v", replay, err)
 	}
 }
 
@@ -95,6 +100,56 @@ func TestUnconfirmedStoriesStayWithheldOutsideTheRule(t *testing.T) {
 		s, ctx, id, _ := fixture(t)
 		_, err := s.RunObservedCheck(ctx, "unconfirmed-scope", id, attributedVersions, attributedPolicy(), unconfirmedServices(t, false))
 		must(t, err)
+		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
+			t.Fatalf("status %s", status)
+		}
+	})
+	t.Run("retrieval transport failure", func(t *testing.T) {
+		s, ctx, id, _ := fixture(t)
+		services := unconfirmedServices(t, true)
+		services.Retrieve = func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+			return nil, errors.New("synthetic search transport failure")
+		}
+		_, err := s.RunObservedCheck(ctx, "unconfirmed-transport", id, attributedVersions, attributedPolicy(), services)
+		must(t, err)
+		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
+			t.Fatalf("status %s", status)
+		}
+	})
+	t.Run("superseded check", func(t *testing.T) {
+		s, ctx, id, _ := fixture(t)
+		history := verificationhistory.Store{Pool: s.pool}
+		older, _, err := history.Start(ctx, "unconfirmed-older", id, attributedVersions)
+		must(t, err)
+		_, _, err = history.Start(ctx, "unconfirmed-newer", id, attributedVersions)
+		must(t, err)
+		_, err = history.RecordFailure(ctx, "unconfirmed-newer", "retrieval_failure")
+		must(t, err)
+		_, err = s.Apply(ctx, "unconfirmed-newer")
+		must(t, err)
+		_, err = history.RecordFailure(ctx, "unconfirmed-older", "retrieval_failure")
+		must(t, err)
+		ignored, err := s.Apply(ctx, "unconfirmed-older")
+		must(t, err)
+		if ignored.Kind != "ignored_superseded" {
+			t.Fatalf("older apply %+v", ignored)
+		}
+		_, err = s.publishAttributed(ctx, "unconfirmed-older", id, older.Input.ContentVersion, older.ContentHash)
+		want(t, err, ErrConflict)
+	})
+	t.Run("newer check in flight", func(t *testing.T) {
+		s, ctx, id, _ := fixture(t)
+		history := verificationhistory.Store{Pool: s.pool}
+		older, _, err := history.Start(ctx, "unconfirmed-applied", id, attributedVersions)
+		must(t, err)
+		_, _, err = history.Start(ctx, "unconfirmed-running", id, attributedVersions)
+		must(t, err)
+		_, err = history.RecordFailure(ctx, "unconfirmed-applied", "retrieval_failure")
+		must(t, err)
+		_, err = s.Apply(ctx, "unconfirmed-applied")
+		must(t, err)
+		_, err = s.publishAttributed(ctx, "unconfirmed-applied", id, older.Input.ContentVersion, older.ContentHash)
+		want(t, err, ErrConflict)
 		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
 			t.Fatalf("status %s", status)
 		}

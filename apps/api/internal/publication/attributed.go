@@ -26,7 +26,9 @@ func attributable(reason string) bool {
 
 // publishAttributed publishes the exact checked version when its own URL is a
 // trusted outlet or security authority in the registry and attempt ended
-// without confirmation. Anything else leaves the story withheld.
+// without confirmation. attempt must be the check Apply last applied, with no
+// newer check started since: a later or superseded result decides instead.
+// Anything else leaves the story withheld.
 func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID int64, version int, hash []byte) (Result, error) {
 	key := "attributed:" + attempt
 	var result Result
@@ -41,14 +43,20 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 		} else if !errors.Is(err, ErrNotFound) {
 			return err
 		}
-		if sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" {
+		if sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" ||
+			a.lastAttempt == nil || *a.lastAttempt != attempt {
 			return ErrConflict
 		}
 		var url, reason string
-		err = tx.QueryRow(ctx, `SELECT a.original_url,vr.reason FROM articles a
+		var newer bool
+		err = tx.QueryRow(ctx, `SELECT a.original_url,vr.reason,
+				va.capture_order <= a.publication_barrier_order OR EXISTS (SELECT 1 FROM verification_attempts n
+					WHERE n.article_id=a.id AND n.capture_order>va.capture_order)
+			FROM articles a
 			JOIN verification_attempts va ON va.article_id=a.id AND va.content_version=a.content_version
 			JOIN verification_results vr ON vr.attempt_id=va.id
-			WHERE a.id=$1 AND va.id=$2`, articleID, attempt).Scan(&url, &reason)
+			JOIN publication_events pe ON pe.action_key='apply:'||va.id AND pe.kind='assessment_applied'
+			WHERE a.id=$1 AND va.id=$2`, articleID, attempt).Scan(&url, &reason, &newer)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrConflict
 		}
@@ -56,7 +64,7 @@ func (s *Store) publishAttributed(ctx context.Context, attempt string, articleID
 			return ErrUnavailable
 		}
 		class, ok := trustedevidence.Lookup(url)
-		if !ok || (class.Tier != verification.TierTrustedOutlet && class.Tier != verification.TierSecurityAuthority) || !attributable(reason) {
+		if newer || !ok || (class.Tier != verification.TierTrustedOutlet && class.Tier != verification.TierSecurityAuthority) || !attributable(reason) {
 			return ErrConflict
 		}
 		result, err = s.publishAsCollected(ctx, tx, a, key, SourceAttributed)

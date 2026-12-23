@@ -74,7 +74,11 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		var event Result
 		err := s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 			var err error
-			event, err = recorded(ctx, tx, "apply:"+attempt)
+			// A publication credited to the outlet follows the apply event.
+			event, err = recorded(ctx, tx, "attributed:"+attempt)
+			if errors.Is(err, ErrNotFound) {
+				event, err = recorded(ctx, tx, "apply:"+attempt)
+			}
 			return err
 		})
 		if errors.Is(err, ErrNotFound) {
@@ -83,10 +87,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return event, err
 	}
 
-	// technology is set once the extraction kept the story in scope; only
-	// then may an unconfirmed story be published credited to its outlet.
-	technology := false
+	// technology is set once the extraction kept the story in scope, and
+	// noEvidence once retrieval found nothing to assess. Only then may a
+	// retrieval_failure become a story credited to its outlet: an operational
+	// failure says nothing about the story and is retried instead.
+	technology, noEvidence := false, false
 	attribute := func(applied Result, reason string) (Result, error) {
+		if reason == "retrieval_failure" && !noEvidence {
+			return applied, nil
+		}
 		if !technology || !attributable(reason) || ctx.Err() != nil || !services.AllowsArticle(capture) {
 			return applied, nil
 		}
@@ -152,6 +161,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	if err != nil && checkCallFailure(err) == "budget_exhausted" {
 		return fail("budget_exhausted")
 	}
+	noEvidence = errors.Is(err, evidenceretrieval.ErrNoEvidence) || (err == nil && len(evidence) == 0)
 	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
 		return fail("retrieval_failure")
 	}
