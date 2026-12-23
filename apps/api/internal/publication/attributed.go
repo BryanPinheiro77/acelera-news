@@ -32,12 +32,16 @@ func attributable(reason string) bool {
 // The registry admits evidence pages; publishing the collected title and
 // summary still needs the source's current admission.
 func attributableSource(sourceID, url string) bool {
-	if _, err := sources.Find(sourceID); err != nil || sources.IsPrimary(sourceID) {
+	source, err := sources.Find(sourceID)
+	if err != nil || sources.IsPrimary(sourceID) {
 		return false
 	}
 	class, ok := trustedevidence.Lookup(url)
-	if sources.IsOfficial(sourceID) {
-		return ok && class.Tier == verification.TierPrimary
+	if source.Official {
+		// The page must be the company's own: an admitted article URL of
+		// this source, within its paths, not another lab's primary page.
+		canonical, err := source.ArticleURL(url)
+		return ok && err == nil && source.AdmitsItem(canonical, "", "", nil) && class.Tier == verification.TierPrimary
 	}
 	return ok && (class.Tier == verification.TierTrustedOutlet || class.Tier == verification.TierSecurityAuthority)
 }

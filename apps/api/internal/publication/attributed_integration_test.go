@@ -118,8 +118,12 @@ func TestOfficialSourcesOnlyCreditTheirOwnPrimaryPages(t *testing.T) {
 		{"google-deepmind", "https://deepmind.google/blog/synthetic/", true},
 		{"meta-newsroom", "https://about.fb.com/news/2026/12/synthetic/", true},
 		{"openai", "https://community.openai.com/t/synthetic", false}, // not a registry page
-		{"openai", "https://www.infoq.com/news/synthetic/", false},    // an outlet page is not the company's announcement
-		{"infoq", "https://openai.com/index/synthetic/", false},       // a primary page under an outlet source
+		{"openai", "https://deepmind.google/blog/synthetic/", false},  // another lab's primary page
+		{"meta-newsroom", "https://openai.com/index/synthetic/", false},
+		{"google-deepmind", "https://about.fb.com/news/2026/12/synthetic/", false},
+		{"openai", "https://openai.com/careers/synthetic/", false}, // the company's page outside its admitted paths
+		{"openai", "https://www.infoq.com/news/synthetic/", false}, // an outlet page is not the company's announcement
+		{"infoq", "https://openai.com/index/synthetic/", false},    // a primary page under an outlet source
 	} {
 		if got := attributableSource(c.source, c.url); got != c.want {
 			t.Errorf("%s %s: %v", c.source, c.url, got)

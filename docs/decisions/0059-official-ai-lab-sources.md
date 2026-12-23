@@ -56,8 +56,9 @@ Option 1, approved by Bryan on 2026-12-23.
   (API confirmation `official`) instead of "Reportada por". Bryan chose this
   on 2026-12-23 over withholding until the press covers it. Contradicted,
   out-of-scope and provider-failure results stay withheld; independent
-  confirmation still yields "confirmed". An official source never credits an
-  outlet page, and an outlet source never uses a primary page this way.
+  confirmation still yields "confirmed". The URL must also be an admitted article URL of that same source, so an
+  official source never credits another company's page or an outlet page,
+  and an outlet source never uses a primary page this way.
 - Anthropic and DeepSeek stay covered through the press until they publish a
   feed; scraping is not adopted.
 
@@ -66,8 +67,12 @@ Option 1, approved by Bryan on 2026-12-23.
 - Lab announcements can appear after one collection and checking round,
   labeled "Anúncio oficial de OpenAI". The label states who claims it, not
   that the claim is independently true.
-- Corporate announcements are promotional by nature; verification checks
-  claims against the page and other evidence, not the lab's framing.
+- Corporate announcements are promotional by nature. Checking extracts and
+  classifies the collected title and summary (technology scope) and looks for
+  independent confirmation; the lab's own page is excluded from evidence, so
+  an announcement nobody else covered is published on attribution alone,
+  without assessment of its claims. Only an independent confirmation yields
+  "confirmed".
 - A feed that drops dates would collect nothing because of the age bound; the
   `filtered_by_source` count makes that visible.
 
