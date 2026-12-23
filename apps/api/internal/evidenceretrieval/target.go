@@ -93,32 +93,46 @@ func canonicalWebURL(raw string) (string, error) {
 	return u.String(), nil
 }
 
-// fetchStory reads a story page. Feed URLs can omit the trailing slash the
-// site redirects to (OpenAI does). When the refused redirect points exactly
-// at that slashed form of the same URL, it is read once under the same rules;
-// no other redirect is followed.
-func fetchStory(ctx context.Context, f directFetcher, rawURL string) (directDocument, error) {
-	doc, err := f.fetch(ctx, StoryProject, rawURL)
-	var redirect redirectError
-	if !errors.As(err, &redirect) {
-		return doc, err
+// maxStoryRedirects bounds the redirects one story read may follow.
+const maxStoryRedirects = 2
+
+// fetchStory reads a story page (ADR 0058). It follows at most two redirects,
+// only to the story's own host and the hosts its source declares, each
+// fetched under the same rules; Location is never followed anywhere else.
+// After a redirect the page must carry the story's title, so a redirect to
+// another article or an index page is refused.
+func fetchStory(ctx context.Context, f directFetcher, rawURL, title string) (directDocument, error) {
+	current, err := canonicalWebURL(rawURL)
+	if err != nil {
+		return directDocument{}, ErrLocation
 	}
-	slashed, ok := slashRedirect(rawURL, redirect.location)
-	if !ok {
-		return doc, err
+	start, err := url.Parse(current)
+	if err != nil {
+		return directDocument{}, ErrLocation
 	}
-	return f.fetch(ctx, StoryProject, slashed)
+	allowed := sources.StoryHosts(start.Hostname())
+	for hop := 0; ; hop++ {
+		doc, err := f.fetch(ctx, StoryProject, current)
+		var redirect redirectError
+		if !errors.As(err, &redirect) {
+			if err == nil && hop > 0 && !carriesTitle(doc, title) {
+				return directDocument{}, errResponse
+			}
+			return doc, err
+		}
+		next, ok := storyRedirect(current, redirect.location, allowed)
+		if !ok || hop == maxStoryRedirects {
+			return directDocument{}, err
+		}
+		current = next
+	}
 }
 
-// slashRedirect returns the canonical slashed URL when location, resolved
-// against the canonical request, is exactly the request with "/" appended.
-func slashRedirect(raw, location string) (string, bool) {
-	requested, err := canonicalWebURL(raw)
+// storyRedirect resolves location against current and accepts it only on an
+// allowed host, in canonical form.
+func storyRedirect(current, location string, allowed []string) (string, bool) {
+	base, err := url.Parse(current)
 	if err != nil || location == "" {
-		return "", false
-	}
-	base, err := url.Parse(requested)
-	if err != nil || strings.HasSuffix(base.Path, "/") {
 		return "", false
 	}
 	next, err := base.Parse(location)
@@ -129,10 +143,14 @@ func slashRedirect(raw, location string) (string, bool) {
 	if err != nil {
 		return "", false
 	}
-	want := *base
-	want.Path += "/"
-	if resolved != want.String() {
+	u, err := url.Parse(resolved)
+	if err != nil || resolved == current {
 		return "", false
 	}
-	return resolved, true
+	for _, host := range allowed {
+		if u.Hostname() == host {
+			return resolved, true
+		}
+	}
+	return "", false
 }

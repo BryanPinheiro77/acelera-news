@@ -56,7 +56,7 @@ func (f *fakeStore) Save(_ context.Context, id int64, _ Candidate, _ string, par
 
 type fakeReader struct{ pages map[string]string }
 
-func (f fakeReader) Story(_ context.Context, url string) (string, error) { return f.page(url) }
+func (f fakeReader) Story(_ context.Context, url, _ string) (string, error) { return f.page(url) }
 func (f fakeReader) Evidence(_ context.Context, url string) (string, error) {
 	return f.page(url)
 }

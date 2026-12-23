@@ -1,6 +1,8 @@
 package evidenceretrieval
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -12,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -21,12 +24,19 @@ import (
 
 func directFixture(t *testing.T, handler http.HandlerFunc) directFetcher {
 	t.Helper()
+	return directFixtureHosts(t, []string{"go.dev"}, handler)
+}
+
+// directFixtureHosts serves handler for every host in hosts, which resolve to
+// one public address and share one trusted certificate.
+func directFixtureHosts(t *testing.T, hosts []string, handler http.HandlerFunc) directFetcher {
+	t.Helper()
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	cert := &x509.Certificate{
-		SerialNumber: big.NewInt(1), DNSNames: []string{"go.dev"},
+		SerialNumber: big.NewInt(1), DNSNames: hosts,
 		NotBefore: time.Now().Add(-time.Minute), NotAfter: time.Now().Add(time.Hour),
 	}
 	der, err := x509.CreateCertificate(rand.Reader, cert, cert, public, private)
@@ -49,7 +59,7 @@ func directFixture(t *testing.T, handler http.HandlerFunc) directFetcher {
 	})
 	f.tlsConfig = &tls.Config{RootCAs: roots}
 	f.lookup = func(_ context.Context, network, host string) ([]netip.Addr, error) {
-		if network != "ip" || host != "go.dev." {
+		if network != "ip" || !slices.Contains(hosts, strings.TrimSuffix(host, ".")) {
 			t.Errorf("unexpected lookup: %s %s", network, host)
 			return nil, errDestination
 		}
@@ -109,10 +119,20 @@ func TestDirectFixtureRejectsResponsesWithoutAnObservation(t *testing.T) {
 		}, ErrRedirect},
 		{"denied", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }, errResponse},
 		{"unsupported media", func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Content-Type", "application/pdf") }, errResponse},
-		{"compressed body", func(w http.ResponseWriter, _ *http.Request) {
+		{"invalid gzip body", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/plain")
 			w.Header().Set("Content-Encoding", "gzip")
 		}, errResponse},
+		{"other encoding", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			w.Header().Set("Content-Encoding", "br")
+			_, _ = w.Write([]byte("text"))
+		}, errResponse},
+		{"gzip expanding past the limit", func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			w.Header().Set("Content-Encoding", "gzip")
+			_, _ = w.Write(gzipped(t, strings.Repeat("a", 1025)))
+		}, errBodyLimit},
 		{"oversized stream", func(w http.ResponseWriter, _ *http.Request) {
 			w.Header().Set("Content-Type", "text/html")
 			w.(http.Flusher).Flush()
@@ -231,57 +251,48 @@ func TestPublicDestination(t *testing.T) {
 	}
 }
 
-// Feed URLs can omit the trailing slash a site redirects to; the story is read
-// from the slashed URL once, only when the redirect points exactly there.
-func TestStoryFetchFollowsOnlyItsOwnTrailingSlash(t *testing.T) {
-	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
-	for _, test := range []struct {
-		name, location string
-		follow         bool
-	}{
-		{"relative slash", "/doc/go1.26/", true},
-		{"absolute slash", "https://go.dev/doc/go1.26/", true},
-		{"other host", "https://evil.example/doc/go1.26/", false},
-		{"other path", "/doc/go1.25/", false},
-		{"no location", "", false},
-		{"slash with query", "/doc/go1.26/?x=1", false},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			var paths []string
-			f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
-				paths = append(paths, r.URL.Path)
-				if r.URL.Path == "/doc/go1.26/" {
-					// An unrelated page answers at the slashed path too.
-					w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-					_, _ = w.Write([]byte(excerpt))
-					return
-				}
-				if test.location != "" {
-					w.Header().Set("Location", test.location)
-				}
-				w.WriteHeader(http.StatusPermanentRedirect)
-			})
-			f.allowFetch = func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }
-			doc, err := fetchStory(t.Context(), f, documentURL)
-			if test.follow {
-				if err != nil || doc.body != excerpt || doc.observation.RequestedURL != documentURL+"/" ||
-					strings.Join(paths, ",") != "/doc/go1.26,/doc/go1.26/" {
-					t.Fatalf("followed: %v %v %+v", err, paths, doc.observation)
-				}
-				return
-			}
-			if !errors.Is(err, ErrRedirect) || strings.Join(paths, ",") != "/doc/go1.26" {
-				t.Fatalf("refused: %v %v", err, paths)
-			}
-		})
+func gzipped(t *testing.T, text string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	w := gzip.NewWriter(&b)
+	if _, err := w.Write([]byte(text)); err != nil || w.Close() != nil {
+		t.Fatal("gzip fixture")
 	}
-	// A slashed page that redirects again is refused.
+	return b.Bytes()
+}
+
+// Servers that ignore "Accept-Encoding: identity" still yield their text.
+func TestDirectFetcherReadsGzipDespiteIdentity(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
 	f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Location", r.URL.Path+"/")
-		w.WriteHeader(http.StatusMovedPermanently)
+		if r.Header.Get("Accept-Encoding") != "identity" {
+			t.Error("asked for compression")
+		}
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write(gzipped(t, excerpt))
 	})
-	f.allowFetch = func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }
-	if _, err := fetchStory(t.Context(), f, documentURL); !errors.Is(err, ErrRedirect) {
-		t.Fatalf("second redirect: %v", err)
+	doc, err := f.fetch(t.Context(), "go", documentURL)
+	if err != nil || doc.body != excerpt {
+		t.Fatalf("got %q, %v", doc.body, err)
+	}
+}
+
+// Cancellation while waiting for the gzip header is reported as such.
+func TestDirectFetcherReportsCancellationDuringGzipHeader(t *testing.T) {
+	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:1")
+	ctx, cancel := context.WithCancel(t.Context())
+	f := directFixture(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.Header().Set("Content-Encoding", "gzip")
+		_, _ = w.Write([]byte{0x1f})
+		w.(http.Flusher).Flush()
+		// Cancel only once the client holds the headers and waits inside
+		// the gzip header read.
+		time.AfterFunc(100*time.Millisecond, cancel)
+		<-r.Context().Done()
+	})
+	if _, err := f.fetch(ctx, "go", documentURL); !errors.Is(err, context.Canceled) {
+		t.Fatalf("got %v", err)
 	}
 }

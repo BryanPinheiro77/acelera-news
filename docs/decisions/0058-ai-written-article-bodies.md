@@ -151,10 +151,23 @@ blocked stories.
     samples took 8 to 16 seconds, so three stories are projected, not
     guaranteed, to finish in the 90 seconds before the next checking round;
     nothing bounds a round's duration, so watch for checking rounds that
-    check nothing. Feed URLs that omit the trailing slash the site
-    redirects to (OpenAI) are read once more only when the refused
-    redirect's Location is exactly that slashed URL; no other redirect is
-    followed. Pages behind bot challenges (InfoQ's AWS WAF,
+    check nothing. Story pages may follow at most two
+    redirects (Bryan, 2026-12-23), only to the story's own host, its
+    source's article hosts and hosts the source declares for the same
+    publisher (`RedirectHosts`: Google DeepMind posts moving to
+    `blog.google`). Each hop uses the same fetch rules, and after a
+    redirect the page's title, `og:title` or first `<h1>` must contain at
+    least 60% of the story title's words, and every title token containing
+    a digit (GPT-5.1, CVE-2026-1234) must appear exactly, so a neighbouring
+    model or version does not pass. This deterministic check, not the
+    writing model, decides whether the page is the story. Evidence search
+    excludes all of the publisher's domains, including redirect hosts, so a
+    `blog.google` copy of a DeepMind post is not counted as independent or
+    primary corroboration. The writer can
+    still answer `insufficient`. Gzip responses sent despite
+    `Accept-Encoding: identity` (DeepMind does) are read, with the 2 MiB
+    limit applied to the decompressed text; cancellation while waiting for the
+    gzip header is reported as cancellation. Pages behind bot challenges (InfoQ's AWS WAF,
     for example) stay unreadable: the stage does not try to pass them.
 
 ## Consequences
@@ -173,7 +186,8 @@ blocked stories.
   product decision, not legal advice or a legal conclusion about any use.
   Objections are handled with `NoArticleBody` and recorded here.
 - **Pages the fetcher cannot read** keep the summary: JavaScript-only pages,
-  query-string URLs, non-UTF-8 pages, and redirects.
+  query-string URLs, non-UTF-8 pages, and redirects outside the publisher
+  or beyond two hops.
 
 ## Revisit when
 

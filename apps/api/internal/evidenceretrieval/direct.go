@@ -1,6 +1,7 @@
 package evidenceretrieval
 
 import (
+	"compress/gzip"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -102,13 +103,30 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 	charset := strings.ToLower(params["charset"])
 	encoding := strings.ToLower(res.Header.Get("Content-Encoding"))
 	if err != nil || (mediaType != "text/html" && mediaType != "text/plain" && mediaType != "text/markdown") ||
-		(charset != "" && charset != "utf-8") || (encoding != "" && encoding != "identity") {
+		(charset != "" && charset != "utf-8") || (encoding != "" && encoding != "identity" && encoding != "gzip") {
 		return directDocument{}, errResponse
 	}
 	if res.ContentLength > f.maxBytes {
 		return directDocument{}, errBodyLimit
 	}
-	body, err := io.ReadAll(io.LimitReader(res.Body, f.maxBytes+1))
+	// Some servers send gzip despite "Accept-Encoding: identity". The byte
+	// limit applies to the decompressed text, so a small compressed body
+	// cannot expand past it.
+	var reader io.Reader = res.Body
+	if encoding == "gzip" {
+		unzipped, err := gzip.NewReader(res.Body)
+		if err != nil {
+			// Waiting for the gzip header can end in cancellation; report
+			// that, not a malformed response.
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return directDocument{}, ctxErr
+			}
+			return directDocument{}, errResponse
+		}
+		defer unzipped.Close()
+		reader = unzipped
+	}
+	body, err := io.ReadAll(io.LimitReader(reader, f.maxBytes+1))
 	if err != nil {
 		return directDocument{}, fetchError(ctx, err)
 	}

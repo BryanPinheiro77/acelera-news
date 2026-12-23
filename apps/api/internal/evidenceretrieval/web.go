@@ -84,7 +84,9 @@ func WebExcerptAllowed(target sources.EvidenceTarget, excerpt string) bool {
 // originalURL is the candidate article's own link: its domain never counts as
 // evidence, because a story cannot confirm itself.
 func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summary, originalURL string, claims []verification.Claim) ([]WebDocument, error) {
-	ownDomain := verification.RegistrableDomain(originalURL)
+	// The publisher's own domains, including those its story pages redirect
+	// to, never confirm the story.
+	own := publisherDomains(originalURL)
 	if r.Search == nil {
 		return nil, ErrPolicy
 	}
@@ -96,13 +98,13 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 	seen := map[string]bool{}
 	// A story usually links the official sources it reports on. Those links
 	// are the strongest candidates; the article text itself is never evidence.
-	for _, link := range r.storyLinks(ctx, originalURL) {
+	for _, link := range r.storyLinks(ctx, originalURL, title) {
 		canonical, err := canonicalWebURL(link)
 		if err != nil || seen[strings.TrimSuffix(canonical, "/")] {
 			continue
 		}
 		class, ok := trustedevidence.Lookup(canonical)
-		if !ok || (ownDomain != "" && class.Domain == ownDomain) {
+		if !ok || own[class.Domain] {
 			continue
 		}
 		seen[strings.TrimSuffix(canonical, "/")] = true
@@ -120,7 +122,7 @@ func (r WebRetriever) Retrieve(ctx context.Context, policy Policy, title, summar
 				continue
 			}
 			class, ok := trustedevidence.Lookup(canonical)
-			if !ok || (ownDomain != "" && class.Domain == ownDomain) {
+			if !ok || own[class.Domain] {
 				continue
 			}
 			seen[strings.TrimSuffix(canonical, "/")] = true
@@ -201,11 +203,11 @@ const maxStoryLinks = 200
 
 // storyLinks returns absolute HTTPS links cited by the candidate article. A
 // failure only means no linked candidates; search still runs.
-func (r WebRetriever) storyLinks(ctx context.Context, originalURL string) []string {
+func (r WebRetriever) storyLinks(ctx context.Context, originalURL, title string) []string {
 	if originalURL == "" {
 		return nil
 	}
-	doc, err := fetchStory(ctx, r.story, originalURL)
+	doc, err := fetchStory(ctx, r.story, originalURL, title)
 	if err != nil || doc.mediaType != "text/html" {
 		return nil
 	}
@@ -499,4 +501,20 @@ func keywords(title, summary string) []string {
 // match "Google" and "1.2" does not match "11.25". Group 1 is the term.
 func wordPattern(term string) *regexp.Regexp {
 	return regexp.MustCompile(`(?i)(?:^|[^\p{L}\p{N}])(` + regexp.QuoteMeta(term) + `)(?:$|[^\p{L}\p{N}])`)
+}
+
+// publisherDomains returns the registrable domains of every host a story at
+// originalURL may be read from (sources.StoryHosts).
+func publisherDomains(originalURL string) map[string]bool {
+	domains := map[string]bool{}
+	u, err := url.Parse(originalURL)
+	if err != nil {
+		return domains
+	}
+	for _, host := range sources.StoryHosts(u.Hostname()) {
+		if domain := verification.RegistrableDomain("https://" + host + "/"); domain != "" {
+			domains[domain] = true
+		}
+	}
+	return domains
 }
