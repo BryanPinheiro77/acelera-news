@@ -80,7 +80,7 @@ type Document struct {
 	PartialSummary bool `json:"partial_summary,omitempty"`
 	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
 	PeerReviewed bool `json:"peer_reviewed,omitempty"`
-	// Confirmation: "confirmed" or "reported" for news (ADR 0057).
+	// Confirmation: "confirmed", "reported" or "official" for news (ADR 0057, 0059).
 	Confirmation string `json:"confirmation,omitempty"`
 	// Advisory is CISA's public catalog record for a KEV entry, in English.
 	Advisory *Advisory `json:"advisory,omitempty"`

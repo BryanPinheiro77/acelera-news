@@ -29,6 +29,13 @@ test("keeps a paper's arXiv announcement only when it is a real date", () => {
   assert.equal(parseArticlePage({ items: [{ ...article, announced_at: 7 }], next_before: null }).items[0].announced_at, undefined);
 });
 
+test("keeps only known confirmation labels", () => {
+  for (const confirmation of ["confirmed", "reported", "official"] as const) {
+    assert.equal(parseArticlePage({ items: [{ ...article, confirmation }], next_before: null }).items[0].confirmation, confirmation);
+  }
+  assert.equal(parseArticlePage({ items: [{ ...article, confirmation: "verified" }], next_before: null }).items[0].confirmation, undefined);
+});
+
 test("projects stored translations and keeps original fields for each fallback state", () => {
   const projection = {
     status: "translated", display_language: "pt-BR", translation_kind: "machine",

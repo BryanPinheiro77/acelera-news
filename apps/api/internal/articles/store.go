@@ -192,6 +192,9 @@ func confirmation(sourceID, reason string) string {
 	switch {
 	case sources.IsPrimary(sourceID):
 		return ""
+	case reason == "source_attributed" && sources.IsOfficial(sourceID):
+		// The company's own page is the only source (ADR 0059).
+		return "official"
 	case reason == "source_attributed":
 		return "reported"
 	default:

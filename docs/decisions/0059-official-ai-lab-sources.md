@@ -20,7 +20,9 @@ and Google DeepMind. The collector reads RSS/Atom only. On 2026-12-23:
 | DeepSeek | none (API docs news pages only) | — |
 
 The three working domains were already primary sources in the trusted-evidence
-registry, so checking can confirm their announcements from the page itself.
+registry. Evidence retrieval excludes the story's own domain, though, and ADR
+0057's attribution path accepts only trusted outlets and security authorities,
+so a lab announcement that no outlet had covered yet would stay withheld.
 
 ## Options
 
@@ -47,13 +49,23 @@ Option 1, approved by Bryan on 2026-12-23.
   license; as in ADR 0040, Bryan accepted the aggregator practice. AI-written
   bodies (ADR 0058) apply as for other news unless a lab objects
   (`NoArticleBody`).
+- The three sources are marked `Official`. When checking finds no independent
+  confirmation (`retrieval_failure`/`insufficient_evidence`), a story whose
+  URL is a registry primary page of the company is published through ADR
+  0057's `source_attributed` path. Readers see "Anúncio oficial de {lab}"
+  (API confirmation `official`) instead of "Reportada por". Bryan chose this
+  on 2026-12-23 over withholding until the press covers it. Contradicted,
+  out-of-scope and provider-failure results stay withheld; independent
+  confirmation still yields "confirmed". An official source never credits an
+  outlet page, and an outlet source never uses a primary page this way.
 - Anthropic and DeepSeek stay covered through the press until they publish a
   feed; scraping is not adopted.
 
 ## Consequences
 
-- Lab announcements can appear within one collection interval, labeled with
-  the lab as the source ("Reportada por OpenAI" until corroborated).
+- Lab announcements can appear after one collection and checking round,
+  labeled "Anúncio oficial de OpenAI". The label states who claims it, not
+  that the claim is independently true.
 - Corporate announcements are promotional by nature; verification checks
   claims against the page and other evidence, not the lab's framing.
 - A feed that drops dates would collect nothing because of the age bound; the

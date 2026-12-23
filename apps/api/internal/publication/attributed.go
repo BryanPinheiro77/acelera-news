@@ -27,7 +27,8 @@ func attributable(reason string) bool {
 
 // attributableSource reports whether a story from sourceID at url may be
 // credited to its outlet: the source is currently admitted and not a primary
-// source, and url is a registry trusted outlet or security authority page.
+// source, and url is a registry trusted outlet or security authority page, or,
+// for an official announcement feed (ADR 0059), the company's own primary page.
 // The registry admits evidence pages; publishing the collected title and
 // summary still needs the source's current admission.
 func attributableSource(sourceID, url string) bool {
@@ -35,6 +36,9 @@ func attributableSource(sourceID, url string) bool {
 		return false
 	}
 	class, ok := trustedevidence.Lookup(url)
+	if sources.IsOfficial(sourceID) {
+		return ok && class.Tier == verification.TierPrimary
+	}
 	return ok && (class.Tier == verification.TierTrustedOutlet || class.Tier == verification.TierSecurityAuthority)
 }
 

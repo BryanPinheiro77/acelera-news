@@ -108,7 +108,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.source_updated_at ? <span>{m.updated} <time dateTime={doc.source_updated_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.source_updated_at))}</time></span> : null}
         <span>{m.originalLanguage}: {languageName(doc.original_language)}</span>
         {doc.peer_reviewed ? <span>{m.peerReviewed}</span> : null}
-        {doc.confirmation ? <span>{doc.confirmation === "confirmed" ? m.newsConfirmed : `${m.newsReportedBy} ${doc.source_name}`}</span> : null}
+        {doc.confirmation ? <span>{doc.confirmation === "confirmed" ? m.newsConfirmed : `${doc.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${doc.source_name}`}</span> : null}
       </div>
       <div className="reading-tools">
         <div className="reading-language">

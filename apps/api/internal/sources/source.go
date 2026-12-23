@@ -37,6 +37,10 @@ type Source struct {
 	// MaxItemAge drops feed items published longer ago (or undated), for
 	// feeds that keep their whole archive; 0 keeps every item.
 	MaxItemAge time.Duration
+	// Official marks a company's own announcement feed (ADR 0059): its page
+	// is the primary source for the story, so an unconfirmed announcement is
+	// published credited as an official announcement.
+	Official bool
 	// NoArticleBody opts a news source out of AI-written bodies (ADR 0058),
 	// for example after a publisher objects. Stored bodies stop showing too.
 	NoArticleBody bool
@@ -94,13 +98,13 @@ var registry = []Source{
 	{ID: "openai", DefaultTopics: []string{"ai"}, PermissionURL: "https://openai.com/policies/row-terms-of-use/", Name: "OpenAI",
 		FeedURL: "https://openai.com/news/rss.xml", WebsiteURL: "https://openai.com/news/", Language: "en",
 		ArticleHosts: []string{"openai.com"}, IncludePaths: []string{"/index/"}, ExcludeCategories: []string{"startup", "guides"},
-		MaxItemAge: officialFeedAge},
+		MaxItemAge: officialFeedAge, Official: true},
 	{ID: "google-deepmind", DefaultTopics: []string{"ai"}, PermissionURL: "https://policies.google.com/terms", Name: "Google DeepMind",
 		FeedURL: "https://deepmind.google/blog/rss.xml", WebsiteURL: "https://deepmind.google/blog/", Language: "en",
-		ArticleHosts: []string{"deepmind.google"}, IncludePaths: []string{"/blog/"}, MaxItemAge: officialFeedAge},
+		ArticleHosts: []string{"deepmind.google"}, IncludePaths: []string{"/blog/"}, MaxItemAge: officialFeedAge, Official: true},
 	{ID: "meta-newsroom", PermissionURL: "https://about.meta.com/legal/", Name: "Meta",
 		FeedURL: "https://about.fb.com/feed/", WebsiteURL: "https://about.fb.com/news/", Language: "en",
-		ArticleHosts: []string{"about.fb.com"}, IncludePaths: []string{"/news/"}, MaxItemAge: officialFeedAge},
+		ArticleHosts: []string{"about.fb.com"}, IncludePaths: []string{"/news/"}, MaxItemAge: officialFeedAge, Official: true},
 }
 
 // officialFeedAge bounds the first collection of archive-sized feeds.
@@ -136,6 +140,12 @@ func AllowsArticleBody(id string) bool {
 		}
 	}
 	return false
+}
+
+// IsOfficial reports whether id is an admitted official announcement feed.
+func IsOfficial(id string) bool {
+	source, err := Find(id)
+	return err == nil && source.Official
 }
 
 func Find(id string) (Source, error) {

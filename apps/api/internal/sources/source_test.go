@@ -147,3 +147,17 @@ func TestArticleBodiesCoverOnlyNewsSourcesThatHaveNotOptedOut(t *testing.T) {
 		t.Fatal("opt-out ignored")
 	}
 }
+
+func TestOfficialFeedsAreTheLabAnnouncementSources(t *testing.T) {
+	for id, want := range map[string]bool{"openai": true, "google-deepmind": true, "meta-newsroom": true,
+		"infoq": false, "unknown-source": false} {
+		if got := IsOfficial(id); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	for _, source := range registry {
+		if source.Official && IsPrimary(source.ID) {
+			t.Errorf("%s is both official and primary", source.ID)
+		}
+	}
+}
