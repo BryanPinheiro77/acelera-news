@@ -287,7 +287,7 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			s, ctx := isolatedStore(t)
 			_, err := s.Pool.Exec(ctx, `INSERT INTO provider_budget_runs(id,used) VALUES('run',$1)`, map[string]int{"run": 31, "day": 0}[scope])
 			must(t, err)
-			_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used) VALUES((clock_timestamp() AT TIME ZONE 'UTC')::date,$1)`, map[string]int{"run": 31, "day": 511}[scope])
+			_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used) VALUES((clock_timestamp() AT TIME ZONE 'UTC')::date,$1)`, map[string]int{"run": 31, "day": providerbudget.PerDay - 1}[scope])
 			must(t, err)
 			results := make(chan error, 16)
 			var wg sync.WaitGroup
@@ -324,6 +324,9 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			if winners != 1 {
 				t.Fatalf("final slot had %d winners", winners)
 			}
+			limit := map[string]error{"run": providerbudget.ErrRunLimit, "day": providerbudget.ErrDayLimit}[scope]
+			_, err = s.Reserve(ctx, "run", "after-final", "search", fixtureQuote(t, "search"))
+			want(t, err, limit)
 		})
 	}
 }
