@@ -55,6 +55,7 @@ const entries = {
   previewReadingNotice: ["Exemplo fictício com versões demonstrativas preparadas para esta prévia.", "Fictional example with demo versions authored for this preview.", "Ejemplo ficticio con versiones de demostración preparadas para esta vista previa."],
   articleReading: ["Leitura", "Reading", "Lectura"],
   backToFeed: ["Voltar ao feed", "Back to feed", "Volver al feed"],
+  backToTop: ["Voltar ao topo", "Back to top", "Volver arriba"],
   backToPreview: ["Voltar à prévia", "Back to preview", "Volver a la vista previa"],
   readSource: ["Abrir fonte original", "Open original source", "Abrir fuente original"],
   summaryScope: ["Resumo da fonte", "Source summary", "Resumen de la fuente"],

@@ -26,6 +26,10 @@
 }
 .destination[aria-pressed="true"] { color: var(--accent); }
 .destination:hover { color: var(--accent); }
+/* While a panel is open, the highlight follows the pointer's destination,
+   not the selected one. */
+.destinations:has(.destination[aria-expanded="true"]) .destination[aria-pressed="true"]:not([aria-expanded="true"], :hover) { color: var(--muted); }
+.destination[aria-expanded="true"] { color: var(--accent); }
 .count { font-variant-numeric: tabular-nums; }
 .chevron { width: 16px; height: 16px; transition: transform var(--dur-fast) var(--ease-out); }
 .destination[aria-expanded="true"] .chevron { transform: rotate(180deg); }

@@ -207,3 +207,33 @@ test("labels a translated title apart from a body written in that language", asy
   await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
 });
 
+test("feed offers a way back to the top after a long scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto("/feed");
+  const button = page.getByRole("button", { name: "Voltar ao topo" });
+  await expect(page.locator(".back-to-top")).toHaveAttribute("data-visible", "false");
+  await expect(button).toHaveCount(0);
+  await page.evaluate(() => {
+    document.body.style.minHeight = "6000px";
+    window.scrollTo(0, 2000);
+  });
+  await expect(button).toBeVisible();
+  await button.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.locator("#feed-title")).toBeFocused();
+  await expect(page.locator(".back-to-top")).toHaveAttribute("data-visible", "false");
+});
+
+test("an open topic panel highlights the hovered destination, not the selected one", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/papers");
+  const news = page.getByRole("button", { name: /^Notícias/ });
+  const papers = page.getByRole("button", { name: /^Papers/ });
+  await expect(papers).toHaveAttribute("aria-pressed", "true");
+  await news.hover();
+  await expect(news).toHaveAttribute("aria-expanded", "true");
+  const colors = await page.evaluate(() => [...document.querySelectorAll("nav button[aria-pressed]")].slice(0, 2).map((b) => getComputedStyle(b).color));
+  expect(colors[0]).not.toBe(colors[1]);
+  await page.mouse.move(700, 600);
+  await expect(news).toHaveAttribute("aria-expanded", "false");
+});
