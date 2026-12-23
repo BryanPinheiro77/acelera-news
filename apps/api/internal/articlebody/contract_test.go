@@ -25,6 +25,9 @@ func TestRequestValidation(t *testing.T) {
 		"original second": func(r *Request) {
 			r.Materials = append([]Material{{Role: RoleCorroborating, URL: "https://a.invalid/x", Text: "x"}}, r.Materials...)
 		},
+		"retelling with page": func(r *Request) {
+			r.Materials = append(r.Materials, Material{Role: RoleRetelling, URL: "https://outlet.invalid/story", Text: "x"})
+		},
 		"control character": func(r *Request) { r.Materials[0].Text = "bad\x00text" },
 		"too many": func(r *Request) {
 			for len(r.Materials) <= MaxMaterials {

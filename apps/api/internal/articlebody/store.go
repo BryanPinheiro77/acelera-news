@@ -36,11 +36,14 @@ type Candidate struct {
 	ContentVersion int
 	ContentHash    []byte
 	SourceID       string
-	Title          string
-	Summary        string
-	URL            string
-	Evidence       []string
-	Missing        []string
+	// Language is the story's original language: its own-language body is
+	// translated from another body rather than written from the page.
+	Language string
+	Title    string
+	Summary  string
+	URL      string
+	Evidence []string
+	Missing  []string
 }
 
 type Source struct {
@@ -65,7 +68,7 @@ type Store struct{ Pool *pgxpool.Pool }
 // sending) spaces retries but does not count toward MaxAttempts.
 const selectCandidates = `
 SELECT * FROM (
-  SELECT a.id, a.content_version, a.content_hash, a.source_id, a.title,
+  SELECT a.id, a.content_version, a.content_hash, a.source_id, a.original_language, a.title,
     COALESCE(a.display_summary, a.summary), a.original_url,
     CASE WHEN COALESCE(a.withheld_reason, '') IN ('primary_source', 'source_attributed') THEN '{}'::text[]
       ELSE COALESCE((SELECT array_agg(e->>'url' ORDER BY ord)
@@ -112,7 +115,7 @@ func (s Store) Candidates(ctx context.Context, limit int, sourceIDs []string) ([
 	var out []Candidate
 	for rows.Next() {
 		var c Candidate
-		if err := rows.Scan(&c.ArticleID, &c.ContentVersion, &c.ContentHash, &c.SourceID, &c.Title, &c.Summary, &c.URL, &c.Evidence, &c.Missing); err != nil {
+		if err := rows.Scan(&c.ArticleID, &c.ContentVersion, &c.ContentHash, &c.SourceID, &c.Language, &c.Title, &c.Summary, &c.URL, &c.Evidence, &c.Missing); err != nil {
 			return nil, ErrUnavailable
 		}
 		out = append(out, c)

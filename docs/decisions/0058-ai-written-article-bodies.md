@@ -124,6 +124,16 @@ blocked stories.
     were not stored, so their cause is unexamined. Version 1 of the prompt
     allowed a 25-word quote, which conflicts with the 12-word copy guard.
     Version 2 asks for attributed paraphrase instead of quotes.
+  - With version 2, every `copied_text` failure in production (12 of 12 by
+    2026-12-23) was in the story's own language (English bodies of English
+    stories, Portuguese bodies of Portuguese ones); the other languages all
+    passed. Version 3, approved by Bryan, writes the other languages first
+    and translates the own-language body from one of them (role
+    `retelling`, the only material), so the model never rewrites the page in
+    its own language. The copy guard still compares the result with the
+    fetched pages, and the stored credits are those of the body translated.
+    Without another body, the page is used as before. Stories that already
+    used their three attempts in their own language stay without that body.
 
 ## Consequences
 

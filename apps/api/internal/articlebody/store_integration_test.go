@@ -151,7 +151,7 @@ func TestCandidatesAreCurrentPublishedNewsWithTheirCheckEvidence(t *testing.T) {
 	if len(c[2].Evidence) != 0 || len(c[5].Evidence) != 0 {
 		t.Fatalf("unexpected evidence %v %v", c[2].Evidence, c[5].Evidence)
 	}
-	if !slices.Equal(c[1].Missing, Languages) || c[1].Summary != "Synthetic shown summary" || c[1].URL != "https://fixture.invalid/story/1" {
+	if !slices.Equal(c[1].Missing, Languages) || c[1].Summary != "Synthetic shown summary" || c[1].URL != "https://fixture.invalid/story/1" || c[1].Language != "en" {
 		t.Fatalf("%+v", c[1])
 	}
 }

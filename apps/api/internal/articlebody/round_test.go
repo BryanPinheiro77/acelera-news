@@ -23,6 +23,11 @@ type fakeStore struct {
 	candidates []Candidate
 	attempts   []*attemptRecord
 	saveErr    error
+	stored     map[string]*Body
+}
+
+func (f *fakeStore) Read(_ context.Context, _ int64, _ int, language string) (*Body, error) {
+	return f.stored[language], nil
 }
 
 func (f *fakeStore) Candidates(context.Context, int, []string) ([]Candidate, error) {
@@ -260,5 +265,68 @@ func TestRoundRecordsNothingWhileTheProviderGateIsClosed(t *testing.T) {
 	result, err = round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
 	if err != nil || !result.Stopped || len(store.attempts) != 1 || store.attempts[0].outcome != "deferred" {
 		t.Fatalf("%+v %v %+v", result, err, store.attempts)
+	}
+}
+
+// ADR 0058: the story's own language is written last, translated from a body
+// in another language, so the model never rewrites the page in its language.
+func TestRoundTranslatesTheOwnLanguageFromAnotherBody(t *testing.T) {
+	c := candidate(20)
+	c.Language = "en"
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/20": story("original")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 || len(writer.requests) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if writer.requests[0].Language != "pt-BR" || writer.requests[1].Language != "es" || writer.requests[2].Language != "en" {
+		t.Fatalf("order: %s %s %s", writer.requests[0].Language, writer.requests[1].Language, writer.requests[2].Language)
+	}
+	own := writer.requests[2]
+	if len(own.Materials) != 1 || own.Materials[0].Role != RoleRetelling || own.Materials[0].Text != "pt-BR one.\n\npt-BR two.\n\npt-BR three." || own.Validate() != nil {
+		t.Fatalf("own-language request: %+v", own.Materials)
+	}
+	if a := store.attempts[2]; a.language != "en" || a.outcome != "written" || len(a.sources) != 1 || a.sources[0].URL != "https://outlet.invalid/20" {
+		t.Fatalf("own-language attempt: %+v", a)
+	}
+}
+
+func TestRoundTranslatesFromAStoredBodyAndKeepsItsCredits(t *testing.T) {
+	c := candidate(21)
+	c.Language, c.Missing = "pt-BR", []string{"pt-BR"}
+	credits := []Source{{URL: "https://registry.invalid/x", Role: RoleCorroborating}}
+	store := &fakeStore{candidates: []Candidate{c}, stored: map[string]*Body{"es": {Paragraphs: []string{"uno.", "dos.", "tres."}, Sources: credits}}}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/21": story("original")}}
+	if _, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if m := writer.requests[0].Materials; len(m) != 1 || m[0].Role != RoleRetelling || m[0].Text != "uno.\n\ndos.\n\ntres." {
+		t.Fatalf("materials: %+v", m)
+	}
+	if a := store.attempts[0]; a.outcome != "written" || len(a.sources) != 1 || a.sources[0] != credits[0] {
+		t.Fatalf("attempt: %+v", a)
+	}
+}
+
+func TestRoundUsesThePageWhenNoOtherBodyExistsAndStillGuardsCopies(t *testing.T) {
+	c := candidate(22)
+	c.Language, c.Missing = "en", []string{"en"}
+	page := story("original")
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		// A copied run of the page fails the guard whatever the input was.
+		return Response{Paragraphs: []string{page[:200], "two.", "three."}}, nil
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/22": page}}
+	if _, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if m := writer.requests[0].Materials; len(m) != 1 || m[0].Role != RoleOriginal {
+		t.Fatalf("materials: %+v", m)
+	}
+	if a := store.attempts[0]; a.outcome != "failed" || a.reason != "copied_text" {
+		t.Fatalf("attempt: %+v", a)
 	}
 }
