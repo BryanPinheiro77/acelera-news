@@ -214,9 +214,15 @@ test("feed offers a way back to the top after a long scroll", async ({ page }) =
   await expect(page.locator(".back-to-top")).toHaveAttribute("data-visible", "false");
   await expect(button).toHaveCount(0);
   await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
     document.body.style.minHeight = "6000px";
-    window.scrollTo(0, 2000);
   });
+  // Real wheel input fires scroll events in every engine.
+  await page.mouse.move(700, 400);
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, 800);
+    return page.evaluate(() => window.scrollY);
+  }).toBeGreaterThan(1500);
   await expect(button).toBeVisible();
   await button.click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
