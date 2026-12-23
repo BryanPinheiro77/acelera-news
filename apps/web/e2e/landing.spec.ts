@@ -29,10 +29,13 @@ async function pauseClock(page: Page) {
 }
 
 // Readers scroll; a jump skips the approach that makes a block wait for its entrance.
+// Steps wait for intersection observers rather than frames, so this also works
+// with the page clock paused (pauseClock), which keeps a slow runner's pauses
+// between steps from counting as the reader stopping.
 async function scrollGradually(page: Page, y: number) {
   await page.evaluate(async (to) => {
     document.documentElement.style.scrollBehavior = "auto";
-    const frames = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    const frames = () => new Promise<void>((resolve) => { const probe = new IntersectionObserver(() => { probe.disconnect(); resolve(); }); probe.observe(document.body); });
     for (let step = 0; step < 200 && Math.abs(to - scrollY) > 150; step++) {
       const before = scrollY;
       scrollBy(0, Math.sign(to - scrollY) * 150);
@@ -231,6 +234,7 @@ test(`landing ${chapter.name} enters once going down and rewinds when scrolled b
       return original.call(this, frames, options);
     };
   });
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   for (const selector of chapter.selectors) {
@@ -249,11 +253,13 @@ test(`landing ${chapter.name} enters once going down and rewinds when scrolled b
       await page.goto("/");
       await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
     }
+    await pauseClock(page);
     await scrollGradually(page, await target.evaluate((node) => {
       const box = node.getBoundingClientRect();
       return box.top + scrollY + Math.min(box.height / 2, innerHeight / 4) - innerHeight / 2;
     }));
     await expect.poll(() => target.getAttribute("data-test-entrances").then(Number)).toBeGreaterThan(0);
+    await page.clock.resume();
     const count = Number(await target.getAttribute("data-test-entrances"));
     await page.evaluate(async () => {
       document.documentElement.style.scrollBehavior = "auto"; scrollBy(0, 8); scrollBy(0, -8);
@@ -272,12 +278,14 @@ test(`landing ${chapter.name} enters once going down and rewinds when scrolled b
     // Rewound below the screen; at rest it stays visible there instead of waiting.
     await expect.poll(() => target.evaluate((node) => node.getAnimations().length), { timeout: 5000 }).toBe(0);
     await expect(target).not.toHaveAttribute("data-reveal-pending");
+    await pauseClock(page);
     await scrollGradually(page, await target.evaluate((node) => {
       const box = node.getBoundingClientRect();
       return box.top + scrollY + Math.min(box.height / 2, innerHeight / 4) - innerHeight / 2;
     }));
     await expect(target).toHaveAttribute("data-test-entrances", String(count + 1));
     await expect(target).not.toHaveAttribute("data-reveal-pending", { timeout: 5000 });
+    await page.clock.resume();
   }
 });
 }
@@ -514,6 +522,7 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
       return original.call(this, frames, options);
     };
   });
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   expect(await page.evaluate(() => window.landingMotionRecords.filter((record) => record.target === "hero-copy").length)).toBe(6);
@@ -523,8 +532,10 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
   await expect.poll(() => poster.evaluate((node) => node.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
   await poster.hover();
   await expect.poll(() => poster.evaluate((node) => new DOMMatrixReadOnly(getComputedStyle(node).transform).m42)).toBeLessThan(-6);
+  await pauseClock(page);
   await scrollGradually(page, await page.locator(".reading-section").evaluate((node) => node.getBoundingClientRect().top + scrollY));
   await expect.poll(() => page.evaluate(() => window.landingMotionRecords.some((record) => record.target === "reading-content"))).toBe(true);
+  await page.clock.resume();
   const canceledBefore = await page.evaluate(() => window.landingMotionCanceled);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect.poll(() => page.evaluate(() => window.landingMotionCanceled)).toBeGreaterThan(canceledBefore);
