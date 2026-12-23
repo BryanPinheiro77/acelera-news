@@ -79,6 +79,52 @@ func budgetFailure(err error) error {
 	return &Failure{Code: code, cause: err}
 }
 
+// The ledger admits one unresolved provider attempt at a time, and the
+// verification and translation stages start on the same five-minute tick.
+// A reservation refused only because another call is in flight waits briefly
+// for its turn instead of ending the round. The wait stops early enough that
+// the caller's deadline still covers a full transport timeout plus
+// persistence; otherwise a late valid response would be cut off and leave an
+// unknown attempt occupying the only slot until recovery. The bound applies
+// between attempts: a Reserve already running keeps its own store deadline.
+var (
+	busyWait         = 20 * time.Second
+	busyPoll         = 500 * time.Millisecond
+	transportTimeout = 15 * time.Second
+	busyMargin       = 5 * time.Second
+)
+
+func (c *Client) reserveWhenFree(ctx context.Context, id, operation string, quote providerbudget.Quote) (providerbudget.Reservation, error) {
+	stop := time.Now().Add(busyWait)
+	deadline, bounded := ctx.Deadline()
+	if latest := deadline.Add(-transportTimeout - busyMargin); bounded && latest.Before(stop) {
+		stop = latest
+	}
+	for waited := false; ; waited = true {
+		r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+		if err == nil && waited && bounded && time.Now().After(deadline.Add(-transportTimeout-busyMargin)) {
+			// A slow Reserve after waiting may succeed too late for a full
+			// transport. Nothing was sent yet, so release it and refuse.
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			defer cancel()
+			if cancelErr := c.budget.Cancel(cleanup, id, r.Owner); cancelErr != nil {
+				return providerbudget.Reservation{}, cancelErr
+			}
+			return providerbudget.Reservation{}, providerbudget.ErrBusy
+		}
+		if !errors.Is(err, providerbudget.ErrBusy) || !time.Now().Add(busyPoll).Before(stop) {
+			return r, err
+		}
+		timer := time.NewTimer(busyPoll)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return r, err
+		case <-timer.C:
+		}
+	}
+}
+
 type dispatchPlan struct {
 	id        string
 	authorize func(context.Context, providerbudget.Reservation) error
@@ -118,7 +164,7 @@ func (c *Client) reserveAttempt(ctx context.Context, operation string, input any
 	if len(plans) == 1 {
 		id = plans[0].id
 	}
-	r, err := c.budget.Reserve(ctx, c.runID, id, operation, quote)
+	r, err := c.reserveWhenFree(ctx, id, operation, quote)
 	if err != nil {
 		return providerbudget.Reservation{}, budgetFailure(err)
 	}
