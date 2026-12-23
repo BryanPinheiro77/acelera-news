@@ -1,6 +1,7 @@
 package evidenceretrieval
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"path"
@@ -90,4 +91,31 @@ func canonicalWebURL(raw string) (string, error) {
 	u.Host = strings.ToLower(u.Host)
 	u.Fragment, u.RawFragment = "", ""
 	return u.String(), nil
+}
+
+// fetchStory reads a story page. Feed URLs can omit the trailing slash the
+// site redirects to (OpenAI does). That one retry is the only redirect
+// tolerated, and the slashed URL is fetched under the same rules.
+func fetchStory(ctx context.Context, f directFetcher, rawURL string) (directDocument, error) {
+	doc, err := f.fetch(ctx, StoryProject, rawURL)
+	if !errors.Is(err, ErrRedirect) {
+		return doc, err
+	}
+	slashed, ok := withTrailingSlash(rawURL)
+	if !ok {
+		return doc, err
+	}
+	return f.fetch(ctx, StoryProject, slashed)
+}
+
+// withTrailingSlash appends "/" to a path that lacks one. A page that
+// redirected for another reason costs one more refused request at most.
+func withTrailingSlash(raw string) (string, bool) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Path == "" || strings.HasSuffix(u.Path, "/") {
+		return "", false
+	}
+	u.Path += "/"
+	u.RawPath = ""
+	return u.String(), true
 }
