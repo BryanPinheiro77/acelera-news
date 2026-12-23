@@ -246,6 +246,32 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
 		t.Fatalf("new copy rejections: %+v %v", got, err)
 	}
+
+	// Unreadable pages before publisher redirects were followed, relabeled by
+	// migration 033, no longer use attempts either; later ones still do.
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET outcome='unavailable', reason='no_readable_material'
+		WHERE language='es' AND reason='copied_text'`); err != nil {
+		t.Fatal(err)
+	}
+	reopen, err := os.ReadFile("../platform/database/migrations/033_reopen_unreadable_bodies.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(reopen)); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+		t.Fatalf("relabeled unreadable pages: %+v %v", got, err)
+	}
+	for range MaxAttempts {
+		if _, err := pool.Exec(ctx, `INSERT INTO article_body_attempts(article_id,content_version,language,started_at,outcome,reason,finished_at)
+			VALUES(1,1,'es',clock_timestamp()-interval '2 hours','unavailable','no_readable_material',clock_timestamp())`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+		t.Fatalf("new unreadable pages: %+v %v", got, err)
+	}
 }
 
 func TestBodyForChangedStoryIsDiscarded(t *testing.T) {

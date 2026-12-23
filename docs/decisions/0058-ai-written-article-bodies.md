@@ -179,6 +179,13 @@ blocked stories.
     those stories are written again (at most three more calls each). Runs of
     25 words or more are still rejected and still count. The prompt is
     unchanged: it still asks for no more than eight words in a row.
+  - Before story pages followed publisher redirects and read gzip, 75
+    no-readable-material tries were recorded (54 of them Google DeepMind) and
+    18 DeepMind story languages had used their three tries. Migration 033
+    relabels every earlier `no_readable_material` as
+    `unreadable_before_redirects`, which no longer counts toward the three
+    tries (Bryan, 2026-12-23). An unreadable page costs no model call, so
+    pages that stay unreadable (InfoQ's bot challenge) cost only fetches.
 
 ## Consequences
 
