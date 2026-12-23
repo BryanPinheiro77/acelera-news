@@ -102,6 +102,20 @@ The reasons are `source_withdrawn`, `correction_pending` and
 `source_not_admitted`. The reader's article URL shows the article ID, and the
 database shows the content version.
 
+The read-only admin panel at `/admin`
+([ADR 0060](decisions/0060-admin-panel.md)) stays off until
+`ADMIN_PASSWORD_HASH` is set. Generate it on the VPS without echoing the
+password (16 or more characters), put the printed value in `.env`, then run
+`docker compose up -d api`:
+
+```sh
+read -rs PASS; printf '%s\n' "$PASS" | docker compose run --rm --no-deps -T \
+  --entrypoint /usr/local/bin/admin-hash api; unset PASS
+```
+
+A new hash ends every admin session. After repeated wrong passwords, logins
+pause for 15 minutes.
+
 ## 4. Release
 
 Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).

@@ -9,7 +9,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/migrate ./cmd/migrate \
  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/withdraw ./cmd/withdraw \
- && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/pipeline-report ./cmd/pipeline-report
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/pipeline-report ./cmd/pipeline-report \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/admin-hash ./cmd/admin-hash
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/ /usr/local/bin/

@@ -1,0 +1,239 @@
+package admin
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+func fixture(t *testing.T) (*pgxpool.Pool, context.Context) {
+	t.Helper()
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("set TEST_DATABASE_URL for isolated PostgreSQL admin tests")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
+	t.Cleanup(cancel)
+	root, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal("invalid integration database configuration")
+	}
+	var value [8]byte
+	rand.Read(value[:])
+	name := pgx.Identifier{"acelera_admin_test_" + hex.EncodeToString(value[:])}.Sanitize()
+	if _, err := root.Exec(ctx, "CREATE SCHEMA "+name); err != nil {
+		root.Close()
+		t.Fatal("admin test schema creation failed")
+	}
+	cfg, _ := pgxpool.ParseConfig(dsn)
+	cfg.ConnConfig.RuntimeParams["search_path"] = strings.Trim(name, `"`)
+	pool, err := pgxpool.NewWithConfig(ctx, cfg)
+	t.Cleanup(func() {
+		if pool != nil {
+			pool.Close()
+		}
+		cleanup, stop := context.WithTimeout(context.Background(), 5*time.Second)
+		defer stop()
+		_, _ = root.Exec(cleanup, "DROP SCHEMA "+name+" CASCADE")
+		root.Close()
+	})
+	if err != nil {
+		t.Fatal("admin test pool creation failed")
+	}
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	return pool, ctx
+}
+
+func configured(t *testing.T, pool *pgxpool.Pool, password string) Auth {
+	t.Helper()
+	encoded, err := HashPassword(password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	auth, err := NewAuth(pool, encoded)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return auth
+}
+
+func TestSessionLifecycle(t *testing.T) {
+	pool, ctx := fixture(t)
+	auth := configured(t, pool, testPassword)
+	if _, err := auth.Login(ctx, "203.0.113.1", "wrong synthetic passphrase"); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("wrong password: %v", err)
+	}
+	token, err := auth.Login(ctx, "203.0.113.1", testPassword)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var failures int
+	must(t, pool.QueryRow(ctx, `SELECT count(*) FROM admin_login_failures`).Scan(&failures))
+	if failures != 0 {
+		t.Fatal("a successful login keeps the client's failures")
+	}
+	var stored []byte
+	must(t, pool.QueryRow(ctx, `SELECT token_hash FROM admin_sessions`).Scan(&stored))
+	if strings.Contains(string(stored), token) {
+		t.Fatal("the raw token was stored")
+	}
+	must(t, auth.Authorize(ctx, token))
+	for _, bad := range []string{"", "not-a-token", strings.Repeat("A", 43)} {
+		if err := auth.Authorize(ctx, bad); !errors.Is(err, ErrUnauthorized) {
+			t.Errorf("token %q: %v", bad, err)
+		}
+	}
+	// A new password ends every session issued under the old one.
+	if err := configured(t, pool, "another synthetic passphrase").Authorize(ctx, token); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("old-password session: %v", err)
+	}
+	must(t, auth.Logout(ctx, token))
+	if err := auth.Authorize(ctx, token); !errors.Is(err, ErrUnauthorized) {
+		t.Fatalf("after logout: %v", err)
+	}
+}
+
+func TestSessionsExpire(t *testing.T) {
+	pool, ctx := fixture(t)
+	auth := configured(t, pool, testPassword)
+	for _, age := range []string{
+		`UPDATE admin_sessions SET created_at=now()-interval '13 hours', expires_at=now()-interval '1 hour', last_seen_at=now()`,
+		`UPDATE admin_sessions SET last_seen_at=now()-interval '3 hours'`,
+	} {
+		token, err := auth.Login(ctx, "203.0.113.2", testPassword)
+		must(t, err)
+		_, err = pool.Exec(ctx, age)
+		must(t, err)
+		if err := auth.Authorize(ctx, token); !errors.Is(err, ErrUnauthorized) {
+			t.Errorf("%s: %v", age, err)
+		}
+	}
+	// Activity after the refresh interval moves the idle clock.
+	token, err := auth.Login(ctx, "203.0.113.2", testPassword)
+	must(t, err)
+	_, err = pool.Exec(ctx, `UPDATE admin_sessions SET last_seen_at=now()-interval '10 minutes'`)
+	must(t, err)
+	must(t, auth.Authorize(ctx, token))
+	var idle time.Duration
+	must(t, pool.QueryRow(ctx, `SELECT extract(epoch FROM now()-last_seen_at)::bigint * 1000000000 FROM admin_sessions`).Scan(&idle))
+	if idle > time.Minute {
+		t.Fatalf("idle clock not refreshed: %s", idle)
+	}
+}
+
+func TestFailedLoginsAreThrottled(t *testing.T) {
+	pool, ctx := fixture(t)
+	auth := configured(t, pool, testPassword)
+	for range clientFailures {
+		if _, err := auth.Login(ctx, "203.0.113.3", "wrong synthetic passphrase"); !errors.Is(err, ErrInvalid) {
+			t.Fatal(err)
+		}
+	}
+	if _, err := auth.Login(ctx, "203.0.113.3", testPassword); !errors.Is(err, ErrLimited) {
+		t.Fatalf("throttled client got %v", err)
+	}
+	if _, err := auth.Login(ctx, "203.0.113.4", testPassword); err != nil {
+		t.Fatalf("another client: %v", err)
+	}
+	// Guesses spread over many addresses meet the overall ceiling.
+	_, err := pool.Exec(ctx, `INSERT INTO admin_login_failures(client) SELECT '198.51.100.' || g FROM generate_series(1, $1) g`, totalFailures)
+	must(t, err)
+	if _, err := auth.Login(ctx, "203.0.113.5", testPassword); !errors.Is(err, ErrLimited) {
+		t.Fatalf("overall ceiling: %v", err)
+	}
+	_, err = pool.Exec(ctx, `UPDATE admin_login_failures SET failed_at=now()-interval '16 minutes'`)
+	must(t, err)
+	if _, err := auth.Login(ctx, "203.0.113.3", testPassword); err != nil {
+		t.Fatalf("after the window: %v", err)
+	}
+}
+
+func TestOverviewListsCurrentSubscribers(t *testing.T) {
+	pool, ctx := fixture(t)
+	_, err := pool.Exec(ctx, `INSERT INTO newsletter_subscriptions(id, recipient_key, email, state, consent_version, pending_since, confirmed_at, confirmation_hash, confirmation_expires_at) VALUES
+		(repeat('a',32), decode(repeat('01',32),'hex'), 'active@example.test', 'active', 'v1', NULL, now(), NULL, NULL),
+		(repeat('b',32), decode(repeat('02',32),'hex'), 'pending@example.test', 'pending', 'v1', now(), NULL, decode(repeat('03',32),'hex'), now()+interval '1 day'),
+		(repeat('c',32), decode(repeat('04',32),'hex'), NULL, 'canceled', 'v1', NULL, NULL, NULL, NULL)`)
+	must(t, err)
+	view, err := ReadOverview(ctx, pool)
+	must(t, err)
+	n := view.Newsletter
+	if n.Active != 1 || n.Pending != 1 || n.Canceled != 1 || len(n.Subscribers) != 2 {
+		t.Fatalf("newsletter %+v", n)
+	}
+	for _, s := range n.Subscribers {
+		if s.Email == "" || (s.State == "active") != (s.ConfirmedAt != nil) {
+			t.Errorf("subscriber %+v", s)
+		}
+	}
+}
+
+func TestHandlerRequiresASession(t *testing.T) {
+	pool, ctx := fixture(t)
+	auth := configured(t, pool, testPassword)
+	calls := 0
+	handler := Handler(auth, func(ctx context.Context) (Overview, error) {
+		calls++
+		return ReadOverview(ctx, pool)
+	})
+	serve := func(method, path, body, token string) *httptest.ResponseRecorder {
+		request := httptest.NewRequestWithContext(ctx, method, path, strings.NewReader(body))
+		if token != "" {
+			request.Header.Set("Authorization", "Bearer "+token)
+		}
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, request)
+		return recorder
+	}
+	if code := serve("GET", "/v1/admin/overview", "", "").Code; code != http.StatusUnauthorized || calls != 0 {
+		t.Fatalf("anonymous overview: %d", code)
+	}
+	for _, body := range []string{"", "{}", `{"password":"x","extra":1}`, `{"password":` + strings.Repeat("a", 3000) + `}`} {
+		if code := serve("POST", "/v1/admin/login", body, "").Code; code != http.StatusBadRequest {
+			t.Errorf("body %.40q: %d", body, code)
+		}
+	}
+	if code := serve("POST", "/v1/admin/login", `{"password":"wrong synthetic passphrase"}`, "").Code; code != http.StatusUnauthorized {
+		t.Fatalf("wrong password: %d", code)
+	}
+	login := serve("POST", "/v1/admin/login", `{"password":"`+testPassword+`"}`, "")
+	token := strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(login.Body.String()), `{"token":"`), `"}`)
+	if login.Code != http.StatusOK || len(token) != 43 || login.Header().Get("Cache-Control") != "no-store" {
+		t.Fatalf("login %d %s", login.Code, login.Body)
+	}
+	if code := serve("GET", "/v1/admin/overview", "", token).Code; code != http.StatusOK || calls != 1 {
+		t.Fatalf("overview: %d", code)
+	}
+	if code := serve("POST", "/v1/admin/logout", "", token).Code; code != http.StatusNoContent {
+		t.Fatalf("logout: %d", code)
+	}
+	if code := serve("GET", "/v1/admin/overview", "", token).Code; code != http.StatusUnauthorized {
+		t.Fatalf("after logout: %d", code)
+	}
+	disabled := Handler(Auth{}, nil)
+	recorder := httptest.NewRecorder()
+	disabled.ServeHTTP(recorder, httptest.NewRequest("POST", "/v1/admin/login", strings.NewReader(`{"password":"x"}`)))
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("disabled panel: %d", recorder.Code)
+	}
+}
+
+func must(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
