@@ -96,7 +96,7 @@ is off).
 
 ## Unexpected AI spending
 
-The worker stops itself at USD 0.25 per round, USD 2 per day and USD 30 per
+The worker stops itself at USD 0.25 per round, USD 3 per day (ADR 0061) and USD 30 per
 month ([provider budget](PROVIDER-BUDGET.md)). Estimated charges are not the
 provider's invoice; compare with the DeepSeek console.
 

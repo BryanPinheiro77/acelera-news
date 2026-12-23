@@ -1,6 +1,6 @@
 # 0056 — 2,000 provider calls per day
 
-- Status: Accepted and implemented.
+- Status: Accepted and implemented; the daily count is now 4,000 ([ADR 0061](0061-daily-limit-4000.md)).
 - Date: 2026-12-23
 - Amends: the daily attempt limit of [ADR 0008](0008-persistent-provider-limits.md).
 
