@@ -9,15 +9,23 @@ declare global {
 const newsURL = "**/api/articles?area=news&limit=3";
 
 // Scrolls so the block's top sits `offset` px above the viewport bottom
-// (negative: below it) and reports, while the scroll is still recent, whether
-// the block waits for its entrance. Blocks stop waiting once scrolling settles.
-async function waitsAt(target: Locator, offset: number) {
-  return target.evaluate(async (node, by) => {
+// (negative: below it). Blocks stop waiting 200 ms after scrolling stops, so
+// callers pause the page clock (pauseClock) before asserting a waiting block
+// and advance it explicitly; while paused, only scrolling changes the state.
+async function scrollEdge(target: Locator, offset: number) {
+  await target.evaluate(async (node, by) => {
     document.documentElement.style.scrollBehavior = "auto";
     scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + by);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    return node.hasAttribute("data-reveal-pending");
+    // Let intersection observers see the new position before asserting a state
+    // that must hold (frames would never arrive on a paused clock).
+    await new Promise<void>((resolve) => { const probe = new IntersectionObserver(() => { probe.disconnect(); resolve(); }); probe.observe(node); });
   }, offset);
+}
+
+// Pausing jumps the page clock ahead, firing due timers, then holds it. The
+// margin keeps the target in the future despite the round trip.
+async function pauseClock(page: Page) {
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
 }
 
 // Readers scroll; a jump skips the approach that makes a block wait for its entrance.
@@ -56,10 +64,14 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await page.setViewportSize({ width: 1195, height: 800 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.route(newsURL, (route) => route.fulfill({ json: { items: [], next_before: null, next_cursor: null, reading_language: "pt-BR" } }));
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   const text = page.locator(".project-premise");
-  expect(await waitsAt(text, -100)).toBe(true);
+  await pauseClock(page);
+  await scrollEdge(text, -100);
+  await expect(text).toHaveAttribute("data-reveal-pending", "");
+  await page.clock.resume();
   await text.evaluate((node) => { document.documentElement.style.scrollBehavior = "auto"; node.scrollIntoView(); });
   await page.setViewportSize({ width: 1195, height: 220 });
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -72,10 +84,14 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   const next = page.locator(".landing-direction dl > div").last();
   // Content out of reach stays visible; it waits only once scrolled within reach.
   await expect(next).not.toHaveAttribute("data-reveal-pending");
-  expect(await waitsAt(next, -100)).toBe(true);
-  expect(await waitsAt(next, 80)).toBe(true);
-  await waitsAt(next, 200);
+  await pauseClock(page);
+  await scrollEdge(next, -100);
+  await expect(next).toHaveAttribute("data-reveal-pending", "");
+  await scrollEdge(next, 80);
+  await expect(next).toHaveAttribute("data-reveal-pending", "");
+  await scrollEdge(next, 200);
   await expect(next).not.toHaveAttribute("data-reveal-pending");
+  await page.clock.resume();
 });
 
 test("folded newspaper opens from its front page and turns its sheets with spring physics in both directions", async ({ page }, testInfo) => {
@@ -529,16 +545,21 @@ test("landing motion stays visible, stops on reduced motion and has focus/hover 
 
 test("scroll entrances wait until the block is visibly inside the viewport", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   const target = page.locator(".landing-direction dl > div").last();
   // Content out of reach stays visible; it waits only once scrolled within reach.
   await expect(target).not.toHaveAttribute("data-reveal-pending");
-  expect(await waitsAt(target, -100)).toBe(true);
-  expect(await waitsAt(target, 80)).toBe(true);
-  await waitsAt(target, 200);
+  await pauseClock(page);
+  await scrollEdge(target, -100);
+  await expect(target).toHaveAttribute("data-reveal-pending", "");
+  await scrollEdge(target, 80);
+  await expect(target).toHaveAttribute("data-reveal-pending", "");
+  await scrollEdge(target, 200);
   await expect(target).not.toHaveAttribute("data-reveal-pending");
+  await page.clock.resume();
   await expect.poll(() => target.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
@@ -546,7 +567,10 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await expect(rows).toHaveCount(3);
   await rows.first().scrollIntoViewIfNeeded();
   await expect(rows.first()).not.toHaveAttribute("data-reveal-pending");
-  expect(await waitsAt(rows.last(), -60)).toBe(true);
+  await pauseClock(page);
+  await scrollEdge(rows.last(), -60);
+  await expect(rows.last()).toHaveAttribute("data-reveal-pending", "");
+  await page.clock.resume();
   await rows.last().scrollIntoViewIfNeeded();
   await expect(rows.last()).not.toHaveAttribute("data-reveal-pending");
 });
@@ -626,6 +650,7 @@ test("landing stays readable without JavaScript", async ({ browser, baseURL }) =
 test("at rest nothing waits hidden, so full-page captures and print show every block", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
@@ -638,8 +663,14 @@ test("at rest nothing waits hidden, so full-page captures and print show every b
   expect(await hidden()).toEqual([]);
   // A block near the fold waits while scrolling, then shows once scrolling stops.
   const near = page.locator(".why-problem");
-  expect(await waitsAt(near, -40)).toBe(true);
-  await expect(near).not.toHaveAttribute("data-reveal-pending");
+  await pauseClock(page);
+  await scrollEdge(near, -40);
+  await expect(near).toHaveAttribute("data-reveal-pending", "");
+  await page.clock.runFor(150);
+  expect(await near.getAttribute("data-reveal-pending")).toBe("");
+  await page.clock.runFor(100);
+  expect(await near.getAttribute("data-reveal-pending")).toBeNull();
+  await page.clock.resume();
   // Down to the end and back: nothing stays hidden at rest.
   await page.evaluate(async () => {
     document.documentElement.style.scrollBehavior = "auto";
