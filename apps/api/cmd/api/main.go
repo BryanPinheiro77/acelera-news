@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
@@ -50,7 +51,8 @@ func run() error {
 
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
-	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup}
+	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup,
+		LoadBody: articlebody.Store{Pool: pool}.Read}
 	// Newsletter mail turns on only with a complete configuration (ADR 0053);
 	// otherwise subscribing reports the newsletter as unavailable.
 	newsletterConfig, err := newsletterdelivery.LoadConfig(os.LookupEnv)

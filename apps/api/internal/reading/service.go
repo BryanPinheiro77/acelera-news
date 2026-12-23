@@ -5,10 +5,12 @@ package reading
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -33,6 +35,24 @@ type Service struct {
 	Load              func(context.Context, int64) (articles.PublishedReading, error)
 	Admit             func(string, string, readinglanguage.Scope) readinglanguage.Permissions
 	LookupTranslation func(context.Context, readinglanguage.TranslationKey) (*TranslationRecord, error)
+	// LoadBody reads a stored AI-written body (ADR 0058) for an exact story
+	// version and language. Optional: without it, or on failure, the page
+	// shows the summary.
+	LoadBody func(ctx context.Context, articleID int64, version int, language string) (*articlebody.Body, error)
+}
+
+// Body is the AI-written retelling of a news story, in DisplayLanguage's
+// locale. Sources are the pages it was written from, the story first.
+type Body struct {
+	Language   string       `json:"language"`
+	Paragraphs []string     `json:"paragraphs"`
+	Sources    []BodySource `json:"sources"`
+}
+
+type BodySource struct {
+	URL  string `json:"url"`
+	Name string `json:"name"`
+	Role string `json:"role"`
 }
 
 type Document struct {
@@ -64,6 +84,8 @@ type Document struct {
 	Confirmation string `json:"confirmation,omitempty"`
 	// Advisory is CISA's public catalog record for a KEV entry, in English.
 	Advisory *Advisory `json:"advisory,omitempty"`
+	// Body is present for news with a stored body in the displayed language.
+	Body *Body `json:"body,omitempty"`
 }
 
 // Advisory shows a KEV record in full; NVDURL links the CVE's own page.
@@ -180,8 +202,48 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		copy := *record.Text
 		document.Content = &copy
 	}
+	if document.Content != nil && item.Research == nil && item.Advisory == nil && permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
+		document.Body = s.body(ctx, item, bodyLanguage(plan.DisplayLanguage))
+	}
 
 	return document, nil
+}
+
+// bodyLanguage maps a display language to the locale bodies are written in.
+func bodyLanguage(display string) string {
+	switch lower := strings.ToLower(display); {
+	case strings.HasPrefix(lower, "pt"):
+		return "pt-BR"
+	case lower == "en" || strings.HasPrefix(lower, "en-"):
+		return "en"
+	case lower == "es" || strings.HasPrefix(lower, "es-"):
+		return "es"
+	}
+	return ""
+}
+
+// body degrades to none on any failure: the summary still reads correctly.
+func (s Service) body(ctx context.Context, item articles.PublishedReading, language string) *Body {
+	if language == "" {
+		return nil
+	}
+	stored, err := s.LoadBody(ctx, item.ID, int(item.Snapshot.ContentVersion), language)
+	if err != nil || stored == nil || len(stored.Paragraphs) == 0 || len(stored.Sources) == 0 {
+		return nil
+	}
+	body := &Body{Language: language, Paragraphs: append([]string(nil), stored.Paragraphs...)}
+	for _, source := range stored.Sources {
+		u, err := url.Parse(source.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			return nil
+		}
+		name := strings.TrimPrefix(u.Hostname(), "www.")
+		if source.Role == articlebody.RoleOriginal {
+			name = item.SourceName
+		}
+		body.Sources = append(body.Sources, BodySource{URL: source.URL, Name: name, Role: source.Role})
+	}
+	return body
 }
 
 func validText(text *Text) bool {

@@ -159,3 +159,23 @@ test("labels whether news was confirmed by other sources or only reported by its
   await expect(page.getByText("Reportada por Fictional publisher — UI fixture", { exact: true })).toBeVisible();
   await expect(page.getByText("Confirmada por outras fontes", { exact: true })).toHaveCount(0);
 });
+
+test("shows an AI-written full story credited to the pages it was written from", async ({ page }) => {
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
+  await page.getByRole("button", { name: "Ler original aqui" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
+  const label = page.locator(".reading-label", { hasText: "Texto gerado por IA a partir de" });
+  await expect(label.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "https://www.infoq.com/news/synthetic-ui-fixture-4/");
+  await expect(label.getByRole("link", { name: /^registry\.invalid/ })).toHaveAttribute("href", "https://www.registry.invalid/report");
+  const prose = page.locator(".reading-prose");
+  await expect(prose).toHaveAttribute("lang", "en");
+  await expect(prose.locator("p")).toHaveCount(3);
+  await expect(prose.locator("p").first()).toHaveText("Fictional body paragraph one (en) for UI tests.");
+  await expect(page.getByRole("heading", { name: "Resumo da fonte" })).toHaveCount(0);
+  // A story without a body keeps the source summary.
+  await page.goto("/articles/1");
+  await page.getByRole("button", { name: "Ler original aqui" }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Resumo da fonte" })).toBeVisible();
+  await expect(page.getByText("Texto gerado por IA a partir de")).toHaveCount(0);
+});

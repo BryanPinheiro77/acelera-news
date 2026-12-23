@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
@@ -91,7 +92,23 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 	if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}, false); err != nil {
 		t.Fatal(err)
 	}
-	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions}
+	// The fourth story (news, confirmed) has a fictional AI-written body in
+	// every locale (ADR 0058), written from its page and one registry page.
+	for _, language := range []string{"pt-BR", "en", "es"} {
+		_, err := pool.Exec(ctx, `WITH a AS (SELECT id, content_version, content_hash, original_url FROM articles WHERE source_entry_id='ui-fixture-4'),
+			t AS (INSERT INTO article_body_attempts(article_id, content_version, language, outcome, finished_at)
+				SELECT id, content_version, $1, 'written', clock_timestamp() FROM a RETURNING id)
+			INSERT INTO article_bodies(article_id, content_version, content_hash, language, paragraphs, sources, prompt_version, model, attempt_id)
+			SELECT a.id, a.content_version, a.content_hash, $1,
+				ARRAY['Fictional body paragraph one (' || $1 || ') for UI tests.', 'Fictional body paragraph two.', 'Fictional body paragraph three.'],
+				jsonb_build_array(jsonb_build_object('url', a.original_url, 'role', 'original'),
+					jsonb_build_object('url', 'https://www.registry.invalid/report', 'role', 'corroborating')),
+				'article-body-v1', 'synthetic-model', t.id FROM a, t`, language)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LoadBody: articlebody.Store{Pool: pool}.Read}
 	mux := http.NewServeMux()
 	stop := make(chan struct{})
 	var once sync.Once

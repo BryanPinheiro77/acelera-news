@@ -26,7 +26,34 @@ export type ReadingDocument = {
   partial_summary?: boolean;
   peer_reviewed?: boolean;
   confirmation?: Confirmation;
+  body?: ArticleBody;
 };
+
+/** AI-written retelling of a news story (ADR 0058), credited to its pages. */
+export type ArticleBody = {
+  language: string;
+  paragraphs: string[];
+  sources: { url: string; name: string; role: "original" | "corroborating" }[];
+};
+
+function parseBody(value: unknown): ArticleBody | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const b = value as Record<string, unknown>;
+  if (typeof b.language !== "string" || !Array.isArray(b.paragraphs) || !Array.isArray(b.sources)) return undefined;
+  if (b.paragraphs.length < 3 || b.paragraphs.length > 8 || b.sources.length < 1 || b.sources.length > 9) return undefined;
+  if (!b.paragraphs.every((p) => typeof p === "string" && p.trim() !== "" && p.length <= 1500)) return undefined;
+  const sources: ArticleBody["sources"] = [];
+  for (const raw of b.sources as unknown[]) {
+    if (!raw || typeof raw !== "object") return undefined;
+    const s = raw as Record<string, unknown>;
+    if (typeof s.url !== "string" || typeof s.name !== "string" || !s.name.trim() || (s.role !== "original" && s.role !== "corroborating")) return undefined;
+    let url: URL;
+    try { url = new URL(s.url); } catch { return undefined; }
+    if (url.protocol !== "https:" || url.username || url.password) return undefined;
+    sources.push({ url: url.href, name: s.name, role: s.role });
+  }
+  return { language: b.language, paragraphs: (b.paragraphs as string[]).map((p) => p.trim()), sources };
+}
 
 export type ResearchReading = {
   id: string;
@@ -154,5 +181,7 @@ export function parseReading(value: unknown): ReadingDocument {
     ...(d.partial_summary === true ? { partial_summary: true } : {}),
     ...(d.peer_reviewed === true ? { peer_reviewed: true } : {}),
     ...(isConfirmation(d.confirmation) ? { confirmation: d.confirmation } : {}),
+    // A malformed body is dropped: the summary still reads correctly.
+    ...(ready && parseBody(d.body) ? { body: parseBody(d.body) } : {}),
   };
 }
