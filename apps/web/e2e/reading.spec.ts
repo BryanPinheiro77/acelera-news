@@ -117,8 +117,9 @@ test("reads a complete abstract with separate attribution and preserves the orig
   await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
   await expect(page.getByRole("heading", { level: 1 })).toHaveAttribute("lang", "en");
   await expect(page.locator(".reading-label")).toContainText("Tradução por IA");
-  await page.locator(".article-language summary").click();
-  await page.locator(".article-language-options button").nth(1).click();
+  // English is this paper's original language, so it reads the original.
+  await page.locator('.language-switch button[lang="en"]').click();
+  await expect(page.locator('.language-switch button[lang="en"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".reading-prose")).toHaveText(originalAbstract);
   await expect(page.locator(".reading-scope")).toHaveText("Abstract original");
   await expect(page.locator(".reading-label")).toHaveCount(0);
@@ -163,7 +164,14 @@ test("labels whether news was confirmed by other sources or only reported by its
 test("shows an AI-written full story credited to the pages it was written from", async ({ page }) => {
   await page.goto("/articles/4");
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
-  await page.getByRole("button", { name: "Ler original aqui" }).click();
+  // The body is written in Portuguese, so it reads before the title has a
+  // translation; the title stays in the original and says so.
+  await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
+  await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
+  await expect(page.locator(".reading-prose p").first()).toHaveText("Fictional body paragraph one (pt-BR) for UI tests.");
+  await expect(page.getByText(/^Título no idioma original: inglês$/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Ler original aqui" })).toHaveCount(0);
+  await page.locator('.language-switch button[lang="en"]').click();
   await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
   const label = page.locator(".reading-label", { hasText: "Texto gerado por IA a partir de" });
   await expect(label.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "https://www.infoq.com/news/synthetic-ui-fixture-4/");
@@ -198,3 +206,4 @@ test("labels a translated title apart from a body written in that language", asy
   await expect(page.locator(".reading-prose")).toHaveAttribute("lang", "pt-BR");
   await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
 });
+

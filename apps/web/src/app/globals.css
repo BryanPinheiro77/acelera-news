@@ -392,6 +392,16 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .article-language-options button:hover { background: var(--background); }
 .article-language-options button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
+/* Reading language: the theme control's segmented look, one press per language. */
+.reading-language { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; color: var(--muted); font-size: 0.875rem; }
+.language-switch { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.language-switch button { min-height: 44px; padding: 0 0.875rem; border: 0; border-radius: 7px; color: var(--muted); background: transparent; font: inherit; font-size: 0.875rem; cursor: pointer; transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
+.language-switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.language-switch button:hover:not([aria-pressed="true"]) { background: var(--background); color: var(--ink); }
+.language-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .language-switch button { transition: none; } }
+.reading-tools:has(.reading-language) { align-items: center; }
+
 .article-source-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: var(--accent); font-size: 0.875rem; text-underline-offset: 4px; }
 .article-source-link svg { width: 16px; height: 16px; }
 .reading-main { width: 100%; max-width: 720px; margin: 2rem auto 4rem; }

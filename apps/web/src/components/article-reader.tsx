@@ -71,19 +71,20 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
   const { locale, messages: m } = useI18n();
   const names = new Intl.DisplayNames([locale], { type: "language" });
   function languageName(value: string) { try { return names.of(value) ?? m.unknown; } catch { return m.unknown; } }
-  const autonyms = { "pt-BR": "Português (Brasil)", en: "English", es: "Español" };
-  const menu = useRef<HTMLDetailsElement>(null);
-  const summary = useRef<HTMLElement>(null);
+  const autonyms = { "pt-BR": "Português", en: "English", es: "Español" };
+  const switcher = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (restoreFocusRef?.current) {
-      if (restoreFocusRef.current === locale) summary.current?.focus({ preventScroll: true });
+      if (restoreFocusRef.current === locale) switcher.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
       restoreFocusRef.current = null;
     }
   }, [restoreFocusRef, locale]);
-  function select(value?: ArticleChoice) {
-    if (menu.current) menu.current.open = false;
-    summary.current?.focus();
-    choose(value);
+  const originalLocale = locales.find((language) => language.split("-")[0] === doc.original_language.toLowerCase().split("-")[0]);
+  const shown = choice === "original" ? originalLocale : choice ?? locale;
+  // The platform language clears the article's choice; the original
+  // language reads the admitted original rather than a translation.
+  function select(language: Locale) {
+    choose(language === locale ? undefined : language === originalLocale ? "original" : language);
   }
   const translationStates = {
     queued: m.readingQueued,
@@ -108,29 +109,29 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.confirmation ? <span>{doc.confirmation === "confirmed" ? m.newsConfirmed : `${m.newsReportedBy} ${doc.source_name}`}</span> : null}
       </div>
       <div className="reading-tools">
-        <details className="article-language" ref={menu} onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); if (menu.current) menu.current.open = false; summary.current?.focus(); } }}>
-          <summary ref={summary}>{m.readingLanguage}: {languageName(choice === "original" ? doc.original_language : choice ?? locale)}<ChevronDownIcon aria-hidden="true" /></summary>
-          <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
-            <button type="button" aria-pressed={!choice} onClick={() => select()}>{m.usePlatformLanguage}</button>
-            <button type="button" aria-pressed={choice === "original"} onClick={() => select("original")}>{m.viewOriginal}</button>
-            {locales.map((language) => <button type="button" lang={language} key={language} aria-pressed={choice === language} onClick={() => select(language)}>{autonyms[language]}</button>)}
+        <div className="reading-language">
+          <span id={`reading-language-${doc.id}`}>{m.readingLanguage}</span>
+          <div className="language-switch" ref={switcher} role="group" aria-labelledby={`reading-language-${doc.id}`}>
+            {locales.map((language) => <button type="button" lang={language} key={language} aria-pressed={shown === language} onClick={() => select(language)}>{autonyms[language]}</button>)}
+            {originalLocale ? null : <button type="button" aria-pressed={choice === "original"} onClick={() => choose("original")}>{m.viewOriginal}</button>}
           </div>
-        </details>
+        </div>
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
-      {doc.content ? <>
+      {doc.content || doc.body ? <>
         {doc.body ? <>
           <h2 className="reading-scope">{m.articleBodyScope}</h2>
           {/* The body is written in this language, not translated: only the title is. */}
-          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p> : null}
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p>
+            : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {languageName(doc.original_language)}</p> : null}
           <p className="reading-label">{m.articleBodyLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
           <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
-        </> : <>
+        </> : doc.content ? <>
           <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
           {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
           <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{paragraph}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
           {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
-        </>}
+        </> : null}
         {doc.research ? <section className="reading-context" aria-label={m.researchMetadata}>
           <h2>arXiv:{doc.research.id}v{doc.research.version}</h2>
           <p>{doc.research.authors.length ? doc.research.authors.join(", ") : doc.research.creator || m.unknown}</p>
@@ -141,7 +142,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         </section> : null}
       </> : <div className="reading-state" role="status">
         <p>{!doc.original_available ? m.originalUnavailable : translationStates[doc.status]}</p>
-        {doc.original_available ? <button className="feed-button" onClick={() => select("original")}>{m.readOriginalHere}</button> : null}
+        {doc.original_available ? <button className="feed-button" onClick={() => choose("original")}>{m.readOriginalHere}</button> : null}
         {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
       {doc.advisory ? <AdvisoryDetails advisory={doc.advisory} /> : null}

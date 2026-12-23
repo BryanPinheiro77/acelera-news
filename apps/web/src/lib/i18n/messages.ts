@@ -93,6 +93,7 @@ const entries = {
   readingLanguage: ["Idioma da leitura", "Reading language", "Idioma de lectura"],
   usePlatformLanguage: ["Usar idioma da plataforma", "Use platform language", "Usar idioma de la plataforma"],
   viewOriginal: ["Ver original", "View original", "Ver original"],
+  titleOriginalLanguage: ["Título no idioma original", "Title in the original language", "Título en el idioma original"],
   language: ["Idioma", "Language", "Idioma"],
   languagePending: ["Alterando idioma…", "Changing language…", "Cambiando idioma…"],
   languageError: ["Não foi possível salvar o idioma. Tente novamente.", "Could not save your language. Try again.", "No se pudo guardar el idioma. Inténtalo de nuevo."],

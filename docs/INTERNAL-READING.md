@@ -10,7 +10,11 @@ while retaining Acelera News typography, colors, themes and navigation.
 Start with the permitted title and source summary, not a full article mirror.
 News stories may also show an AI-written retelling in the reader's language,
 credited to the pages it was written from ([ADR 0058](decisions/0058-ai-written-article-bodies.md));
-it is never the publisher's text.
+it is never the publisher's text. It reads as soon as it exists, even while the
+title/summary translation is still queued; the title then stays in the original.
+The reading language is a segmented control (Português, English, Español):
+the platform language clears the article's choice and the story's own language
+reads the admitted original.
 InfoQ's existing admission does not authorize full text or translation. This
 increment does not expand that admission, publish candidates or spend API credits.
 

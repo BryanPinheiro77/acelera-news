@@ -187,7 +187,10 @@ export function parseReading(value: unknown): ReadingDocument {
   if (d.scope === "research_abstract" && ready) {
     if (d.research === undefined || (d.content as Record<string, unknown>).summary !== "" || (d.content as Record<string, unknown>).title !== d.original_title) throw new Error("Invalid abstract reading");
   }
-  const body = ready ? parseBody(d.body, d.display_language as string) : undefined;
+  // A body is written in its own language, so it may arrive before the
+  // title/summary translation does; it is then in the target language.
+  const body = ready ? parseBody(d.body, d.display_language as string)
+    : d.original_available && d.scope === "title_summary" ? parseBody(d.body, d.target_language as string) : undefined;
   // Project public fields; unknown upstream properties never cross this boundary.
   return {
     ...(d.research === undefined ? {} : { research: parseResearch(d.research) }),

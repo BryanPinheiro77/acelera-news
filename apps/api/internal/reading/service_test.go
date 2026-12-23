@@ -237,3 +237,22 @@ func TestBodyLanguageMapsDisplayLanguages(t *testing.T) {
 		}
 	}
 }
+
+// A body is written in the target language, so it reads while the title and
+// summary translation is still queued; the title stays in the original.
+func TestReadShowsTheBodyBeforeTheTranslationIsReady(t *testing.T) {
+	s := fixtureService()
+	s.LookupTranslation = func(context.Context, readinglanguage.TranslationKey) (*TranslationRecord, error) { return nil, nil }
+	var asked string
+	s.LoadBody = func(_ context.Context, _ int64, _ int, language string) (*articlebody.Body, error) {
+		asked = language
+		return &articlebody.Body{Paragraphs: []string{"um.", "dois.", "três."}, Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal}}}, nil
+	}
+	doc, err := s.Read(context.Background(), 1, "pt-BR", "")
+	if err != nil || doc.Content != nil || doc.Status == readinglanguage.Translated || doc.OriginalTitle != "Synthetic original" {
+		t.Fatalf("%+v %v", doc, err)
+	}
+	if asked != "pt-BR" || doc.Body == nil || doc.Body.Language != "pt-BR" || doc.Body.Paragraphs[0] != "um." {
+		t.Fatalf("asked %q, body %+v", asked, doc.Body)
+	}
+}
