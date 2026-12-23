@@ -93,7 +93,7 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 		return directDocument{}, err
 	}
 	if res.StatusCode >= 300 && res.StatusCode < 400 {
-		return directDocument{}, ErrRedirect
+		return directDocument{}, redirectError{location: res.Header.Get("Location")}
 	}
 	if res.StatusCode != http.StatusOK || res.Request == nil || res.Request.URL.String() != target.URL {
 		return directDocument{}, errResponse
@@ -131,6 +131,14 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 		body:      string(body),
 	}, nil
 }
+
+// redirectError is ErrRedirect with the refused Location, kept so a story
+// fetch can recognize the trailing-slash form of its own URL. The location is
+// never followed.
+type redirectError struct{ location string }
+
+func (redirectError) Error() string        { return ErrRedirect.Error() }
+func (redirectError) Is(target error) bool { return target == ErrRedirect }
 
 func fetchError(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
