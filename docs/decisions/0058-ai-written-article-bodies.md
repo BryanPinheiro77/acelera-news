@@ -68,8 +68,9 @@ blocked stories.
     reported in its own words and attributed).
   - It returns 3 to 8 paragraphs, or `insufficient` when the material does not
     cover the story.
-  - Go rejects malformed output. It also rejects any body that repeats 12
-    consecutive words of the material (`copied_text`).
+  - Go rejects malformed output. It also rejects any body that repeats 25
+    consecutive words of the material (`copied_text`); the guard was 12
+    words until 2026-12-23 (see the later amendment).
   - Writing each language from the material avoids a second translation
     pipeline for long text.
 - **Storage.**
@@ -126,7 +127,8 @@ blocked stories.
     overlapping.
   - 4 of the first 11 tries were rejected as `copied_text`. The responses
     were not stored, so their cause is unexamined. Version 1 of the prompt
-    allowed a 25-word quote, which conflicts with the 12-word copy guard.
+    allowed a 25-word quote, which conflicted with the 12-word copy guard
+    then in force.
     Version 2 asks for attributed paraphrase instead of quotes.
   - With version 2, every `copied_text` failure in production (12 of 12 by
     2026-12-23) was in the story's own language (English bodies of English
@@ -169,6 +171,14 @@ blocked stories.
     limit applied to the decompressed text; cancellation while waiting for the
     gzip header is reported as cancellation. Pages behind bot challenges (InfoQ's AWS WAF,
     for example) stay unreadable: the stage does not try to pass them.
+  - On 2026-12-23 Bryan loosened the copy guard from 12 to 25 consecutive
+    words. Under the 12-word guard 86 tries were rejected as `copied_text`,
+    concentrated in the story's own language (see above), and 21 story languages had used
+    their three tries. Migration 032 relabels those rejections
+    `copied_text_strict`, which no longer counts toward the three tries, so
+    those stories are written again (at most three more calls each). Runs of
+    25 words or more are still rejected and still count. The prompt is
+    unchanged: it still asks for no more than eight words in a row.
 
 ## Consequences
 
@@ -181,7 +191,7 @@ blocked stories.
 - **Accuracy.** Bodies are model prose. The prompt and the copy guard reduce
   invented facts and copying but cannot prove accuracy or originality. The
   label, the source links and the "about this reading" note say so.
-- **Legal.** A retelling may still be contested by a publisher. The 12-word
+- **Legal.** A retelling may still be contested by a publisher. The 25-word
   copy guard is a technical heuristic, not a legal threshold. This ADR is a
   product decision, not legal advice or a legal conclusion about any use.
   Objections are handled with `NoArticleBody` and recorded here.

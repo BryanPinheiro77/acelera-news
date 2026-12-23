@@ -220,6 +220,32 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
 		t.Fatalf("attempt bound: %+v %v", got, err)
 	}
+
+	// Rejections under the former 12-word copy guard, relabeled by migration
+	// 032, no longer use attempts; copy rejections after it still do.
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET outcome='failed', reason='copied_text', finished_at=clock_timestamp()
+		WHERE language='es' AND outcome IS DISTINCT FROM 'deferred'`); err != nil {
+		t.Fatal(err)
+	}
+	migration, err := os.ReadFile("../platform/database/migrations/032_body_copy_guard_25.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, string(migration)); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+		t.Fatalf("relabeled rejections: %+v %v", got, err)
+	}
+	for range MaxAttempts {
+		if _, err := pool.Exec(ctx, `INSERT INTO article_body_attempts(article_id,content_version,language,started_at,outcome,reason,finished_at)
+			VALUES(1,1,'es',clock_timestamp()-interval '2 hours','failed','copied_text',clock_timestamp())`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+		t.Fatalf("new copy rejections: %+v %v", got, err)
+	}
 }
 
 func TestBodyForChangedStoryIsDiscarded(t *testing.T) {

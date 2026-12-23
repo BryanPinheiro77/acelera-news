@@ -87,10 +87,18 @@ func TestDecodeRejectsMalformedOrUnboundedOutput(t *testing.T) {
 }
 
 func TestCopiedDetectsLongVerbatimRuns(t *testing.T) {
-	source := "The project released version 2.4 today with a new scheduler that reduces latency for every workload on shared clusters."
+	source := "The project released version 2.4 today with a new scheduler that reduces latency for every workload on shared clusters, " +
+		"according to the maintainers, who said the change was tested for months on production systems before release."
 	materials := []Material{{Role: RoleOriginal, URL: "https://outlet.invalid/story", Text: source}}
-	if !Copied([]string{"Intro. " + strings.ToUpper("with a new scheduler that reduces latency for every workload on shared clusters") + "!"}, materials) {
-		t.Fatal("twelve copied words were not detected")
+	// 25 copied words, with different case and punctuation.
+	copied := "with a new scheduler that reduces latency for every workload on shared clusters according to the maintainers who said the change was tested for months"
+	if !Copied([]string{"Intro. " + strings.ToUpper(copied) + "!"}, materials) {
+		t.Fatal("twenty-five copied words were not detected")
+	}
+	// 24 copied words stay below the guard.
+	shorter := "a new scheduler that reduces latency for every workload on shared clusters according to the maintainers who said the change was tested for months"
+	if Copied([]string{"Intro. " + shorter + "."}, materials) {
+		t.Fatal("twenty-four copied words were flagged")
 	}
 	if Copied([]string{"Version 2.4 arrived today. Its new scheduler cuts latency on shared clusters for all workloads."}, materials) {
 		t.Fatal("a retelling was flagged as copied")
