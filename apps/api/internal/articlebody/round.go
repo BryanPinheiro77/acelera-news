@@ -138,12 +138,27 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	own := locale(c.Language)
 	c.Missing = ownLast(c.Missing, own)
 	var other []string
-	for i, language := range c.Missing {
+	pageInsufficient := false
+	for _, language := range c.Missing {
 		input, credit := materials, sources
 		if language == own {
-			if retelling, from := r.retelling(ctx, c, own, other, sources); retelling != "" {
+			retelling, from, err := r.retelling(ctx, c, own, other, sources)
+			if err != nil {
+				// A failed read is not a missing body: wait rather than pay
+				// for the page rewrite this path exists to avoid.
+				continue
+			}
+			if retelling != "" {
 				input, credit = []Material{{Role: RoleRetelling, URL: c.URL, Text: retelling}}, from
 			}
+		}
+		retold := input[0].Role == RoleRetelling
+		if pageInsufficient && !retold {
+			// The model already found these pages insufficient this round.
+			if err := r.record(ctx, c, language, "insufficient", ""); err != nil {
+				return false, err
+			}
+			continue
 		}
 		attempt, err := r.Store.Begin(ctx, c, language)
 		if err != nil {
@@ -170,17 +185,16 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			}
 			continue
 		case response.Insufficient:
-			// The material is the same for every language: none will be written.
+			// Later languages written from the same pages would get the same
+			// answer; a retelling is different material and is still tried.
 			if err := r.Store.Finish(ctx, attempt, "insufficient", ""); err != nil {
 				return false, err
 			}
-			result.Unwritable++
-			for _, rest := range c.Missing[i+1:] {
-				if err := r.record(ctx, c, rest, "insufficient", ""); err != nil {
-					return false, err
-				}
+			if !retold && !pageInsufficient {
+				pageInsufficient = true
+				result.Unwritable++
 			}
-			return false, nil
+			continue
 		case Copied(response.Paragraphs, materials):
 			if err := r.Store.Finish(ctx, attempt, "failed", "copied_text"); err != nil {
 				return false, err
@@ -203,26 +217,46 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	return false, nil
 }
 
-// retelling is a body in another language, with the pages it credits: one
-// written this round, else a stored one. Empty means none exists and the
-// page is used instead.
-func (r Round) retelling(ctx context.Context, c Candidate, own string, written []string, sources []Source) (string, []Source) {
+// retelling is a body in another language: one written this round from the
+// current pages, else a stored one whose credited pages are all among the
+// pages read now, so the copy guard covers everything it was written from.
+// Empty means none qualifies and the pages are used instead.
+func (r Round) retelling(ctx context.Context, c Candidate, own string, written []string, current []Source) (string, []Source, error) {
+	credits := current
 	if written == nil {
 		for _, language := range Languages {
 			if language == own {
 				continue
 			}
-			if body, err := r.Store.Read(ctx, c.ArticleID, c.ContentVersion, language); err == nil && body != nil && len(body.Paragraphs) > 0 {
-				written, sources = body.Paragraphs, body.Sources
+			body, err := r.Store.Read(ctx, c.ArticleID, c.ContentVersion, language)
+			if err != nil {
+				return "", nil, err
+			}
+			if body != nil && len(body.Paragraphs) > 0 && covered(body.Sources, current) {
+				written, credits = body.Paragraphs, body.Sources
 				break
 			}
 		}
 	}
 	text := strings.Join(written, "\n\n")
 	if text == "" || len(text) > MaxMaterialBytes {
-		return "", nil
+		return "", nil, nil
 	}
-	return text, sources
+	return text, credits, nil
+}
+
+// covered reports whether every credited page is among the pages read now.
+func covered(credits, current []Source) bool {
+	read := make(map[string]bool, len(current))
+	for _, source := range current {
+		read[source.URL] = true
+	}
+	for _, credit := range credits {
+		if !read[credit.URL] {
+			return false
+		}
+	}
+	return len(credits) > 0
 }
 
 // locale maps a story language to the body locale written in it.

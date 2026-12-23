@@ -24,10 +24,11 @@ type fakeStore struct {
 	attempts   []*attemptRecord
 	saveErr    error
 	stored     map[string]*Body
+	readErr    error
 }
 
 func (f *fakeStore) Read(_ context.Context, _ int64, _ int, language string) (*Body, error) {
-	return f.stored[language], nil
+	return f.stored[language], f.readErr
 }
 
 func (f *fakeStore) Candidates(context.Context, int, []string) ([]Candidate, error) {
@@ -295,7 +296,7 @@ func TestRoundTranslatesTheOwnLanguageFromAnotherBody(t *testing.T) {
 func TestRoundTranslatesFromAStoredBodyAndKeepsItsCredits(t *testing.T) {
 	c := candidate(21)
 	c.Language, c.Missing = "pt-BR", []string{"pt-BR"}
-	credits := []Source{{URL: "https://registry.invalid/x", Role: RoleCorroborating}}
+	credits := []Source{{URL: "https://outlet.invalid/21", Role: RoleOriginal}}
 	store := &fakeStore{candidates: []Candidate{c}, stored: map[string]*Body{"es": {Paragraphs: []string{"uno.", "dos.", "tres."}, Sources: credits}}}
 	writer := &fakeWriter{respond: written}
 	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/21": story("original")}}
@@ -328,5 +329,77 @@ func TestRoundUsesThePageWhenNoOtherBodyExistsAndStillGuardsCopies(t *testing.T)
 	}
 	if a := store.attempts[0]; a.outcome != "failed" || a.reason != "copied_text" {
 		t.Fatalf("attempt: %+v", a)
+	}
+}
+
+// The copy guard reads only the current pages, so a stored body written from
+// pages not read now is not translated: the page is used instead.
+func TestRoundSkipsAStoredBodyCreditedToPagesNotReadNow(t *testing.T) {
+	c := candidate(23)
+	c.Language, c.Missing = "en", []string{"en"}
+	store := &fakeStore{candidates: []Candidate{c}, stored: map[string]*Body{"pt-BR": {Paragraphs: []string{"um.", "dois.", "três."},
+		Sources: []Source{{URL: "https://registry.invalid/gone", Role: RoleCorroborating}}}}}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/23": story("original")}}
+	if _, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if m := writer.requests[0].Materials; len(m) != 1 || m[0].Role != RoleOriginal {
+		t.Fatalf("materials: %+v", m)
+	}
+}
+
+// Insufficient pages stop the other page-written languages, but the own
+// language translated from a stored body is different material and is tried.
+func TestInsufficientPagesStillAllowAStoredRetelling(t *testing.T) {
+	c := candidate(24)
+	c.Language, c.Missing = "en", []string{"es", "en"}
+	store := &fakeStore{candidates: []Candidate{c}, stored: map[string]*Body{"pt-BR": {Paragraphs: []string{"um.", "dois.", "três."},
+		Sources: []Source{{URL: "https://outlet.invalid/24", Role: RoleOriginal}}}}}
+	writer := &fakeWriter{respond: func(r Request) (Response, error) {
+		if r.Materials[0].Role != RoleRetelling {
+			return Response{Insufficient: true}, nil
+		}
+		return written(r)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/24": story("original")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 1 || result.Unwritable != 1 || len(writer.requests) != 2 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if store.attempts[0].outcome != "insufficient" || store.attempts[1].language != "en" || store.attempts[1].outcome != "written" {
+		t.Fatalf("attempts: %+v %+v", store.attempts[0], store.attempts[1])
+	}
+}
+
+// Two page-written languages share the insufficient answer without a call.
+func TestInsufficientPagesMarkTheOtherPageLanguages(t *testing.T) {
+	c := candidate(25)
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) { return Response{Insufficient: true}, nil }}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/25": story("original")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || len(writer.requests) != 1 || result.Unwritable != 1 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v requests=%d attempts=%d", result, err, len(writer.requests), len(store.attempts))
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "insufficient" {
+			t.Fatalf("attempt: %+v", a)
+		}
+	}
+}
+
+// A failed body read waits for a later round instead of rewriting the page.
+func TestAFailedBodyReadDefersTheOwnLanguage(t *testing.T) {
+	c := candidate(26)
+	c.Language, c.Missing = "en", []string{"en"}
+	store := &fakeStore{candidates: []Candidate{c}, readErr: errors.New("synthetic read failure")}
+	writer := &fakeWriter{respond: written}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/26": story("original")}}
+	if _, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(writer.requests) != 0 || len(store.attempts) != 0 {
+		t.Fatalf("requests=%d attempts=%d", len(writer.requests), len(store.attempts))
 	}
 }

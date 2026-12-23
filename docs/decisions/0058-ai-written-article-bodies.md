@@ -134,6 +134,15 @@ blocked stories.
     fetched pages, and the stored credits are those of the body translated.
     Without another body, the page is used as before. Stories that already
     used their three attempts in their own language stay without that body.
+  - The guard needs the pages read in the same round. A stored body is
+    translated only when every page it credits was read again; otherwise the
+    page is used. When no page is readable, nothing is translated and the
+    language is recorded `unavailable`, as before. A failed read of the
+    stored body skips the language until a later round instead of rewriting
+    the page. An `insufficient` answer from the pages marks the other
+    page-written languages without calls, but not the own language when it
+    is translated from a body.
+  - The attempt does not record which body it was translated from.
 
 ## Consequences
 
