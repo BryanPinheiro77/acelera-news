@@ -102,12 +102,10 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		// are stored in PostgreSQL, not attached to a client or a local clock.
 		fresh := providerbudget.Store{Pool: s.Pool}
 		run, id := fmt.Sprintf("run-%d", i/providerbudget.PerRun), fmt.Sprintf("op-%d", i)
-		// Model calls are only mixed in early: their worst-case charges would
-		// reach the dollar limit before the attempt limit.
-		operation := []string{"search", "fetch", "extract", "assess"}[i%4]
-		if i >= providerbudget.PerRun*4 {
-			operation = []string{"search", "fetch"}[i%2]
-		}
+		// Only fixed-price calls: 4,000 at the conservative USD 0.00075 reach
+		// exactly the USD 3 day limit (ADR 0061), so any model call would hit
+		// the dollar limit before the attempt limit.
+		operation := []string{"search", "fetch"}[i%2]
 		r, err := fresh.Reserve(ctx, run, id, operation, fixtureQuote(t, operation))
 		must(t, err)
 		if !r.Day.Equal(utcDay) {

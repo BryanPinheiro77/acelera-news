@@ -74,7 +74,7 @@
 - PostgreSQL-backed provider limits: 32 attempts per execution and 2,000 per UTC day,
   shared across search, fetch, extraction and assessment. Offline accounting is
   implemented with five-minute uncertainty recovery. Accepted dollar limits are
-  USD 0.25/run, USD 2/day, USD 30/month (ADR 0037) and USD 5 for the first experiment.
+  USD 0.25/run, USD 3/day (ADR 0061), USD 30/month (ADR 0037) and USD 5 for the first experiment.
   These are application controls; paid execution remains disabled.
 - Skeletons for actual loading, in-page news updates, release continuity without
   disrupting use, backend-owned business rules and server environment secrets.

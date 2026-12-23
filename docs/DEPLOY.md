@@ -85,7 +85,7 @@ default. The two paid stages also need two values:
   you did, for example `2026-12-15T18:00:00Z`.
 
 Without them, the worker logs a warning and collects only. Spending stops at
-USD 0.25 per round, USD 2 per day and USD 30 per month, shared by verification
+USD 0.25 per round, USD 3 and 4,000 calls per day, and USD 30 per month, shared by verification
 and translation. After 30 days the review expires and the paid work stops by
 itself. To resume, review the prices again, update the time and run
 `docker compose up -d worker`. To narrow collection, list source IDs in
