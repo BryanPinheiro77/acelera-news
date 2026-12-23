@@ -16,7 +16,10 @@ type Stage struct {
 	Name     string
 	LockKey  int64
 	Interval time.Duration
-	Pass     func(context.Context) error
+	// Offset delays the first pass, and so every later tick, to keep a stage
+	// out of phase with others that share the one-at-a-time provider ledger.
+	Offset time.Duration
+	Pass   func(context.Context) error
 }
 
 // Locker runs fn only while it holds the stage's exclusive lock. It reports
@@ -31,7 +34,7 @@ type Runner struct {
 }
 
 var (
-	ErrInvalidStage = errors.New("worker stage requires a positive interval")
+	ErrInvalidStage = errors.New("worker stage requires a positive interval and an offset within it")
 	ErrPassFailed   = errors.New("worker stage pass failed")
 )
 
@@ -40,13 +43,22 @@ var (
 // Run returns after ctx is canceled and every in-flight pass has returned.
 func (r Runner) Run(ctx context.Context) error {
 	for _, stage := range r.Stages {
-		if stage.Interval <= 0 {
+		if stage.Interval <= 0 || stage.Offset < 0 || stage.Offset >= stage.Interval {
 			return ErrInvalidStage
 		}
 	}
 	var wg sync.WaitGroup
 	for _, stage := range r.Stages {
 		wg.Go(func() {
+			if stage.Offset > 0 {
+				timer := time.NewTimer(stage.Offset)
+				select {
+				case <-ctx.Done():
+					timer.Stop()
+					return
+				case <-timer.C:
+				}
+			}
 			ticker := time.NewTicker(stage.Interval)
 			defer ticker.Stop()
 			for {

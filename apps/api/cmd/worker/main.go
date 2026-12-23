@@ -37,6 +37,10 @@ const (
 	verificationTick = 5 * time.Minute
 	translationTick  = 5 * time.Minute
 	articleBodyTick  = 5 * time.Minute
+	// Writing a body holds the one-at-a-time provider ledger for tens of
+	// seconds, longer than checking waits for it. Half a tick out of phase,
+	// bodies write after the checking and translation rounds have finished.
+	articleBodyOffset = articleBodyTick / 2
 	// arXiv announces once per weekday and asks for gentle polling; the KEV
 	// mirror changes a few times a week.
 	papersTick     = 6 * time.Hour
@@ -222,7 +226,7 @@ func run() error {
 				return source.Name, err == nil
 			}}
 		stages = append(stages, worker.Stage{
-			Name: "article_body", LockKey: worker.ArticleBodyLockKey, Interval: articleBodyTick,
+			Name: "article_body", LockKey: worker.ArticleBodyLockKey, Interval: articleBodyTick, Offset: articleBodyOffset,
 			Pass: func(ctx context.Context) error {
 				result, err := round.Run(ctx)
 				slog.InfoContext(ctx, "article body round", "yielded", result.Yielded, "selected", result.Selected,

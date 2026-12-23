@@ -14,8 +14,9 @@ import (
 
 const (
 	// PerRound bounds stories per five-minute round; each story needs up to
-	// one provider call per language.
-	PerRound = 2
+	// one provider call per language, so one story keeps the round inside the
+	// half tick before checking starts again.
+	PerRound = 1
 	// Bodies are optional and yield to checking and translation: a round is
 	// skipped once the day has used this share of its attempts or dollars.
 	YieldAttempts = providerbudget.PerDay * 6 / 10

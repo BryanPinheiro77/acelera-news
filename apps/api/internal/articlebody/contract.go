@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	PromptVersion    = "article-body-v1"
+	PromptVersion    = "article-body-v2"
 	MinParagraphs    = 3
 	MaxParagraphs    = 8
 	MaxParagraphRune = 1500
