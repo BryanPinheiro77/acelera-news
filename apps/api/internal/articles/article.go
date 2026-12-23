@@ -40,4 +40,7 @@ type Article struct {
 	// CatalogAdded is when CISA added a KEV advisory to its catalog
 	// (YYYY-MM-DD). It is not a publication date (ADR 0032).
 	CatalogAdded string `json:"catalog_added_at,omitempty"`
+	// AnnouncedAt is when arXiv announced a paper in its feed. Papers carry
+	// no publication date, and an announcement is not one either.
+	AnnouncedAt *time.Time `json:"announced_at,omitempty"`
 }

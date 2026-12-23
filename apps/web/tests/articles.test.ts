@@ -22,6 +22,13 @@ test("projects display fields, preserves missing dates and rejects unsafe links/
   assert.throws(() => parseArticlePage({ items: [], next_before: "../../private" }));
 });
 
+test("keeps a paper's arXiv announcement only when it is a real date", () => {
+  const announced = "2026-12-22T05:00:00Z";
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: announced }], next_before: null }).items[0].announced_at, announced);
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: "soon" }], next_before: null }).items[0].announced_at, undefined);
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: 7 }], next_before: null }).items[0].announced_at, undefined);
+});
+
 test("projects stored translations and keeps original fields for each fallback state", () => {
   const projection = {
     status: "translated", display_language: "pt-BR", translation_kind: "machine",

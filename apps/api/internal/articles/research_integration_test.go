@@ -31,7 +31,8 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	meta := articles.ResearchMetadata{ID: "2612.00001", Version: 1, Abstract: strings.Repeat("x", 1000) + "first original ending", Creator: "Fictional author", Categories: []string{"cs.CR", "cs.DB"}, AnnounceType: "new", FeedGeneratedAt: now}
+	announced := now.Add(-6 * time.Hour)
+	meta := articles.ResearchMetadata{ID: "2612.00001", Version: 1, Abstract: strings.Repeat("x", 1000) + "first original ending", Creator: "Fictional author", Categories: []string{"cs.CR", "cs.DB"}, AnnounceType: "new", FeedGeneratedAt: now, AnnouncedAt: &announced}
 	item := articles.Candidate{Research: &meta, ExternalID: meta.ID, URL: "https://arxiv.org/abs/" + meta.ID, Title: "Synthetic research fixture", Summary: strings.Repeat("x", 1000), Author: meta.Creator, Language: "und"}
 	save := func(want articles.Counts) {
 		t.Helper()
@@ -80,6 +81,11 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 	feed, err := store.ListPublished(ctx, 10, 0)
 	if err != nil || len(feed) != 1 || feed[0].Research != nil {
 		t.Fatal("abstract leaked into discovery payload")
+	}
+	// Cards date a paper by its arXiv announcement, never as a publication.
+	discovered, err := store.Discover(ctx, 10, 0, articles.Filter{})
+	if err != nil || len(discovered) != 1 || discovered[0].Published != nil || discovered[0].AnnouncedAt == nil || !discovered[0].AnnouncedAt.Equal(announced) {
+		t.Fatalf("announcement: %+v %v", discovered, err)
 	}
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions}
 	doc, err := reader.Read(ctx, id, "pt-BR", "original")

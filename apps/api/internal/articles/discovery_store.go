@@ -83,8 +83,10 @@ func discover(ctx context.Context, db interface {
 		types[i] = string(kind)
 	}
 	rows, err := db.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
-	a.display_summary<>a.summary,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[]),COALESCE(k.metadata->>'dateAdded',''),a.withheld_reason
+	a.display_summary<>a.summary,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[]),COALESCE(k.metadata->>'dateAdded',''),a.withheld_reason,
+	NULLIF(pm.metadata->>'announced_at','')::timestamptz
 	FROM articles a JOIN sources s ON s.id=a.source_id
+	LEFT JOIN paper_metadata pm ON pm.article_id=a.id AND pm.content_version=a.content_version AND pm.content_hash=a.content_hash
 	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash
 	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash
 	WHERE a.publication_status='published' AND a.evidence_status='passed'
@@ -103,7 +105,7 @@ func discover(ctx context.Context, db interface {
 		var item Article
 		var raw []string
 		var reason string
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason); err != nil {
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt); err != nil {
 			return nil, errors.New("articles unavailable")
 		}
 		item.Topics = make([]Topic, len(raw))
