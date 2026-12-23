@@ -74,6 +74,7 @@
 | [0058 — AI-written article bodies](0058-ai-written-article-bodies.md) | Published news gets an AI retelling in pt-BR, en and es from the story page or its confirmed pages; only the prose and URLs are stored; copy guard, 60% budget yield, per-source opt-out |
 | [0059 — Official AI lab sources](0059-official-ai-lab-sources.md) | OpenAI, Google DeepMind and Meta newsroom feeds with a 14-day age bound; Anthropic and DeepSeek have no feed |
 | [0061 — 4,000 provider calls and USD 3 per day](0061-daily-limit-4000.md) | Daily limits 2,000 → 4,000 calls and USD 2 → USD 3 for the initial backlog; monthly USD 30 unchanged |
+| [0062 — Retrying failed translations](0062-translation-retry-policy.md) | Failed translations retry after an hour: budget denials up to 48 times, charged failures up to 3 attempts; uncertain sends never |
 | [0060 — Single-operator admin panel](0060-admin-panel.md) | One admin password hashed in `ADMIN_PASSWORD_HASH`; opaque PostgreSQL sessions; read-only `/admin` with subscribers, pipeline and spend |
 | [0056 — 2,000 provider calls per day](0056-daily-attempt-limit.md) | Daily attempt limit 512 → 2,000; dollar limits unchanged |
 | [0055 — One trusted outlet confirms a story](0055-one-outlet-confirmation.md) | `broad-tech-evidence-v2`: one independent trusted outlet suffices; share markers dropped from URLs; BBC, Eurostar and Cloudflare changelog added; 6 checks per round |

@@ -217,7 +217,14 @@ func (s *Store) begin(ctx context.Context, requestID string, key readinglanguage
 				return ErrUncertain
 			}
 			if owner != "" {
-				return ErrConflict
+				// A queued retry runs under a lease only when the policy allows it.
+				var retry bool
+				if err := tx.QueryRow(ctx, `SELECT `+retryableSQL("t")+` FROM translations t WHERE t.id=$1`, translationID).Scan(&retry); err != nil {
+					return ErrUnavailable
+				}
+				if !retry {
+					return ErrConflict
+				}
 			}
 		}
 		attempt := Attempt{RequestID: requestID, Key: key}

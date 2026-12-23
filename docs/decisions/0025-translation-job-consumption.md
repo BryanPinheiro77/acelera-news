@@ -67,7 +67,7 @@ leave a race. A commit error grants no permission to call a provider.
 | Expired claim before any execution attempt was created | Reclaim under a new owner after verifying the previous owner can no longer start. |
 | Attempt exists and durable records prove dispatch never happened | Close the old attempt as unsent. Cancel a reservation only if the ledger still proves it is refundable. A new attempt requires a separate request. |
 | Dispatch may have happened, or the history cannot establish whether it did | Preserve or reconcile the attempt and ledger using the original identities. Do not refund, replay the send or publish an uncommitted result. |
-| Known failure or cancellation | Preserve the completion. Keep automatic generation retries disabled in the first increment. |
+| Known failure or cancellation | Preserve the completion. Keep automatic generation retries disabled in the first increment ([ADR 0062](0062-translation-retry-policy.md) later retries budget denials and a bounded number of charged failures). |
 | Attempt exists without an intent | Reuse an exact ready result where applicable. Leave other keys out of the queue and surface them through reconciliation rather than treating absence of an intent as proof of an unsent request. |
 
 For admitted content, expose queued work only when an eligible intent and its
