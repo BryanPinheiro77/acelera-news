@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 declare global {
@@ -7,6 +7,18 @@ declare global {
 }
 
 const newsURL = "**/api/articles?area=news&limit=3";
+
+// Scrolls so the block's top sits `offset` px above the viewport bottom
+// (negative: below it) and reports, while the scroll is still recent, whether
+// the block waits for its entrance. Blocks stop waiting once scrolling settles.
+async function waitsAt(target: Locator, offset: number) {
+  return target.evaluate(async (node, by) => {
+    document.documentElement.style.scrollBehavior = "auto";
+    scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + by);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    return node.hasAttribute("data-reveal-pending");
+  }, offset);
+}
 
 // Readers scroll; a jump skips the approach that makes a block wait for its entrance.
 async function scrollGradually(page: Page, y: number) {
@@ -47,8 +59,7 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   const text = page.locator(".project-premise");
-  await scrollGradually(page, await text.evaluate((node) => node.getBoundingClientRect().top + scrollY - innerHeight - 100));
-  await expect(text).toHaveAttribute("data-reveal-pending", "");
+  expect(await waitsAt(text, -100)).toBe(true);
   await text.evaluate((node) => { document.documentElement.style.scrollBehavior = "auto"; node.scrollIntoView(); });
   await page.setViewportSize({ width: 1195, height: 220 });
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -59,20 +70,11 @@ test("shrinking pending content to a tiny viewport releases it and restores norm
   await expect(text).not.toHaveAttribute("data-reveal-pending");
   expect(await text.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
   const next = page.locator(".landing-direction dl > div").last();
-  // Content far below stays visible; it waits only once it comes within reach.
+  // Content out of reach stays visible; it waits only once scrolled within reach.
   await expect(next).not.toHaveAttribute("data-reveal-pending");
-  await next.evaluate(async (node) => {
-    document.documentElement.style.scrollBehavior = "auto";
-    scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight - 100);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-  await expect(next).toHaveAttribute("data-reveal-pending", "");
-  await next.evaluate(async (node) => {
-    scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 80);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-  await expect(next).toHaveAttribute("data-reveal-pending", "");
-  await next.evaluate((node) => scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 200));
+  expect(await waitsAt(next, -100)).toBe(true);
+  expect(await waitsAt(next, 80)).toBe(true);
+  await waitsAt(next, 200);
   await expect(next).not.toHaveAttribute("data-reveal-pending");
 });
 
@@ -251,8 +253,13 @@ test(`landing ${chapter.name} enters once going down and rewinds when scrolled b
     const canSink = await target.evaluate((node) => node.getBoundingClientRect().top + scrollY > innerHeight + 80);
     if (!canSink) continue;
     await scrollToTarget("below");
-    await expect(target).toHaveAttribute("data-reveal-pending", "", { timeout: 5000 });
-    await scrollToTarget("center");
+    // Rewound below the screen; at rest it stays visible there instead of waiting.
+    await expect.poll(() => target.evaluate((node) => node.getAnimations().length), { timeout: 5000 }).toBe(0);
+    await expect(target).not.toHaveAttribute("data-reveal-pending");
+    await scrollGradually(page, await target.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      return box.top + scrollY + Math.min(box.height / 2, innerHeight / 4) - innerHeight / 2;
+    }));
     await expect(target).toHaveAttribute("data-test-entrances", String(count + 1));
     await expect(target).not.toHaveAttribute("data-reveal-pending", { timeout: 5000 });
   }
@@ -526,21 +533,11 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
   const target = page.locator(".landing-direction dl > div").last();
-  // Content far below stays visible; it waits only once it comes within reach.
+  // Content out of reach stays visible; it waits only once scrolled within reach.
   await expect(target).not.toHaveAttribute("data-reveal-pending");
-  await target.evaluate(async (node) => {
-    document.documentElement.style.scrollBehavior = "auto";
-    scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight - 100);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-  await expect(target).toHaveAttribute("data-reveal-pending", "");
-  await target.evaluate(async (node) => {
-    document.documentElement.style.scrollBehavior = "auto";
-    window.scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 80);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-  });
-  await expect(target).toHaveAttribute("data-reveal-pending", "");
-  await target.evaluate((node) => window.scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight + 200));
+  expect(await waitsAt(target, -100)).toBe(true);
+  expect(await waitsAt(target, 80)).toBe(true);
+  await waitsAt(target, 200);
   await expect(target).not.toHaveAttribute("data-reveal-pending");
   await expect.poll(() => target.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
   await page.setViewportSize({ width: 390, height: 844 });
@@ -549,7 +546,7 @@ test("scroll entrances wait until the block is visibly inside the viewport", asy
   await expect(rows).toHaveCount(3);
   await rows.first().scrollIntoViewIfNeeded();
   await expect(rows.first()).not.toHaveAttribute("data-reveal-pending");
-  await expect(rows.last()).toHaveAttribute("data-reveal-pending", "");
+  expect(await waitsAt(rows.last(), -60)).toBe(true);
   await rows.last().scrollIntoViewIfNeeded();
   await expect(rows.last()).not.toHaveAttribute("data-reveal-pending");
 });
@@ -626,27 +623,67 @@ test("landing stays readable without JavaScript", async ({ browser, baseURL }) =
   await context.close();
 });
 
-test("blocks out of reach stay visible for full-page captures and print", async ({ page }) => {
+test("at rest nothing waits hidden, so full-page captures and print show every block", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
   await expect(page.locator("#latest-news .article-row")).toHaveCount(3);
-  const hiddenFarBelow = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-landing-reveal]")]
-    .filter((node) => node.getBoundingClientRect().top >= innerHeight * 1.5 && Number(getComputedStyle(node).opacity) < 1).length);
-  expect(await hiddenFarBelow()).toBe(0);
-  // A block within reach waits on screen, but never when printed.
-  const waiting = page.locator("[data-reveal-pending]").first();
-  if (await waiting.count()) {
-    await page.emulateMedia({ media: "print" });
-    expect(await waiting.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
-    await page.emulateMedia({ media: "screen" });
-  }
-  // Scrolling down and back to the top leaves nothing far below hidden.
+  const hidden = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-landing-reveal]")]
+    .filter((node) => !node.closest(".cover-stage") && Number(getComputedStyle(node).opacity) < 1).map((node) => node.className));
+  // Including the section right below the hero, within half a viewport of the fold.
+  expect(await page.locator(".why-problem").evaluate((node) => node.getBoundingClientRect().top < innerHeight * 1.5)).toBe(true);
+  await expect.poll(hidden).toEqual([]);
+  await page.screenshot({ fullPage: true });
+  expect(await hidden()).toEqual([]);
+  // A block near the fold waits while scrolling, then shows once scrolling stops.
+  const near = page.locator(".why-problem");
+  expect(await waitsAt(near, -40)).toBe(true);
+  await expect(near).not.toHaveAttribute("data-reveal-pending");
+  // Down to the end and back: nothing stays hidden at rest.
   await page.evaluate(async () => {
     document.documentElement.style.scrollBehavior = "auto";
     for (let y = 0; y < document.body.scrollHeight; y += 300) { scrollTo(0, y); await new Promise((resolve) => setTimeout(resolve, 30)); }
     for (let y = document.body.scrollHeight; y >= 0; y -= 300) { scrollTo(0, y); await new Promise((resolve) => setTimeout(resolve, 30)); }
   });
-  await expect.poll(hiddenFarBelow, { timeout: 5000 }).toBe(0);
+  await expect.poll(hidden, { timeout: 5000 }).toEqual([]);
+  // Print never hides a waiting block.
+  await near.evaluate((node) => node.setAttribute("data-reveal-pending", ""));
+  await page.emulateMedia({ media: "print" });
+  expect(await near.evaluate((node) => getComputedStyle(node).opacity)).toBe("1");
+});
+
+test("a block resting at the edge of reach settles instead of toggling", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  const target = page.locator(".project-premise");
+  // Scroll gradually until its top rests just inside the reach boundary (1.5 viewports).
+  await scrollGradually(page, await target.evaluate((node) => node.getBoundingClientRect().top + scrollY - innerHeight * 1.5 + 10));
+  const changes = await target.evaluate((node) => new Promise<number>((resolve) => {
+    let count = 0;
+    const watcher = new MutationObserver((records) => { count += records.length; });
+    watcher.observe(node, { attributes: true, attributeFilter: ["data-reveal-pending"] });
+    setTimeout(() => { watcher.disconnect(); resolve(count); }, 1000);
+  }));
+  // At most the single release when scrolling settles.
+  expect(changes).toBeLessThanOrEqual(1);
+  await expect(target).not.toHaveAttribute("data-reveal-pending");
+});
+
+test("in-page header links glide and play the destination's entrance", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    const original = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this instanceof HTMLElement && this.hasAttribute("data-landing-reveal") && Array.isArray(frames) && Number(frames[0]?.opacity) === 0) this.dataset.testEntrances = String(Number(this.dataset.testEntrances ?? 0) + 1);
+      return original.call(this, frames, options);
+    };
+  });
+  await page.goto("/");
+  await expect(page.locator(".landing-page")).toHaveAttribute("data-landing-motion", "ready");
+  await page.locator('header a[href="#reading"]').click();
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll("#reading [data-test-entrances]").length), { timeout: 5000 }).toBeGreaterThan(0);
 });
