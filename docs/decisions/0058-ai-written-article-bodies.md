@@ -42,7 +42,7 @@ Bryan chose option 2, including the fallback to confirmed pages for paywalled or
 blocked stories.
 
 - A worker stage (`WORKER_ARTICLE_BODY_ENABLED`) writes bodies for published
-  news stories. It runs every five minutes, takes at most two stories per round
+  news stories. It runs every five minutes, takes one story per round
   and goes newest first.
 - Only stories from RSS news sources qualify, and only when their current
   classification is `news` or `unknown` (not yet classified). Papers, advisories, arXiv,
@@ -62,9 +62,10 @@ blocked stories.
   - The material sent per request is capped at 24,000 bytes.
 - **Writing.**
   - Each language (pt-BR, en, es) is a separate `write` call to the provider,
-    with prompt version `article-body-v1`.
+    with prompt version `article-body-v2`.
   - The model must use its own words and only facts in the material. It may
-    not add background facts, and may use at most one short attributed quote.
+    not add background facts, and uses no direct quotes (statements are
+    reported in its own words and attributed).
   - It returns 3 to 8 paragraphs, or `insufficient` when the material does not
     cover the story.
   - Go rejects malformed output. It also rejects any body that repeats 12
@@ -102,6 +103,20 @@ blocked stories.
   - A budget refusal ends the round.
 - **Takedown.** `NoArticleBody` on a source stops both new bodies and the
   display of stored ones for that source.
+
+- **Cadence (amended 2026-12-23 after the first production rounds).**
+  - Writing holds the one-at-a-time provider ledger for tens of seconds. That
+    is longer than checking waits, so with all stages on the same tick, two
+    checking rounds in a row checked nothing.
+  - The stage now runs half a tick (2.5 minutes) after checking and
+    translation, and takes one story per round. This separates phases. It is
+    not a priority queue: a long round can still overlap, and then the busy
+    wait and the deferred handling apply. If checking still stalls, the
+    ledger's consumers need admission coordination that favors checking.
+  - 4 of the first 11 tries were rejected as `copied_text`. The responses
+    were not stored, so their cause is unexamined. Version 1 of the prompt
+    allowed a 25-word quote, which conflicts with the 12-word copy guard.
+    Version 2 asks for attributed paraphrase instead of quotes.
 
 ## Consequences
 
