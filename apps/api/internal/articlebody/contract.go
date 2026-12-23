@@ -17,7 +17,7 @@ import (
 )
 
 const (
-	PromptVersion    = "article-body-v2"
+	PromptVersion    = "article-body-v3"
 	MinParagraphs    = 3
 	MaxParagraphs    = 8
 	MaxParagraphRune = 1500
@@ -34,6 +34,10 @@ const (
 const (
 	RoleOriginal      = "original"
 	RoleCorroborating = "corroborating"
+	// RoleRetelling is this story's body already written in another
+	// language: the only material for the story's own language, so the model
+	// never rewrites the publisher's text in its own language (ADR 0058).
+	RoleRetelling = "retelling"
 )
 
 // Languages are the bodies written for each story, in this order, so every
@@ -91,7 +95,8 @@ func (r Request) Validate() error {
 	}
 	total := 0
 	for i, m := range r.Materials {
-		if (m.Role != RoleOriginal && m.Role != RoleCorroborating) || (m.Role == RoleOriginal && i != 0) ||
+		if (m.Role != RoleOriginal && m.Role != RoleCorroborating && m.Role != RoleRetelling) || (m.Role == RoleOriginal && i != 0) ||
+			(m.Role == RoleRetelling && len(r.Materials) != 1) ||
 			!httpsURL(m.URL) || !text(m.Text, 1, MaxMaterialBytes) {
 			return ErrRequest
 		}

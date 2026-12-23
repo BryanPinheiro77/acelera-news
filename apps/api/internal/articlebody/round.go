@@ -45,6 +45,7 @@ type Round struct {
 		Begin(context.Context, Candidate, string) (int64, error)
 		Finish(context.Context, int64, string, string) error
 		Save(context.Context, int64, Candidate, string, []string, []Source, string) error
+		Read(context.Context, int64, int, string) (*Body, error)
 	}
 	Read      Reader
 	NewWriter func(runID string) Writer
@@ -131,12 +132,39 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	for i, m := range materials {
 		sources[i] = Source{URL: m.URL, Role: m.Role}
 	}
-	for i, language := range c.Missing {
+	// Rewriting a page in its own language keeps tripping the copy guard, so
+	// the story's own language comes last and is translated from a body
+	// already written in another language when one exists.
+	own := locale(c.Language)
+	c.Missing = ownLast(c.Missing, own)
+	var other []string
+	pageInsufficient, counted := false, false
+	for _, language := range c.Missing {
+		input, credit := materials, sources
+		if language == own {
+			retelling, from, err := r.retelling(ctx, c, own, other, sources)
+			if err != nil {
+				// A failed read is not a missing body: wait rather than pay
+				// for the page rewrite this path exists to avoid.
+				continue
+			}
+			if retelling != "" {
+				input, credit = []Material{{Role: RoleRetelling, URL: c.URL, Text: retelling}}, from
+			}
+		}
+		retold := input[0].Role == RoleRetelling
+		if pageInsufficient && !retold {
+			// The model already found these pages insufficient this round.
+			if err := r.record(ctx, c, language, "insufficient", ""); err != nil {
+				return false, err
+			}
+			continue
+		}
 		attempt, err := r.Store.Begin(ctx, c, language)
 		if err != nil {
 			return false, err
 		}
-		request := Request{Version: PromptVersion, Language: language, Title: c.Title, Summary: c.Summary, SourceName: name, Materials: materials}
+		request := Request{Version: PromptVersion, Language: language, Title: c.Title, Summary: c.Summary, SourceName: name, Materials: input}
 		response, model, err := writer.WriteArticle(ctx, request)
 		switch {
 		case err != nil && ctx.Err() != nil:
@@ -157,24 +185,26 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			}
 			continue
 		case response.Insufficient:
-			// The material is the same for every language: none will be written.
+			// Later languages written from the same pages would get the same
+			// answer; a retelling is different material and is still tried.
 			if err := r.Store.Finish(ctx, attempt, "insufficient", ""); err != nil {
 				return false, err
 			}
-			result.Unwritable++
-			for _, rest := range c.Missing[i+1:] {
-				if err := r.record(ctx, c, rest, "insufficient", ""); err != nil {
-					return false, err
-				}
+			if !counted {
+				counted = true
+				result.Unwritable++
 			}
-			return false, nil
+			if !retold {
+				pageInsufficient = true
+			}
+			continue
 		case Copied(response.Paragraphs, materials):
 			if err := r.Store.Finish(ctx, attempt, "failed", "copied_text"); err != nil {
 				return false, err
 			}
 			continue
 		}
-		err = r.Store.Save(ctx, attempt, c, language, response.Paragraphs, sources, model)
+		err = r.Store.Save(ctx, attempt, c, language, response.Paragraphs, credit, model)
 		if errors.Is(err, ErrConflict) {
 			return false, r.Store.Finish(ctx, attempt, "failed", "article_changed")
 		}
@@ -183,8 +213,83 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			return false, err
 		}
 		result.Written++
+		if language != own && other == nil {
+			other = response.Paragraphs
+		}
 	}
 	return false, nil
+}
+
+// retelling is a body in another language: one written this round from the
+// current pages, else a stored one whose credited pages are all among the
+// pages read now, so the copy guard covers everything it was written from.
+// Empty means none qualifies and the pages are used instead.
+func (r Round) retelling(ctx context.Context, c Candidate, own string, written []string, current []Source) (string, []Source, error) {
+	credits := current
+	if written == nil {
+		for _, language := range Languages {
+			if language == own {
+				continue
+			}
+			body, err := r.Store.Read(ctx, c.ArticleID, c.ContentVersion, language)
+			if err != nil {
+				return "", nil, err
+			}
+			if body != nil && len(body.Paragraphs) > 0 && covered(body.Sources, current) {
+				written, credits = body.Paragraphs, body.Sources
+				break
+			}
+		}
+	}
+	text := strings.Join(written, "\n\n")
+	if text == "" || len(text) > MaxMaterialBytes {
+		return "", nil, nil
+	}
+	return text, credits, nil
+}
+
+// covered reports whether every credited page is among the pages read now.
+func covered(credits, current []Source) bool {
+	read := make(map[string]bool, len(current))
+	for _, source := range current {
+		read[source.URL] = true
+	}
+	for _, credit := range credits {
+		if !read[credit.URL] {
+			return false
+		}
+	}
+	return len(credits) > 0
+}
+
+// locale maps a story language to the body locale written in it.
+func locale(language string) string {
+	switch lower := strings.ToLower(language); {
+	case strings.HasPrefix(lower, "pt"):
+		return "pt-BR"
+	case lower == "en" || strings.HasPrefix(lower, "en-"):
+		return "en"
+	case lower == "es" || strings.HasPrefix(lower, "es-"):
+		return "es"
+	}
+	return ""
+}
+
+// ownLast returns languages with own moved to the end.
+func ownLast(languages []string, own string) []string {
+	out := make([]string, 0, len(languages))
+	found := false
+	for _, language := range languages {
+		if language == own {
+			found = true
+			continue
+		}
+		out = append(out, language)
+	}
+	if found {
+		out = append(out, own)
+	}
+	return out
 }
 
 func (r Round) record(ctx context.Context, c Candidate, language, outcome, reason string) error {
