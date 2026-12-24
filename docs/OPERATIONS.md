@@ -7,6 +7,9 @@ Never paste `.env` contents, keys or passwords into issues, chats or logs.
 
 ## First look
 
+The admin panel (`/admin`) shows the same host and per-container figures
+(issue #205); `systemctl status acelera-metrics.timer` checks the sampler.
+
 `status.sh` prints a one-screen summary. It is read-only and shows no
 addresses or secrets. It covers:
 - release and host load, memory and disk;

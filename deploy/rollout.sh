@@ -41,6 +41,11 @@ if [ -n "$staged" ]; then
   cp "$staged/compose.yaml" "$staged/Caddyfile" "$staged/rollout.sh" .
   # Absent from a release staged before status.sh existed.
   [ ! -f "$staged/status.sh" ] || cp "$staged/status.sh" .
+  # Host timer units (#205), kept for the one-time install in DEPLOY.md.
+  if [ -f "$staged/acelera-metrics.timer" ]; then
+    mkdir -p systemd
+    cp "$staged/acelera-metrics.service" "$staged/acelera-metrics.timer" systemd/
+  fi
   rm -rf "$staged"
 fi
 export RELEASE="$release"
@@ -49,7 +54,7 @@ docker compose pull --quiet
 # older release still load their chunks (ADR 0046). Names are content hashes,
 # so releases never overwrite each other. Files older than 14 days go; Caddy
 # falls back to the live server for anything missing.
-mkdir -p static
+mkdir -p static metrics
 assets=$(docker create "ghcr.io/bryanpinheiro77/acelera-news-web:$release")
 docker cp "$assets:/app/.next/static/." static/.tmp-assets
 docker rm "$assets" >/dev/null

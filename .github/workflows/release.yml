@@ -254,7 +254,7 @@ jobs:
           # (digits) are expanded on the runner on purpose.
           # shellcheck disable=SC2029
           ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "mkdir -p $staged"
-          scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile deploy/rollout.sh deploy/status.sh "$VPS_USER@$VPS_HOST:$staged/"
+          scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile deploy/rollout.sh deploy/status.sh deploy/systemd/acelera-metrics.service deploy/systemd/acelera-metrics.timer "$VPS_USER@$VPS_HOST:$staged/"
           # shellcheck disable=SC2029
           ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "sh $staged/rollout.sh $RELEASE $GENERATION"
       # rollout.sh succeeds without rolling out a release older than the live

@@ -1,4 +1,4 @@
-import type { Counts, Overview, WithheldItem } from "@/lib/admin";
+import type { Counts, Overview, Resources, WithheldItem } from "@/lib/admin";
 import { logoutAdmin } from "./actions";
 import styles from "./admin.module.css";
 
@@ -76,6 +76,44 @@ function Withheld({ items }: { items: WithheldItem[] }) {
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: React.ReactNode }) {
   return <div className={styles.stat}><span>{label}</span><strong>{value}</strong>{detail ? <small>{detail}</small> : null}</div>;
+}
+
+const decimal = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const loads = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function gib(bytes: number) {
+  return `${decimal.format(bytes / 2 ** 30)} GiB`;
+}
+
+function uptime(seconds: number) {
+  const days = Math.floor(seconds / 86400);
+  return days > 0 ? `${number.format(days)} d` : `${number.format(Math.floor(seconds / 3600))} h`;
+}
+
+function share(used: number, total: number) {
+  return total > 0 ? `${decimal.format((used / total) * 100)}%` : "—";
+}
+
+function Server({ resources }: { resources: Resources | null }) {
+  const host = resources?.host;
+  const containers = resources?.containers ?? [];
+  return <>
+    {host ? <div className={styles.stats}>
+      <Stat label="CPU agora" value={`${decimal.format(host.cpu_percent)}%`} detail={<>{number.format(host.cpus)} {host.cpus === 1 ? "núcleo" : "núcleos"}</>} />
+      <Stat label="Memória" value={share(host.memory_used_bytes, host.memory_total_bytes)} detail={<>{gib(host.memory_used_bytes)} de {gib(host.memory_total_bytes)}</>} />
+      <Stat label="Disco" value={share(host.disk_used_bytes, host.disk_total_bytes)} detail={<>{gib(host.disk_used_bytes)} de {gib(host.disk_total_bytes)}</>} />
+      <Stat label="Carga (1, 5, 15 min)" value={host.load.map((l) => loads.format(l)).join(" · ")} detail={<>ativo há {uptime(host.uptime_seconds)}</>} />
+    </div> : <p className={styles.note}>Dados do servidor indisponíveis.</p>}
+    {containers.length > 0 ? <div className={styles.tableWrap}>
+      <table>
+        <caption>Por contêiner, medido em {when(resources?.containers_sampled_at)}</caption>
+        <thead><tr><th scope="col">Contêiner</th><th scope="col">CPU</th><th scope="col">Memória</th><th scope="col">% da memória</th></tr></thead>
+        <tbody>{containers.map((c) => <tr key={c.name}>
+          <td>{c.name}</td><td>{c.cpu_percent}</td><td>{c.memory_usage}</td><td>{c.memory_percent}</td>
+        </tr>)}</tbody>
+      </table>
+    </div> : <p className={styles.note}>Uso por contêiner indisponível: a medição do servidor não rodou nos últimos 3 minutos.</p>}
+  </>;
 }
 
 export function Dashboard({ data }: { data: Overview }) {
@@ -164,6 +202,12 @@ export function Dashboard({ data }: { data: Overview }) {
           </tr>)}</tbody>
         </table>
       </div>
+    </section>
+
+    <section aria-labelledby="admin-server">
+      <h2 id="admin-server">Servidor</h2>
+      <p className={styles.note}>CPU, memória e carga do VPS inteiro, lidas a cada abertura do painel.</p>
+      <Server resources={data.resources} />
     </section>
   </>;
 }

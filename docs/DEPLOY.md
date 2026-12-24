@@ -121,6 +121,23 @@ reaches only your terminal.
 A new hash ends every admin session. After repeated wrong passwords, logins
 pause for 15 minutes.
 
+The panel's **Servidor** section (issue #205) shows host CPU, memory, disk and
+load, read by the API from `/proc` and its own root filesystem. Per-container
+use needs Docker, which the API never gets: a host timer writes
+`docker stats --no-stream` to `/opt/acelera-news/metrics/containers.json`
+every minute, mounted read-only into the API. Releases copy its units to
+`/opt/acelera-news/systemd/`; install them as root after the first release
+that has them, and again only when they change:
+
+```sh
+cd /opt/acelera-news
+install -m 644 systemd/acelera-metrics.service systemd/acelera-metrics.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now acelera-metrics.timer
+```
+
+Without the timer, or with a sample older than three minutes, the panel says
+container figures are unavailable; host figures still show.
+
 ## 4. Release
 
 Decision: [ADR 0051](decisions/0051-automatic-deploy-with-approval.md).
