@@ -412,3 +412,18 @@ test("hides the system share button when the browser has none", async ({ page })
   await expect(share.getByRole("button", { name: "Copiar link" })).toBeVisible();
   await expect(share.getByRole("button", { name: "Mais opções" })).toHaveCount(0);
 });
+
+test("stays quiet when the system sheet is closed and explains other share failures", async ({ page }) => {
+  await page.addInitScript(() => {
+    const failures = ["NotAllowedError", "AbortError"];
+    Object.defineProperty(navigator, "share", { configurable: true, value: async () => { throw new DOMException("synthetic", failures.shift()); } });
+  });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  const button = share.getByRole("button", { name: "Mais opções" });
+  await button.press("Enter");
+  await expect(share.getByRole("status")).toHaveText("Não foi possível abrir o compartilhamento. Copie o link.");
+  await button.click();
+  // An empty live region leaves the accessibility tree, so check the element.
+  await expect(share.locator(".reading-share-status")).toBeEmpty();
+});

@@ -11,28 +11,30 @@ export function ShareArticle({ url, title }: { url: string; title: string }) {
   const { messages: m } = useI18n();
   // The system share sheet exists on most phones; the server renders without it.
   const native = useSyncExternalStore(noSubscription, () => typeof navigator.share === "function", () => false);
-  const [copied, setCopied] = useState<"done" | "failed" | null>(null);
+  const [status, setStatus] = useState<"copied" | "copyFailed" | "shareFailed" | null>(null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
-      setCopied("done");
+      setStatus("copied");
     } catch {
-      setCopied("failed");
+      setStatus("copyFailed");
     }
   }
   async function share() {
     try {
       await navigator.share({ title, url });
-    } catch {
-      // Closing the sheet rejects too; there is nothing to report.
+      setStatus(null);
+    } catch (error) {
+      // Closing the sheet rejects with AbortError; only other failures are reported.
+      setStatus(error instanceof DOMException && error.name === "AbortError" ? null : "shareFailed");
     }
   }
   return <div className="reading-share" role="group" aria-label={m.shareArticle}>
     <span>{m.shareArticle}</span>
     {native ? <button type="button" onClick={share}><Share2Icon aria-hidden="true" />{m.shareNative}</button> : null}
-    <button type="button" onClick={copy}>{copied === "done" ? <CheckIcon aria-hidden="true" /> : <Link2Icon aria-hidden="true" />}{m.copyLink}</button>
+    <button type="button" onClick={copy}>{status === "copied" ? <CheckIcon aria-hidden="true" /> : <Link2Icon aria-hidden="true" />}{m.copyLink}</button>
     {shareLinks(url, title).map((link) => <a key={link.name} href={link.href} target="_blank" rel="noopener noreferrer">
       {link.name}<span className="sr-only"> ({m.sourceNewTab})</span></a>)}
-    <span className="reading-share-status" role="status">{copied === "done" ? m.linkCopied : copied === "failed" ? m.copyFailed : ""}</span>
+    <span className="reading-share-status" role="status">{status ? m[status === "copied" ? "linkCopied" : status] : ""}</span>
   </div>;
 }

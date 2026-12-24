@@ -189,6 +189,7 @@ const entries = {
   copyLink: ["Copiar link", "Copy link", "Copiar enlace"],
   linkCopied: ["Link copiado.", "Link copied.", "Enlace copiado."],
   copyFailed: ["Não foi possível copiar o link.", "The link could not be copied.", "No se pudo copiar el enlace."],
+  shareFailed: ["Não foi possível abrir o compartilhamento. Copie o link.", "Sharing could not open. Copy the link instead.", "No se pudo abrir el menú para compartir. Copia el enlace."],
   newsConfirmed: ["Confirmada por outras fontes", "Confirmed by other sources", "Confirmada por otras fuentes"],
   newsReportedBy: ["Reportada por", "Reported by", "Reportada por"],
   newsOfficial: ["Anúncio oficial de", "Official announcement from", "Anuncio oficial de"],
