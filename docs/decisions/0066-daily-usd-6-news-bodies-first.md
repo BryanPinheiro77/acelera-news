@@ -10,8 +10,9 @@ On 2026-12-24 article bodies reached their yield point (60% of USD 3, USD
 1.80) at 10:10 UTC. That day 200 papers and 86 stories received bodies; the
 body queue took the newest items first, and the daily arXiv batch is newer
 than most stories, so papers spent most of the share. Stories collected later
-had no AI-written text or translation until the next UTC day: 101 published
-stories were waiting. A story body costs about USD 0.006 for the three
+had no AI-written text in any language until the next UTC day: 101 published
+stories were waiting. Title and summary translation has its own rounds and
+was not stopped by the body yield. A story body costs about USD 0.006 for the three
 languages. December had used about USD 4.00 of the USD 30 monthly limit.
 
 Bryan wants recent stories to carry text and translations on the day he
@@ -36,11 +37,13 @@ unresolved call at a time and the price review expiry are unchanged.
 
 ## Consequences
 
-- The monthly USD 30 limit stays the ceiling: about five full USD 6 days would
-  reach it. Remaining December days fit at the observed rate (USD 1.75–1.89
-  per day with bodies yielding).
-- A large paper backlog now waits behind stories; the arXiv daily cap
-  (150 papers) is unchanged.
+- The monthly USD 30 limit stays the ceiling. With about USD 4 used, roughly
+  four full USD 6 days would reach it; daily spending above the earlier
+  USD 1.75–1.89 is not yet measured, so December coverage is not guaranteed.
+- The 2,400-call body yield can still stop bodies before USD 3.60.
+- Priority is strict: papers get bodies only when no story or advisory is
+  waiting, with no guaranteed minimum. A periodic paper quota is the
+  alternative if papers starve. The arXiv daily cap (150 papers) is unchanged.
 - Dollar values remain ledger estimates, not provider invoices. Raising a
   limit does not extend the price review, which still expires around
   2027-01-21.
