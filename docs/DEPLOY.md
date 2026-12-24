@@ -152,13 +152,15 @@ minor version for new features, the patch version for fixes only and the
 major version for a change that breaks what readers or links rely on. Run the
 workflow on `main` with **deploy** checked and **version** set, such as
 `gh workflow run release.yml --ref main -f deploy=true -f version=v1.1.0`. An
-invalid or existing version fails before the rollout. Once the VPS reports
-that commit as live, the `publish` job tags it and creates a GitHub Release
-with notes generated from the merged pull requests. A failed or skipped
-rollout publishes nothing. Images and `RELEASE` stay addressed by commit
-SHA; the version only labels the deployed commit. If publishing fails after a
-live rollout, create the release by hand with
-`gh release create <version> --target <sha> --generate-notes`.
+invalid or existing version fails before the build and again before the
+rollout. Once the VPS reports that commit as live, the `publish` job creates
+the tag for exactly that commit, refusing a tag that points elsewhere, and
+then a GitHub Release with notes generated from the merged pull requests. A
+failed or skipped rollout publishes nothing. Images and `RELEASE` stay
+addressed by commit SHA; the version only labels the deployed commit. If
+publishing fails after a live rollout, rerun the failed `publish` job: it
+resumes when the tag already points to the deployed commit
+(`.github/scripts/release-version.sh`).
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without
