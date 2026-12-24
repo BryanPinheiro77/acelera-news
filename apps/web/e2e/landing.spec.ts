@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import type { Locator, Page } from "@playwright/test";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 declare global {
@@ -639,8 +640,8 @@ test("scrolling back keeps partly visible blocks shown", async ({ page }) => {
   await expect(target).toHaveAttribute("data-reveal-pending", "", { timeout: 5000 });
 });
 
-test("landing stays readable without JavaScript", async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false });
+test("landing stays readable without JavaScript", async ({ browser, baseURL, clientAddress }) => {
+  const context = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": clientAddress }, javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(baseURL!);
   await expect(page.locator("#hero-title")).toBeVisible();

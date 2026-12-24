@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 // The e2e API runs without ADMIN_PASSWORD_HASH, so the panel is disabled in Go
 // (ADR 0060): the page must stay unindexed and never show data.

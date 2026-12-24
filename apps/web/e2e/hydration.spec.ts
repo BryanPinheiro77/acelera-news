@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { languageName } from "../src/lib/i18n/language-names";
 import { languageCookie, locales } from "../src/lib/i18n/locales";
 import { messagesFor } from "../src/lib/i18n/messages";

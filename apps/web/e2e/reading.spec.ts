@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 const fictionalTitle = /^Synthetic publication \d+ —/;
@@ -356,4 +356,20 @@ test.describe("card times in the reader's time zone", () => {
     // A source date without a time stays 23 December instead of 22 December, 21:00.
     await expect(rows.nth(1).locator("time").first()).toHaveText("23 de dez. de 2026");
   });
+});
+
+test("names each reading page after its publication and keeps the shared image", async ({ page }) => {
+  await page.goto("/articles/4");
+  await expect(page).toHaveTitle(/^Synthetic publication 04 — .+ \| Acelera News$/);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /\S/);
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", /^Synthetic publication 04 —/);
+  await expect(page.locator('meta[property="og:type"]')).toHaveAttribute("content", "article");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", /\/opengraph-image\.png\?/);
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Acelera News");
+  await expect(page.locator('meta[property="og:locale"]')).toHaveAttribute("content", "pt_BR");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/articles\/4$/);
+  // An unknown publication keeps the generic reading title.
+  await page.goto("/articles/999999");
+  await expect(page).toHaveTitle("Leitura: Acelera News");
 });

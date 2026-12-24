@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("paper springs settle in wall time when animation frames arrive at 10fps", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });

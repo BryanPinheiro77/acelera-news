@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 for (const width of [320, 390, 650]) {
   test(`mobile newspaper keeps each step compact with decoded images at ${width}px`, async ({ page }, testInfo) => {
@@ -111,20 +111,20 @@ test("phones turn one pinned page at a time as the reader scrolls down", async (
   await expect.poll(async () => (await turns()).every((turn) => turn < 0.01)).toBe(true);
 });
 
-test("phones keep stacked pages with reduced motion, without JavaScript and above 700px", async ({ browser, baseURL }) => {
-  const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+test("phones keep stacked pages with reduced motion, without JavaScript and above 700px", async ({ browser, baseURL, clientAddress }) => {
+  const reduced = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": clientAddress }, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   const still = await reduced.newPage();
   await still.goto(baseURL!);
   await expect(still.locator(".landing-walkthrough")).toHaveAttribute("data-paper-motion", "ready");
   await expect(still.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
   await reduced.close();
-  const noScript = await browser.newContext({ viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  const noScript = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": clientAddress }, viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
   const plain = await noScript.newPage();
   await plain.goto(baseURL!);
   await expect(plain.locator(".landing-walkthrough")).not.toHaveAttribute("data-paper-flip");
   expect(await plain.locator(".paper-page").evaluateAll((nodes) => nodes.every((node) => getComputedStyle(node).position !== "absolute"))).toBe(true);
   await noScript.close();
-  const wide = await browser.newContext({ viewport: { width: 701, height: 844 }, reducedMotion: "no-preference" });
+  const wide = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": clientAddress }, viewport: { width: 701, height: 844 }, reducedMotion: "no-preference" });
   const tablet = await wide.newPage();
   await tablet.goto(baseURL!);
   await expect(tablet.locator(".landing-walkthrough")).toHaveAttribute("data-paper-motion", "ready");

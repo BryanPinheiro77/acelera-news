@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseReading } from "../src/lib/reading-contract.ts";
-import { forwardReading } from "../src/lib/article-upstream.ts";
+import { forwardReading, readingMetadata } from "../src/lib/article-upstream.ts";
 
 const original = {
   id: 1, source_name: "Synthetic test source", original_url: "https://example.invalid/source",
@@ -169,4 +169,32 @@ test("explanations of papers and advisories keep their four parts in order (ADR 
   const six = { ...explanation, paragraphs: [...explanation.paragraphs, "Extra."] };
   assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 2, 2, 3, 4] } }).body?.paragraphs.length, 6);
   assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 1, 2, 3, 4] } }).body, undefined);
+});
+
+test("reading metadata names the publication and keeps the reader's client address", async (t) => {
+  const seen: { url: string; client: string | null }[] = [];
+  const reply = (body: unknown, status = 200) => async (url: Parameters<typeof globalThis.fetch>[0], init?: RequestInit) => {
+    seen.push({ url: String(url), client: new Headers(init?.headers).get("X-Acelera-Client") });
+    return Response.json(body, { status });
+  };
+  const request = { headers: new Headers({ "x-forwarded-for": "203.0.113.7" }) };
+  const long = "Palavra ".repeat(60);
+  const fetch = t.mock.method(globalThis, "fetch", reply({ ...original, content: { title: "Título $O(n)$ sintético", summary: long } }));
+  const own = await readingMetadata("http://api.invalid/", "1", "pt-BR", request);
+  assert.equal(own?.title, "Título O(n) sintético");
+  assert.ok(own!.description.length <= 160 && own!.description.endsWith("…"));
+  assert.equal(seen[0].url, "http://api.invalid/v1/articles/1/reading?language=pt-BR");
+  assert.equal(seen[0].client, "203.0.113.7");
+  // A pending translation keeps the admitted original title.
+  fetch.mock.mockImplementation(reply({ ...original, status: "queued", display_language: "", content: null }));
+  assert.deepEqual(await readingMetadata("http://api.invalid/", "1", "pt-BR", request), { title: "Synthetic original", description: "" });
+  // Withdrawn, failing, mismatched or invalid requests keep the generic metadata.
+  fetch.mock.mockImplementation(reply({ error: "not_found" }, 404));
+  assert.equal(await readingMetadata("http://api.invalid/", "1", "pt-BR", request), null);
+  fetch.mock.mockImplementation(reply({ ...original, id: 2 }));
+  assert.equal(await readingMetadata("http://api.invalid/", "1", "pt-BR", request), null);
+  const calls = fetch.mock.callCount();
+  assert.equal(await readingMetadata("http://api.invalid/", "0", "pt-BR", request), null);
+  assert.equal(await readingMetadata("http://user:pw@api.invalid/", "1", "pt-BR", request), null);
+  assert.equal(fetch.mock.callCount(), calls);
 });
