@@ -159,8 +159,9 @@ then a GitHub Release with notes generated from the merged pull requests. A
 failed or skipped rollout publishes nothing. Images and `RELEASE` stay
 addressed by commit SHA; the version only labels the deployed commit. If
 publishing fails after a live rollout, rerun the failed `publish` job: it
-resumes when the tag already points to the deployed commit
-(`.github/scripts/release-version.sh`).
+resumes when the tag already points to the deployed commit and succeeds if
+the Release was already published; a draft Release is left for you to
+publish or delete (`.github/scripts/release-version.sh`).
 
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without

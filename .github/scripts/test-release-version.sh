@@ -25,6 +25,9 @@ case "$*" in
     [ -z "${STUB_RACE:-}" ] || echo "commit $STUB_RACE" > "$state/tags/$name"
     [ ! -f "$state/tags/$name" ] || { echo "HTTP 422 Reference already exists" >&2; exit 1; }
     echo "commit $sha" > "$state/tags/$name" ;;
+  "release view "*)
+    [ -f "$state/releases/$3" ] || { echo "release not found" >&2; exit 1; }
+    if grep -qx draft "$state/releases/$3"; then echo true; else echo false; fi ;;
   "release create "*)
     [ -f "$state/tags/$3" ] || exit 1
     [ ! -f "$state/releases/$3" ] || exit 1
@@ -58,3 +61,6 @@ pass "resumes with an existing tag of the same commit" env VERSION=v1.2.0 SHA="$
 echo "tag t1" > "$work/tags/v1.3.0"; echo "$b" > "$work/annotated/t1"
 fail "refuses an annotated tag of another commit" env VERSION=v1.3.0 SHA="$a" "$script" publish
 pass "resumes with an annotated tag of the same commit" env VERSION=v1.3.0 SHA="$b" "$script" publish
+pass "resumes when the Release is already published" env VERSION=v1.0.0 SHA="$a" "$script" publish
+echo "commit $a" > "$work/tags/v1.4.0"; echo draft > "$work/releases/v1.4.0"
+fail "refuses to treat a draft Release as published" env VERSION=v1.4.0 SHA="$a" "$script" publish

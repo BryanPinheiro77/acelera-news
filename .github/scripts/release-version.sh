@@ -50,6 +50,12 @@ case "${1:-}" in
       fi
       echo "::notice::tag $VERSION already points to $SHA; publishing its Release"
     fi
+    # A rerun after a create whose answer was lost finds the Release
+    # published; a draft still needs attention.
+    case "$(gh release view "$VERSION" --json isDraft --jq .isDraft 2>/dev/null || true)" in
+      false) echo "::notice::release $VERSION is already published"; exit 0 ;;
+      true) echo "release $VERSION exists as a draft; publish or delete it" >&2; exit 1 ;;
+    esac
     gh release create "$VERSION" --verify-tag --title "$VERSION" --generate-notes
     ;;
   *)
