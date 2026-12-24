@@ -311,3 +311,26 @@ test("removing topics in quick succession while navigation is slow keeps both re
   await expect(page.getByRole("list", { name: "Tópicos selecionados" })).toHaveCount(0);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notícias");
 });
+
+test.describe("card times in the reader's time zone", () => {
+  test.use({ timezoneId: "America/Sao_Paulo" });
+
+  test("shows the publication time, and keeps date-only source dates on their day", async ({ page }) => {
+    await page.route("**/api/articles?area=news", async (route) => {
+      const response = await route.fetch();
+      const document = await response.json();
+      const [timed, dateOnly, ...others] = document.items;
+      await route.fulfill({ response, json: { ...document, items: [
+        { ...timed, published_at: "2026-12-23T23:30:00Z", source_updated_at: null },
+        { ...dateOnly, published_at: "2026-12-23T00:00:00Z", source_updated_at: null },
+        ...others,
+      ] } });
+    });
+    await page.goto("/feed");
+    const rows = page.locator(".article-row");
+    // 23:30 UTC is 20:30 in São Paulo (UTC-3).
+    await expect(rows.nth(0).locator("time").first()).toHaveText(/23 de dez\. de 2026.*20:30/);
+    // A source date without a time stays 23 December instead of 22 December, 21:00.
+    await expect(rows.nth(1).locator("time").first()).toHaveText("23 de dez. de 2026");
+  });
+});
