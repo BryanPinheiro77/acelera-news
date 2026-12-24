@@ -279,7 +279,11 @@ jobs:
   publish:
     name: Publish version
     needs: deploy
-    if: needs.deploy.outputs.live == 'true' && inputs.version != ''
+    # always(): the changes job is skipped on manual runs, and a skipped
+    # ancestor skips every job without a status function in its condition.
+    if: >-
+      always() && needs.deploy.result == 'success' &&
+      needs.deploy.outputs.live == 'true' && inputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Only this job may write to the repository, and only a tag and Release.
