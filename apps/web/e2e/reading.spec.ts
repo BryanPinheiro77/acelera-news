@@ -419,3 +419,47 @@ test("lists recent publications on the reading's topics and hides the list when 
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
   await expect(page.locator(".related-stories")).toHaveCount(0);
 });
+
+test("offers sharing by link, by network and by the system sheet when the browser has one", async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    const calls: unknown[] = [];
+    Object.assign(window, { shareCalls: calls });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: unknown) => { calls.push(data); } });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { calls.push(text); } } });
+  });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  const canonical = new URL("/articles/4", baseURL).href;
+  await expect(share.getByRole("link", { name: /^LinkedIn/ })).toHaveAttribute("href", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonical)}`);
+  await expect(share.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute("target", "_blank");
+  await expect(share.getByRole("link", { name: /^X/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await share.getByRole("button", { name: "Copiar link" }).click();
+  await expect(share.getByRole("status")).toHaveText("Link copiado.");
+  await share.getByRole("button", { name: "Mais opções" }).click();
+  const calls = await page.evaluate(() => (window as unknown as { shareCalls: unknown[] }).shareCalls);
+  expect(calls[0]).toBe(canonical);
+  expect(calls[1]).toMatchObject({ url: canonical, title: expect.stringMatching(/^Synthetic publication 04/) });
+});
+
+test("hides the system share button when the browser has none", async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  await expect(share.getByRole("button", { name: "Copiar link" })).toBeVisible();
+  await expect(share.getByRole("button", { name: "Mais opções" })).toHaveCount(0);
+});
+
+test("stays quiet when the system sheet is closed and explains other share failures", async ({ page }) => {
+  await page.addInitScript(() => {
+    const failures = ["NotAllowedError", "AbortError"];
+    Object.defineProperty(navigator, "share", { configurable: true, value: async () => { throw new DOMException("synthetic", failures.shift()); } });
+  });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  const button = share.getByRole("button", { name: "Mais opções" });
+  await button.press("Enter");
+  await expect(share.getByRole("status")).toHaveText("Não foi possível abrir o compartilhamento. Copie o link.");
+  await button.click();
+  // An empty live region leaves the accessibility tree, so check the element.
+  await expect(share.locator(".reading-share-status")).toBeEmpty();
+});
