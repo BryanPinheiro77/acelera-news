@@ -53,7 +53,10 @@ func run() error {
 	store := articles.Store{Pool: pool}
 	translations := translationstorage.New(pool)
 	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LookupTranslation: translations.Lookup,
-		LoadBody: articlebody.Store{Pool: pool}.Read}
+		LoadBody: articlebody.Store{Pool: pool}.Read,
+		BodyPending: func(ctx context.Context, id int64, language string) (bool, error) {
+			return articlebody.Store{Pool: pool}.Pending(ctx, id, language, sources.ArticleBodyIDs(), sources.PrimaryIDs())
+		}}
 	// Newsletter mail turns on only with a complete configuration (ADR 0053);
 	// otherwise subscribing reports the newsletter as unavailable.
 	newsletterConfig, err := newsletterdelivery.LoadConfig(os.LookupEnv)

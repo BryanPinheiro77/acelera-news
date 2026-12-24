@@ -39,6 +39,9 @@ type Service struct {
 	// version and language. Optional: without it, or on failure, the page
 	// shows the summary.
 	LoadBody func(ctx context.Context, articleID int64, version int, language string) (*articlebody.Body, error)
+	// BodyPending reports whether a body in language is still expected
+	// (articlebody.Store.Pending); nil means never.
+	BodyPending func(ctx context.Context, articleID int64, language string) (bool, error)
 }
 
 // Body is the AI-written retelling of a news story, in DisplayLanguage's
@@ -90,6 +93,8 @@ type Document struct {
 	Advisory *Advisory `json:"advisory,omitempty"`
 	// Body is present for news with a stored body in the displayed language.
 	Body *Body `json:"body,omitempty"`
+	// BodyPending: no body yet in that language, but one is still expected.
+	BodyPending bool `json:"body_pending,omitempty"`
 }
 
 // Advisory shows a KEV record in full; NVDURL links the CVE's own page.
@@ -207,14 +212,21 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		document.Content = &copy
 	}
 	if permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
+		language := ""
 		switch {
 		case document.Content != nil:
-			document.Body = s.body(ctx, item, bodyLanguage(plan.DisplayLanguage))
+			language = bodyLanguage(plan.DisplayLanguage)
 		case plan.OriginalAvailable && plan.TargetLanguage != "":
 			// The body is written in the target language, not translated, so
 			// it reads before the title/summary translation is ready; the
 			// title stays in the original language.
-			document.Body = s.body(ctx, item, bodyLanguage(plan.TargetLanguage))
+			language = bodyLanguage(plan.TargetLanguage)
+		}
+		document.Body = s.body(ctx, item, language)
+		if document.Body == nil && language != "" && s.BodyPending != nil {
+			// A failed lookup only omits the notice.
+			pending, err := s.BodyPending(ctx, item.ID, language)
+			document.BodyPending = err == nil && pending
 		}
 	}
 

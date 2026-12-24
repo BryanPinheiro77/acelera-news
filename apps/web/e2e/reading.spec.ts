@@ -372,4 +372,13 @@ test("names each reading page after its publication and keeps the shared image",
   // An unknown publication keeps the generic reading title.
   await page.goto("/articles/999999");
   await expect(page).toHaveTitle("Leitura: Acelera News");
+
+test("says when a story's full text is still being prepared", async ({ page }) => {
+  await page.goto("/articles/1");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 01 —/ })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Matéria completa em preparação" })).toBeVisible();
+  // A story with its text shows no notice.
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
+  await expect(page.getByText(/em preparação/)).toHaveCount(0);
 });
