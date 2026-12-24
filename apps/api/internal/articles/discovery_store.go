@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -65,7 +66,7 @@ const feedAtJoins = `LEFT JOIN paper_metadata pm ON pm.article_id=a.id AND pm.co
 
 // Discover filters before keyset pagination. One snapshot query returns bounded
 // arrays with no topic joins that could duplicate rows or create N+1 queries.
-func (s Store) Discover(ctx context.Context, limit int, before int64, filter Filter) ([]Article, error) {
+func (s Store) Discover(ctx context.Context, limit int, before Position, filter Filter) ([]Article, error) {
 	return discover(ctx, s.Pool, limit, before, filter)
 }
 
@@ -79,7 +80,7 @@ const searchText = `translate(lower(a.title || ' ' || a.display_summary || ' ' |
 
 func discover(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
-}, limit int, before int64, filter Filter, locale ...string) ([]Article, error) {
+}, limit int, before Position, filter Filter, locale ...string) ([]Article, error) {
 	target := ""
 	if len(locale) == 1 {
 		target = locale[0]
@@ -96,20 +97,26 @@ func discover(ctx context.Context, db interface {
 	for i, kind := range filter.types {
 		types[i] = string(kind)
 	}
-	rows, err := db.Query(ctx, `WITH boundary AS (SELECT `+feedAt+` AS at FROM articles a `+feedAtJoins+` WHERE a.id=$2)
-	SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
+	boundary, order := `($2::bigint=0 OR a.id<$2)`, `a.id DESC`
+	args := []any{limit, before.ID, topics, types, terms, target}
+	if filter.byDate {
+		// The emitted position, not the boundary row's current date (ADR 0063).
+		boundary, order = `($2::bigint=0 OR (`+feedAt+`,a.id)<($7::timestamptz,$2))`, `feed_at DESC, a.id DESC`
+		args = append(args, before.At)
+	}
+	rows, err := db.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
 	a.display_summary<>a.summary,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[]),COALESCE(k.metadata->>'dateAdded',''),a.withheld_reason,
 	NULLIF(pm.metadata->>'announced_at','')::timestamptz,`+feedAt+` AS feed_at
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	`+feedAtJoins+`
 	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash
 	WHERE a.publication_status='published' AND a.evidence_status='passed'
-	AND ($2::bigint=0 OR (`+feedAt+`,a.id)<((SELECT at FROM boundary),$2))
+	AND `+boundary+`
 	AND (cardinality($3::text[])=0 OR d.topics && $3::text[])
 	AND (cardinality($4::text[])=0 OR COALESCE(d.content_type,'unknown')=ANY($4::text[]))
 	AND (cardinality($5::text[])=0 OR NOT EXISTS (
 		SELECT 1 FROM unnest($5::text[]) term WHERE strpos(`+searchText+`, term)=0))
-	ORDER BY feed_at DESC, a.id DESC LIMIT $1`, limit, before, topics, types, terms, target)
+	ORDER BY `+order+` LIMIT $1`, args...)
 	if err != nil {
 		return nil, errors.New("articles unavailable")
 	}
@@ -119,8 +126,12 @@ func discover(ctx context.Context, db interface {
 		var item Article
 		var raw []string
 		var reason string
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt, &item.FeedAt); err != nil {
+		var at time.Time
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt, &at); err != nil {
 			return nil, errors.New("articles unavailable")
+		}
+		if filter.byDate {
+			item.FeedAt = &at
 		}
 		item.Topics = make([]Topic, len(raw))
 		for i, topic := range raw {

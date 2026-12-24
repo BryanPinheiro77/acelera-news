@@ -54,7 +54,7 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	query := func(area string, topics []string, limit int, before int64) []articles.Article {
+	query := func(area string, topics []string, limit int, before articles.Position) []articles.Article {
 		t.Helper()
 		filter, err := articles.AreaFilter(area, topics)
 		if err != nil {
@@ -66,34 +66,34 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 		}
 		return items
 	}
-	if len(query("", nil, 20, 0)) != 0 {
+	if len(query("", nil, 20, articles.Position{})) != 0 {
 		t.Fatal("withheld fixtures leaked")
 	}
 	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary)`); err != nil {
 		t.Fatal(err)
 	}
-	if items := query("news", []string{"ai", "security"}, 20, 0); len(items) != 2 || items[0].ID != ids[2] || items[1].ID != ids[0] {
+	if items := query("news", []string{"ai", "security"}, 20, articles.Position{}); len(items) != 2 || items[0].ID != ids[2] || items[1].ID != ids[0] {
 		t.Fatal("OR, advisory or duplicate-row behavior", items)
 	}
-	if items := query("papers", []string{"security"}, 20, 0); len(items) != 1 || items[0].ID != ids[1] || items[0].SourceName != "InfoQ" || items[0].Published != nil {
+	if items := query("papers", []string{"security"}, 20, articles.Position{}); len(items) != 1 || items[0].ID != ids[1] || items[0].SourceName != "InfoQ" || items[0].Published != nil {
 		t.Fatal("non-AI paper or provenance")
 	}
-	if len(query("papers", []string{"web"}, 20, 0)) != 0 {
+	if len(query("papers", []string{"web"}, 20, articles.Position{})) != 0 {
 		t.Fatal("empty intersection")
 	}
-	first := query("papers", nil, 1, 0)
+	first := query("papers", nil, 1, articles.Position{})
 	filter, _ := articles.AreaFilter("papers", nil)
-	boundary, err := articles.DecodeCursor(filter, articles.EncodeCursor(filter, first[0].ID))
+	boundary, err := articles.DecodeCursor(filter, articles.EncodeCursor(filter, articles.Position{ID: first[0].ID}))
 	if err != nil || len(query("papers", nil, 20, boundary)) != 1 {
 		t.Fatal("keyset pagination")
 	}
-	if len(query("", nil, 20, 0)) != 5 {
+	if len(query("", nil, 20, articles.Position{})) != 5 {
 		t.Fatal("unknown lost from unfiltered query")
 	}
 	if _, err := pool.Exec(ctx, `DELETE FROM article_discovery WHERE article_id=$1`, ids[3]); err != nil {
 		t.Fatal(err)
 	}
-	unknownRows := query("", nil, 20, 0)
+	unknownRows := query("", nil, 20, articles.Position{})
 	foundUnknown := false
 	for _, item := range unknownRows {
 		if item.ID == ids[3] {
@@ -132,7 +132,7 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 	}
 	// Corrected content must not reuse the previous discovery snapshot. Existing
 	// publication triggers may also withhold the corrected article independently.
-	if len(query("news", []string{"ai"}, 20, 0)) != 0 {
+	if len(query("news", []string{"ai"}, 20, articles.Position{})) != 0 {
 		t.Fatal("stale classification exposed")
 	}
 	// Re-publish this corrected synthetic row so this assertion cannot pass only
@@ -140,7 +140,7 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, ids[0]); err != nil {
 		t.Fatal(err)
 	}
-	if len(query("news", []string{"ai"}, 20, 0)) != 0 {
+	if len(query("news", []string{"ai"}, 20, articles.Position{})) != 0 {
 		t.Fatal("old discovery metadata matched corrected published content")
 	}
 	var correctedHash []byte
@@ -150,25 +150,25 @@ func TestDiscoveryPostgresSelectionSnapshotAndVisibility(t *testing.T) {
 	if err := store.SetClassification(ctx, ids[0], 2, correctedHash, values[0]); err != nil {
 		t.Fatal(err)
 	}
-	if len(query("news", []string{"ai"}, 20, 0)) != 1 {
+	if len(query("news", []string{"ai"}, 20, articles.Position{})) != 1 {
 		t.Fatal("fresh classification missing")
 	}
 	if _, err := pool.Exec(ctx, `UPDATE article_discovery SET content_hash=decode(repeat('cd',32),'hex') WHERE article_id=$1`, ids[0]); err != nil {
 		t.Fatal(err)
 	}
-	if len(query("news", []string{"ai"}, 20, 0)) != 0 {
+	if len(query("news", []string{"ai"}, 20, articles.Position{})) != 0 {
 		t.Fatal("hash mismatch ignored")
 	}
 	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='withdrawn' WHERE id=$1`, ids[1]); err != nil {
 		t.Fatal(err)
 	}
-	if len(query("papers", []string{"security"}, 20, 0)) != 0 {
+	if len(query("papers", []string{"security"}, 20, articles.Position{})) != 0 {
 		t.Fatal("withdrawn publication exposed")
 	}
 	if err := store.SetClassification(ctx, ids[0], 1, firstHash, values[0]); err == nil {
 		t.Fatal("old snapshot accepted after correction")
 	}
-	if _, err := store.Discover(contextCanceled(), 20, 0, filter); err == nil {
+	if _, err := store.Discover(contextCanceled(), 20, articles.Position{}, filter); err == nil {
 		t.Fatal("cancellation ignored")
 	}
 }
@@ -226,7 +226,6 @@ func TestDiscoveryOrdersByTheDateCardsShow(t *testing.T) {
 		ids[f.name] = id
 	}
 	want := []string{"future", "tied", "yesterday", "undated", "oldest"}
-	var got []string
 	name := func(id int64) string {
 		for key, value := range ids {
 			if value == id {
@@ -235,26 +234,60 @@ func TestDiscoveryOrdersByTheDateCardsShow(t *testing.T) {
 		}
 		return "?"
 	}
-	var before int64
-	for page := 0; page < 4; page++ {
-		items, err := store.Discover(ctx, 2, before, articles.Filter{})
+	byDate := articles.Filter{}.ByDate()
+	page := func(filter articles.Filter, dated bool, before articles.Position, limit int) ([]string, articles.Position) {
+		t.Helper()
+		items, err := store.Discover(ctx, limit, before, filter)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(items) == 0 {
-			break
-		}
+		var names []string
 		for _, item := range items {
-			got = append(got, name(item.ID))
+			names = append(names, name(item.ID))
+			if (item.FeedAt != nil) != dated {
+				t.Fatalf("feed_at presence for %s", name(item.ID))
+			}
 		}
-		before = items[len(items)-1].ID
+		if len(items) > 0 {
+			last := items[len(items)-1]
+			before = articles.Position{ID: last.ID}
+			if last.FeedAt != nil {
+				before.At = *last.FeedAt
+			}
+		}
+		return names, before
 	}
-	if fmt.Sprint(got) != fmt.Sprint(want) {
-		t.Fatalf("order %v, want %v", got, want)
+	var all []string
+	boundary := articles.Position{}
+	for range 4 {
+		names, next := page(byDate, true, boundary, 2)
+		all, boundary = append(all, names...), next
+	}
+	if fmt.Sprint(all) != fmt.Sprint(want) {
+		t.Fatalf("paginated order %v, want %v", all, want)
+	}
+	// The cursor keeps the emitted position, so neither withdrawing the
+	// boundary article ("tied") nor correcting its date skips unread rows.
+	_, after := page(byDate, true, articles.Position{}, 2)
+	if _, err := pool.Exec(ctx, `UPDATE articles SET published_at=$2 WHERE id=$1`, ids["tied"], now.Add(-10*day)); err != nil {
+		t.Fatal(err)
+	}
+	if rest, _ := page(byDate, true, after, 50); fmt.Sprint(rest) != "[yesterday undated oldest]" {
+		t.Fatalf("after withdrawing the boundary: %v", rest)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, ids["tied"]); err != nil {
+		t.Fatal(err)
+	}
+	if rest, _ := page(byDate, true, after, 50); fmt.Sprint(rest) != "[yesterday undated oldest tied]" {
+		t.Fatalf("after correcting the boundary date: %v", rest)
+	}
+	// Clients that do not ask for the date order keep descending IDs.
+	if legacy, _ := page(articles.Filter{}, false, articles.Position{}, 50); fmt.Sprint(legacy) != "[tied undated future yesterday oldest]" {
+		t.Fatalf("ID order: %v", legacy)
 	}
 	listed, err := store.ListPublished(ctx, 10, 0)
-	if err != nil || len(listed) != 5 || name(listed[0].ID) != "future" || !listed[0].FeedAt.Equal(now.Add(-time.Hour)) || name(listed[4].ID) != "oldest" {
-		t.Fatalf("fallback listing: %+v %v", listed, err)
+	if err != nil || len(listed) != 5 || name(listed[0].ID) != "tied" || listed[0].FeedAt != nil {
+		t.Fatalf("legacy listing: %+v %v", listed, err)
 	}
 }
 

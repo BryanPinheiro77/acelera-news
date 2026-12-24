@@ -56,6 +56,7 @@ export function articleURL(selection?: DiscoverySelection, cursor?: string | nul
     query.set("area", selection.area);
     for (const topic of selection.topics) query.append("topic", topic);
     if (selection.query) query.set("q", selection.query);
+    query.set("order", "date"); // ADR 0063; Go keeps ID order for clients that omit it.
   }
   if (cursor) query.set(selection ? "cursor" : "before", cursor);
   return `/api/articles${query.size ? `?${query}` : ""}`;

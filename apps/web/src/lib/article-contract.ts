@@ -32,8 +32,13 @@ export type Article = {
 
 export type FeedPosition = { id: number; feed_at?: string };
 
-/** Negative when `a` is listed before `b`: newer `feed_at` first, then higher ID. */
+/**
+ * Negative when `a` is listed before `b`. Date-ordered responses (ADR 0063)
+ * carry `feed_at`, newest first with ID tie-breaks; ID-ordered ones do not.
+ * Positions from different orders are never compared.
+ */
 export function compareFeed(a: FeedPosition, b: FeedPosition): number {
+  if ((a.feed_at === undefined) !== (b.feed_at === undefined)) throw new Error("Feed order changed");
   const byDate = a.feed_at && b.feed_at ? Date.parse(b.feed_at) - Date.parse(a.feed_at) : 0;
   return byDate || b.id - a.id;
 }

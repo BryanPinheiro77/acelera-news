@@ -83,7 +83,7 @@ func TestResearchVersionsAbstractAndReading(t *testing.T) {
 		t.Fatal("abstract leaked into discovery payload")
 	}
 	// Cards date a paper by its arXiv announcement, never as a publication.
-	discovered, err := store.Discover(ctx, 10, 0, articles.Filter{})
+	discovered, err := store.Discover(ctx, 10, articles.Position{}, articles.Filter{})
 	if err != nil || len(discovered) != 1 || discovered[0].Published != nil || discovered[0].AnnouncedAt == nil || !discovered[0].AnnouncedAt.Equal(announced) {
 		t.Fatalf("announcement: %+v %v", discovered, err)
 	}

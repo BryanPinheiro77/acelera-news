@@ -53,7 +53,7 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 	}
 	read := func(locale rl.Locale, want rl.ReadingStatus) articles.Article {
 		t.Helper()
-		items, err := articles.LocalizedFeedWithFixtureAdmission(store, ctx, 20, 0, articles.Filter{}, locale, admit)
+		items, err := articles.LocalizedFeedWithFixtureAdmission(store, ctx, 20, articles.Position{}, articles.Filter{}, locale, admit)
 		if err != nil || len(items) != 1 || items[0].Reading == nil || items[0].Reading.Status != want {
 			t.Fatalf("locale %s: expected %s, got %+v (%v)", locale, want, items, err)
 		}
@@ -95,14 +95,14 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 		t.Fatalf("wrong translation: %+v", got)
 	}
 	read("es", rl.Failed)
-	real, err := store.LocalizedFeed(ctx, 20, 0, articles.Filter{}, "pt-BR")
+	real, err := store.LocalizedFeed(ctx, 20, articles.Position{}, articles.Filter{}, "pt-BR")
 	// ADR 0044: real admission now allows translated title and summary.
 	if err != nil || len(real) != 1 || real[0].Reading == nil || real[0].Reading.Status != rl.Translated ||
 		real[0].Reading.Content == nil || real[0].Reading.Content.Title != "Título sintético" {
 		t.Fatalf("real admission did not serve the ready translation: %+v %v", real, err)
 	}
 	permissions.ReadOriginal = false
-	if items, err := articles.LocalizedFeedWithFixtureAdmission(store, ctx, 20, 0, articles.Filter{}, "pt-BR", admit); err == nil || items != nil {
+	if items, err := articles.LocalizedFeedWithFixtureAdmission(store, ctx, 20, articles.Position{}, articles.Filter{}, "pt-BR", admit); err == nil || items != nil {
 		t.Fatalf("denied original returned feed data: %+v %v", items, err)
 	}
 	permissions.ReadOriginal = true
@@ -136,11 +136,11 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer instrumented.Close()
-	window, err := (articles.Store{Pool: instrumented}).LocalizedFeed(ctx, 20, 0, articles.Filter{}, "pt-BR")
+	window, err := (articles.Store{Pool: instrumented}).LocalizedFeed(ctx, 20, articles.Position{}, articles.Filter{}, "pt-BR")
 	if err != nil || reads != 2 || len(window) != 2 || window[1].ID != id || window[0].ID <= id {
 		t.Fatalf("feed snapshot or query count changed: %+v, %d reads (%v)", window, reads, err)
 	}
-	if items, err := store.LocalizedFeed(ctx, 20, 0, articles.Filter{}, "pt-BR"); err != nil || len(items) != 0 {
+	if items, err := store.LocalizedFeed(ctx, 20, articles.Position{}, articles.Filter{}, "pt-BR"); err != nil || len(items) != 0 {
 		t.Fatalf("withheld translation leaked: %+v %v", items, err)
 	}
 	var keys, attempts, results int

@@ -36,7 +36,7 @@ func TestCursorsBindTheSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cursor := EncodeCursor(k8s, 40)
+	cursor := EncodeCursor(k8s, Position{ID: 40})
 	if _, err := DecodeCursor(base, cursor); err == nil {
 		t.Fatal("a search cursor continued an unfiltered feed")
 	}
@@ -44,11 +44,11 @@ func TestCursorsBindTheSearch(t *testing.T) {
 	if _, err := DecodeCursor(other, cursor); err == nil {
 		t.Fatal("a cursor continued a different search")
 	}
-	if before, err := DecodeCursor(k8s, cursor); err != nil || before != 40 {
+	if before, err := DecodeCursor(k8s, cursor); err != nil || before.ID != 40 {
 		t.Fatal(before, err)
 	}
 	// Feeds without a search keep their existing cursors.
-	if EncodeCursor(base, 7) != EncodeCursor(Filter{types: base.types}, 7) {
+	if EncodeCursor(base, Position{ID: 7}) != EncodeCursor(Filter{types: base.types}, Position{ID: 7}) {
 		t.Fatal("unsearched cursor changed")
 	}
 }

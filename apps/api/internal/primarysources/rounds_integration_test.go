@@ -138,15 +138,15 @@ func TestAdvisoriesPublishOnlyRecentEntries(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT reason FROM publication_events WHERE reason='primary_source' LIMIT 1`).Scan(&reason); err != nil || !strings.Contains(reason, "primary") {
 		t.Fatal("publication is not audited as primary_source", err)
 	}
-	// The feed shows when CISA listed the entry, newest listing first, and
-	// the reader gets the whole catalog record.
+	// The feed shows when CISA listed the entry, and the reader gets the
+	// whole catalog record.
 	store := articles.Store{Pool: pool}
-	listed, err := store.Discover(ctx, 10, 0, articles.Filter{})
+	listed, err := store.Discover(ctx, 10, articles.Position{}, articles.Filter{})
 	if err != nil || len(listed) != 2 || listed[0].CatalogAdded == "" {
 		t.Fatalf("feed: %+v %v", listed, err)
 	}
 	read, err := store.ReadPublished(ctx, listed[0].ID)
-	if err != nil || read.Advisory == nil || read.Advisory.RequiredAction != "Synthetic action." || read.CatalogAdded != read.Advisory.DateAdded || read.Advisory.CVEID != "CVE-2026-99990001" {
+	if err != nil || read.Advisory == nil || read.Advisory.RequiredAction != "Synthetic action." || read.CatalogAdded != read.Advisory.DateAdded || read.Advisory.CVEID != "CVE-2026-99990002" {
 		t.Fatalf("reader: %+v %v", read.Advisory, err)
 	}
 }

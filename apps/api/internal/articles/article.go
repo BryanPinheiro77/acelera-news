@@ -47,5 +47,5 @@ type Article struct {
 	// FeedAt orders the feed, newest first, with ties broken by ID: the date
 	// the card shows (publication, arXiv announcement or catalog day), never
 	// later than collection, truncated to the second.
-	FeedAt time.Time `json:"feed_at"`
+	FeedAt *time.Time `json:"feed_at,omitempty"`
 }

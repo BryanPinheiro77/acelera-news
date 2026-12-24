@@ -18,7 +18,7 @@ test("paginates the public feed without exposing the withheld candidate", async 
 
 test("shows a stored translation with its language and keeps the original source link", async ({ context, page, baseURL }) => {
   await context.addCookies([{ name: languageCookie, value: "es", url: baseURL! }]);
-  await page.route("**/api/articles?area=news", async (route) => {
+  await page.route("**/api/articles?area=news&order=date", async (route) => {
     const response = await route.fetch();
     expect(response.ok()).toBe(true);
     const document = await response.json();
@@ -44,7 +44,7 @@ test("shows a stored translation with its language and keeps the original source
   await expect(queued.getByText("Traducción en cola", { exact: true })).toBeVisible();
   await expect(queued.getByRole("heading", { name: fictionalTitle })).toHaveAttribute("lang", "en");
   await expect(page.getByText("Traducción no disponible", { exact: true })).toHaveCount(18);
-  await page.unroute("**/api/articles?area=news");
+  await page.unroute("**/api/articles?area=news&order=date");
   const cardLink = await card.getByRole("heading").getByRole("link").getAttribute("href");
   // This production build is served over loopback HTTP in CI. Exercise the
   // saved preference without relying on WebKit accepting a Secure Set-Cookie.
@@ -316,7 +316,7 @@ test.describe("card times in the reader's time zone", () => {
   test.use({ timezoneId: "America/Sao_Paulo" });
 
   test("shows the publication time, and keeps date-only source dates on their day", async ({ page }) => {
-    await page.route("**/api/articles?area=news", async (route) => {
+    await page.route("**/api/articles?area=news&order=date", async (route) => {
       const response = await route.fetch();
       const document = await response.json();
       const [timed, dateOnly, ...others] = document.items;
