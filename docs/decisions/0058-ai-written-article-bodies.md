@@ -196,9 +196,10 @@ blocked stories.
   copied run of 25 words in the `avoid` field, lowercased and without
   punctuation, and asks for clearly different wording. A rewrite that passes
   is saved; a second copy fails as `copied_text`, as before. The rewrite costs
-  one extra call, only when the guard fires. If the budget refuses the
-  rewrite before sending, the attempt is recorded `deferred` like any
-  refusal, although the first call was charged.
+  one extra call, only when the guard fires. A refusal before the first call
+  is still recorded `deferred`. A refusal before the rewrite, after the first
+  call was charged, fails the attempt as `rewrite_refused`, which counts
+  toward the three attempts, and ends the round.
 
 ## Consequences
 
