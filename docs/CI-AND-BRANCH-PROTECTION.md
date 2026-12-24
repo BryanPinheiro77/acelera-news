@@ -77,6 +77,12 @@ publication transactions. The service is removed with the job; it has no reused
 application volume. The image follows the same PostgreSQL 18 patch line as local
 development; this is not a production-image or dependency-supply-chain guarantee.
 
+Dependabot (issue #177, enabled 2026-12-23) raises vulnerability alerts,
+security-fix PRs and weekly version PRs for Go modules, npm, GitHub Actions and
+the Docker base images (`.github/dependabot.yml`), grouping minor and patch
+updates. Its PRs go through CI and review like any other change; nothing
+auto-merges. Action updates keep the full-SHA pins.
+
 All checkout steps disable credential persistence. Actions remain pinned to full
 commit SHAs; the workflow token has contents:read only. Fork contributions execute
 in pull_request jobs on hosted runners. Do not move contributor-code execution to
