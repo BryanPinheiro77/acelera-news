@@ -109,9 +109,14 @@ password (16 or more characters), put the printed value in `.env`, then run
 `docker compose up -d api`:
 
 ```sh
-read -rs PASS; printf '%s\n' "$PASS" | docker compose run --rm --no-deps -T \
-  --entrypoint /usr/local/bin/admin-hash api; unset PASS
+read -rs PASS; printf '%s\n' "$PASS" | docker run --rm -i --log-driver=none \
+  --network=none --entrypoint /usr/local/bin/admin-hash \
+  "ghcr.io/bryanpinheiro77/acelera-news-api:$(cat RELEASE)"; unset PASS
 ```
+
+Run it from `/opt/acelera-news`. `--log-driver=none` keeps the printed hash
+out of the host journal, where Compose services log (issue #202); the value
+reaches only your terminal.
 
 A new hash ends every admin session. After repeated wrong passwords, logins
 pause for 15 minutes.

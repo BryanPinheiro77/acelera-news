@@ -29,6 +29,22 @@ df -h / && docker system df                        # disk
 free -m                                            # memory
 ```
 
+Logs go to the host journal (issue #202), so they survive deploys that
+recreate containers. `docker compose logs` shows the current container; the
+journal also has earlier ones. Retention follows the host's journald
+settings (now at most 7 days within 1 GB, shared with every host service and
+subject to rotation), not a guarantee. Reading the system journal needs root
+or membership in `systemd-journal`/`adm`; the docker group alone is not
+enough. `ssh vps` logs in as root:
+
+```sh
+journalctl -t acelera-news-worker-1 --since "2 days ago" -o cat | grep '"level":"WARN"'
+journalctl -t acelera-news-api-1 --since today -o cat
+```
+
+One-off `docker compose run` containers have their own names. Never print a
+secret from one: it would stay in the journal.
+
 Probe the services from inside the network (the Go images have no shell):
 
 ```sh
