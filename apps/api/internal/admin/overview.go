@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/hostmetrics"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/opsreport"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -33,6 +34,8 @@ type Overview struct {
 	Withheld     []WithheldItem   `json:"withheld_7d"`
 	// WithheldPartial reports that more items matched than are listed.
 	WithheldPartial bool `json:"withheld_7d_partial"`
+	// Resources is filled by the caller; nil when it reads none.
+	Resources *hostmetrics.Resources `json:"resources"`
 }
 
 // WithheldItem is a checked item kept off the site. Title and URL come from

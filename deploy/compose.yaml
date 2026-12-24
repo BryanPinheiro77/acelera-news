@@ -68,6 +68,11 @@ services:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       # Admin panel (ADR 0060); empty keeps /admin disabled.
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      # Per-container use sampled by the host's acelera-metrics timer (#205);
+      # the API gets no Docker socket.
+      HOST_METRICS_DIR: /host-metrics
+    volumes:
+      - ./metrics:/host-metrics:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
 

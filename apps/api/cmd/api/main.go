@@ -13,6 +13,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/admin"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/hostmetrics"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
@@ -76,8 +77,14 @@ func run() error {
 		return err
 	}
 	mux := http.NewServeMux()
+	metricsSources := hostmetrics.Sources{Proc: "/proc", Disk: "/", ContainersDir: os.Getenv("HOST_METRICS_DIR")}
 	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
-		return admin.ReadOverview(ctx, pool)
+		view, err := admin.ReadOverview(ctx, pool)
+		if err == nil {
+			resources := hostmetrics.Read(ctx, metricsSources)
+			view.Resources = &resources
+		}
+		return view, err
 	}))
 	mux.Handle("/v1/newsletter/", newsletterdelivery.Handler(newsletter, os.Getenv("SITE_URL")))
 	mux.Handle("/", httpapi.NewLocalizedHandler(pool.Ping, store.ListPublished, reader.Read, store.Discover, store.LocalizedFeed, readLimit))

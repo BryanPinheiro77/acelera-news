@@ -43,6 +43,12 @@ export type Subscriber = { email: string; state: "active" | "pending"; created_a
 export type SourceActivity = { id: string; name: string; collected_7d: number; published_7d: number; last_collected_at: string | null };
 export type ProviderTotals = { operation: string; attempts: number; succeeded: number; failed: number; possibly_sent: number; estimated_charge_usd_nanos: string };
 export type WithheldItem = { id: number; source: string; title: string; url: string; reason: string; collected_at: string; checked_at: string | null };
+export type HostResources = {
+  cpu_percent: number; memory_total_bytes: number; memory_used_bytes: number; disk_total_bytes: number; disk_used_bytes: number;
+  load: [number, number, number]; cpus: number; uptime_seconds: number;
+};
+export type ContainerResources = { name: string; cpu_percent: string; memory_usage: string; memory_percent: string };
+export type Resources = { host: HostResources | null; containers: ContainerResources[] | null; containers_sampled_at: string | null };
 type Money = { estimated_used_usd_nanos: number; remaining_usd_nanos: number };
 export type Overview = {
   newsletter: { active: number; pending: number; canceled: number; last_edition_at: string | null; deliveries_accepted_30d: number; deliveries_rejected_30d: number; subscribers: Subscriber[] };
@@ -57,6 +63,7 @@ export type Overview = {
     provider_attempts: ProviderTotals[];
     allowances_as_of_utc: { halted: boolean; utc_day: Money & { used_attempts: number; remaining_attempts: number }; utc_month: Money };
   };
+  resources: Resources | null;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -68,6 +75,7 @@ export function isOverview(value: unknown): value is Overview {
   const pipeline = value.pipeline_24h;
   return Array.isArray(value.newsletter.subscribers) && Array.isArray(value.sources) &&
     isRecord(value.stored_translations) && isRecord(value.article_bodies) && Array.isArray(value.withheld_7d) && typeof value.withheld_7d_partial === "boolean" &&
+    (value.resources === null || isRecord(value.resources)) &&
     Array.isArray(pipeline.provider_attempts) && isRecord(pipeline.allowances_as_of_utc) &&
     isRecord(pipeline.verification) && isRecord(pipeline.publication) && isRecord(pipeline.translation);
 }
