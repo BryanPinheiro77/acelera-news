@@ -370,11 +370,11 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .product-header .header-controls { display: contents; }
 .product-header nav { flex: 1; min-width: 0; }
 .product-header .utility-controls { flex-shrink: 0; margin-inline-start: auto; }
+/* Narrow headers wrap: the controls share the brand's row while both fit and
+   move to their own row otherwise, so they never cover the brand. */
 @media (max-width: 850px) {
-  .product-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.75rem; padding: 0.75rem; }
-  .product-header .wordmark { grid-column: 1; }
-  .product-header nav { grid-column: 1 / -1; grid-row: 2; width: 100%; }
-  .product-header .utility-controls { grid-column: 2; grid-row: 1; }
+  .product-header { flex-wrap: wrap; gap: 0.75rem; padding: 0.75rem; }
+  .product-header nav { order: 1; flex-basis: 100%; }
 }
 .header-menu { position: relative; flex-shrink: 0; }
 .header-menu > summary { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; color: var(--muted); background: var(--background); border: 1px solid var(--line); border-radius: 50%; list-style: none; cursor: pointer; }

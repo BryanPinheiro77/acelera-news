@@ -22,3 +22,25 @@ for (const width of [320, 390]) {
     });
   }
 }
+
+// The controls never cover the brand: below the width where both fit on one
+// row, they wrap to their own.
+for (const width of [320, 360, 390, 701, 850, 1280]) {
+  for (const path of ["/", "/feed"]) {
+    test(`header controls leave the brand clear at ${width}px on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 720 });
+      await page.goto(path);
+      const logo = (await page.locator(".site-header .wordmark .logo").boundingBox())!;
+      const controls = (await page.locator(".site-header .utility-controls").boundingBox())!;
+      const overlaps = logo.x < controls.x + controls.width && controls.x < logo.x + logo.width &&
+        logo.y < controls.y + controls.height && controls.y < logo.y + logo.height;
+      expect(overlaps, JSON.stringify({ logo, controls })).toBe(false);
+      for (const x of [logo.x + 4, logo.x + logo.width / 2, logo.x + logo.width - 4]) {
+        const insideBrand = await page.evaluate(([px, py]) => Boolean(document.elementFromPoint(px, py)?.closest(".wordmark")), [x, logo.y + logo.height / 2]);
+        expect(insideBrand, `brand at x=${x}`).toBe(true);
+      }
+      expect(controls.x + controls.width).toBeLessThanOrEqual(width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+}
