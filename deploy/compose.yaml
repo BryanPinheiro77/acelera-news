@@ -62,7 +62,7 @@ services:
     <<: *api-image
     entrypoint: ["/usr/local/bin/worker"]
     env_file: .env
-    # Bounds the worker with its PDF reader child (about 450 MB at most).
+    # Shared by the worker and its PDF reader child (340–430 MB measured).
     mem_limit: 1g
     pids_limit: 256
     environment:

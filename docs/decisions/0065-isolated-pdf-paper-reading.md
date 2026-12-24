@@ -83,7 +83,9 @@ project honestly. It does not claim to be a browser.
   - SOL downloads send back the article page's cookies (at most eight, same
     host only) and the galley page as `Referer`.
   - Gates: one request every 15 seconds to arXiv (ADR 0064) and one every
-    10 seconds to SOL, which states no crawl delay.
+    10 seconds to SOL, which states no crawl delay. The SOL gate covers the
+    direct material readers only. The SBC OAI collector keeps its own
+    accepted 2-second interval, so collection and PDF reads can overlap.
 - **Isolation.** Each PDF is read by `cmd/pdftext`, a separate binary in the
   image, run once per file by the worker:
   - **Environment.** The child gets an empty environment, so the database URL
@@ -96,11 +98,19 @@ project honestly. It does not claim to be a browser.
     mounted (the library mounts `/` by default), linear memory capped at
     256 MiB, and execution stopped when its context ends. The Go memory limit
     is a soft 512 MiB. At most 60 pages are read.
-  - **Failure.** A crash, hang, memory exhaustion or garbage stays in the
-    child and fails closed into the record-only explanation.
+  - **Failure.** A crash, hang, garbage output, or WebAssembly memory above
+    its cap fails the child and falls back to the record-only explanation.
+    The Go limit is soft and does not bound the child's whole RSS.
+  - **What it does not isolate.** The child shares the worker's container,
+    user and network. The empty environment keeps secrets out of it, but a
+    flaw in the wazero runtime itself would run with those same rights.
 - **Containers.** API, worker and migration containers run with a read-only
   filesystem, every Linux capability dropped and `no-new-privileges`. The
-  worker is capped at 1 GB of memory and 256 processes/threads. Verified
+  worker is capped at 1 GB of memory and 256 processes/threads. That cap is
+  shared by the worker and its child: under memory pressure the kernel may
+  kill either, and the worker then restarts (`restart: unless-stopped`). A
+  separate hard limit for the child would be needed to guarantee only the
+  child dies. Verified
   locally: `pdftext` reads real PDFs in the distroless image under these
   settings without network, and with 150 MB of memory it dies without output.
 - **Text.**
@@ -125,8 +135,10 @@ project honestly. It does not claim to be a browser.
 - **Cost.** SBC explanations grow from record-only to up to about 24,000
   bytes of input, like arXiv papers with HTML (about USD 0.004 per call,
   estimated; ADR 0064). These are estimates, not invoices.
-- **Resources.** Each PDF costs one child process for about 1–5 seconds and
-  up to ~450 MB. Only one runs at a time, because rounds are serialized.
+- **Resources.** Each PDF costs one child process for about 1.5–2.5 seconds
+  and 340–430 MB RSS in the two real PDFs measured in the image (Colima, one
+  core), not a ceiling. Only one runs at a time, because rounds are
+  serialized.
 - **Load on the sites.** An SBC paper costs two requests to SOL, spaced
   10 seconds apart. An arXiv paper without HTML costs one more arXiv request
   15 seconds later.
@@ -140,10 +152,8 @@ project honestly. It does not claim to be a browser.
   PDFium module is BSD-3-Clause with its bundled libraries' own licenses.
 - **Limits.** Scanned PDFs without a text layer yield no text and fall back to
   the record. Two-column order and detached accents are imperfect. The
-  measurements cover 16 papers and a Mac, not the VPS. WebAssembly isolation
-  bounds memory safety, but a flaw in wazero itself would be a flaw in the
-  worker's child process, which the container settings and the empty
-  environment still bound.
+  measurements cover 16 papers and a Mac, not the VPS. PDFium's C code and
+  the embedded WebAssembly build were not audited.
 
 ## Revisit when
 

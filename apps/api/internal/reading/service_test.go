@@ -290,3 +290,23 @@ func TestReadShowsAnAdvisoryExplanation(t *testing.T) {
 		t.Fatalf("news body on an advisory: %+v %v", doc.Body, err)
 	}
 }
+
+// An SBC paper's record and PDF come from the same page, credited once.
+func TestReadCreditsAPageOnce(t *testing.T) {
+	s := fixtureService()
+	load := s.Load
+	s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+		item, err := load(ctx, id)
+		item.SourceID, item.SourceName = "sbc-sbseg", "SBSeg"
+		return item, err
+	}
+	page := "https://sol.sbc.org.br/index.php/sbseg/article/view/44300"
+	s.LoadBody = func(_ context.Context, _ int64, _ int, language string) (*articlebody.Body, error) {
+		return &articlebody.Body{Kind: articlebody.KindPaper, Paragraphs: []string{language + " what.", "details.", "impact.", "closing."},
+			Sections: []int{1, 2, 3, 4}, Sources: []articlebody.Source{{URL: page, Role: articlebody.RoleRecord}, {URL: page, Role: articlebody.RolePaper}}}, nil
+	}
+	doc, err := s.Read(context.Background(), 1, "en", "original")
+	if err != nil || doc.Body == nil || len(doc.Body.Sources) != 1 || doc.Body.Sources[0].Role != articlebody.RoleRecord {
+		t.Fatalf("%+v %v", doc.Body, err)
+	}
+}

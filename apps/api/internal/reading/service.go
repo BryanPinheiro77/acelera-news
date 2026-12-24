@@ -246,11 +246,18 @@ func (s Service) body(ctx context.Context, item articles.PublishedReading, langu
 	}
 	body := &Body{Kind: stored.Kind, Language: language, Paragraphs: append([]string(nil), stored.Paragraphs...),
 		Sections: append([]int(nil), stored.Sections...)}
+	credited := map[string]bool{}
 	for _, source := range stored.Sources {
 		u, err := url.Parse(source.URL)
 		if err != nil || u.Scheme != "https" || u.Host == "" {
 			return nil
 		}
+		// An SBC paper is read from its record page's PDF, so the record and
+		// the paper share a URL: credit it once, under its first role.
+		if credited[source.URL] {
+			continue
+		}
+		credited[source.URL] = true
 		name := strings.TrimPrefix(u.Hostname(), "www.")
 		if source.Role == articlebody.RoleOriginal || source.Role == articlebody.RoleRecord || source.Role == articlebody.RolePaper {
 			name = item.SourceName
