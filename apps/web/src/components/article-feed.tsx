@@ -4,6 +4,7 @@ import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
+import { languageName } from "@/lib/i18n/language-names";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
 import { compareFeed, parseArticlePage, type Article, type ArticlePage, type ContentType, type FeedPosition } from "@/lib/article-contract";
 import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
@@ -235,11 +236,10 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   const { locale, messages: m } = useI18n();
   // React renders source text as text, never as publisher-supplied HTML.
   let language: string | undefined;
-  let languageName: string | undefined;
   try {
     language = Intl.getCanonicalLocales(article.original_language)[0];
-    languageName = new Intl.DisplayNames([locale], { type: "language" }).of(language);
   } catch { language = undefined; }
+  const originalName = language ? languageName(locale, language) : undefined;
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const reading = article.reading;
   const shown = display ?? (reading?.status === "translated" ? { ...reading.content, language: reading.display_language } : undefined);
@@ -264,7 +264,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
         {article.partial_summary ? <p className="article-partial-note">{m.partialSummary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
-        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} withTime={!demonstration} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {originalName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} withTime={!demonstration} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>
