@@ -310,3 +310,47 @@ func TestReadCreditsAPageOnce(t *testing.T) {
 		t.Fatalf("%+v %v", doc.Body, err)
 	}
 }
+
+// Issue #200: without a body, the document says whether one is still
+// expected in the language the body would be written in; a stored body or a
+// failed lookup leaves no notice.
+func TestReadSaysWhenABodyIsStillExpected(t *testing.T) {
+	s := fixtureService()
+	s.LoadBody = func(context.Context, int64, int, string) (*articlebody.Body, error) { return nil, nil }
+	var asked []string
+	s.BodyPending = func(_ context.Context, id int64, language string) (bool, error) {
+		asked = append(asked, language)
+		return id == 1, nil
+	}
+	doc, err := s.Read(context.Background(), 1, "pt-BR", "original")
+	if err != nil || doc.Body != nil || doc.BodyPending != articlebody.KindNews || len(asked) != 1 || asked[0] != "en" {
+		t.Fatalf("%+v %v %v", doc.BodyPending, asked, err)
+	}
+	// A paper read in the default scope still names its kind, so the reader
+	// says an explanation is coming rather than a story.
+	load := s.Load
+	s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+		item, err := load(ctx, id)
+		item.SourceID = "sbc-sbes"
+		return item, err
+	}
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.Research != nil || doc.BodyPending != articlebody.KindPaper {
+		t.Fatalf("paper: %+v %v", doc.BodyPending, err)
+	}
+	s.Load = load
+	s.BodyPending = func(context.Context, int64, string) (bool, error) { return true, errors.New("synthetic") }
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.BodyPending != "" {
+		t.Fatal("a failed lookup showed the notice")
+	}
+	s.BodyPending = func(context.Context, int64, string) (bool, error) {
+		t.Fatal("asked about a story that has its body")
+		return true, nil
+	}
+	s.LoadBody = func(context.Context, int64, int, string) (*articlebody.Body, error) {
+		return &articlebody.Body{Kind: articlebody.KindNews, Paragraphs: []string{"a.", "b.", "c."},
+			Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal}}}, nil
+	}
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.Body == nil || doc.BodyPending != "" {
+		t.Fatalf("%+v %v", doc, err)
+	}
+}

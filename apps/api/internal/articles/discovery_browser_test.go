@@ -108,7 +108,10 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LoadBody: articlebody.Store{Pool: pool}.Read}
+	reader := reading.Service{Load: store.ReadPublished, Admit: sources.ReadingPermissions, LoadBody: articlebody.Store{Pool: pool}.Read,
+		BodyPending: func(ctx context.Context, id int64, language string) (bool, error) {
+			return articlebody.Store{Pool: pool}.Pending(ctx, id, language, sources.ArticleBodyIDs(), sources.PrimaryIDs())
+		}}
 	mux := http.NewServeMux()
 	stop := make(chan struct{})
 	var once sync.Once

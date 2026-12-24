@@ -3,7 +3,7 @@
 import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
-import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
+import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon, ClockIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
 import { languageName } from "@/lib/i18n/language-names";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
@@ -102,6 +102,14 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
     {preview ? <p className="feed-notice" role="note"><strong>{m.preview}</strong> {m.previewReadingNotice}</p> : null}
     <article className="reading-article">
       <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{plainMath(doc.content?.title ?? (doc.original_title || m.articleReading))}</h1>
+      {/* Right under the title, whether or not the summary is translated yet. */}
+      {!doc.body && doc.body_pending ? (() => {
+        const explainer = doc.body_pending !== "news";
+        return <div className="reading-pending" role="status" lang={locale}>
+          <ClockIcon aria-hidden="true" />
+          <div><strong>{explainer ? m.explainerPending : m.articleBodyPending}</strong><p>{explainer ? m.explainerPendingDetail : m.articleBodyPendingDetail}</p></div>
+        </div>;
+      })() : null}
       <div className="reading-attribution">
         <span>{doc.source_name}</span>{doc.author ? <span>{doc.author}</span> : null}
         {doc.published_at || !doc.advisory ? <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>

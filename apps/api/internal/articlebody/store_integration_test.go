@@ -429,3 +429,82 @@ func TestStoriesAndAdvisoriesComeBeforeNewerPapers(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
+
+// Pending follows the candidate rules for one story and language, but keeps a
+// story between tries pending so readers see the notice until it is final.
+func TestPendingMatchesTheQueueAndIgnoresRetrySpacing(t *testing.T) {
+	pool, ctx := isolated(t)
+	seedStory(t, pool, ctx, 1, "news-fixture", "published", "source_attributed")
+	seedStory(t, pool, ctx, 2, "news-fixture", "withheld", "evidence_policy_pending")
+	seedStory(t, pool, ctx, 3, "other-fixture", "published", "source_attributed")
+	store := Store{Pool: pool}
+	news := []string{"news-fixture"}
+	pending := func(id int64, language string) bool {
+		t.Helper()
+		got, err := store.Pending(ctx, id, language, news, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if !pending(1, "pt-BR") || pending(2, "pt-BR") || pending(3, "pt-BR") {
+		t.Fatal("only the published story of an allowed source is pending")
+	}
+	if _, err := store.Pending(ctx, 1, "fr", news, nil); err == nil {
+		t.Fatal("unsupported language accepted")
+	}
+	candidates, err := store.Candidates(ctx, 10, news, nil)
+	if err != nil || len(candidates) != 1 {
+		t.Fatal(candidates, err)
+	}
+	c := candidates[0]
+	// A body ends it; a final "insufficient" ends it; a recent failure keeps
+	// it pending until the tries run out.
+	attempt, err := store.Begin(ctx, c, "pt-BR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Save(ctx, attempt, c, "pt-BR", Response{Paragraphs: []string{"Um.", "Dois.", "Três."}},
+		[]Source{{URL: c.URL, Role: RoleOriginal}}, "synthetic-model"); err != nil {
+		t.Fatal(err)
+	}
+	finish := func(language, outcome string) {
+		t.Helper()
+		id, err := store.Begin(ctx, c, language)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := store.Finish(ctx, id, outcome, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	finish("en", "insufficient")
+	finish("es", "failed")
+	if pending(1, "pt-BR") || pending(1, "en") || !pending(1, "es") {
+		t.Fatal("written and insufficient end it; a spaced retry stays pending")
+	}
+	for range MaxAttempts - 2 {
+		finish("es", "failed")
+	}
+	// The last allowed try is running: still pending until it ends.
+	last, err := store.Begin(ctx, c, "es")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pending(1, "es") {
+		t.Fatal("the running last try was not pending")
+	}
+	// Abandoned past the running window, it no longer counts.
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET started_at = started_at - interval '1 hour' WHERE id = $1`, last); err != nil {
+		t.Fatal(err)
+	}
+	if pending(1, "es") {
+		t.Fatal("an abandoned last try still pending")
+	}
+	if err := store.Finish(ctx, last, "failed", ""); err != nil {
+		t.Fatal(err)
+	}
+	if pending(1, "es") {
+		t.Fatal("exhausted tries still pending")
+	}
+}
