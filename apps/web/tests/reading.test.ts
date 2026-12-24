@@ -123,7 +123,7 @@ test("AI-written bodies are bounded, credited and dropped back to the summary wh
   };
   const parsed = parseReading({ ...original, body });
   assert.deepEqual(parsed.body, {
-    language: "en", paragraphs: ["Fictional one.", "Fictional two.", "Fictional three."],
+    kind: "news", language: "en", paragraphs: ["Fictional one.", "Fictional two.", "Fictional three."],
     sources: [{ url: "https://example.invalid/source", name: "Synthetic test source", role: "original" },
       { url: "https://registry.invalid/report", name: "registry.invalid", role: "corroborating" }],
   });
@@ -139,6 +139,8 @@ test("AI-written bodies are bounded, credited and dropped back to the summary wh
     { sources: [{ url: "javascript:alert(1)", name: "x", role: "original" }] },
     { sources: [{ url: "http://example.invalid/x", name: "x", role: "original" }] },
     { sources: [{ url: "https://example.invalid/x", name: "x", role: "author" }] },
+    { kind: "opinion" },
+    { sections: [1, 2, 3] }, // A news retelling has no parts.
   ]) {
     const reading = parseReading({ ...original, body: { ...body, ...patch } });
     assert.equal(reading.body, undefined, JSON.stringify(patch).slice(0, 80));
@@ -151,4 +153,20 @@ test("AI-written bodies are bounded, credited and dropped back to the summary wh
   assert.equal(parseReading({ ...queued, body: { ...body, language: "pt-BR" } }).body?.language, "pt-BR");
   assert.equal(parseReading({ ...queued, body }).body, undefined);
   assert.equal(parseReading({ ...queued, original_available: false, original_title: "", body: { ...body, language: "pt-BR" } }).body, undefined);
+});
+
+test("explanations of papers and advisories keep their four parts in order (ADR 0064)", () => {
+  const explanation = {
+    kind: "paper", language: "en", paragraphs: ["What.", "Details.", "More details.", "Impact.", "Closing."], sections: [1, 2, 2, 3, 4],
+    sources: [{ url: "https://arxiv.org/abs/2612.00001", name: "arXiv", role: "record" }, { url: "https://arxiv.org/html/2612.00001v1", name: "arXiv", role: "paper" }],
+  };
+  assert.deepEqual(parseReading({ ...original, body: explanation }).body?.sections, [1, 2, 2, 3, 4]);
+  assert.equal(parseReading({ ...original, body: { ...explanation, kind: "advisory" } }).body?.kind, "advisory");
+  for (const sections of [undefined, [1, 2, 3, 4], [1, 3, 2, 3, 4], [2, 2, 3, 4, 4], [1, 2, 3, 3, 3], [1, 2, 2, 3, 5], [1, 2, 2.5, 3, 4]]) {
+    assert.equal(parseReading({ ...original, body: { ...explanation, sections } }).body, undefined, JSON.stringify(sections));
+  }
+  // At most two paragraphs per part.
+  const six = { ...explanation, paragraphs: [...explanation.paragraphs, "Extra."] };
+  assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 2, 2, 3, 4] } }).body?.paragraphs.length, 6);
+  assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 1, 2, 3, 4] } }).body, undefined);
 });

@@ -127,23 +127,25 @@ func TestDefaultTopicsUseTheCatalog(t *testing.T) {
 	}
 }
 
-func TestArticleBodiesCoverOnlyNewsSourcesThatHaveNotOptedOut(t *testing.T) {
+// News sources get bodies (ADR 0058) and primary sources explanations
+// (ADR 0064), unless they opt out.
+func TestArticleBodiesCoverSourcesThatHaveNotOptedOut(t *testing.T) {
 	ids := ArticleBodyIDs()
-	if len(ids) != len(AdmittedIDs()) {
-		t.Fatal("a news source is unexpectedly opted out")
+	if len(ids) != len(AdmittedIDs())+len(PrimaryIDs()) {
+		t.Fatal("a source is unexpectedly opted out")
 	}
-	for _, id := range []string{ArxivSourceID, KEVSourceID, "sbc-sbseg", "unknown"} {
-		if AllowsArticleBody(id) {
-			t.Fatalf("%s allows article bodies", id)
+	for _, id := range []string{ids[0], ArxivSourceID, KEVSourceID, "sbc-sbseg"} {
+		if !AllowsArticleBody(id) {
+			t.Fatalf("%s refused", id)
 		}
 	}
-	if !AllowsArticleBody(ids[0]) {
-		t.Fatal("admitted news source refused")
+	if AllowsArticleBody("unknown") {
+		t.Fatal("unknown source allowed")
 	}
-	saved := registry[0]
-	t.Cleanup(func() { registry[0] = saved })
-	registry[0].NoArticleBody = true
-	if AllowsArticleBody(saved.ID) || len(ArticleBodyIDs()) != len(AdmittedIDs())-1 {
+	saved, savedPrimary := registry[0], primary[0]
+	t.Cleanup(func() { registry[0], primary[0] = saved, savedPrimary })
+	registry[0].NoArticleBody, primary[0].NoArticleBody = true, true
+	if AllowsArticleBody(saved.ID) || AllowsArticleBody(savedPrimary.ID) || len(ArticleBodyIDs()) != len(ids)-2 {
 		t.Fatal("opt-out ignored")
 	}
 }

@@ -43,9 +43,13 @@ type Service struct {
 
 // Body is the AI-written retelling of a news story, in DisplayLanguage's
 // locale. Sources are the pages it was written from, the story first.
+// Body is an AI-written text: a news retelling (ADR 0058) or, for papers and
+// advisories, an explanation whose paragraphs carry their part (ADR 0064).
 type Body struct {
+	Kind       string       `json:"kind"`
 	Language   string       `json:"language"`
 	Paragraphs []string     `json:"paragraphs"`
+	Sections   []int        `json:"sections,omitempty"`
 	Sources    []BodySource `json:"sources"`
 }
 
@@ -202,7 +206,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		copy := *record.Text
 		document.Content = &copy
 	}
-	if item.Research == nil && item.Advisory == nil && permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
+	if permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
 		switch {
 		case document.Content != nil:
 			document.Body = s.body(ctx, item, bodyLanguage(plan.DisplayLanguage))
@@ -236,22 +240,36 @@ func (s Service) body(ctx context.Context, item articles.PublishedReading, langu
 		return nil
 	}
 	stored, err := s.LoadBody(ctx, item.ID, int(item.Snapshot.ContentVersion), language)
-	if err != nil || stored == nil || len(stored.Paragraphs) == 0 || len(stored.Sources) == 0 {
+	if err != nil || stored == nil || len(stored.Paragraphs) == 0 || len(stored.Sources) == 0 || stored.Kind != bodyKind(item) ||
+		(stored.Kind != articlebody.KindNews && len(stored.Sections) != len(stored.Paragraphs)) {
 		return nil
 	}
-	body := &Body{Language: language, Paragraphs: append([]string(nil), stored.Paragraphs...)}
+	body := &Body{Kind: stored.Kind, Language: language, Paragraphs: append([]string(nil), stored.Paragraphs...),
+		Sections: append([]int(nil), stored.Sections...)}
 	for _, source := range stored.Sources {
 		u, err := url.Parse(source.URL)
 		if err != nil || u.Scheme != "https" || u.Host == "" {
 			return nil
 		}
 		name := strings.TrimPrefix(u.Hostname(), "www.")
-		if source.Role == articlebody.RoleOriginal {
+		if source.Role == articlebody.RoleOriginal || source.Role == articlebody.RoleRecord || source.Role == articlebody.RolePaper {
 			name = item.SourceName
 		}
 		body.Sources = append(body.Sources, BodySource{URL: source.URL, Name: name, Role: source.Role})
 	}
 	return body
+}
+
+// bodyKind is the text an item gets: an explanation for papers and KEV
+// advisories, a retelling for news.
+func bodyKind(item articles.PublishedReading) string {
+	switch {
+	case item.Advisory != nil:
+		return articlebody.KindAdvisory
+	case item.Research != nil || sources.IsSBC(item.SourceID):
+		return articlebody.KindPaper
+	}
+	return articlebody.KindNews
 }
 
 func validText(text *Text) bool {

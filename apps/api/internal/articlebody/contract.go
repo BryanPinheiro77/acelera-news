@@ -1,7 +1,9 @@
 // Package articlebody writes and stores an AI-written body for a published news
 // story (ADR 0058): the model retells the story in its own words from the
 // story page or, when that page is unreadable, from the pages the check
-// confirmed. Only the written prose and the URLs it came from are stored.
+// confirmed. Papers and security advisories get an explanation instead
+// (ADR 0064), written from the source's record and, for papers, the paper's
+// own text. Only the written prose and the URLs it came from are stored.
 package articlebody
 
 import (
@@ -11,6 +13,7 @@ import (
 	"errors"
 	"io"
 	"net/url"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -18,6 +21,7 @@ import (
 
 const (
 	PromptVersion    = "article-body-v3"
+	ExplainerVersion = "explainer-v1"
 	MinParagraphs    = 3
 	MaxParagraphs    = 8
 	MaxParagraphRune = 1500
@@ -38,7 +42,28 @@ const (
 	// language: the only material for the story's own language, so the model
 	// never rewrites the publisher's text in its own language (ADR 0058).
 	RoleRetelling = "retelling"
+	// RoleRecord is a paper's or advisory's own record: the abstract and
+	// listing, or the KEV catalog entry. RolePaper is the paper's own text.
+	RoleRecord = "record"
+	RolePaper  = "paper"
 )
+
+// Kinds of written text. News gets a retelling; papers and advisories an
+// explanation in four parts (Parts), whose headings the reader localizes.
+const (
+	KindNews     = "news"
+	KindPaper    = "paper"
+	KindAdvisory = "advisory"
+)
+
+// Review states sent for papers.
+const (
+	ReviewPeerReviewed = "peer_reviewed"
+	ReviewUnknown      = "unknown"
+)
+
+// Parts are the explanation's sections, stored as 1 to 4 in this order.
+var Parts = []string{"what", "details", "impact", "closing"}
 
 // Languages are the bodies written for each story, in this order, so every
 // story gets the platform default before the other locales.
@@ -49,6 +74,12 @@ var Prompt string
 
 //go:embed response.schema.json
 var ResponseSchema string
+
+//go:embed explainer_prompt.txt
+var ExplainerPrompt string
+
+//go:embed explainer.schema.json
+var ExplainerSchema string
 
 var (
 	ErrRequest  = errors.New("invalid article body request")
@@ -67,16 +98,29 @@ type Material struct {
 
 type Request struct {
 	Version    string     `json:"version"`
+	Kind       string     `json:"kind,omitempty"`
 	Language   string     `json:"language"`
 	Title      string     `json:"title"`
 	Summary    string     `json:"summary"`
 	SourceName string     `json:"source_name"`
+	Review     string     `json:"review,omitempty"`
 	Materials  []Material `json:"materials"`
 }
 
+// Response holds the written paragraphs. Sections, for explanations only,
+// gives each paragraph's part (1 to 4, see Parts).
 type Response struct {
-	Insufficient bool     `json:"insufficient"`
-	Paragraphs   []string `json:"paragraphs"`
+	Insufficient bool
+	Paragraphs   []string
+	Sections     []int
+}
+
+// Prompt returns the instructions and response schema for the request's version.
+func (r Request) Prompt() (string, string) {
+	if r.Version == ExplainerVersion {
+		return ExplainerPrompt, ExplainerSchema
+	}
+	return Prompt, ResponseSchema
 }
 
 func supportedLanguage(language string) bool {
@@ -89,14 +133,20 @@ func supportedLanguage(language string) bool {
 }
 
 func (r Request) Validate() error {
-	if r.Version != PromptVersion || !supportedLanguage(r.Language) || !text(r.Title, 1, 500) ||
+	if !supportedLanguage(r.Language) || !text(r.Title, 1, 500) ||
 		!text(r.Summary, 0, 1300) || !text(r.SourceName, 1, 200) || len(r.Materials) < 1 || len(r.Materials) > MaxMaterials {
+		return ErrRequest
+	}
+	switch {
+	case r.Version == PromptVersion && r.Kind == "" && r.Review == "":
+	case r.Version == ExplainerVersion && r.Kind == KindPaper && (r.Review == ReviewPeerReviewed || r.Review == ReviewUnknown):
+	case r.Version == ExplainerVersion && r.Kind == KindAdvisory && r.Review == "":
+	default:
 		return ErrRequest
 	}
 	total := 0
 	for i, m := range r.Materials {
-		if (m.Role != RoleOriginal && m.Role != RoleCorroborating && m.Role != RoleRetelling) || (m.Role == RoleOriginal && i != 0) ||
-			(m.Role == RoleRetelling && len(r.Materials) != 1) ||
+		if !r.allowed(i, m.Role) || (m.Role == RoleRetelling && len(r.Materials) != 1) ||
 			!httpsURL(m.URL) || !text(m.Text, 1, MaxMaterialBytes) {
 			return ErrRequest
 		}
@@ -106,6 +156,92 @@ func (r Request) Validate() error {
 		return ErrRequest
 	}
 	return nil
+}
+
+// allowed reports whether role may appear at position i. News starts with its
+// story page or corroborating pages; an explanation with its record,
+// followed for papers by the paper's own text. Either may be a retelling.
+func (r Request) allowed(i int, role string) bool {
+	switch role {
+	case RoleRetelling:
+		return true
+	case RoleOriginal:
+		return r.Version == PromptVersion && i == 0
+	case RoleCorroborating:
+		return r.Version == PromptVersion
+	case RoleRecord:
+		return r.Version == ExplainerVersion && i == 0
+	case RolePaper:
+		return r.Version == ExplainerVersion && r.Kind == KindPaper && i == 1
+	}
+	return false
+}
+
+// DecodeFor decodes a response under the request's version.
+func DecodeFor(version string, r io.Reader) (Response, error) {
+	if version == ExplainerVersion {
+		return DecodeExplainer(r)
+	}
+	return Decode(r)
+}
+
+// MaxPartParagraphs bounds each explanation part, as the prompt asks.
+const MaxPartParagraphs = 2
+
+// DecodeExplainer accepts four parts in order, each present with 1 or 2
+// bounded paragraphs of prose.
+func DecodeExplainer(r io.Reader) (Response, error) {
+	body, err := io.ReadAll(io.LimitReader(r, MaxResponseBytes+1))
+	if err != nil || len(body) > MaxResponseBytes {
+		return Response{}, ErrResponse
+	}
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.DisallowUnknownFields()
+	var raw struct {
+		Insufficient *bool `json:"insufficient"`
+		Paragraphs   []struct {
+			Part string `json:"part"`
+			Text string `json:"text"`
+		} `json:"paragraphs"`
+	}
+	if err := decoder.Decode(&raw); err != nil || raw.Insufficient == nil || decoder.More() {
+		return Response{}, ErrResponse
+	}
+	if *raw.Insufficient {
+		if len(raw.Paragraphs) != 0 {
+			return Response{}, ErrResponse
+		}
+		return Response{Insufficient: true}, nil
+	}
+	if len(raw.Paragraphs) < len(Parts) || len(raw.Paragraphs) > MaxParagraphs {
+		return Response{}, ErrResponse
+	}
+	var response Response
+	total, last, inPart := 0, 0, 0
+	for _, p := range raw.Paragraphs {
+		section := slices.Index(Parts, p.Part) + 1
+		text := strings.TrimSpace(p.Text)
+		if section == last {
+			inPart++
+		} else {
+			inPart = 1
+		}
+		if section == 0 || section < last || section > last+1 || inPart > MaxPartParagraphs || !validParagraph(text) {
+			return Response{}, ErrResponse
+		}
+		last = section
+		total += utf8.RuneCountInString(text)
+		response.Paragraphs = append(response.Paragraphs, text)
+		response.Sections = append(response.Sections, section)
+	}
+	if last != len(Parts) || total > MaxBodyRunes {
+		return Response{}, ErrResponse
+	}
+	return response, nil
+}
+
+func validParagraph(p string) bool {
+	return text(p, 1, MaxParagraphRune) && !strings.ContainsAny(p, "<>")
 }
 
 // Decode accepts only the schema's fields and bounded paragraphs of prose.
@@ -136,7 +272,7 @@ func Decode(r io.Reader) (Response, error) {
 	total := 0
 	for _, p := range raw.Paragraphs {
 		p = strings.TrimSpace(p)
-		if !text(p, 1, MaxParagraphRune) || strings.ContainsAny(p, "<>") {
+		if !validParagraph(p) {
 			return Response{}, ErrResponse
 		}
 		total += utf8.RuneCountInString(p)

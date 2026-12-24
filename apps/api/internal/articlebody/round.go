@@ -31,6 +31,8 @@ const (
 type Reader interface {
 	Story(ctx context.Context, url, title string) (string, error)
 	Evidence(ctx context.Context, url string) (string, error)
+	// Paper returns the readable sections of a paper's HTML page.
+	Paper(ctx context.Context, url string) (string, error)
 }
 
 // Writer is the budgeted provider call. It returns the model that answered.
@@ -43,19 +45,23 @@ type Writer interface {
 
 type Round struct {
 	Store interface {
-		Candidates(context.Context, int, []string) ([]Candidate, error)
+		Candidates(context.Context, int, []string, []string) ([]Candidate, error)
 		Begin(context.Context, Candidate, string) (int64, error)
 		Finish(context.Context, int64, string, string) error
-		Save(context.Context, int64, Candidate, string, []string, []Source, string) error
+		Save(context.Context, int64, Candidate, string, Response, []Source, string) error
 		Read(context.Context, int64, int, string) (*Body, error)
 	}
 	Read      Reader
 	NewWriter func(runID string) Writer
 	Today     func(context.Context) (providerbudget.DayUsage, error)
-	// Sources lists admitted news sources and names them for the request.
-	Sources []string
-	Name    func(sourceID string) (string, bool)
-	Now     func() time.Time
+	// Sources lists the sources whose stories get written text; those also
+	// in Primary get explanations (ADR 0064). Name names a source for the
+	// request; PeerReviewed tells whether its papers passed peer review.
+	Sources      []string
+	Primary      []string
+	Name         func(sourceID string) (string, bool)
+	PeerReviewed func(sourceID string) bool
+	Now          func() time.Time
 }
 
 type Result struct {
@@ -84,7 +90,7 @@ func (r Round) Run(ctx context.Context) (Result, error) {
 		result.Yielded = true
 		return result, nil
 	}
-	candidates, err := r.Store.Candidates(ctx, PerRound, r.Sources)
+	candidates, err := r.Store.Candidates(ctx, PerRound, r.Sources, r.Primary)
 	if err != nil {
 		return result, err
 	}
@@ -120,11 +126,20 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	if !ok {
 		return false, nil
 	}
-	materials := r.materials(ctx, c)
+	explainer := c.Kind == KindPaper || c.Kind == KindAdvisory
+	var materials []Material
+	var exp explanation
+	reason := "no_readable_material"
+	if explainer {
+		exp = explain(c, r.PeerReviewed != nil && r.PeerReviewed(c.SourceID))
+		materials, reason = r.explanationMaterials(ctx, c, exp), "no_record"
+	} else {
+		materials = r.materials(ctx, c)
+	}
 	if len(materials) == 0 {
 		result.Unwritable++
 		for _, language := range c.Missing {
-			if err := r.record(ctx, c, language, "unavailable", "no_readable_material"); err != nil {
+			if err := r.record(ctx, c, language, "unavailable", reason); err != nil {
 				return false, err
 			}
 		}
@@ -139,12 +154,12 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 	// already written in another language when one exists.
 	own := locale(c.Language)
 	c.Missing = ownLast(c.Missing, own)
-	var other []string
+	var other *Response
 	pageInsufficient, counted := false, false
 	for _, language := range c.Missing {
 		input, credit := materials, sources
 		if language == own {
-			retelling, from, err := r.retelling(ctx, c, own, other, sources)
+			retelling, from, err := r.retelling(ctx, c, own, other, sources, explainer)
 			if err != nil {
 				// A failed read is not a missing body: wait rather than pay
 				// for the page rewrite this path exists to avoid.
@@ -167,6 +182,10 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			return false, err
 		}
 		request := Request{Version: PromptVersion, Language: language, Title: c.Title, Summary: c.Summary, SourceName: name, Materials: input}
+		if explainer {
+			// The record carries the abstract or catalog entry.
+			request.Version, request.Kind, request.Review, request.Summary = ExplainerVersion, c.Kind, exp.review, ""
+		}
 		response, model, err := writer.WriteArticle(ctx, request)
 		switch {
 		case err != nil && ctx.Err() != nil:
@@ -206,7 +225,7 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			}
 			continue
 		}
-		err = r.Store.Save(ctx, attempt, c, language, response.Paragraphs, credit, model)
+		err = r.Store.Save(ctx, attempt, c, language, response, credit, model)
 		if errors.Is(err, ErrConflict) {
 			return false, r.Store.Finish(ctx, attempt, "failed", "article_changed")
 		}
@@ -216,7 +235,7 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 		}
 		result.Written++
 		if language != own && other == nil {
-			other = response.Paragraphs
+			other = &response
 		}
 	}
 	return false, nil
@@ -226,7 +245,7 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 // current pages, else a stored one whose credited pages are all among the
 // pages read now, so the copy guard covers everything it was written from.
 // Empty means none qualifies and the pages are used instead.
-func (r Round) retelling(ctx context.Context, c Candidate, own string, written []string, current []Source) (string, []Source, error) {
+func (r Round) retelling(ctx context.Context, c Candidate, own string, written *Response, current []Source, explainer bool) (string, []Source, error) {
 	credits := current
 	if written == nil {
 		for _, language := range Languages {
@@ -237,13 +256,20 @@ func (r Round) retelling(ctx context.Context, c Candidate, own string, written [
 			if err != nil {
 				return "", nil, err
 			}
-			if body != nil && len(body.Paragraphs) > 0 && covered(body.Sources, current) {
-				written, credits = body.Paragraphs, body.Sources
+			if body != nil && len(body.Paragraphs) > 0 && (len(body.Sections) > 0) == explainer && covered(body.Sources, current) {
+				written, credits = &Response{Paragraphs: body.Paragraphs, Sections: body.Sections}, body.Sources
 				break
 			}
 		}
 	}
-	text := strings.Join(written, "\n\n")
+	if written == nil {
+		return "", nil, nil
+	}
+	text := strings.Join(written.Paragraphs, "\n\n")
+	if explainer {
+		// An explanation keeps its parts, so its translation keeps them too.
+		text = partsText(written.Paragraphs, written.Sections)
+	}
 	if text == "" || len(text) > MaxMaterialBytes {
 		return "", nil, nil
 	}
@@ -321,6 +347,23 @@ func (r Round) materials(ctx context.Context, c Candidate) []Material {
 		text = fitBytes(text, min(budget, MaxMaterialBytes/maxCorroborating))
 		budget -= len(text)
 		out = append(out, Material{Role: RoleCorroborating, URL: url, Text: text})
+	}
+	return out
+}
+
+// explanationMaterials is the record and, for papers with an HTML page, the
+// paper's own text within the remaining byte bound. An unreadable page
+// leaves the record alone: the explanation then says it rests on the abstract.
+func (r Round) explanationMaterials(ctx context.Context, c Candidate, exp explanation) []Material {
+	if exp.record == "" {
+		return nil
+	}
+	out := []Material{{Role: RoleRecord, URL: c.URL, Text: exp.record}}
+	if exp.paperURL == "" {
+		return out
+	}
+	if text, err := r.Read.Paper(ctx, exp.paperURL); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
+		out = append(out, Material{Role: RolePaper, URL: exp.paperURL, Text: fitBytes(text, MaxMaterialBytes-len(exp.record))})
 	}
 	return out
 }

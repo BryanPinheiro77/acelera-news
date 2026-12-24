@@ -2,6 +2,9 @@
 
 - Status: Accepted and implemented.
 - Date: 2026-12-23
+- Amended by: [ADR 0064](0064-paper-and-advisory-explanations.md) (papers and
+  advisories get explanations; outlet reports classified as advisories get
+  bodies)
 - Amends: [ADR 0035](0035-provider-submission-follows-display-rights.md) (the
   story page may now go to the provider for writing) and
   [ADR 0012](0012-internal-summary-reading.md) (the reader shows more than the

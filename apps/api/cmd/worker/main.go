@@ -214,7 +214,8 @@ func run() error {
 		})
 	}
 	if cfg.ArticleBody.Enabled {
-		// ADR 0058: bodies for published news, after checking and translation
+		// ADR 0058: bodies for published news, and ADR 0064: explanations of
+		// papers and advisories, after checking and translation
 		// in priority; the round yields once the day's budget is 60% used.
 		prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
 			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
@@ -223,7 +224,7 @@ func run() error {
 			NewWriter: func(runID string) articlebody.Writer {
 				return deepseek.NewArticleProduction(cfg.ProviderKey, budget, runID, prices)
 			},
-			Today: budget.Today, Sources: sources.ArticleBodyIDs(), Now: time.Now,
+			Today: budget.Today, Sources: sources.ArticleBodyIDs(), Primary: sources.PrimaryIDs(), PeerReviewed: sources.PeerReviewed, Now: time.Now,
 			Name: func(id string) (string, bool) {
 				source, err := sources.Find(id)
 				return source.Name, err == nil

@@ -44,6 +44,11 @@ type Candidate struct {
 	URL      string
 	Evidence []string
 	Missing  []string
+	// Kind is KindNews, KindPaper or KindAdvisory. Metadata is the paper's
+	// or advisory's stored record (paper_metadata or kev_advisories JSON),
+	// empty for news and SBC papers, whose record is the title and summary.
+	Kind     string
+	Metadata []byte
 }
 
 type Source struct {
@@ -51,23 +56,41 @@ type Source struct {
 	Role string `json:"role"`
 }
 
-// Body is a stored body for one story version and language.
+// Body is a stored body for one story version and language. Sections is
+// set for explanations only (see Parts).
 type Body struct {
+	Kind       string
 	Paragraphs []string
+	Sections   []int
 	Sources    []Source
 }
 
 type Store struct{ Pool *pgxpool.Pool }
 
-// Bodies follow the story's current publication: confirmed stories offer the
-// registry pages their check cited as support (pages retrieved but not cited
-// may be about something else); primary-source and outlet-credited stories
-// have none. Only stories classified as news, or not yet classified (RSS
-// sources are news outlets), qualify: papers and advisories keep their own
-// reading. A deferred try (a budget refusal before sending), a rejection
-// under the former 12-word copy guard (migration 032) and an unreadable page
-// before publisher redirects were followed (migration 033) space retries but
-// do not count toward MaxAttempts.
+// missingLanguages lists, in Languages order ($3), the languages a story
+// version still needs: no body, no final "insufficient", no try within
+// RetryAfter ($4) and fewer than MaxAttempts ($5) counted tries. A deferred
+// try (a budget refusal before sending), a rejection under the former 12-word
+// copy guard (migration 032) and an unreadable page before publisher
+// redirects were followed (migration 033) space retries but do not count.
+const missingLanguages = `ARRAY(SELECT l FROM unnest($3::text[]) WITH ORDINALITY AS langs(l, ord)
+      WHERE NOT EXISTS (SELECT 1 FROM article_bodies b
+          WHERE b.article_id = a.id AND b.content_version = a.content_version AND b.language = l)
+        AND NOT EXISTS (SELECT 1 FROM article_body_attempts t
+          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
+            AND (t.outcome = 'insufficient' OR t.started_at > clock_timestamp() - $4::bigint * interval '1 microsecond'))
+        AND (SELECT count(*) FROM article_body_attempts t
+          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
+            AND t.outcome IS DISTINCT FROM 'deferred'
+            AND COALESCE(t.reason, '') NOT IN ('copied_text_strict', 'unreadable_before_redirects')) < $5
+      ORDER BY ord)`
+
+// Bodies follow the story's current publication. News: confirmed stories
+// offer the registry pages their check cited as support (pages retrieved but
+// not cited may be about something else); primary-source and
+// outlet-credited stories have none. Stories from news sources qualify unless
+// classified as papers. Explanations (ADR 0064): published papers and KEV
+// advisories from primary sources ($6), with their current stored record.
 const selectCandidates = `
 SELECT * FROM (
   SELECT a.id, a.content_version, a.content_hash, a.source_id, a.original_language, a.title,
@@ -80,37 +103,44 @@ SELECT * FROM (
               jsonb_array_elements(s->'citations') cite
             WHERE cite->>'evidence_id' = e->>'id' AND cite->>'relation' = 'supports')), '{}'::text[])
     END,
-    ARRAY(SELECT l FROM unnest($3::text[]) WITH ORDINALITY AS langs(l, ord)
-      WHERE NOT EXISTS (SELECT 1 FROM article_bodies b
-          WHERE b.article_id = a.id AND b.content_version = a.content_version AND b.language = l)
-        AND NOT EXISTS (SELECT 1 FROM article_body_attempts t
-          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
-            AND (t.outcome = 'insufficient' OR t.started_at > clock_timestamp() - $4::bigint * interval '1 microsecond'))
-        AND (SELECT count(*) FROM article_body_attempts t
-          WHERE t.article_id = a.id AND t.content_version = a.content_version AND t.language = l
-            AND t.outcome IS DISTINCT FROM 'deferred'
-            AND COALESCE(t.reason, '') NOT IN ('copied_text_strict', 'unreadable_before_redirects')) < $5
-      ORDER BY ord) AS missing
+    ` + missingLanguages + ` AS missing, 'news' AS kind, ''::text AS metadata
   FROM articles a
   WHERE a.publication_status = 'published' AND a.evidence_status = 'passed'
-    AND a.source_id = ANY($2::text[])
+    AND a.source_id = ANY($2::text[]) AND NOT a.source_id = ANY($6::text[])
     AND NOT EXISTS (SELECT 1 FROM paper_metadata p WHERE p.article_id = a.id)
     AND NOT EXISTS (SELECT 1 FROM article_discovery d
       WHERE d.article_id = a.id AND d.content_version = a.content_version AND d.content_hash = a.content_hash
-        AND d.content_type NOT IN ('news', 'unknown'))
+        AND d.content_type = 'paper')
+  UNION ALL
+  SELECT a.id, a.content_version, a.content_hash, a.source_id, a.original_language, a.title,
+    COALESCE(a.display_summary, a.summary), a.original_url, '{}'::text[],
+    ` + missingLanguages + `,
+    CASE WHEN k.article_id IS NOT NULL THEN 'advisory' ELSE 'paper' END,
+    COALESCE(k.metadata, pm.metadata, '{}'::jsonb)::text
+  FROM articles a
+  LEFT JOIN paper_metadata pm ON pm.article_id = a.id AND pm.content_version = a.content_version AND pm.content_hash = a.content_hash
+  LEFT JOIN kev_advisories k ON k.article_id = a.id AND k.content_version = a.content_version AND k.content_hash = a.content_hash
+  WHERE a.publication_status = 'published' AND a.evidence_status = 'passed'
+    AND a.source_id = ANY($2::text[]) AND a.source_id = ANY($6::text[])
+    AND (pm.article_id IS NOT NULL OR k.article_id IS NOT NULL OR a.source_id LIKE 'sbc-%')
 ) c
 WHERE cardinality(c.missing) > 0
 ORDER BY c.id DESC
 LIMIT $1`
 
-// Candidates returns up to limit stories, newest first, from news sources.
-func (s Store) Candidates(ctx context.Context, limit int, sourceIDs []string) ([]Candidate, error) {
+// Candidates returns up to limit stories, papers and advisories, most
+// recently collected first, from the given sources. Explanations come from
+// those among primary.
+func (s Store) Candidates(ctx context.Context, limit int, sourceIDs, primary []string) ([]Candidate, error) {
 	if s.Pool == nil || limit < 1 || limit > 20 {
 		return nil, ErrUnavailable
 	}
+	if primary == nil {
+		primary = []string{} // NULL would make "= ANY" unknown and drop every row.
+	}
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
-	rows, err := s.Pool.Query(ctx, selectCandidates, limit, sourceIDs, Languages, RetryAfter.Microseconds(), MaxAttempts)
+	rows, err := s.Pool.Query(ctx, selectCandidates, limit, sourceIDs, Languages, RetryAfter.Microseconds(), MaxAttempts, primary)
 	if err != nil {
 		return nil, database.WithContextCause(ctx, ErrUnavailable)
 	}
@@ -118,8 +148,12 @@ func (s Store) Candidates(ctx context.Context, limit int, sourceIDs []string) ([
 	var out []Candidate
 	for rows.Next() {
 		var c Candidate
-		if err := rows.Scan(&c.ArticleID, &c.ContentVersion, &c.ContentHash, &c.SourceID, &c.Language, &c.Title, &c.Summary, &c.URL, &c.Evidence, &c.Missing); err != nil {
+		var metadata string
+		if err := rows.Scan(&c.ArticleID, &c.ContentVersion, &c.ContentHash, &c.SourceID, &c.Language, &c.Title, &c.Summary, &c.URL, &c.Evidence, &c.Missing, &c.Kind, &metadata); err != nil {
 			return nil, ErrUnavailable
+		}
+		if metadata != "" && metadata != "{}" {
+			c.Metadata = []byte(metadata)
 		}
 		out = append(out, c)
 	}
@@ -157,7 +191,7 @@ func (s Store) Finish(ctx context.Context, attempt int64, outcome, reason string
 
 // Save stores a body only while the story is still published with the same
 // content it was written from.
-func (s Store) Save(ctx context.Context, attempt int64, c Candidate, language string, paragraphs []string, sources []Source, model string) error {
+func (s Store) Save(ctx context.Context, attempt int64, c Candidate, language string, written Response, sources []Source, model string) error {
 	encoded, err := json.Marshal(sources)
 	if err != nil {
 		return ErrUnavailable
@@ -179,9 +213,18 @@ func (s Store) Save(ctx context.Context, attempt int64, c Candidate, language st
 	if err != nil {
 		return database.WithContextCause(ctx, ErrUnavailable)
 	}
-	_, err = tx.Exec(ctx, `INSERT INTO article_bodies(article_id, content_version, content_hash, language, paragraphs, sources, prompt_version, model, attempt_id)
-		VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-		c.ArticleID, c.ContentVersion, c.ContentHash, language, paragraphs, encoded, PromptVersion, model, attempt)
+	kind, version := c.Kind, ExplainerVersion
+	var sections []int16
+	if kind == "" || kind == KindNews {
+		kind, version = KindNews, PromptVersion
+	} else {
+		for _, section := range written.Sections {
+			sections = append(sections, int16(section))
+		}
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO article_bodies(article_id, content_version, content_hash, language, paragraphs, sources, prompt_version, model, attempt_id, kind, sections)
+		VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		c.ArticleID, c.ContentVersion, c.ContentHash, language, written.Paragraphs, encoded, version, model, attempt, kind, sections)
 	if err != nil {
 		return database.WithContextCause(ctx, ErrUnavailable)
 	}
@@ -205,8 +248,9 @@ func (s Store) Read(ctx context.Context, articleID int64, version int, language 
 	defer cancel()
 	var body Body
 	var encoded []byte
-	err := s.Pool.QueryRow(ctx, `SELECT paragraphs, sources FROM article_bodies
-		WHERE article_id = $1 AND content_version = $2 AND language = $3`, articleID, version, language).Scan(&body.Paragraphs, &encoded)
+	var sections []int16
+	err := s.Pool.QueryRow(ctx, `SELECT kind, paragraphs, sections, sources FROM article_bodies
+		WHERE article_id = $1 AND content_version = $2 AND language = $3`, articleID, version, language).Scan(&body.Kind, &body.Paragraphs, &sections, &encoded)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -215,6 +259,9 @@ func (s Store) Read(ctx context.Context, articleID int64, version int, language 
 	}
 	if err := json.Unmarshal(encoded, &body.Sources); err != nil || len(body.Sources) == 0 {
 		return nil, ErrUnavailable
+	}
+	for _, section := range sections {
+		body.Sections = append(body.Sections, int(section))
 	}
 	return &body, nil
 }

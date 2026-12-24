@@ -7,7 +7,8 @@ import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/rea
 import { useI18n } from "./i18n-provider";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
-import { parseReading, type AdvisoryReading, type ReadingDocument } from "@/lib/reading-contract";
+import { parseReading, type AdvisoryReading, type ArticleBody, type ReadingDocument } from "@/lib/reading-contract";
+import type { Messages } from "@/lib/i18n/messages";
 
 export function ArticleReader({ id }: { id: number }) {
   const { locale } = useI18n();
@@ -122,14 +123,21 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       </div>
       {doc.content || doc.body ? <>
         {doc.body ? <>
-          <h2 className="reading-scope">{m.articleBodyScope}</h2>
+          <h2 className="reading-scope">{doc.body.kind === "news" ? m.articleBodyScope : m.explainerScope}</h2>
           {/* The body is written in this language, not translated: only the title is. */}
           {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p>
             : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {languageName(doc.original_language)}
               {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <> <button type="button" className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button></> : null}</p> : null}
-          <p className="reading-label">{m.articleBodyLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
-          <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}</div>
-        </> : doc.content ? <>
+          <p className="reading-label">{doc.body.kind === "news" ? m.articleBodyLabel : m.explainerLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
+          <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => {
+            const part = doc.body?.sections?.[index];
+            // An explanation's part heading opens its first paragraph.
+            const heading = part && part !== doc.body?.sections?.[index - 1] ? partHeadings(m, doc.body!.kind)[part - 1] : null;
+            return <Fragment key={index}>{heading ? <h3>{heading}</h3> : null}<p>{paragraph}</p></Fragment>;
+          })}</div>
+        </> : null}
+        {/* An explanation sits above the abstract or record it explains. */}
+        {(!doc.body || doc.body.kind !== "news") && doc.content ? <>
           <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
           {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
           <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{plainMath(paragraph)}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
@@ -149,12 +157,19 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <button className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button> : null}
       </div>}
       {doc.advisory ? <AdvisoryDetails advisory={doc.advisory} /> : null}
-      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : doc.body ? m.articleBodyDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
+      <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.body && doc.body.kind !== "news" ? m.explainerDetail : doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : doc.body ? m.articleBodyDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
   </>;
 }
 
 // CISA's catalog record, shown in full: public data from the KEV catalog.
+/** Localized headings of an explanation's four parts (ADR 0064). */
+function partHeadings(m: Messages, kind: ArticleBody["kind"]): string[] {
+  return kind === "advisory"
+    ? [m.advisoryPartWhat, m.advisoryPartDetails, m.advisoryPartImpact, m.advisoryPartClosing]
+    : [m.paperPartWhat, m.paperPartDetails, m.paperPartImpact, m.paperPartClosing];
+}
+
 function AdvisoryDetails({ advisory: a }: { advisory: AdvisoryReading }) {
   const { locale, messages: m } = useI18n();
   const day = (value: string) => <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(value))}</time>;

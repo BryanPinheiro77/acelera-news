@@ -24,7 +24,8 @@ func (c *Client) WriteArticle(ctx context.Context, input articlebody.Request) (a
 	if input.Validate() != nil {
 		return articlebody.Response{}, "", &Failure{Code: "invalid_article_body_input"}
 	}
-	content, call, err := c.complete(ctx, "write", articlebody.PromptVersion, articlebody.Prompt, articlebody.ResponseSchema, input)
+	prompt, schema := input.Prompt()
+	content, call, err := c.complete(ctx, "write", input.Version, prompt, schema, input)
 	if err != nil {
 		if refusedBeforeSending(err) {
 			return articlebody.Response{}, "", errors.Join(articlebody.ErrNotSent, err)
@@ -34,7 +35,7 @@ func (c *Client) WriteArticle(ctx context.Context, input articlebody.Request) (a
 	if call.ReturnedModel != candidateModel {
 		return articlebody.Response{}, "", &Failure{Code: "unexpected_article_body_model"}
 	}
-	response, err := articlebody.Decode(strings.NewReader(content))
+	response, err := articlebody.DecodeFor(input.Version, strings.NewReader(content))
 	if err != nil {
 		return articlebody.Response{}, "", &Failure{Code: "invalid_article_body_output", cause: err}
 	}

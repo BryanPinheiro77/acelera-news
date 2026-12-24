@@ -31,19 +31,42 @@ export type ReadingDocument = {
   body?: ArticleBody;
 };
 
-/** AI-written retelling of a news story (ADR 0058), credited to its pages. */
+/**
+ * AI-written text credited to its pages: a news retelling (ADR 0058) or, for
+ * papers and advisories, an explanation whose paragraphs carry their part,
+ * 1 to 4, in order (ADR 0064).
+ */
 export type ArticleBody = {
+  kind: "news" | "paper" | "advisory";
   language: string;
   paragraphs: string[];
-  sources: { url: string; name: string; role: "original" | "corroborating" }[];
+  sections?: number[];
+  sources: { url: string; name: string; role: "original" | "corroborating" | "record" | "paper" }[];
 };
+
+const bodyRoles = ["original", "corroborating", "record", "paper"];
+
+// Explanations cover all four parts in order, one or two paragraphs each.
+function validSections(value: unknown, paragraphs: number): value is number[] {
+  if (!Array.isArray(value) || value.length !== paragraphs || paragraphs < 4) return false;
+  let last = 0, inPart = 0;
+  for (const part of value) {
+    inPart = part === last ? inPart + 1 : 1;
+    if (!Number.isInteger(part) || part < last || part > last + 1 || part < 1 || inPart > 2) return false;
+    last = part;
+  }
+  return last === 4;
+}
 
 // Mirrors the Go contract (articlebody): 3–8 paragraphs of at most 1,500
 // characters, 6,000 in total, in the locale of the displayed language.
 function parseBody(value: unknown, displayLanguage: string): ArticleBody | undefined {
   if (!value || typeof value !== "object") return undefined;
   const b = value as Record<string, unknown>;
+  const kind = b.kind ?? "news"; // Responses from before ADR 0064 carry no kind.
+  if (kind !== "news" && kind !== "paper" && kind !== "advisory") return undefined;
   if (!isLocale(b.language) || b.language !== bodyLocale(displayLanguage) || !Array.isArray(b.paragraphs) || !Array.isArray(b.sources)) return undefined;
+  if (kind === "news" ? b.sections !== undefined : !validSections(b.sections, b.paragraphs.length)) return undefined;
   if (b.paragraphs.length < 3 || b.paragraphs.length > 8 || b.sources.length < 1 || b.sources.length > 9) return undefined;
   let total = 0;
   for (const p of b.paragraphs as unknown[]) {
@@ -57,13 +80,14 @@ function parseBody(value: unknown, displayLanguage: string): ArticleBody | undef
   for (const raw of b.sources as unknown[]) {
     if (!raw || typeof raw !== "object") return undefined;
     const s = raw as Record<string, unknown>;
-    if (typeof s.url !== "string" || typeof s.name !== "string" || !s.name.trim() || (s.role !== "original" && s.role !== "corroborating")) return undefined;
+    if (typeof s.url !== "string" || typeof s.name !== "string" || !s.name.trim() || !bodyRoles.includes(s.role as string)) return undefined;
     let url: URL;
     try { url = new URL(s.url); } catch { return undefined; }
     if (url.protocol !== "https:" || url.username || url.password) return undefined;
-    sources.push({ url: url.href, name: s.name, role: s.role });
+    sources.push({ url: url.href, name: s.name, role: s.role as ArticleBody["sources"][number]["role"] });
   }
-  return { language: b.language, paragraphs: (b.paragraphs as string[]).map((p) => p.trim()), sources };
+  return { kind, language: b.language, paragraphs: (b.paragraphs as string[]).map((p) => p.trim()),
+    ...(kind === "news" ? {} : { sections: b.sections as number[] }), sources };
 }
 
 /** The locale a body is written in for a displayed language (see Go reading.bodyLanguage). */

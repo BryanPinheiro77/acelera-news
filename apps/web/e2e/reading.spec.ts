@@ -207,6 +207,29 @@ test("labels a translated title apart from a body written in that language", asy
   await expect(page.locator(".reading-prose p").first()).toHaveText("Parágrafo fictício um.");
 });
 
+test("an advisory explanation reads in parts above its record (ADR 0064)", async ({ page }) => {
+  await page.route("**/api/articles/4/reading*", async (route) => {
+    const response = await route.fetch();
+    const document = await response.json();
+    await route.fulfill({ response, json: {
+      ...document, status: "translated", display_language: "pt-BR", translation_kind: "machine", reason: "translation_matched",
+      content: { title: "Falha sintética", summary: "Resumo sintético do registro." },
+      body: { kind: "advisory", language: "pt-BR", sections: [1, 2, 3, 3, 4],
+        paragraphs: ["Explicação fictícia.", "Produto fictício.", "Risco fictício.", "Mais risco fictício.", "Ação fictícia."],
+        sources: [{ url: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", name: "Fictional catalog — UI fixture", role: "record" }] },
+    } });
+  });
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 2, name: "Explicação" })).toBeVisible();
+  await expect(page.getByText("Explicação gerada por IA a partir de")).toBeVisible();
+  const explanation = page.locator(".reading-prose").first();
+  const headings = explanation.locator("h3");
+  await expect(headings).toHaveText(["O que é a falha", "Quem é afetado", "Qual é o risco", "O que fazer"]);
+  await expect(explanation.locator("p")).toHaveCount(5);
+  // The record the explanation comes from still reads below it.
+  await expect(page.getByText("Resumo sintético do registro.")).toBeVisible();
+});
+
 test("feed offers a way back to the top after a long scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 700 });
   await page.goto("/feed");
