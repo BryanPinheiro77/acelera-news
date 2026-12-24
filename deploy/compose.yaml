@@ -8,6 +8,10 @@ x-api-image: &api-image
   image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag (rollout.sh does)}
   restart: unless-stopped
   networks: [internal]
+  # The Go commands write nothing to disk and need no privileges (ADR 0065).
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   postgres:
@@ -58,6 +62,9 @@ services:
     <<: *api-image
     entrypoint: ["/usr/local/bin/worker"]
     env_file: .env
+    # Bounds the worker with its PDF reader child (about 450 MB at most).
+    mem_limit: 1g
+    pids_limit: 256
     environment:
       WORKER_ADDR: 0.0.0.0:8081
     depends_on:
