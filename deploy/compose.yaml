@@ -3,8 +3,11 @@
 name: acelera-news
 
 # Logs go to the host journal, which keeps them on disk across deploys
-# (Docker's default json-file logs are deleted with the container). The VPS
-# journal is capped at 1 GB and 7 days; `docker compose logs` still works.
+# (Docker's default json-file logs are deleted with the container). Retention
+# is the host's journald setting, shared with the whole machine (now up to 7
+# days within 1 GB); Compose does not set it. `docker compose logs` still
+# works. One-off `docker compose run api` containers inherit this, so commands
+# that print secrets use `docker run --log-driver=none` instead (DEPLOY.md).
 x-logging: &logging
   driver: journald
   options:
