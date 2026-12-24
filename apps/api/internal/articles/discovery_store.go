@@ -65,12 +65,14 @@ const feedAt = `date_trunc('second', LEAST(COALESCE(a.published_at,
 
 // notGrouped keeps a story grouped under another published one out of feed
 // lists (ADR 0067); it stays readable by its own link.
-const notGrouped = `NOT EXISTS (SELECT 1 FROM story_duplicates g JOIN articles p ON p.id=g.primary_id
+const notGrouped = `NOT EXISTS (SELECT 1 FROM story_duplicates_current g JOIN articles p ON p.id=g.primary_id
 	WHERE g.article_id=a.id AND p.publication_status='published' AND p.evidence_status='passed')`
 
-// alsoIn lists the published reports grouped under a story as JSON.
-var alsoIn = `COALESCE((SELECT json_agg(json_build_object('id',x.id,'source_name',xs.name,'url',x.original_url) ORDER BY x.collected_at,x.id)
-	FROM (SELECT x.id,x.source_id,x.original_url,x.collected_at FROM story_duplicates g JOIN articles x ON x.id=g.article_id
+// alsoIn lists the published reports grouped under a story as JSON. Entries
+// carry only the internal ID and a bounded source name, so a page of cards
+// stays small whatever the reports' URLs are.
+var alsoIn = `COALESCE((SELECT json_agg(json_build_object('id',x.id,'source_name',left(xs.name,` + strconv.Itoa(maxAlsoInName) + `)) ORDER BY x.collected_at,x.id)
+	FROM (SELECT x.id,x.source_id,x.collected_at FROM story_duplicates_current g JOIN articles x ON x.id=g.article_id
 		WHERE g.primary_id=a.id AND x.publication_status='published' AND x.evidence_status='passed'
 		ORDER BY x.collected_at,x.id LIMIT ` + strconv.Itoa(MaxAlsoIn) + `) x JOIN sources xs ON xs.id=x.source_id),'[]')`
 

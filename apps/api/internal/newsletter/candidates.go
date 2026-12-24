@@ -64,7 +64,7 @@ func LoadCandidates(ctx context.Context, pool *pgxpool.Pool, cutoff time.Time) (
 		WHERE a.publication_status='published' AND a.evidence_status='passed'
 		AND btrim(a.display_summary)<>''
 		-- A story grouped under another published one (ADR 0067) is the same event.
-		AND NOT EXISTS (SELECT 1 FROM story_duplicates g JOIN articles pa ON pa.id=g.primary_id
+		AND NOT EXISTS (SELECT 1 FROM story_duplicates_current g JOIN articles pa ON pa.id=g.primary_id
 			WHERE g.article_id=a.id AND pa.publication_status='published' AND pa.evidence_status='passed')
 		AND d.content_type IN ('news','security-advisory')
 		AND p.first_published_at >= $1 AND p.first_published_at < $2

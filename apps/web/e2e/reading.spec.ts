@@ -392,9 +392,11 @@ test("groups another report of the same story under one card and lists it as als
   const card = page.locator(".article-row", { has: page.getByRole("heading", { name: /^Synthetic publication 04 —/ }) });
   const alsoIn = card.locator(".article-also-in");
   await expect(alsoIn).toContainText("Também em:");
-  await expect(alsoIn.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "https://www.infoq.com/news/synthetic-ui-fixture-44/");
+  await expect(alsoIn.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "/articles/44");
   // The grouped report stays readable by its own link and points back.
   await page.goto("/articles/44");
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 44 —/ })).toBeVisible();
-  await expect(page.locator(".article-also-in").getByRole("link")).toHaveAttribute("href", "https://www.infoq.com/news/synthetic-ui-fixture-4/");
+  await expect(page.locator(".article-also-in").getByRole("link")).toHaveAttribute("href", "/articles/4");
+  await page.locator(".article-also-in").getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
 });

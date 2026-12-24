@@ -6,7 +6,7 @@ export type Confirmation = "confirmed" | "reported" | "official";
 export function isConfirmation(value: unknown): value is Confirmation { return value === "confirmed" || value === "reported" || value === "official"; }
 
 /** Another source's report of the same story (ADR 0067). */
-export type AlsoIn = { id: number; source_name: string; url: string };
+export type AlsoIn = { id: number; source_name: string };
 
 /**
  * Keeps the well-formed grouped reports, at most five; a malformed one is
@@ -17,12 +17,9 @@ export function parseAlsoIn(value: unknown): AlsoIn[] | undefined {
   const out: AlsoIn[] = [];
   for (const entry of value.slice(0, 5)) {
     if (!entry || typeof entry !== "object") continue;
-    const { id, source_name: name, url } = entry as Record<string, unknown>;
-    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 || typeof name !== "string" || !name.trim() || typeof url !== "string") continue;
-    let parsed: URL;
-    try { parsed = new URL(url); } catch { continue; }
-    if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) continue;
-    out.push({ id, source_name: name, url: parsed.href });
+    const { id, source_name: name } = entry as Record<string, unknown>;
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 || typeof name !== "string" || !name.trim()) continue;
+    out.push({ id, source_name: name.slice(0, 80) });
   }
   return out.length > 0 ? out : undefined;
 }

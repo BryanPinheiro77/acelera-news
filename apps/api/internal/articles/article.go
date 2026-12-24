@@ -53,13 +53,17 @@ type Article struct {
 	AlsoIn []AlsoIn `json:"also_in,omitempty"`
 }
 
-// MaxAlsoIn bounds the grouped reports listed with a story.
-const MaxAlsoIn = 5
+// MaxAlsoIn bounds the grouped reports listed with a story, and
+// maxAlsoInName the characters of each source name, so the list adds a
+// bounded number of bytes to every card.
+const (
+	MaxAlsoIn     = 5
+	maxAlsoInName = 80
+)
 
-// AlsoIn is another source's report of the same story. URL is the source's
-// original link.
+// AlsoIn is another source's report of the same story, read at its internal
+// page, which links the original.
 type AlsoIn struct {
 	ID         int64  `json:"id"`
 	SourceName string `json:"source_name"`
-	URL        string `json:"url"`
 }

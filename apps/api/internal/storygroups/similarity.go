@@ -7,6 +7,8 @@ package storygroups
 
 import (
 	"math"
+	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -39,7 +41,9 @@ var stopwords = func() map[string]bool {
 
 // Tokens folds accents and case, splits on anything but letters and digits,
 // drops stopwords and one-letter words, and strips a plural "s" from longer
-// words so "ataques" matches "ataque".
+// words so "ataques" matches "ataque". A dot, comma or hyphen between two
+// digits stays inside the word, so versions such as "6.2" and identifiers
+// such as "2026-12345" remain whole.
 func Tokens(text string) []string {
 	var b strings.Builder
 	for _, r := range norm.NFD.String(text) {
@@ -48,13 +52,32 @@ func Tokens(text string) []string {
 		}
 		b.WriteRune(unicode.ToLower(r))
 	}
-	words := strings.FieldsFunc(b.String(), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+	folded := []rune(b.String())
+	var words []string
+	start := -1
+	for i, r := range folded {
+		inner := (r == '.' || r == ',' || r == '-') && i > 0 && i+1 < len(folded) &&
+			unicode.IsDigit(folded[i-1]) && unicode.IsDigit(folded[i+1])
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || (inner && start >= 0) {
+			if start < 0 {
+				start = i
+			}
+			continue
+		}
+		if start >= 0 {
+			words = append(words, string(folded[start:i]))
+			start = -1
+		}
+	}
+	if start >= 0 {
+		words = append(words, string(folded[start:]))
+	}
 	out := words[:0]
 	for _, w := range words {
 		if len([]rune(w)) < 2 || stopwords[w] {
 			continue
 		}
-		if len(w) > 4 && strings.HasSuffix(w, "s") {
+		if len(w) > 4 && strings.HasSuffix(w, "s") && !strings.ContainsFunc(w, unicode.IsDigit) {
 			w = w[:len(w)-1]
 		}
 		out = append(out, w)
@@ -62,9 +85,55 @@ func Tokens(text string) []string {
 	return out
 }
 
+// cveID matches CVE identifiers anywhere in a story's text.
+var cveID = regexp.MustCompile(`(?i)\bcve-\d{4}-\d{4,}\b`)
+
+// magnitudes follow a quantity, already without the plural "s" Tokens strips.
+var magnitudes = map[string]bool{"mil": true, "milhao": true, "milhoe": true, "bilhao": true, "bilhoe": true,
+	"trilhao": true, "trilhoe": true, "thousand": true, "million": true, "billion": true}
+
+// Identifiers are the words that name one specific thing: the title's words
+// with digits, such as a version, a model number or a year, and every CVE
+// identifier in the title or summary. Quantities are left out, because
+// reports round them differently: decimal commas ("2,45") and numbers before
+// a magnitude ("26 milhões"). Stories whose identifiers differ are different
+// events however alike their words read (see conflicts).
+func Identifiers(title, summary string) []string {
+	var ids []string
+	words := Tokens(title)
+	for i, w := range words {
+		quantity := strings.Contains(w, ",") || (i+1 < len(words) && magnitudes[words[i+1]])
+		if strings.ContainsFunc(w, unicode.IsDigit) && !quantity {
+			ids = append(ids, w)
+		}
+	}
+	for _, id := range cveID.FindAllString(title+" "+summary, -1) {
+		ids = append(ids, strings.ToLower(id))
+	}
+	return ids
+}
+
+// conflicts reports whether each side names an identifier the other lacks:
+// "GPT-6.2" against "GPT-6.3", or two different CVEs. One side naming more,
+// such as a version the other title omits, is no conflict.
+func conflicts(a, b []string) bool {
+	return missing(a, b) && missing(b, a)
+}
+
+func missing(from, in []string) bool {
+	for _, x := range from {
+		if !slices.Contains(in, x) {
+			return true
+		}
+	}
+	return false
+}
+
 // Text is a story's comparable text.
 type Text struct {
 	Title, Summary []string
+	// IDs are the story's Identifiers.
+	IDs []string
 }
 
 // Vectors weighs every story's words by their rarity across the given

@@ -3,7 +3,9 @@ package storygroups
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -114,7 +116,7 @@ func TestRunGroupsReportsAndTheFeedShowsOneCard(t *testing.T) {
 	store := articles.Store{Pool: pool}
 	feed := feedIDs(t, ctx, store)
 	if _, hidden := feed[2]; hidden || len(feed) != 4 || len(feed[1]) != 1 || feed[1][0].ID != 2 ||
-		feed[1][0].SourceName != "Synthetic outlet B" || feed[1][0].URL != "https://fixture.invalid/2" || feed[3] != nil {
+		feed[1][0].SourceName != "Synthetic outlet B" || feed[3] != nil {
 		t.Fatalf("%+v", feed)
 	}
 	// A second pass adds nothing and keeps the group.
@@ -140,5 +142,99 @@ func TestRunGroupsReportsAndTheFeedShowsOneCard(t *testing.T) {
 	}
 	if reading, err := store.ReadPublished(ctx, 2); err != nil || reading.AlsoIn != nil {
 		t.Fatalf("%+v %v", reading.AlsoIn, err)
+	}
+}
+
+// A link counts only while both stories keep the content they were compared
+// with; a changed story returns to the feed on its own.
+func TestChangedContentEndsTheGroup(t *testing.T) {
+	for name, changed := range map[string]int64{"duplicate": 2, "primary": 1} {
+		t.Run(name, func(t *testing.T) {
+			pool, ctx := isolated(t)
+			now := time.Now().UTC()
+			seed(t, pool, ctx, 1, "fixture-a", now.Add(-5*time.Hour), "Operadora fictícia Trenzal divulga vazamento de dados de clientes",
+				"A Trenzal informou que dados de clientes vazaram em um fornecedor.")
+			seed(t, pool, ctx, 2, "fixture-b", now.Add(-3*time.Hour), "Trenzal, operadora fictícia, confirma vazamento de dados de clientes",
+				"Dados de clientes da Trenzal foram expostos por um fornecedor, disse a empresa.")
+			if result, err := Run(ctx, pool, now); err != nil || result.Grouped != 1 {
+				t.Fatalf("%+v %v", result, err)
+			}
+			// The source rewrites the story into another event; verification
+			// publishes the new version again.
+			if _, err := pool.Exec(ctx, `UPDATE articles SET title='Trenzal anuncia nova rota fictícia', content_hash=decode(repeat('02',32),'hex') WHERE id=$1`, changed); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published', evidence_status='passed', withheld_reason='', display_summary=summary WHERE id=$1`, changed); err != nil {
+				t.Fatal(err)
+			}
+			store := articles.Store{Pool: pool}
+			feed := feedIDs(t, ctx, store)
+			if len(feed) != 2 || feed[1] != nil || feed[2] != nil {
+				t.Fatalf("both stories stand alone: %+v", feed)
+			}
+			for _, id := range []int64{1, 2} {
+				if reading, err := store.ReadPublished(ctx, id); err != nil || reading.AlsoIn != nil {
+					t.Fatalf("%d: %+v %v", id, reading.AlsoIn, err)
+				}
+			}
+			// The stale link is kept, so the story never joins another group.
+			if again, err := Run(ctx, pool, now); err != nil || again.Grouped != 0 {
+				t.Fatalf("%+v %v", again, err)
+			}
+		})
+	}
+}
+
+// Content that changes between reading and storing is never linked.
+func TestRunSkipsStoriesThatChangedSinceRead(t *testing.T) {
+	pool, ctx := isolated(t)
+	now := time.Now().UTC()
+	seed(t, pool, ctx, 1, "fixture-a", now.Add(-5*time.Hour), "Operadora fictícia Trenzal divulga vazamento de dados de clientes",
+		"A Trenzal informou que dados de clientes vazaram em um fornecedor.")
+	seed(t, pool, ctx, 2, "fixture-b", now.Add(-3*time.Hour), "Trenzal, operadora fictícia, confirma vazamento de dados de clientes",
+		"Dados de clientes da Trenzal foram expostos por um fornecedor, disse a empresa.")
+	stories, snapshots, err := load(ctx, pool, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	links, err := Group(ctx, stories)
+	if err != nil || len(links) != 1 {
+		t.Fatalf("%+v %v", links, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET content_hash=decode(repeat('02',32),'hex') WHERE id=2`); err != nil {
+		t.Fatal(err)
+	}
+	if grouped, err := insert(ctx, pool, links, snapshots); err != nil || grouped != 0 {
+		t.Fatalf("%d %v", grouped, err)
+	}
+}
+
+// Every grouped report adds a bounded entry to its card, whatever its URL or
+// source name.
+func TestAlsoInEntriesStayBounded(t *testing.T) {
+	pool, ctx := isolated(t)
+	now := time.Now().UTC()
+	long := strings.Repeat("Fonte com nome muito longo ", 40)
+	if _, err := pool.Exec(ctx, `UPDATE sources SET name=$1 WHERE id='fixture-b'`, long); err != nil {
+		t.Fatal(err)
+	}
+	seed(t, pool, ctx, 1, "fixture-a", now.Add(-5*time.Hour), "Operadora fictícia Trenzal divulga vazamento de dados de clientes",
+		"A Trenzal informou que dados de clientes vazaram em um fornecedor.")
+	seed(t, pool, ctx, 2, "fixture-b", now.Add(-3*time.Hour), "Trenzal, operadora fictícia, confirma vazamento de dados de clientes",
+		"Dados de clientes da Trenzal foram expostos por um fornecedor, disse a empresa.")
+	if _, err := pool.Exec(ctx, `UPDATE articles SET original_url='https://fixture.invalid/'||repeat('x',4000) WHERE id=2`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published', evidence_status='passed', withheld_reason='', display_summary=summary WHERE id=2;
+		UPDATE article_discovery SET content_version=2 WHERE article_id=2`); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Run(ctx, pool, now); err != nil || result.Grouped != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	entry := feedIDs(t, ctx, articles.Store{Pool: pool})[1]
+	encoded, err := json.Marshal(entry)
+	if err != nil || len(entry) != 1 || len([]rune(entry[0].SourceName)) != 80 || len(encoded) > 200 {
+		t.Fatalf("%d bytes: %s %v", len(encoded), encoded, err)
 	}
 }

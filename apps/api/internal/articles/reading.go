@@ -25,10 +25,11 @@ type PublishedReading struct {
 // groupReports lists the other published reports of the reading's story
 // group (ADR 0067): its primary, when the reading is grouped under one, and
 // the primary's grouped reports, first collected first.
-var groupReports = `COALESCE((SELECT json_agg(json_build_object('id',x.id,'source_name',xs.name,'url',x.original_url) ORDER BY x.collected_at,x.id)
-	FROM (SELECT x.id,x.source_id,x.original_url,x.collected_at FROM articles x
+var groupReports = `COALESCE((SELECT json_agg(json_build_object('id',x.id,'source_name',left(xs.name,` + strconv.Itoa(maxAlsoInName) + `)) ORDER BY x.collected_at,x.id)
+	FROM (SELECT x.id,x.source_id,x.collected_at
+		FROM (SELECT r.root AS id UNION SELECT g.article_id FROM story_duplicates_current g WHERE g.primary_id=r.root) m
+		JOIN articles x ON x.id=m.id
 		WHERE x.publication_status='published' AND x.evidence_status='passed' AND x.id<>a.id
-		AND (x.id=r.root OR x.id IN (SELECT g.article_id FROM story_duplicates g WHERE g.primary_id=r.root))
 		ORDER BY x.collected_at,x.id LIMIT ` + strconv.Itoa(MaxAlsoIn) + `) x JOIN sources xs ON xs.id=x.source_id),'[]')`
 
 // ReadPublished applies the same visibility boundary as the feed. Guessed IDs
@@ -40,7 +41,7 @@ func (s Store) ReadPublished(ctx context.Context, id int64) (PublishedReading, e
 	var reason string
 	err := s.Pool.QueryRow(ctx, `SELECT a.id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.content_version,a.content_hash,s.content_scope,p.metadata,a.display_summary<>a.summary,k.metadata,a.withheld_reason,`+groupReports+`
 	FROM articles a JOIN sources s ON s.id=a.source_id
-	CROSS JOIN LATERAL (SELECT COALESCE((SELECT g.primary_id FROM story_duplicates g JOIN articles gp ON gp.id=g.primary_id
+	CROSS JOIN LATERAL (SELECT COALESCE((SELECT g.primary_id FROM story_duplicates_current g JOIN articles gp ON gp.id=g.primary_id
 		WHERE g.article_id=a.id AND gp.publication_status='published' AND gp.evidence_status='passed'), a.id) AS root) r
 	LEFT JOIN paper_metadata p ON p.article_id=a.id AND p.content_version=a.content_version AND p.content_hash=a.content_hash AND a.source_id='arxiv'
 	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash AND a.source_id='cisa-kev'
