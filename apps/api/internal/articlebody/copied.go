@@ -15,6 +15,13 @@ const copyRun = 25
 // appears in a material. It catches verbatim reproduction the prompt forbids;
 // it cannot prove the prose is original or accurate.
 func Copied(paragraphs []string, materials []Material) bool {
+	return CopiedPassage(paragraphs, materials) != ""
+}
+
+// CopiedPassage returns the first copied run of copyRun words, lowercased and
+// stripped of punctuation, or "" when there is none. A rewrite request names
+// it so the model can avoid it (issue #175).
+func CopiedPassage(paragraphs []string, materials []Material) string {
 	seen := map[string]bool{}
 	for _, m := range materials {
 		words := normalizedWords(m.Text)
@@ -23,17 +30,17 @@ func Copied(paragraphs []string, materials []Material) bool {
 		}
 	}
 	if len(seen) == 0 {
-		return false
+		return ""
 	}
 	for _, p := range paragraphs {
 		words := normalizedWords(p)
 		for i := 0; i+copyRun <= len(words); i++ {
-			if seen[strings.Join(words[i:i+copyRun], " ")] {
-				return true
+			if run := strings.Join(words[i:i+copyRun], " "); seen[run] {
+				return run
 			}
 		}
 	}
-	return false
+	return ""
 }
 
 func normalizedWords(text string) []string {

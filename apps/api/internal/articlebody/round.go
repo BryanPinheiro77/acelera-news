@@ -65,8 +65,8 @@ type Round struct {
 }
 
 type Result struct {
-	Yielded, Stopped              bool
-	Selected, Written, Unwritable int
+	Yielded, Stopped                         bool
+	Selected, Written, Unwritable, Rewritten int
 }
 
 // budgetRefusal ends the round: later calls would meet the same limit.
@@ -187,6 +187,15 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			request.Version, request.Kind, request.Review, request.Summary = ExplainerVersion, c.Kind, exp.review, ""
 		}
 		response, model, err := writer.WriteArticle(ctx, request)
+		if err == nil && !response.Insufficient {
+			if passage := CopiedPassage(response.Paragraphs, materials); passage != "" {
+				// One rewrite in the same attempt, naming the copied passage
+				// (issue #175); a second copy fails as copied_text.
+				request.Avoid = passage
+				response, model, err = writer.WriteArticle(ctx, request)
+				result.Rewritten++
+			}
+		}
 		switch {
 		case err != nil && ctx.Err() != nil:
 			_ = r.Store.Finish(ctx, attempt, "failed", "canceled")

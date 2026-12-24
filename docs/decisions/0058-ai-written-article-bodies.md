@@ -190,6 +190,16 @@ blocked stories.
     tries (Bryan, 2026-12-23). An unreadable page costs no model call, so
     pages that stay unreadable (InfoQ's bot challenge) cost only fetches.
 
+- **Rewrite after a copy (issue #175, Bryan, 2026-12-23).** When the copy
+  guard rejects a text, the model is asked once more in the same attempt
+  (prompt version 4, and `explainer-v1` for ADR 0064). The request names the
+  copied run of 25 words in the `avoid` field, lowercased and without
+  punctuation, and asks for clearly different wording. A rewrite that passes
+  is saved; a second copy fails as `copied_text`, as before. The rewrite costs
+  one extra call, only when the guard fires. If the budget refuses the
+  rewrite before sending, the attempt is recorded `deferred` like any
+  refusal, although the first call was charged.
+
 ## Consequences
 
 - **Reading.** News pages read as complete stories in three languages, with

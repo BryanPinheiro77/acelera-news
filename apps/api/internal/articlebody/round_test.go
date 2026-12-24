@@ -186,11 +186,42 @@ func TestRoundRejectsCopiedBodies(t *testing.T) {
 	}}
 	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/5": page}}
 	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
-	if err != nil || result.Written != 0 {
-		t.Fatalf("%+v %v", result, err)
+	// Each language is asked once more, naming the copied passage, and still copies.
+	if err != nil || result.Written != 0 || result.Rewritten != 3 || len(writer.requests) != 6 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v requests=%d", result, err, len(writer.requests))
+	}
+	for i, r := range writer.requests {
+		if (i%2 == 1) != (r.Avoid != "") || r.Validate() != nil {
+			t.Fatalf("request %d avoid=%q", i, r.Avoid)
+		}
 	}
 	for _, a := range store.attempts {
 		if a.outcome != "failed" || a.reason != "copied_text" || a.saved != nil {
+			t.Fatalf("%+v", a)
+		}
+	}
+}
+
+// Issue #175: a rewrite that no longer copies is saved in the same attempt.
+func TestRoundRewritesACopiedBodyOnce(t *testing.T) {
+	page := story("original")
+	store := &fakeStore{candidates: []Candidate{candidate(9)}}
+	writer := &fakeWriter{respond: func(r Request) (Response, error) {
+		if r.Avoid == "" {
+			return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
+		}
+		return written(r)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/9": page}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 || result.Rewritten != 3 || len(writer.requests) != 6 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if avoid := writer.requests[1].Avoid; !strings.HasPrefix(avoid, "original fact 0 original fact 1") || len(strings.Fields(avoid)) != copyRun {
+		t.Fatalf("avoid %q", avoid)
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "written" {
 			t.Fatalf("%+v", a)
 		}
 	}

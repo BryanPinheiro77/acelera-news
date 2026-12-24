@@ -234,7 +234,7 @@ func run() error {
 			Pass: func(ctx context.Context) error {
 				result, err := round.Run(ctx)
 				slog.InfoContext(ctx, "article body round", "yielded", result.Yielded, "selected", result.Selected,
-					"written", result.Written, "unwritable", result.Unwritable, "stopped", result.Stopped)
+					"written", result.Written, "unwritable", result.Unwritable, "rewritten", result.Rewritten, "stopped", result.Stopped)
 				return err
 			},
 		})
