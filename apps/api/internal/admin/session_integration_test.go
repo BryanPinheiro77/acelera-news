@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/collection"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -289,5 +291,74 @@ func must(t *testing.T, err error) {
 	t.Helper()
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Issue #203: only checked items kept off the site in the last 7 days are
+// listed, newest first, with the source name and reason.
+func TestOverviewListsRecentlyWithheldItems(t *testing.T) {
+	pool, ctx := fixture(t)
+	store := articles.Store{Pool: pool}
+	source, err := sources.Find("infoq")
+	must(t, err)
+	must(t, store.AdmitSource(ctx, source))
+	var candidates []articles.Candidate
+	for i := range 5 {
+		candidates = append(candidates, articles.Candidate{ExternalID: fmt.Sprintf("synthetic-withheld-%d", i),
+			URL: fmt.Sprintf("https://www.infoq.com/news/synthetic-withheld-%d/", i), Title: fmt.Sprintf("Synthetic story %d.", i), Summary: "Synthetic summary.", Language: "en"})
+	}
+	_, err = store.Save(ctx, source.ID, candidates, time.Now().UTC(), 0, 0)
+	must(t, err)
+	set := func(entry, status, evidence, reason, age string) {
+		_, err := pool.Exec(ctx, `UPDATE articles SET publication_status=$2, evidence_status=$3, withheld_reason=$4,
+			collected_at=now()-$5::interval, display_summary=CASE WHEN $2='published' THEN summary END WHERE source_entry_id=$1`, entry, status, evidence, reason, age)
+		must(t, err)
+	}
+	set("synthetic-withheld-0", "withheld", "inconclusive", "out_of_scope", "2 hours")
+	set("synthetic-withheld-1", "withheld", "not_checked", "evidence_policy_pending", "1 hour") // Not checked yet.
+	set("synthetic-withheld-2", "withheld", "inconclusive", "retrieval_failure", "8 days")      // Too old.
+	set("synthetic-withheld-3", "published", "passed", "", "1 hour")
+	set("synthetic-withheld-4", "withheld", "failed", "contradictory_evidence", "1 hour")
+	view, err := ReadOverview(ctx, pool)
+	must(t, err)
+	if len(view.Withheld) != 2 || view.Withheld[0].Title != "Synthetic story 4." || view.Withheld[0].Reason != "contradictory_evidence" ||
+		view.Withheld[1].Reason != "out_of_scope" || view.Withheld[0].Source != source.Name ||
+		view.Withheld[0].URL != "https://www.infoq.com/news/synthetic-withheld-4/" || view.Withheld[0].CheckedAt != nil {
+		t.Fatalf("%+v", view.Withheld)
+	}
+}
+
+func TestOverviewBoundsWithheldListBytes(t *testing.T) {
+	pool, ctx := fixture(t)
+	store := articles.Store{Pool: pool}
+	source, err := sources.Find("infoq")
+	must(t, err)
+	must(t, store.AdmitSource(ctx, source))
+	// Admitted long titles and URLs full of '&', which JSON escapes to \u0026.
+	var feed strings.Builder
+	feed.WriteString(`<?xml version="1.0"?><rss version="2.0"><channel><title>Synthetic</title>`)
+	for i := range 100 {
+		fmt.Fprintf(&feed, `<item><guid>synthetic-long-%d</guid><title>%s</title><link>https://www.infoq.com/news/synthetic-long-%d/?q=%s</link><description>Synthetic.</description></item>`,
+			i, strings.Repeat("&amp;", 490), i, strings.Repeat("&amp;a", 1900))
+	}
+	feed.WriteString(`</channel></rss>`)
+	now := time.Now().UTC()
+	batch, err := collection.Parse([]byte(feed.String()), source, now)
+	must(t, err)
+	if len(batch.Items) != 100 {
+		t.Fatalf("parsed %d items, rejected %d", len(batch.Items), batch.Rejected)
+	}
+	_, err = store.Save(ctx, source.ID, batch.Items, now, 0, 0)
+	must(t, err)
+	_, err = pool.Exec(ctx, `UPDATE articles SET publication_status='withheld', evidence_status='inconclusive', withheld_reason='out_of_scope'`)
+	must(t, err)
+	view, err := ReadOverview(ctx, pool)
+	must(t, err)
+	list, err := json.Marshal(view.Withheld)
+	must(t, err)
+	whole, err := json.Marshal(view)
+	must(t, err)
+	if !view.WithheldPartial || len(view.Withheld) == 0 || len(view.Withheld) >= 100 || len(list) > MaxWithheldBytes || len(whole) > 1<<20 {
+		t.Fatalf("partial=%v items=%d list=%d whole=%d", view.WithheldPartial, len(view.Withheld), len(list), len(whole))
 	}
 }
