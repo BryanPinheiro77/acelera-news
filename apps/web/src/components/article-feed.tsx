@@ -11,10 +11,18 @@ import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 import { useReadingPreferences } from "./reading-preferences";
 import { markUnsafeToReload } from "@/lib/release-watch";
 
-function ArticleDate({ value, label }: { value: string | null; label: string }) {
+// Real feed rows render only in the browser, after the API request, so a time
+// can use the reader's own time zone without a hydration mismatch; synthetic
+// demonstration rows are prerendered and keep the date only. Catalog and
+// arXiv days, and source dates given without a time (stored at 00:00 UTC),
+// stay calendar dates: converting them would show the previous day west of UTC.
+function ArticleDate({ value, label, withTime = false }: { value: string | null; label: string; withTime?: boolean }) {
   const { locale } = useI18n();
   if (!value) return null;
-  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time></span>;
+  const date = new Date(value);
+  const dateOnly = !withTime || date.getTime() % 86_400_000 === 0;
+  const format: Intl.DateTimeFormatOptions = dateOnly ? { dateStyle: "medium", timeZone: "UTC" } : { dateStyle: "medium", timeStyle: "short" };
+  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, format).format(date)}</time></span>;
 }
 
 export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
@@ -245,7 +253,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   return (
     <li data-landing-reveal={revealOnScroll ? "" : undefined} className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : article.announced_at ? <ArticleDate value={article.announced_at} label={m.announcedOnArxiv} /> : <span>{m.missingDate}</span> : null}</div>
+        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} withTime={!demonstration} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : article.announced_at ? <ArticleDate value={article.announced_at} label={m.announcedOnArxiv} /> : <span>{m.missingDate}</span> : null}</div>
         <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
         }}>{plainMath(shown?.title ?? article.title)}</Link></Heading>
@@ -253,7 +261,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
         {article.partial_summary ? <p className="article-partial-note">{m.partialSummary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
-        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} withTime={!demonstration} /></div>
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>
