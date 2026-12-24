@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
+import { languageName } from "@/lib/i18n/language-names";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
 import { parseReading, type AdvisoryReading, type ArticleBody, type ReadingDocument } from "@/lib/reading-contract";
@@ -72,8 +73,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
   restoreFocusRef?: RefObject<Locale | null>;
 }) {
   const { locale, messages: m } = useI18n();
-  const names = new Intl.DisplayNames([locale], { type: "language" });
-  function languageName(value: string) { try { return names.of(value) ?? m.unknown; } catch { return m.unknown; } }
+  const nameOf = (value: string) => languageName(locale, value) ?? m.unknown;
   const autonyms = { "pt-BR": "Português", en: "English", es: "Español" };
   const switcher = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -107,7 +107,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.published_at || !doc.advisory ? <span>{m.published}: {doc.published_at ? <time dateTime={doc.published_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.published_at))}</time> : m.missingDate}</span>
           : <span>{m.catalogAdded} <time dateTime={doc.advisory.date_added}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.advisory.date_added))}</time></span>}
         {doc.source_updated_at ? <span>{m.updated} <time dateTime={doc.source_updated_at}>{new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(doc.source_updated_at))}</time></span> : null}
-        <span>{m.originalLanguage}: {languageName(doc.original_language)}</span>
+        <span>{m.originalLanguage}: {nameOf(doc.original_language)}</span>
         {doc.peer_reviewed ? <span>{m.peerReviewed}</span> : null}
         {doc.confirmation ? <span>{doc.confirmation === "confirmed" ? m.newsConfirmed : `${doc.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${doc.source_name}`}</span> : null}
       </div>
@@ -125,8 +125,8 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.body ? <>
           <h2 className="reading-scope">{doc.body.kind === "news" ? m.articleBodyScope : m.explainerScope}</h2>
           {/* The body is written in this language, not translated: only the title is. */}
-          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {languageName(doc.display_language)}</p>
-            : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {languageName(doc.original_language)}
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.titleMachineTranslation : m.titleHumanTranslation} {nameOf(doc.display_language)}</p>
+            : !doc.content ? <p className="reading-label">{m.titleOriginalLanguage}: {nameOf(doc.original_language)}
               {onRefresh && (doc.status === "queued" || doc.status === "pending" || doc.status === "failed") ? <> <button type="button" className="reading-recheck" onClick={onRefresh}>{m.checkReadingAgain}</button></> : null}</p> : null}
           <p className="reading-label">{doc.body.kind === "news" ? m.articleBodyLabel : m.explainerLabel}{" "}{doc.body.sources.map((source, index) => <Fragment key={source.url}>{index ? ", " : null}<a href={source.url} target="_blank" rel="noopener noreferrer">{source.name}<span className="sr-only"> ({m.sourceNewTab})</span></a></Fragment>)}</p>
           <div className="reading-prose" lang={doc.body.language}>{doc.body.paragraphs.map((paragraph, index) => {
@@ -139,7 +139,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {/* An explanation sits above the abstract or record it explains. */}
         {(!doc.body || doc.body.kind !== "news") && doc.content ? <>
           <h2 className="reading-scope">{doc.research || doc.scope === "research_abstract" ? doc.status === "translated" ? m.researchTranslatedAbstract : m.researchAbstract : m.summaryScope}</h2>
-          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {languageName(doc.display_language)}</p> : null}
+          {doc.status === "translated" ? <p className="reading-label">{preview ? m.demoTranslation : doc.translation_kind === "machine" ? m.machineTranslation : m.humanTranslation}: {nameOf(doc.display_language)}</p> : null}
           <div className="reading-prose" lang={doc.display_language}>{(doc.research?.abstract ?? doc.content.summary) ? (doc.research?.abstract ?? doc.content.summary).split(/\n\s*\n/).map((paragraph, index) => <p key={index}>{plainMath(paragraph)}</p>) : <p lang={locale}>{m.emptySummary}</p>}</div>
           {doc.partial_summary ? <p className="article-partial-note" lang={locale}>{m.partialSummary}</p> : null}
         </> : null}

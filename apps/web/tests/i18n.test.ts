@@ -32,3 +32,12 @@ test("all locales distinguish unavailable translation and failed reading from em
     assert.notEqual(messages.previewCountOne, messages.previewCount);
   }
 });
+
+test("language names are fixed strings, the same on the server and in every browser (#178)", async () => {
+  const { languageName } = await import("../src/lib/i18n/language-names.ts");
+  assert.equal(languageName("pt-BR", "en"), "inglês");
+  assert.equal(languageName("pt-BR", "pt-BR"), "português (Brasil)");
+  assert.equal(languageName("en", "pt-BR"), "Portuguese (Brazil)");
+  assert.equal(languageName("es", "es"), "español");
+  assert.equal(languageName("en", "und"), undefined);
+});
