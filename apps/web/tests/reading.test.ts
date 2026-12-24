@@ -197,6 +197,7 @@ test("reading metadata names the publication and keeps the reader's client addre
   assert.equal(await readingMetadata("http://api.invalid/", "0", "pt-BR", request), null);
   assert.equal(await readingMetadata("http://user:pw@api.invalid/", "1", "pt-BR", request), null);
   assert.equal(fetch.mock.callCount(), calls);
+});
 
 test("a pending body notice is kept only without a body", () => {
   const base = { id: 1, source_name: "Synthetic", original_url: "https://example.invalid/a", original_language: "en", original_title: "T", author: "",

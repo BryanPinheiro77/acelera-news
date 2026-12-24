@@ -372,6 +372,7 @@ test("names each reading page after its publication and keeps the shared image",
   // An unknown publication keeps the generic reading title.
   await page.goto("/articles/999999");
   await expect(page).toHaveTitle("Leitura: Acelera News");
+});
 
 test("says when a story's full text is still being prepared", async ({ page }) => {
   await page.goto("/articles/1");
