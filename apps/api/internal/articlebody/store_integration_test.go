@@ -248,6 +248,16 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("new copy rejections: %+v %v", got, err)
 	}
+	// A rewrite refused after a charged first call counts the same (#175).
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET reason='rewrite_refused' WHERE language='es' AND reason='copied_text'`); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
+		t.Fatalf("refused rewrites: %+v %v", got, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET reason='copied_text' WHERE reason='rewrite_refused'`); err != nil {
+		t.Fatal(err)
+	}
 
 	// Unreadable pages before publisher redirects were followed, relabeled by
 	// migration 033, no longer use attempts either; later ones still do.

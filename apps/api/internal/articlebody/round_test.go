@@ -186,11 +186,42 @@ func TestRoundRejectsCopiedBodies(t *testing.T) {
 	}}
 	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/5": page}}
 	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
-	if err != nil || result.Written != 0 {
-		t.Fatalf("%+v %v", result, err)
+	// Each language is asked once more, naming the copied passage, and still copies.
+	if err != nil || result.Written != 0 || result.Rewritten != 3 || len(writer.requests) != 6 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v requests=%d", result, err, len(writer.requests))
+	}
+	for i, r := range writer.requests {
+		if (i%2 == 1) != (r.Avoid != "") || r.Validate() != nil {
+			t.Fatalf("request %d avoid=%q", i, r.Avoid)
+		}
 	}
 	for _, a := range store.attempts {
 		if a.outcome != "failed" || a.reason != "copied_text" || a.saved != nil {
+			t.Fatalf("%+v", a)
+		}
+	}
+}
+
+// Issue #175: a rewrite that no longer copies is saved in the same attempt.
+func TestRoundRewritesACopiedBodyOnce(t *testing.T) {
+	page := story("original")
+	store := &fakeStore{candidates: []Candidate{candidate(9)}}
+	writer := &fakeWriter{respond: func(r Request) (Response, error) {
+		if r.Avoid == "" {
+			return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
+		}
+		return written(r)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/9": page}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 || result.Rewritten != 3 || len(writer.requests) != 6 || len(store.attempts) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if avoid := writer.requests[1].Avoid; !strings.HasPrefix(avoid, "original fact 0 original fact 1") || len(strings.Fields(avoid)) != copyRun {
+		t.Fatalf("avoid %q", avoid)
+	}
+	for _, a := range store.attempts {
+		if a.outcome != "written" {
 			t.Fatalf("%+v", a)
 		}
 	}
@@ -506,5 +537,51 @@ func TestRoundRecordsAnAdvisoryWithoutAUsableRecord(t *testing.T) {
 	}
 	if len(writer.requests) != 0 || len(store.attempts) != 3 || store.attempts[0].outcome != "unavailable" || store.attempts[0].reason != "no_record" {
 		t.Fatalf("%+v %+v", writer.requests, store.attempts)
+	}
+}
+
+// PR Reviewer (#175): a rewrite refused before sending still counts, because
+// the first call was sent, and it stops the round like any budget refusal.
+func TestRoundCountsAnAttemptWhoseRewriteWasRefused(t *testing.T) {
+	page := story("original")
+	store := &fakeStore{candidates: []Candidate{candidate(30), candidate(31)}}
+	writer := &fakeWriter{respond: func(r Request) (Response, error) {
+		if r.Avoid != "" {
+			return Response{}, fmt.Errorf("synthetic: %w", ErrNotSent)
+		}
+		return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/30": page, "https://outlet.invalid/31": page}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 2 || len(store.attempts) != 1 {
+		t.Fatalf("%+v %v requests=%d attempts=%d", result, err, len(writer.requests), len(store.attempts))
+	}
+	if a := store.attempts[0]; a.outcome != "failed" || a.reason != "rewrite_refused" {
+		t.Fatalf("%+v", a)
+	}
+}
+
+// A copied run of long words is cut to the request bound before the rewrite.
+func TestRoundBoundsTheAvoidedPassage(t *testing.T) {
+	word := strings.Repeat("a", 41)
+	var long strings.Builder
+	for i := 0; i < 40; i++ {
+		fmt.Fprintf(&long, "%s%d ", word, i)
+	}
+	page := long.String()
+	store := &fakeStore{candidates: []Candidate{candidate(32)}}
+	writer := &fakeWriter{respond: func(r Request) (Response, error) {
+		if r.Avoid == "" {
+			return Response{Paragraphs: []string{page[:1400], "two.", "three."}}, nil
+		}
+		return written(r)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/32": page}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || result.Written != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if r := writer.requests[1]; r.Avoid == "" || len([]rune(r.Avoid)) > maxAvoidRunes || r.Validate() != nil {
+		t.Fatalf("avoid of %d runes, valid=%v", len([]rune(r.Avoid)), r.Validate())
 	}
 }

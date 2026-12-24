@@ -65,8 +65,8 @@ type Round struct {
 }
 
 type Result struct {
-	Yielded, Stopped              bool
-	Selected, Written, Unwritable int
+	Yielded, Stopped                         bool
+	Selected, Written, Unwritable, Rewritten int
 }
 
 // budgetRefusal ends the round: later calls would meet the same limit.
@@ -187,10 +187,27 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 			request.Version, request.Kind, request.Review, request.Summary = ExplainerVersion, c.Kind, exp.review, ""
 		}
 		response, model, err := writer.WriteArticle(ctx, request)
+		rewriting := false
+		if err == nil && !response.Insufficient {
+			if passage := CopiedPassage(response.Paragraphs, materials); passage != "" {
+				// One rewrite in the same attempt, naming the copied passage
+				// (issue #175); a second copy fails as copied_text.
+				request.Avoid, rewriting = fitRunes(passage, maxAvoidRunes), true
+				response, model, err = writer.WriteArticle(ctx, request)
+				result.Rewritten++
+			}
+		}
 		switch {
 		case err != nil && ctx.Err() != nil:
 			_ = r.Store.Finish(ctx, attempt, "failed", "canceled")
 			return false, ctx.Err()
+		case rewriting && errors.Is(err, ErrNotSent):
+			// The first call was sent and charged, so this attempt counts
+			// toward MaxAttempts even though the rewrite was refused.
+			if finishErr := r.Store.Finish(ctx, attempt, "failed", "rewrite_refused"); finishErr != nil {
+				return false, finishErr
+			}
+			return true, nil
 		case errors.Is(err, ErrNotSent):
 			// Nothing reached the provider: retry later without using an attempt.
 			if finishErr := r.Store.Finish(ctx, attempt, "deferred", "budget_refused"); finishErr != nil {
@@ -366,6 +383,17 @@ func (r Round) explanationMaterials(ctx context.Context, c Candidate, exp explan
 		out = append(out, Material{Role: RolePaper, URL: exp.paperURL, Text: fitBytes(text, MaxMaterialBytes-len(exp.record))})
 	}
 	return out
+}
+
+// maxAvoidRunes keeps a rewrite request within Request.Validate's bound.
+const maxAvoidRunes = 1000
+
+// fitRunes truncates text to at most limit runes.
+func fitRunes(text string, limit int) string {
+	if utf8.RuneCountInString(text) <= limit {
+		return text
+	}
+	return string([]rune(text)[:limit])
 }
 
 // minMaterialRunes mirrors evidenceretrieval.MinMaterialRunes.

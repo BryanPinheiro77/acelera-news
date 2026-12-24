@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	PromptVersion    = "article-body-v3"
+	PromptVersion    = "article-body-v4"
 	ExplainerVersion = "explainer-v1"
 	MinParagraphs    = 3
 	MaxParagraphs    = 8
@@ -97,14 +97,17 @@ type Material struct {
 }
 
 type Request struct {
-	Version    string     `json:"version"`
-	Kind       string     `json:"kind,omitempty"`
-	Language   string     `json:"language"`
-	Title      string     `json:"title"`
-	Summary    string     `json:"summary"`
-	SourceName string     `json:"source_name"`
-	Review     string     `json:"review,omitempty"`
-	Materials  []Material `json:"materials"`
+	Version    string `json:"version"`
+	Kind       string `json:"kind,omitempty"`
+	Language   string `json:"language"`
+	Title      string `json:"title"`
+	Summary    string `json:"summary"`
+	SourceName string `json:"source_name"`
+	Review     string `json:"review,omitempty"`
+	// Avoid is a passage the previous answer copied from the materials; the
+	// model writes again without it (issue #175).
+	Avoid     string     `json:"avoid,omitempty"`
+	Materials []Material `json:"materials"`
 }
 
 // Response holds the written paragraphs. Sections, for explanations only,
@@ -134,7 +137,7 @@ func supportedLanguage(language string) bool {
 
 func (r Request) Validate() error {
 	if !supportedLanguage(r.Language) || !text(r.Title, 1, 500) ||
-		!text(r.Summary, 0, 1300) || !text(r.SourceName, 1, 200) || len(r.Materials) < 1 || len(r.Materials) > MaxMaterials {
+		!text(r.Summary, 0, 1300) || !text(r.SourceName, 1, 200) || !text(r.Avoid, 0, 1000) || len(r.Materials) < 1 || len(r.Materials) > MaxMaterials {
 		return ErrRequest
 	}
 	switch {

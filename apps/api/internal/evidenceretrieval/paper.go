@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
-	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -29,7 +28,7 @@ var errNotPaperPage = errors.New("not an arXiv HTML page")
 
 // arxivGate spaces every direct request this process makes to arXiv, from
 // any reader: paper pages, evidence pages and story links.
-var arxivGate = &gate{interval: ArxivInterval}
+var arxivGate = newGate(ArxivInterval)
 
 // hostGate returns the gate for a URL's host, or nil when it has none.
 func hostGate(rawURL string) *gate {
@@ -43,17 +42,27 @@ func hostGate(rawURL string) *gate {
 	return nil
 }
 
+// gate admits one request per interval. Its turn is a one-slot channel, so a
+// queued caller can give up on cancellation while another waits its turn.
 type gate struct {
-	mu       sync.Mutex
-	next     time.Time
+	turn     chan struct{}
+	next     time.Time // Guarded by holding turn.
 	interval time.Duration
+}
+
+func newGate(interval time.Duration) *gate {
+	return &gate{turn: make(chan struct{}, 1), interval: interval}
 }
 
 // wait blocks until the interval since the previous request has passed, and
 // reserves the next slot. Callers queue in turn.
 func (g *gate) wait(ctx context.Context) error {
-	g.mu.Lock()
-	defer g.mu.Unlock()
+	select {
+	case g.turn <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-g.turn }()
 	if delay := time.Until(g.next); delay > 0 {
 		timer := time.NewTimer(delay)
 		defer timer.Stop()
