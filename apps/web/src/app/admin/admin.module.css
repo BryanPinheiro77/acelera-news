@@ -32,3 +32,11 @@
 .tableWrap th, .tableWrap td { padding: 0.6rem 1rem; text-align: left; border-top: 1px solid var(--line); white-space: nowrap; }
 .tableWrap th { font-weight: 600; color: var(--muted); }
 .tableWrap td:not(:first-child), .tableWrap th:not(:first-child) { font-variant-numeric: tabular-nums; }
+
+.group { margin-block-end: 0.75rem; border: 1px solid var(--line); border-radius: var(--radius-control); }
+.group summary { display: flex; justify-content: space-between; gap: 1rem; padding: 0.75rem 1rem; cursor: pointer; font-weight: 600; }
+.group summary span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.group[open] summary { border-block-end: 1px solid var(--line); }
+.group .tableWrap { margin: 0; border: 0; border-radius: 0; }
+.group td:first-child { white-space: normal; min-width: min(28rem, 70vw); }
+.group td a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-import type { Counts, Overview } from "@/lib/admin";
+import type { Counts, Overview, WithheldItem } from "@/lib/admin";
 import { logoutAdmin } from "./actions";
 import styles from "./admin.module.css";
 
@@ -8,11 +8,14 @@ const reasons: Record<string, string> = {
   partial_summary: "Resumo parcial",
   plain: "Confirmada",
   offline_policy_satisfied: "Aprovada na checagem",
-  retrieval_failure: "Sem evidência encontrada",
+  retrieval_failure: "Falha na busca de evidência",
   insufficient_evidence: "Evidência insuficiente",
   contradictory_evidence: "Contradita",
   out_of_scope: "Fora de tecnologia",
   provider_failure: "Falha do provedor",
+  invalid_extraction_output: "Resposta inválida da IA",
+  invalid_assessment_output: "Avaliação inválida da IA",
+  display_changed: "Resumo mudou",
   budget_exhausted: "Orçamento esgotado",
 };
 const languages: Record<string, string> = { "pt-BR": "Português", en: "Inglês", es: "Espanhol" };
@@ -38,6 +41,37 @@ function Breakdown({ title, counts, labels = reasons, empty = "Nada no período.
       {entries.map(([key, value]) => <div key={key}><dt>{labels[key] ?? key}</dt><dd>{number.format(value)}</dd></div>)}
     </dl>}
   </div>;
+}
+
+// Source titles are untrusted text: React renders them as text, and only
+// https links are offered.
+function safeURL(value: string) {
+  try {
+    return new URL(value).protocol === "https:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function Withheld({ items }: { items: WithheldItem[] }) {
+  if (items.length === 0) return <p className={styles.note}>Nada retido nos últimos 7 dias.</p>;
+  const groups = new Map<string, WithheldItem[]>();
+  for (const item of items) groups.set(item.reason, [...(groups.get(item.reason) ?? []), item]);
+  return <>{[...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([reason, list]) => <details key={reason} className={styles.group}>
+    <summary>{reasons[reason] ?? reason} <span>{number.format(list.length)}</span></summary>
+    <div className={styles.tableWrap}>
+      <table>
+        <thead><tr><th scope="col">Título</th><th scope="col">Fonte</th><th scope="col">Coleta</th><th scope="col">Checagem</th></tr></thead>
+        <tbody>{list.map((item) => {
+          const url = safeURL(item.url);
+          return <tr key={item.id}>
+            <td>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</td>
+            <td>{item.source}</td><td>{when(item.collected_at)}</td><td>{when(item.checked_at)}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+  </details>)}</>;
 }
 
 function Stat({ label, value, detail }: { label: string; value: string; detail?: React.ReactNode }) {
@@ -90,6 +124,12 @@ export function Dashboard({ data }: { data: Overview }) {
         <Breakdown title="Traduções por idioma" counts={data.stored_translations} labels={languages} empty="Nenhuma ainda." />
         <Breakdown title="Textos completos por idioma" counts={data.article_bodies} labels={languages} empty="Nenhum ainda." />
       </div>
+    </section>
+
+    <section aria-labelledby="admin-withheld">
+      <h2 id="admin-withheld">Retidas (7 dias)</h2>
+      <p className={styles.note}>Itens checados e mantidos fora do site, por motivo; os mais recentes primeiro{data.withheld_7d.length >= 300 ? ", limitados a 300" : ""}. Os links abrem a fonte original.</p>
+      <Withheld items={data.withheld_7d} />
     </section>
 
     <section aria-labelledby="admin-cost">

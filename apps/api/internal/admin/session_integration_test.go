@@ -291,3 +291,37 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+// Issue #203: only checked items kept off the site in the last 7 days are
+// listed, newest first, with the source name and reason.
+func TestOverviewListsRecentlyWithheldItems(t *testing.T) {
+	pool, ctx := fixture(t)
+	store := articles.Store{Pool: pool}
+	source, err := sources.Find("infoq")
+	must(t, err)
+	must(t, store.AdmitSource(ctx, source))
+	var candidates []articles.Candidate
+	for i := range 5 {
+		candidates = append(candidates, articles.Candidate{ExternalID: fmt.Sprintf("synthetic-withheld-%d", i),
+			URL: fmt.Sprintf("https://www.infoq.com/news/synthetic-withheld-%d/", i), Title: fmt.Sprintf("Synthetic story %d.", i), Summary: "Synthetic summary.", Language: "en"})
+	}
+	_, err = store.Save(ctx, source.ID, candidates, time.Now().UTC(), 0, 0)
+	must(t, err)
+	set := func(entry, status, evidence, reason, age string) {
+		_, err := pool.Exec(ctx, `UPDATE articles SET publication_status=$2, evidence_status=$3, withheld_reason=$4,
+			collected_at=now()-$5::interval, display_summary=CASE WHEN $2='published' THEN summary END WHERE source_entry_id=$1`, entry, status, evidence, reason, age)
+		must(t, err)
+	}
+	set("synthetic-withheld-0", "withheld", "inconclusive", "out_of_scope", "2 hours")
+	set("synthetic-withheld-1", "withheld", "not_checked", "evidence_policy_pending", "1 hour") // Not checked yet.
+	set("synthetic-withheld-2", "withheld", "inconclusive", "retrieval_failure", "8 days")      // Too old.
+	set("synthetic-withheld-3", "published", "passed", "", "1 hour")
+	set("synthetic-withheld-4", "withheld", "failed", "contradictory_evidence", "1 hour")
+	view, err := ReadOverview(ctx, pool)
+	must(t, err)
+	if len(view.Withheld) != 2 || view.Withheld[0].Title != "Synthetic story 4." || view.Withheld[0].Reason != "contradictory_evidence" ||
+		view.Withheld[1].Reason != "out_of_scope" || view.Withheld[0].Source != source.Name ||
+		view.Withheld[0].URL != "https://www.infoq.com/news/synthetic-withheld-4/" || view.Withheld[0].CheckedAt != nil {
+		t.Fatalf("%+v", view.Withheld)
+	}
+}

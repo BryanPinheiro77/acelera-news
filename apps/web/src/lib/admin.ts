@@ -42,6 +42,7 @@ export type Counts = Record<string, number>;
 export type Subscriber = { email: string; state: "active" | "pending"; created_at: string; confirmed_at: string | null };
 export type SourceActivity = { id: string; name: string; collected_7d: number; published_7d: number; last_collected_at: string | null };
 export type ProviderTotals = { operation: string; attempts: number; succeeded: number; failed: number; possibly_sent: number; estimated_charge_usd_nanos: string };
+export type WithheldItem = { id: number; source: string; title: string; url: string; reason: string; collected_at: string; checked_at: string | null };
 type Money = { estimated_used_usd_nanos: number; remaining_usd_nanos: number };
 export type Overview = {
   newsletter: { active: number; pending: number; canceled: number; last_edition_at: string | null; deliveries_accepted_30d: number; deliveries_rejected_30d: number; subscribers: Subscriber[] };
@@ -49,6 +50,7 @@ export type Overview = {
   sources: SourceActivity[];
   stored_translations: Counts;
   article_bodies: Counts;
+  withheld_7d: WithheldItem[];
   pipeline_24h: {
     verification: Counts; publication: Counts; translation: Counts; collection: Counts;
     provider_attempts: ProviderTotals[];
@@ -64,7 +66,7 @@ export function isOverview(value: unknown): value is Overview {
   if (!isRecord(value) || !isRecord(value.newsletter) || !isRecord(value.articles) || !isRecord(value.pipeline_24h)) return false;
   const pipeline = value.pipeline_24h;
   return Array.isArray(value.newsletter.subscribers) && Array.isArray(value.sources) &&
-    isRecord(value.stored_translations) && isRecord(value.article_bodies) &&
+    isRecord(value.stored_translations) && isRecord(value.article_bodies) && Array.isArray(value.withheld_7d) &&
     Array.isArray(pipeline.provider_attempts) && isRecord(pipeline.allowances_as_of_utc) &&
     isRecord(pipeline.verification) && isRecord(pipeline.publication) && isRecord(pipeline.translation);
 }

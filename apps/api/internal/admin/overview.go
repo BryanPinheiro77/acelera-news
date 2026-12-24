@@ -13,6 +13,9 @@ import (
 // MaxSubscribers bounds the listed newsletter subscribers; counts stay exact.
 const MaxSubscribers = 500
 
+// MaxWithheld bounds the listed withheld items (issue #203).
+const MaxWithheld = 300
+
 type Overview struct {
 	Newsletter   Newsletter       `json:"newsletter"`
 	Articles     Articles         `json:"articles"`
@@ -20,6 +23,19 @@ type Overview struct {
 	Translations map[string]int64 `json:"stored_translations"`
 	Bodies       map[string]int64 `json:"article_bodies"`
 	Pipeline     opsreport.Report `json:"pipeline_24h"`
+	Withheld     []WithheldItem   `json:"withheld_7d"`
+}
+
+// WithheldItem is a checked item kept off the site. Title and URL come from
+// the source: untrusted text for display only.
+type WithheldItem struct {
+	ID          int64      `json:"id"`
+	Source      string     `json:"source"`
+	Title       string     `json:"title"`
+	URL         string     `json:"url"`
+	Reason      string     `json:"reason"`
+	CollectedAt time.Time  `json:"collected_at"`
+	CheckedAt   *time.Time `json:"checked_at"`
 }
 
 type Newsletter struct {
@@ -76,6 +92,9 @@ func ReadOverview(ctx context.Context, pool *pgxpool.Pool) (Overview, error) {
 		return Overview{}, ErrUnavailable
 	}
 	if err := readArticles(ctx, tx, &view); err != nil {
+		return Overview{}, ErrUnavailable
+	}
+	if err := readWithheld(ctx, tx, &view); err != nil {
 		return Overview{}, ErrUnavailable
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -155,6 +174,29 @@ func readArticles(ctx context.Context, tx pgx.Tx, view *Overview) error {
 			s.Name = source.Name
 		}
 		return s, err
+	})
+	return err
+}
+
+// readWithheld lists the newest items collected in the last 7 days whose
+// check kept them off the site, most recently collected first. Items still
+// waiting for a check are not listed.
+func readWithheld(ctx context.Context, tx pgx.Tx, view *Overview) error {
+	rows, err := tx.Query(ctx, `SELECT a.id, a.source_id, a.title, a.original_url, a.withheld_reason, a.collected_at, vr.completed_at
+		FROM articles a LEFT JOIN verification_results vr ON vr.attempt_id = a.last_verification_attempt_id
+		WHERE a.publication_status IN ('withheld', 'withdrawn') AND a.withheld_reason <> 'evidence_policy_pending'
+			AND a.collected_at > now() - interval '7 days'
+		ORDER BY a.collected_at DESC, a.id DESC LIMIT $1`, MaxWithheld)
+	if err != nil {
+		return err
+	}
+	view.Withheld, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (WithheldItem, error) {
+		var w WithheldItem
+		err := row.Scan(&w.ID, &w.Source, &w.Title, &w.URL, &w.Reason, &w.CollectedAt, &w.CheckedAt)
+		if source, findErr := sources.Find(w.Source); findErr == nil {
+			w.Source = source.Name
+		}
+		return w, err
 	})
 	return err
 }
