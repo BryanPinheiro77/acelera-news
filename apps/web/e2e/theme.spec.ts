@@ -40,7 +40,7 @@ test("theme reveal keeps landing and feed geometry stable and preserves preferen
     await page.goto(path);
     await page.evaluate(async () => { await document.fonts.ready; });
     if (path === "/feed") await expect(page.locator(".article-row").first()).toBeVisible();
-    await page.locator(".account-menu > summary").click();
+    await page.locator(".theme-menu > summary").click();
     const heading = page.getByRole("heading", { level: 1 }).first();
     const before = await heading.boundingBox();
     const scrollBefore = await page.evaluate(() => scrollY);
@@ -82,7 +82,7 @@ test("theme interruption releases snapshots on resize, hidden tabs, reduction an
     };
   });
   await page.goto("/");
-  await page.locator(".account-menu > summary").click();
+  await page.locator(".theme-menu > summary").click();
   for (const interruption of ["resize", "hidden", "reduce", "navigate"]) {
     if (interruption === "navigate") await page.emulateMedia({ reducedMotion: "no-preference" });
     const next = await page.evaluate(() => {
@@ -112,7 +112,7 @@ test("theme interruption releases snapshots on resize, hidden tabs, reduction an
 test("theme fallback works without view transitions", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(document, "startViewTransition", { value: undefined, configurable: true }));
   await page.goto("/");
-  await page.locator(".account-menu > summary").click();
+  await page.locator(".theme-menu > summary").click();
   await page.locator('[data-theme-option="dark"]').click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(page.locator("html")).not.toHaveClass(/theme-reveal-active/);
