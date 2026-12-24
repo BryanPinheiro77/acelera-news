@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseReading } from "../src/lib/reading-contract.ts";
+import { parseReading, relatedSelection } from "../src/lib/reading-contract.ts";
 import { forwardReading, readingMetadata } from "../src/lib/article-upstream.ts";
 
 const original = {
@@ -219,4 +219,22 @@ test("the reader keeps grouped reports of the same story", () => {
   const report = { id: 2, source_name: "Synthetic B" };
   assert.deepEqual(parseReading({ ...base, also_in: [report, { id: 3.5, source_name: "C" }] }).also_in, [report]);
   assert.equal(parseReading(base).also_in, undefined);
+});
+
+test("related publications follow the reading's area and known topics", () => {
+  assert.deepEqual(relatedSelection("news", ["security", "ai", "ai", "unknown-topic"]), { area: "news", topics: ["ai", "security"] });
+  assert.deepEqual(relatedSelection("security-advisory", ["security"]), { area: "news", topics: ["security"] });
+  assert.deepEqual(relatedSelection("paper", ["science"]), { area: "papers", topics: ["science"] });
+  assert.equal(relatedSelection("unknown", ["ai"]), undefined);
+  assert.equal(relatedSelection("news", []), undefined);
+  assert.equal(relatedSelection("news", "ai"), undefined);
+  assert.equal(relatedSelection(undefined, undefined), undefined);
+  // The proxy and the browser both parse the reading: the projection keeps it.
+  const base = { id: 1, source_name: "Synthetic", original_url: "https://example.invalid/a", original_language: "en", original_title: "T", author: "",
+    published_at: null, source_updated_at: null, content_version: 1, scope: "title_summary", status: "original", reason: "", target_language: "",
+    display_language: "en", original_available: true, translation_kind: "", content: { title: "T", summary: "S" } };
+  const once = parseReading({ ...base, content_type: "news", topics: ["web", "ai", "x"] });
+  assert.deepEqual([once.content_type, once.topics], ["news", ["ai", "web"]]);
+  assert.deepEqual(parseReading(JSON.parse(JSON.stringify(once))).topics, ["ai", "web"]);
+  assert.equal(parseReading({ ...base, content_type: "unknown", topics: ["ai"] }).topics, undefined);
 });

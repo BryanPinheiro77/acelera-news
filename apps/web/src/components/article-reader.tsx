@@ -6,10 +6,11 @@ import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon, ClockIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
 import { AlsoInSources } from "./also-in";
+import { RelatedStories } from "./related-stories";
 import { languageName } from "@/lib/i18n/language-names";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
-import { parseReading, type AdvisoryReading, type ArticleBody, type ReadingDocument } from "@/lib/reading-contract";
+import { parseReading, relatedSelection, type AdvisoryReading, type ArticleBody, type ReadingDocument } from "@/lib/reading-contract";
 import type { Messages } from "@/lib/i18n/messages";
 
 export function ArticleReader({ id }: { id: number }) {
@@ -75,6 +76,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
 }) {
   const { locale, messages: m } = useI18n();
   const nameOf = (value: string) => languageName(locale, value) ?? m.unknown;
+  const related = relatedSelection(doc.content_type, doc.topics);
   const autonyms = { "pt-BR": "Português", en: "English", es: "Español" };
   const switcher = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -169,6 +171,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       {doc.advisory ? <AdvisoryDetails advisory={doc.advisory} /> : null}
       <details className="reading-context"><summary>{m.aboutReading}<ChevronDownIcon aria-hidden="true" /></summary><p>{doc.body && doc.body.kind !== "news" ? m.explainerDetail : doc.research || doc.scope === "research_abstract" ? m.researchAbstractDetail : doc.body ? m.articleBodyDetail : m.summaryScopeDetail}</p>{!preview ? <p>{m.readingContext}</p> : null}</details>
     </article>
+    {!preview && related ? <RelatedStories id={doc.id} selection={related} /> : null}
   </>;
 }
 

@@ -400,3 +400,22 @@ test("groups another report of the same story under one card and lists it as als
   await page.locator(".article-also-in").getByRole("link").click();
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
 });
+
+test("lists recent publications on the reading's topics and hides the list when they fail", async ({ page }) => {
+  await page.goto("/articles/4");
+  const related = page.getByRole("region", { name: "Leia também" });
+  const links = related.getByRole("link");
+  await expect(links).toHaveCount(3);
+  for (const href of await links.evaluateAll((elements) => elements.map((element) => element.getAttribute("href")))) {
+    expect(href).toMatch(/^\/articles\/\d+$/);
+    expect(href).not.toBe("/articles/4");
+  }
+  const [first] = await links.allTextContents();
+  await links.first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(first);
+
+  await page.route("**/api/articles?*", (route) => route.fulfill({ status: 503, json: { error: "articles_unavailable" } }));
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
+  await expect(page.locator(".related-stories")).toHaveCount(0);
+});
