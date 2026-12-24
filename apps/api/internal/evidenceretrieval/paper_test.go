@@ -68,8 +68,10 @@ func TestPaperRefusesOtherPagesBeforeFetching(t *testing.T) {
 func TestGateSpacesRequestsAndStopsOnCancel(t *testing.T) {
 	g := &gate{interval: 50 * time.Millisecond}
 	start := time.Now()
-	if g.wait(context.Background()) != nil || g.wait(context.Background()) != nil {
-		t.Fatal("wait failed")
+	for range 2 {
+		if err := g.wait(context.Background()); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if elapsed := time.Since(start); elapsed < 50*time.Millisecond {
 		t.Fatalf("second request after %v", elapsed)
