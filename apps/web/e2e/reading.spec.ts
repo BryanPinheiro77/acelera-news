@@ -401,6 +401,25 @@ test("groups another report of the same story under one card and lists it as als
   await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
 });
 
+test("lists recent publications on the reading's topics and hides the list when they fail", async ({ page }) => {
+  await page.goto("/articles/4");
+  const related = page.getByRole("region", { name: "Leia também" });
+  const links = related.getByRole("link");
+  await expect(links).toHaveCount(3);
+  for (const href of await links.evaluateAll((elements) => elements.map((element) => element.getAttribute("href")))) {
+    expect(href).toMatch(/^\/articles\/\d+$/);
+    expect(href).not.toBe("/articles/4");
+  }
+  const [first] = await links.allTextContents();
+  await links.first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(first);
+
+  await page.route("**/api/articles?*", (route) => route.fulfill({ status: 503, json: { error: "articles_unavailable" } }));
+  await page.goto("/articles/4");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
+  await expect(page.locator(".related-stories")).toHaveCount(0);
+});
+
 test("offers sharing by link, by network and by the system sheet when the browser has one", async ({ page, baseURL }) => {
   await page.addInitScript(() => {
     const calls: unknown[] = [];
@@ -443,4 +462,16 @@ test("stays quiet when the system sheet is closed and explains other share failu
   await button.click();
   // An empty live region leaves the accessibility tree, so check the element.
   await expect(share.locator(".reading-share-status")).toBeEmpty();
+});
+
+test("related titles render TeX as plain text like the reader", async ({ page }) => {
+  await page.route("**/api/articles?*", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.items[0] = { ...body.items[0], title: "Study of $\\ell_1$ methods", reading: { status: "original", display_language: "en" } };
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/articles/4");
+  const related = page.getByRole("region", { name: "Leia também" });
+  await expect(related.getByRole("link").first()).toHaveText("Study of ℓ₁ methods");
 });

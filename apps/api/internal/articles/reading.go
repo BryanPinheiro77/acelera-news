@@ -39,15 +39,17 @@ func (s Store) ReadPublished(ctx context.Context, id int64) (PublishedReading, e
 	var hash []byte
 	var research, advisory, grouped []byte
 	var reason string
-	err := s.Pool.QueryRow(ctx, `SELECT a.id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.content_version,a.content_hash,s.content_scope,p.metadata,a.display_summary<>a.summary,k.metadata,a.withheld_reason,`+groupReports+`
+	var topics []string
+	err := s.Pool.QueryRow(ctx, `SELECT a.id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.content_version,a.content_hash,s.content_scope,p.metadata,a.display_summary<>a.summary,k.metadata,a.withheld_reason,`+groupReports+`,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[])
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	CROSS JOIN LATERAL (SELECT COALESCE((SELECT g.primary_id FROM story_duplicates_current g JOIN articles gp ON gp.id=g.primary_id
 		WHERE g.article_id=a.id AND gp.publication_status='published' AND gp.evidence_status='passed'), a.id) AS root) r
 	LEFT JOIN paper_metadata p ON p.article_id=a.id AND p.content_version=a.content_version AND p.content_hash=a.content_hash AND a.source_id='arxiv'
 	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash AND a.source_id='cisa-kev'
+	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash
 	WHERE a.id=$1 AND a.publication_status='published' AND a.evidence_status='passed'`, id).Scan(
 		&item.ID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName,
-		&item.Snapshot.ContentVersion, &hash, &item.ContentScope, &research, &item.PartialSummary, &advisory, &reason, &grouped)
+		&item.Snapshot.ContentVersion, &hash, &item.ContentScope, &research, &item.PartialSummary, &advisory, &reason, &grouped, &item.ContentType, &topics)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PublishedReading{}, ErrNotFound
 	}
@@ -74,6 +76,9 @@ func (s Store) ReadPublished(ctx context.Context, id int64) (PublishedReading, e
 	}
 	if len(item.AlsoIn) == 0 {
 		item.AlsoIn = nil
+	}
+	for _, topic := range topics {
+		item.Topics = append(item.Topics, Topic(topic))
 	}
 	item.Confirmation = confirmation(item.SourceID, reason)
 	item.Snapshot.ArticleID = item.ID

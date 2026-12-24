@@ -50,6 +50,22 @@ func TestPublishedReadingVisibilityAndSnapshot(t *testing.T) {
 	if err != nil || doc.Content == nil || doc.Content.Summary != fixture.Summary || doc.Published != nil {
 		t.Fatal("permitted original/provenance lost")
 	}
+	// The reader lists related publications by the current classification
+	// (issue #215): collection classified InfoQ news as development.
+	if doc.ContentType != articles.ContentNews || len(doc.Topics) != 1 || doc.Topics[0] != articles.TopicDevelopment {
+		t.Fatalf("collected: %q %v", doc.ContentType, doc.Topics)
+	}
+	var hash []byte
+	if err := pool.QueryRow(ctx, `SELECT content_hash FROM articles WHERE id=$1`, id).Scan(&hash); err != nil {
+		t.Fatal(err)
+	}
+	classification := articles.Classification{Type: articles.ContentNews, Topics: []articles.Topic{articles.TopicAI, articles.TopicSecurity}}
+	if err := store.SetClassification(ctx, id, 1, hash, classification); err != nil {
+		t.Fatal(err)
+	}
+	if doc, err = reader.Read(ctx, id, "en", ""); err != nil || doc.ContentType != articles.ContentNews || len(doc.Topics) != 2 {
+		t.Fatalf("%q %v %v", doc.ContentType, doc.Topics, err)
+	}
 	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='withdrawn',withheld_reason='synthetic' WHERE id=$1`, id); err != nil {
 		t.Fatal(err)
 	}

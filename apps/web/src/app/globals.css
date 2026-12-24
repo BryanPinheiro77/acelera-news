@@ -277,6 +277,15 @@ a:hover > .arrow { transform: translateX(3px); }
 .article-summary { margin-bottom: 1rem; line-height: 1.75; }
 .article-also-in { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.85rem; }
 .article-also-in a { color: var(--accent); text-underline-offset: 3px; }
+.related-stories { max-width: 75ch; margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.related-stories h2 { margin: 0 0 1rem; font-size: 1.1rem; }
+.related-stories ul { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
+.related-stories li { display: grid; gap: 0.25rem; }
+.related-stories li a { color: var(--ink); font-weight: 600; line-height: 1.35; text-decoration: none; }
+.related-stories li a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.related-stories li span { color: var(--muted); font-size: 0.85rem; }
+.related-skeleton span { display: block; height: 1.1rem; width: 85%; background: var(--line); border-radius: 6px; }
+.related-skeleton span + span { height: 0.8rem; width: 30%; }
 .article-partial-note { margin: -0.5rem 0 1rem; color: var(--muted); font-size: 0.85rem; }
 .feed-pagination { padding-block: 2rem; }
 .feed-button { font: inherit; font-weight: 600; font-size: 0.9rem; min-height: 44px; padding: 0.75rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--surface); color: var(--ink); cursor: pointer; }

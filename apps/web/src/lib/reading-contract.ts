@@ -1,4 +1,5 @@
 import { isLocale } from "./i18n/locales.ts";
+import { isTopic, type DiscoverySelection } from "./discovery.ts";
 
 /** How a news story was published (ADR 0057). */
 export type Confirmation = "confirmed" | "reported" | "official";
@@ -22,6 +23,17 @@ export function parseAlsoIn(value: unknown): AlsoIn[] | undefined {
     out.push({ id, source_name: name.slice(0, 80) });
   }
   return out.length > 0 ? out : undefined;
+}
+
+/**
+ * The feed selection that finds publications related to a reading (issue
+ * #215): its area and topics. Unclassified readings have none.
+ */
+export function relatedSelection(contentType: unknown, topics: unknown): DiscoverySelection | undefined {
+  const area = contentType === "paper" ? "papers" : contentType === "news" || contentType === "security-advisory" ? "news" : undefined;
+  if (!area || !Array.isArray(topics)) return undefined;
+  const valid = [...new Set(topics.filter((topic): topic is string => typeof topic === "string" && isTopic(topic)))].sort();
+  return valid.length ? { area, topics: valid as DiscoverySelection["topics"] } : undefined;
 }
 
 export type ReadingDocument = {
@@ -51,7 +63,12 @@ export type ReadingDocument = {
   /** The kind of body still expected in this language, when none exists yet. */
   body_pending?: ArticleBody["kind"];
   also_in?: AlsoIn[];
+  // The current classification, for related publications (issue #215).
+  content_type?: ReadingContentType;
+  topics?: DiscoverySelection["topics"];
 };
+
+type ReadingContentType = "news" | "paper" | "security-advisory";
 
 /**
  * AI-written text credited to its pages: a news retelling (ADR 0058) or, for
@@ -238,6 +255,7 @@ export function parseReading(value: unknown): ReadingDocument {
   const body = ready ? parseBody(d.body, d.display_language as string)
     : d.original_available && d.scope === "title_summary" ? parseBody(d.body, d.target_language as string) : undefined;
   const alsoIn = parseAlsoIn(d.also_in);
+  const related = relatedSelection(d.content_type, d.topics);
   // Project public fields; unknown upstream properties never cross this boundary.
   return {
     ...(d.research === undefined ? {} : { research: parseResearch(d.research) }),
@@ -256,5 +274,7 @@ export function parseReading(value: unknown): ReadingDocument {
     ...(body ? { body } : {}),
     ...(!body && (d.body_pending === "news" || d.body_pending === "paper" || d.body_pending === "advisory") ? { body_pending: d.body_pending } : {}),
     ...(alsoIn ? { also_in: alsoIn } : {}),
+    // Both or neither, so a re-parse of this projection finds them again.
+    ...(related ? { content_type: d.content_type as ReadingContentType, topics: related.topics } : {}),
   };
 }
