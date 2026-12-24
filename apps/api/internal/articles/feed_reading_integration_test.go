@@ -122,7 +122,7 @@ func TestLocalizedFeedPostgres(t *testing.T) {
 	config := pool.Config()
 	var reads int
 	config.ConnConfig.Tracer = feedQueryTrace(func(sql string) {
-		if !strings.HasPrefix(sql, "SELECT ") {
+		if !strings.HasPrefix(sql, "SELECT ") && !strings.HasPrefix(sql, "WITH ") {
 			return
 		}
 		reads++

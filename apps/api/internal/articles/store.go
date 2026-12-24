@@ -204,10 +204,12 @@ func confirmation(sourceID, reason string) string {
 
 // ListPublished intentionally excludes technically valid but unverified candidates.
 func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Article, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary,a.withheld_reason
+	rows, err := s.Pool.Query(ctx, `WITH boundary AS (SELECT `+feedAt+` AS at FROM articles a `+feedAtJoins+` WHERE a.id=$2)
+	SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary,a.withheld_reason,`+feedAt+` AS feed_at
 	FROM articles a JOIN sources s ON s.id=a.source_id
-	WHERE a.publication_status='published' AND a.evidence_status='passed' AND ($2::bigint=0 OR a.id<$2)
-	ORDER BY a.id DESC LIMIT $1`, limit, before)
+	`+feedAtJoins+`
+	WHERE a.publication_status='published' AND a.evidence_status='passed' AND ($2::bigint=0 OR (`+feedAt+`,a.id)<((SELECT at FROM boundary),$2))
+	ORDER BY feed_at DESC, a.id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, errors.New("articles unavailable")
 	}
@@ -216,7 +218,7 @@ func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Ar
 	for rows.Next() {
 		var item Article
 		var reason string
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &reason); err != nil {
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &reason, &item.FeedAt); err != nil {
 			return nil, errors.New("articles unavailable")
 		}
 		item.PeerReviewed = sources.PeerReviewed(item.SourceID)

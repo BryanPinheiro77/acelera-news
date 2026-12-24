@@ -178,3 +178,84 @@ func contextCanceled() context.Context {
 	cancel()
 	return ctx
 }
+
+// The feed follows the date cards show, not collection order: a future date is
+// clamped to collection, a missing one falls back to it, and equal seconds are
+// ordered by ID. Pages continue from the last article's own position.
+func TestDiscoveryOrdersByTheDateCardsShow(t *testing.T) {
+	pool := isolatedDatabase(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := database.Migrate(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	store := articles.Store{Pool: pool}
+	source, _ := sources.Find("infoq")
+	if err := store.AdmitSource(ctx, source); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC().Truncate(time.Second)
+	day := 24 * time.Hour
+	// Collected in this order; published (or not) out of it.
+	fixtures := []struct {
+		name      string
+		published *time.Time
+		collected time.Time
+	}{
+		{"oldest", ptr(now.Add(-3 * day)), now},
+		{"yesterday", ptr(now.Add(-day)), now},
+		{"future", ptr(now.Add(day)), now.Add(-time.Hour)},
+		{"undated", nil, now.Add(-2 * day)},
+		{"tied", ptr(now.Add(-day)), now},
+	}
+	ids := map[string]int64{}
+	for _, f := range fixtures {
+		candidate := articles.Candidate{ExternalID: "order-" + f.name, URL: "https://www.infoq.com/news/order-" + f.name + "/", Title: "Synthetic ordering fixture", Summary: "Synthetic content, not real news.", Language: "en"}
+		if _, err := store.Save(ctx, source.ID, []articles.Candidate{candidate}, time.Now(), 0, 0); err != nil {
+			t.Fatal(err)
+		}
+		var id int64
+		// Changing a date withdraws a publication, so publish afterwards.
+		if err := pool.QueryRow(ctx, `UPDATE articles SET published_at=$2,collected_at=$3 WHERE source_entry_id=$1 RETURNING id`,
+			candidate.ExternalID, f.published, f.collected).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE articles SET evidence_status='passed',publication_status='published',display_summary=COALESCE(display_summary,summary) WHERE id=$1`, id); err != nil {
+			t.Fatal(err)
+		}
+		ids[f.name] = id
+	}
+	want := []string{"future", "tied", "yesterday", "undated", "oldest"}
+	var got []string
+	name := func(id int64) string {
+		for key, value := range ids {
+			if value == id {
+				return key
+			}
+		}
+		return "?"
+	}
+	var before int64
+	for page := 0; page < 4; page++ {
+		items, err := store.Discover(ctx, 2, before, articles.Filter{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(items) == 0 {
+			break
+		}
+		for _, item := range items {
+			got = append(got, name(item.ID))
+		}
+		before = items[len(items)-1].ID
+	}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Fatalf("order %v, want %v", got, want)
+	}
+	listed, err := store.ListPublished(ctx, 10, 0)
+	if err != nil || len(listed) != 5 || name(listed[0].ID) != "future" || !listed[0].FeedAt.Equal(now.Add(-time.Hour)) || name(listed[4].ID) != "oldest" {
+		t.Fatalf("fallback listing: %+v %v", listed, err)
+	}
+}
+
+func ptr(t time.Time) *time.Time { return &t }
