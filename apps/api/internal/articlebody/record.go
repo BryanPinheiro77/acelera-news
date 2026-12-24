@@ -39,11 +39,16 @@ type advisoryRecord struct {
 // arxivID matches current arXiv identifiers, the only ones with HTML pages.
 var arxivID = regexp.MustCompile(`^[0-9]{4}\.[0-9]{4,5}$`)
 
+// sbcArticle is an SBC article page, whose PDF the reader can fetch.
+var sbcArticle = regexp.MustCompile(`^https://sol\.sbc\.org\.br/index\.php/[a-z0-9_-]+/article/view/[0-9]+$`)
+
 // explanation is what a paper or advisory candidate is explained from.
 type explanation struct {
-	record   string // the record material's text
-	review   string // papers only
-	paperURL string // the arXiv HTML page, when there is one
+	record string // the record material's text
+	review string // papers only
+	// paperURLs are the paper's own text, tried in order: arXiv HTML, then
+	// its PDF, or an SBC article page (ADR 0065).
+	paperURLs []string
 }
 
 // explain builds the record for a candidate. peerReviewed comes from the
@@ -97,8 +102,12 @@ func explain(c Candidate, peerReviewed bool) explanation {
 	line("Journal reference", r.JournalReference)
 	line("Abstract", abstract)
 	out := explanation{record: fitBytes(b.String(), maxRecordBytes), review: review}
-	if arxivID.MatchString(r.ID) && r.Version > 0 {
-		out.paperURL = fmt.Sprintf("https://arxiv.org/html/%sv%d", r.ID, r.Version)
+	switch {
+	case arxivID.MatchString(r.ID) && r.Version > 0:
+		out.paperURLs = []string{fmt.Sprintf("https://arxiv.org/html/%sv%d", r.ID, r.Version),
+			fmt.Sprintf("https://arxiv.org/pdf/%sv%d", r.ID, r.Version)}
+	case sbcArticle.MatchString(c.URL):
+		out.paperURLs = []string{c.URL}
 	}
 	return out
 }

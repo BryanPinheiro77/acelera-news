@@ -1,6 +1,7 @@
 # 0064 — AI explanations of papers and security advisories
 
-- Status: Accepted and implemented.
+- Status: Accepted and implemented. Amended by
+  [ADR 0065](0065-isolated-pdf-paper-reading.md), which reads PDFs.
 - Date: 2026-12-24
 - Amends: [ADR 0058](0058-ai-written-article-bodies.md), which kept papers and
   advisories out of AI-written text and limited bodies to stories classified
@@ -76,8 +77,8 @@ it to the provider; Bryan accepted that risk.
     references, acknowledgements, ethics and LLM-usage statements and math
     markup are left out. The request stays within the 24,000-byte bound.
   - An unreadable page (no HTML version, conversion failure, oversized page)
-    leaves the record alone. PDFs are not read yet (issue #176), so SBC papers
-    and arXiv papers without HTML are explained from their record.
+    leaves the record alone. PDFs were not read at first; ADR 0065 now reads
+    SBC papers and arXiv papers without HTML from their PDF.
 - **Writing.**
   - Prompt `explainer-v1`. The model writes in its own words, never more than
     eight words in a row from the materials and no direct quotes. Every

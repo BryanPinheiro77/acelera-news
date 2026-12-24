@@ -14,6 +14,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -142,7 +143,7 @@ func TestDirectFixtureRejectsResponsesWithoutAnObservation(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			f := directFixture(t, test.reply)
 			doc, err := f.fetch(t.Context(), "go", documentURL)
-			if doc != (directDocument{}) || !errors.Is(err, test.want) {
+			if !reflect.DeepEqual(doc, directDocument{}) || !errors.Is(err, test.want) {
 				t.Fatalf("got %+v and %v; want empty document and %v", doc, err, test.want)
 			}
 		})
@@ -177,7 +178,7 @@ func TestDirectFetcherRejectsBeforeSocketDial(t *testing.T) {
 				return nil, errDestination
 			}
 			doc, err := f.fetch(t.Context(), "go", test.url)
-			if doc != (directDocument{}) || !errors.Is(err, test.want) {
+			if !reflect.DeepEqual(doc, directDocument{}) || !errors.Is(err, test.want) {
 				t.Fatalf("got %+v and %v; want empty document and %v", doc, err, test.want)
 			}
 		})
@@ -199,7 +200,7 @@ func TestDirectFetcherHonorsCancellationAndDeadline(t *testing.T) {
 		}
 		cancel()
 	}()
-	if doc, err := f.fetch(ctx, "go", documentURL); doc != (directDocument{}) || !errors.Is(err, context.Canceled) {
+	if doc, err := f.fetch(ctx, "go", documentURL); !reflect.DeepEqual(doc, directDocument{}) || !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled retrieval returned %+v, %v", doc, err)
 	}
 
@@ -214,7 +215,7 @@ func TestDirectFetcherHonorsCancellationAndDeadline(t *testing.T) {
 		<-ctx.Done()
 		return nil, ctx.Err()
 	}
-	if doc, err := f.fetch(t.Context(), "go", documentURL); doc != (directDocument{}) || !errors.Is(err, context.DeadlineExceeded) {
+	if doc, err := f.fetch(t.Context(), "go", documentURL); !reflect.DeepEqual(doc, directDocument{}) || !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expired retrieval returned %+v, %v", doc, err)
 	}
 	select {
@@ -229,7 +230,7 @@ func TestDirectFetcherRequiresTrustedTLS(t *testing.T) {
 		t.Error("sent HTTP to a peer without a trusted certificate")
 	})
 	f.tlsConfig = nil
-	if doc, err := f.fetch(t.Context(), "go", documentURL); doc != (directDocument{}) || !errors.Is(err, errFetch) {
+	if doc, err := f.fetch(t.Context(), "go", documentURL); !reflect.DeepEqual(doc, directDocument{}) || !errors.Is(err, errFetch) {
 		t.Fatalf("untrusted TLS returned %+v, %v", doc, err)
 	}
 }

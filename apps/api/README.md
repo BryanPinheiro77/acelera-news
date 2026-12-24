@@ -138,6 +138,13 @@ recovery of expired translation attempts, and queue consumption once the
 provider gate opens (#82). Add `-once` to run one pass of each enabled stage and exit. See
 [ADR 0031](../../docs/decisions/0031-gated-runtime-worker.md).
 
+Paper explanations read PDFs (SBC papers and arXiv papers without HTML)
+through `cmd/pdftext`, which the worker runs as a separate process per file
+from the directory of its own executable. Build it beside the worker
+(`go build -o <dir>/pdftext ./cmd/pdftext`); without it, those papers are
+explained from their record alone. See
+[ADR 0065](../../docs/decisions/0065-isolated-pdf-paper-reading.md).
+
 ## Public read capacity
 
 Go shares a nonblocking limit across the public feed, discovery and individual

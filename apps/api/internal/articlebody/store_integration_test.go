@@ -363,7 +363,7 @@ func TestExplanationCandidatesCarryTheirRecordAndKeepTheirParts(t *testing.T) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	c := byID(got)
-	if c[20].Kind != KindPaper || explain(c[20], false).paperURL != "https://arxiv.org/html/2612.00001v2" ||
+	if c[20].Kind != KindPaper || explain(c[20], false).paperURLs[0] != "https://arxiv.org/html/2612.00001v2" ||
 		c[21].Kind != KindAdvisory || !strings.Contains(explain(c[21], false).record, "CVE: CVE-2026-0001") {
 		t.Fatalf("%+v", got)
 	}

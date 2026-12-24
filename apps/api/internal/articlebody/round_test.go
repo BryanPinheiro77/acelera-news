@@ -514,6 +514,36 @@ func TestRoundExplainsFromTheRecordAloneWhenThePaperIsUnreadable(t *testing.T) {
 	}
 }
 
+// An arXiv paper without an HTML page is read from its PDF (ADR 0065).
+func TestRoundReadsAnArxivPDFWhenThereIsNoHTML(t *testing.T) {
+	c := paperCandidate(14, KindPaper, `{"id":"2611.13217","version":3,"abstract":"Synthetic abstract."}`)
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: explained}
+	pdf := "https://arxiv.org/pdf/2611.13217v3"
+	if _, err := explainerRound(store, fakeReader{pages: map[string]string{pdf: story("pdf")}}, writer).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if r := writer.requests[0]; len(r.Materials) != 2 || r.Materials[1].Role != RolePaper || r.Materials[1].URL != pdf || r.Validate() != nil {
+		t.Fatalf("%+v", r)
+	}
+}
+
+// An SBC paper is read from its article page's PDF and marked peer reviewed.
+func TestRoundReadsAnSBCPaper(t *testing.T) {
+	c := paperCandidate(15, KindPaper, ``)
+	c.URL, c.Summary = "https://sol.sbc.org.br/index.php/sbseg/article/view/44300", "Synthetic SBC abstract."
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: explained}
+	r := explainerRound(store, fakeReader{pages: map[string]string{c.URL: story("sbc")}}, writer)
+	r.PeerReviewed = func(string) bool { return true }
+	if _, err := r.Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if req := writer.requests[0]; req.Review != ReviewPeerReviewed || len(req.Materials) != 2 || req.Materials[1].URL != c.URL || req.Validate() != nil {
+		t.Fatalf("%+v", req)
+	}
+}
+
 func TestRoundExplainsAnAdvisoryFromItsCatalogEntry(t *testing.T) {
 	c := paperCandidate(12, KindAdvisory, `{"cveID":"CVE-2026-0001","vendorProject":"Synthetic vendor","product":"Synthetic product",`+
 		`"shortDescription":"Synthetic flaw.","requiredAction":"Apply updates.","dueDate":"2027-01-04","knownRansomwareCampaignUse":"Unknown"}`)
