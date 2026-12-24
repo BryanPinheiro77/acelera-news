@@ -9,7 +9,7 @@ import (
 // the reviewed official table are conservative estimates, never invoice claims.
 const (
 	RunUSDNanos        int64 = 250_000_000
-	DayUSDNanos        int64 = 3_000_000_000
+	DayUSDNanos        int64 = 6_000_000_000
 	MonthUSDNanos      int64 = 30_000_000_000
 	ExperimentUSDNanos int64 = 5_000_000_000
 	PriceVersion             = "deepseek-flash-2026-12-14-peak-v1"

@@ -125,11 +125,12 @@ SELECT * FROM (
     AND (pm.article_id IS NOT NULL OR k.article_id IS NOT NULL OR a.source_id LIKE 'sbc-%')
 ) c
 WHERE cardinality(c.missing) > 0
-ORDER BY c.id DESC
+ORDER BY c.kind = 'paper', c.id DESC
 LIMIT $1`
 
-// Candidates returns up to limit stories, papers and advisories, most
-// recently collected first, from the given sources. Explanations come from
+// Candidates returns up to limit stories, papers and advisories from the
+// given sources: stories and advisories first, then papers, each most
+// recently collected first, so papers spend what the day leaves. Explanations come from
 // those among primary.
 func (s Store) Candidates(ctx context.Context, limit int, sourceIDs, primary []string) ([]Candidate, error) {
 	if s.Pool == nil || limit < 1 || limit > 20 {
