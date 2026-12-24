@@ -29,6 +29,15 @@ df -h / && docker system df                        # disk
 free -m                                            # memory
 ```
 
+Logs go to the host journal (issue #202), so they survive deploys that
+recreate containers. `docker compose logs` shows the current container; the
+journal also has earlier ones, kept for 7 days within 1 GB:
+
+```sh
+journalctl -t acelera-news-worker-1 --since "2 days ago" -o cat | grep '"level":"WARN"'
+journalctl -t acelera-news-api-1 --since today -o cat
+```
+
 Probe the services from inside the network (the Go images have no shell):
 
 ```sh

@@ -2,12 +2,21 @@
 # API, worker and database stay on the internal network.
 name: acelera-news
 
+# Logs go to the host journal, which keeps them on disk across deploys
+# (Docker's default json-file logs are deleted with the container). The VPS
+# journal is capped at 1 GB and 7 days; `docker compose logs` still works.
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
 # Each service receives only the settings it uses: the provider key and worker
 # gates reach the worker alone.
 x-api-image: &api-image
   image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag (rollout.sh does)}
   restart: unless-stopped
   networks: [internal]
+  logging: *logging
   # The Go commands write nothing to disk and need no privileges (ADR 0065).
   read_only: true
   cap_drop: [ALL]
@@ -17,6 +26,7 @@ services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -73,6 +83,7 @@ services:
   web:
     image: ghcr.io/bryanpinheiro77/acelera-news-web:${RELEASE:?}
     restart: unless-stopped
+    logging: *logging
     environment:
       API_ORIGIN: http://api:8080
       SITE_URL: ${SITE_URL:?}
@@ -82,6 +93,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
@@ -98,6 +110,7 @@ services:
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     # Runs as the deploy user so it can read and prune its own dumps.
     user: "${BACKUP_UID:-1000}:${BACKUP_UID:-1000}"
     environment:
