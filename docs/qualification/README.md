@@ -22,7 +22,7 @@ divided by items labeled `publish`) is reported separately.
 `cmd/qualify` builds the only enabled qualification client (the worker's
 production client is separate, ADR 0043). It never
 writes articles or publication state, refuses to run without `-confirm-spend`,
-and every call passes the persistent budget (USD 5 experiment, USD 3 per day since ADR 0061).
+and every call passes the persistent budget (USD 5 experiment, USD 6 per day since ADR 0066).
 
 ```sh
 set -a; . ~/.config/acelera/deepseek.env; set +a     # DEEPSEEK_API_KEY

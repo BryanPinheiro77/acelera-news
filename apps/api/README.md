@@ -235,7 +235,7 @@ remain pending. Supplying a key does not activate provider execution.
 The PostgreSQL provider budget ledger supports 32 attempts per run and 4,000 per UTC
 day (ADR 0056), with durable reservation/dispatch/outcome records. Apply additive migration
 002 plus recovery/currency migrations 003/004 explicitly. Dollar reservations
-enforce USD 0.25/run, USD 3/day (ADR 0061), USD 30/month (ADR 0037) and USD 5 for the first experiment.
+enforce USD 0.25/run, USD 6/day (ADR 0066), USD 30/month (ADR 0037) and USD 5 for the first experiment.
 Five-minute recovery refunds only unsent attempts, retires uncertainty without
 replay, and fences late results. `make check-api-db` exercises this ledger and the article store in
 isolated schemas. See [provider budget](../../docs/PROVIDER-BUDGET.md) for the

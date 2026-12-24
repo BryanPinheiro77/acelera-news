@@ -390,3 +390,42 @@ func TestExplanationCandidatesCarryTheirRecordAndKeepTheirParts(t *testing.T) {
 		t.Fatal("mismatched sections accepted")
 	}
 }
+
+// Stories and advisories come before papers, whatever their order of
+// collection, so a newer paper batch cannot spend the day's body share first
+// (ADR 0066).
+func TestStoriesAndAdvisoriesComeBeforeNewerPapers(t *testing.T) {
+	pool, ctx := isolated(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+		('primary-fixture','Fictional primary fixture','https://primary.invalid/feed','https://primary.invalid','https://primary.invalid/terms','metadata_and_summary')`); err != nil {
+		t.Fatal(err)
+	}
+	seedStory(t, pool, ctx, 30, "news-fixture", "published", "source_attributed")
+	seedStory(t, pool, ctx, 31, "primary-fixture", "published", "primary_source")
+	seedStory(t, pool, ctx, 40, "primary-fixture", "published", "primary_source")
+	seedStory(t, pool, ctx, 41, "primary-fixture", "published", "primary_source")
+	if _, err := pool.Exec(ctx, `INSERT INTO paper_metadata(article_id,arxiv_id,arxiv_version,content_version,content_hash,metadata)
+		SELECT id,'2612.000'||id,1,1,decode(repeat('01',32),'hex'),jsonb_build_object('id','2612.000'||id,'version',1,
+			'abstract','Synthetic abstract.','feed_generated_at','2026-12-23T00:00:00Z') FROM articles WHERE id IN (40,41)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO kev_advisories(article_id,cve_id,content_version,content_hash,listed,last_catalog_version,last_catalog_released_at,metadata)
+		VALUES(31,'CVE-2026-0031',1,decode(repeat('01',32),'hex'),true,'synthetic',now(),'{"cveID":"CVE-2026-0031"}')`); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Store{Pool: pool}.Candidates(ctx, 10, []string{"news-fixture", "primary-fixture"}, []string{"primary-fixture"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var order []int64
+	for _, c := range got {
+		order = append(order, c.ArticleID)
+	}
+	if !slices.Equal(order, []int64{31, 30, 41, 40}) {
+		t.Fatalf("order %v", order)
+	}
+	// With a limit, papers wait for the stories.
+	if got, err := (Store{Pool: pool}).Candidates(ctx, 2, []string{"news-fixture", "primary-fixture"}, []string{"primary-fixture"}); err != nil || len(got) != 2 || got[1].Kind == KindPaper {
+		t.Fatalf("%+v %v", got, err)
+	}
+}

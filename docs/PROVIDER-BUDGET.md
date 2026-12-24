@@ -79,7 +79,7 @@ accounting metadata.
 
 ## Dollar reservations
 
-Accepted application limits ([ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md)) are USD 0.25/run, USD 3/UTC day (ADR 0061), USD 30/UTC calendar
+Accepted application limits ([ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md)) are USD 0.25/run, USD 6/UTC day (ADR 0066), USD 30/UTC calendar
 month and USD 5 cumulatively for the first experiment. All four limits and the
 attempt counters are reserved atomically. The experiment row never resets when
 a run, day, month, process or deployment changes. Whichever limit is hit first

@@ -1,6 +1,6 @@
 # 0061 — 4,000 provider calls and USD 3 per day
 
-- Status: Accepted and implemented.
+- Status: Accepted and implemented; daily dollar limit superseded by [ADR 0066](0066-daily-usd-6-news-bodies-first.md).
 - Date: 2026-12-23
 - Amends: the daily limits of [ADR 0056](0056-daily-attempt-limit.md) and [ADR 0037](0037-provider-terms-budget-and-cadence.md).
 
