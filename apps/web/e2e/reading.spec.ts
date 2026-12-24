@@ -463,3 +463,15 @@ test("stays quiet when the system sheet is closed and explains other share failu
   // An empty live region leaves the accessibility tree, so check the element.
   await expect(share.locator(".reading-share-status")).toBeEmpty();
 });
+
+test("related titles render TeX as plain text like the reader", async ({ page }) => {
+  await page.route("**/api/articles?*", async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    body.items[0] = { ...body.items[0], title: "Study of $\\ell_1$ methods", reading: { status: "original", display_language: "en" } };
+    await route.fulfill({ response, json: body });
+  });
+  await page.goto("/articles/4");
+  const related = page.getByRole("region", { name: "Leia também" });
+  await expect(related.getByRole("link").first()).toHaveText("Study of ℓ₁ methods");
+});

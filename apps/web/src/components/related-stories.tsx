@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { parseArticlePage, type Article } from "@/lib/article-contract";
 import { articleURL, type DiscoverySelection } from "@/lib/discovery";
+import { plainMath } from "@/lib/tex";
 import { useI18n } from "./i18n-provider";
 
 /** Shown related publications; one more is fetched in case the reading itself is among the newest. */
@@ -15,9 +16,16 @@ const shown = 3;
  * or empty lookup shows nothing: the reading is complete without it.
  */
 export function RelatedStories({ id, selection }: { id: number; selection: DiscoverySelection }) {
+  const { locale } = useI18n();
+  const query = articleURL(selection);
+  // A new reading, selection or locale starts a new lookup in its loading
+  // state instead of showing the previous results meanwhile.
+  return <RelatedRequest key={`${id}:${locale}:${query}`} id={id} query={query} />;
+}
+
+function RelatedRequest({ id, query }: { id: number; query: string }) {
   const { locale, messages: m } = useI18n();
   const [items, setItems] = useState<Article[] | null>(null);
-  const query = articleURL(selection);
   useEffect(() => {
     const controller = new AbortController();
     (async () => {
@@ -39,7 +47,7 @@ export function RelatedStories({ id, selection }: { id: number; selection: Disco
       : <ul>{items.map((item) => {
         const translated = item.reading?.status === "translated" ? item.reading : null;
         return <li key={item.id}>
-          <Link href={`/articles/${item.id}`} lang={translated ? translated.display_language : item.original_language || undefined}>{translated ? translated.content.title : item.title}</Link>
+          <Link href={`/articles/${item.id}`} lang={translated ? translated.display_language : item.original_language || undefined}>{plainMath(translated ? translated.content.title : item.title)}</Link>
           <span>{item.source_name}</span>
         </li>;
       })}</ul>}
