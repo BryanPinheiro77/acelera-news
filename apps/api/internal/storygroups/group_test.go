@@ -21,17 +21,18 @@ func TestTokensKeepVersionsAndIdentifiersWhole(t *testing.T) {
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("%q", got)
 	}
-	ids := Identifiers("OpenAI lança GPT-6.2 para 26 milhões e 1,5 mil usuários", "Corrige a CVE-2026-12345 e outras 30 falhas.")
-	if want := []string{"6.2", "cve-2026-12345"}; !reflect.DeepEqual(ids, want) {
+	ids := Identifiers("OpenAI lança GPT-6.2 e o4 para 26 milhões e 1,5 mil usuários", "Corrige a CVE-2026-12345 e outras 30 falhas.")
+	if want := []string{"6.2", "o4", "cve-2026-12345"}; !reflect.DeepEqual(ids, want) {
 		t.Fatalf("title numbers but not quantities, and CVEs: %q", ids)
 	}
 }
 
 func TestGroupKeepsDifferentVersionsNumbersAndCVEsApart(t *testing.T) {
 	for name, titles := range map[string][2]string{
-		"versions": {"OpenAI lança GPT-6.2 para programadores", "OpenAI lança GPT-6.3 para programadores"},
-		"numbers":  {"Kubernetes 140 traz novo agendador de pods", "Kubernetes 141 traz novo agendador de pods"},
-		"CVEs":     {"Ivanti corrige falha crítica CVE-2026-1111 no EPMM", "Ivanti corrige falha crítica CVE-2026-2222 no EPMM"},
+		"versions":  {"OpenAI lança GPT-6.2 para programadores", "OpenAI lança GPT-6.3 para programadores"},
+		"numbers":   {"Kubernetes 140 traz novo agendador de pods", "Kubernetes 141 traz novo agendador de pods"},
+		"CVEs":      {"Ivanti corrige falha crítica CVE-2026-1111 no EPMM", "Ivanti corrige falha crítica CVE-2026-2222 no EPMM"},
+		"one digit": {"Meta lança Llama 3 para programadores", "Meta lança Llama 4 para programadores"},
 	} {
 		stories := append(corpus(), story(101, "fonte-a", 8, titles[0], "Detalhes do anúncio."),
 			story(102, "fonte-b", 9, titles[1], "Detalhes do anúncio."))
@@ -52,6 +53,22 @@ func TestGroupKeepsDifferentVersionsNumbersAndCVEsApart(t *testing.T) {
 		story(102, "fonte-b", 9, "OpenAI lança novo GPT para programadores", "Detalhes do anúncio."))
 	if links := group(t, stories); len(links) != 2 || links[1].Duplicate != 102 || links[1].Primary != 101 {
 		t.Fatalf("%+v", links)
+	}
+}
+
+// A report may omit the version, but one group never holds two conflicting
+// versions, in one pass or across passes.
+func TestGroupNeverMixesConflictingIdentifiers(t *testing.T) {
+	generic := story(101, "fonte-a", 8, "OpenAI lança modelo GPT para programadores", "Detalhes do anúncio.")
+	v62 := story(102, "fonte-b", 9, "OpenAI lança GPT-6.2 para programadores", "Detalhes do anúncio.")
+	v63 := story(103, "fonte-c", 10, "OpenAI lança GPT-6.3 para programadores", "Detalhes do anúncio.")
+	links := group(t, append(corpus(), generic, v62, v63))
+	if len(links) != 2 || links[1].Duplicate != 102 || links[1].Primary != 101 {
+		t.Fatalf("one pass: %+v", links)
+	}
+	v62.Primary = 101
+	if links := group(t, append(corpus(), generic, v62, v63)); len(links) != 1 || links[0].Duplicate != 2 {
+		t.Fatalf("a later pass: %+v", links)
 	}
 }
 

@@ -45,6 +45,23 @@ var stopwords = func() map[string]bool {
 // digits stays inside the word, so versions such as "6.2" and identifiers
 // such as "2026-12345" remain whole.
 func Tokens(text string) []string {
+	words := split(text)
+	out := words[:0]
+	for _, w := range words {
+		if len([]rune(w)) < 2 || stopwords[w] {
+			continue
+		}
+		if len(w) > 4 && strings.HasSuffix(w, "s") && !strings.ContainsFunc(w, unicode.IsDigit) {
+			w = w[:len(w)-1]
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
+// split folds accents and case and splits on anything but letters and
+// digits, keeping a dot, comma or hyphen between two digits.
+func split(text string) []string {
 	var b strings.Builder
 	for _, r := range norm.NFD.String(text) {
 		if unicode.Is(unicode.Mn, r) {
@@ -72,25 +89,15 @@ func Tokens(text string) []string {
 	if start >= 0 {
 		words = append(words, string(folded[start:]))
 	}
-	out := words[:0]
-	for _, w := range words {
-		if len([]rune(w)) < 2 || stopwords[w] {
-			continue
-		}
-		if len(w) > 4 && strings.HasSuffix(w, "s") && !strings.ContainsFunc(w, unicode.IsDigit) {
-			w = w[:len(w)-1]
-		}
-		out = append(out, w)
-	}
-	return out
+	return words
 }
 
 // cveID matches CVE identifiers anywhere in a story's text.
 var cveID = regexp.MustCompile(`(?i)\bcve-\d{4}-\d{4,}\b`)
 
-// magnitudes follow a quantity, already without the plural "s" Tokens strips.
-var magnitudes = map[string]bool{"mil": true, "milhao": true, "milhoe": true, "bilhao": true, "bilhoe": true,
-	"trilhao": true, "trilhoe": true, "thousand": true, "million": true, "billion": true}
+// magnitudes follow a quantity.
+var magnitudes = map[string]bool{"mil": true, "milhao": true, "milhoes": true, "bilhao": true, "bilhoes": true,
+	"trilhao": true, "trilhoes": true, "thousand": true, "million": true, "millions": true, "billion": true, "billions": true}
 
 // Identifiers are the words that name one specific thing: the title's words
 // with digits, such as a version, a model number or a year, and every CVE
@@ -100,7 +107,8 @@ var magnitudes = map[string]bool{"mil": true, "milhao": true, "milhoe": true, "b
 // events however alike their words read (see conflicts).
 func Identifiers(title, summary string) []string {
 	var ids []string
-	words := Tokens(title)
+	// Unlike Tokens, one-digit numbers count: "Llama 3" and "Llama 4" differ.
+	words := split(title)
 	for i, w := range words {
 		quantity := strings.Contains(w, ",") || (i+1 < len(words) && magnitudes[words[i+1]])
 		if strings.ContainsFunc(w, unicode.IsDigit) && !quantity {

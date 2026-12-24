@@ -42,10 +42,12 @@ that also lists the other reports.
   when that story's group has no report from the same source, its date is
   within 48 hours and the similarity reaches 0.35. The earlier story must not
   itself be grouped.
-- Identifiers veto a match: the numbers in a title (versions such as
-  "GPT-6.2", model numbers, years) and every CVE identifier in the title or
-  summary. Two stories that each name an identifier the other lacks stay
-  apart however alike their words read. Quantities do not count, because
+- Identifiers veto a match: the numbers in a title, one digit included
+  (versions such as "GPT-6.2" or "Llama 3", model numbers, years), and every
+  CVE identifier in the title or summary. Two stories that each name an
+  identifier the other lacks stay apart however alike their words read, and a
+  story joins a group only if it conflicts with none of its reports, so a
+  primary that omits the version never gathers two different versions. Quantities do not count, because
   reports round them differently ("2,45 milhões" and "2,4 milhões"). Words
   keep a dot, comma or hyphen between digits, so "6.2" and "6.3" differ.
 - The first collected story stays the primary. Groups are one level deep, and

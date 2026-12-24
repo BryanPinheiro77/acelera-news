@@ -2,6 +2,7 @@ package storygroups
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"time"
 )
@@ -32,8 +33,8 @@ type Link struct {
 // Group returns new links for groupable, ungrouped stories. Each joins the
 // most similar story that was collected before it, is within Window, is not
 // itself grouped under another and whose group has no story from the same
-// source, when the similarity reaches Threshold and their Identifiers do not
-// conflict. A story that already leads a group stays its primary. Existing
+// source, when the similarity reaches Threshold and its Identifiers conflict
+// with no story in that group. A story that already leads a group stays its primary. Existing
 // links are never changed. It stops when ctx ends.
 func Group(ctx context.Context, stories []Story) ([]Link, error) {
 	sorted := append([]Story{}, stories...)
@@ -44,18 +45,21 @@ func Group(ctx context.Context, stories []Story) ([]Link, error) {
 		return sorted[i].ID < sorted[j].ID
 	})
 	texts := make([]Text, len(sorted))
-	// sources holds every source in each existing group, by primary.
+	// sources and ids hold every grouped report's source and Identifiers,
+	// by primary, so a group never repeats a source or mixes identifiers.
 	sources := map[int64]map[string]bool{}
-	join := func(primary int64, source string) {
+	ids := map[int64][][]string{}
+	join := func(primary int64, s Story) {
 		if sources[primary] == nil {
 			sources[primary] = map[string]bool{}
 		}
-		sources[primary][source] = true
+		sources[primary][s.SourceID] = true
+		ids[primary] = append(ids[primary], s.Text.IDs)
 	}
 	for i, s := range sorted {
 		texts[i] = s.Text
 		if s.Primary != 0 {
-			join(s.Primary, s.SourceID)
+			join(s.Primary, s)
 		}
 	}
 	vectors := Vectors(texts)
@@ -75,7 +79,8 @@ func Group(ctx context.Context, stories []Story) ([]Link, error) {
 		for j := range i {
 			p := sorted[j]
 			if grouped[j] || p.SourceID == s.SourceID || sources[p.ID][s.SourceID] ||
-				absDuration(s.At.Sub(p.At)) > Window || conflicts(s.Text.IDs, p.Text.IDs) {
+				absDuration(s.At.Sub(p.At)) > Window || conflicts(s.Text.IDs, p.Text.IDs) ||
+				slices.ContainsFunc(ids[p.ID], func(member []string) bool { return conflicts(s.Text.IDs, member) }) {
 				continue
 			}
 			if c := Cosine(vectors[i], vectors[j]); c > score {
@@ -84,7 +89,7 @@ func Group(ctx context.Context, stories []Story) ([]Link, error) {
 		}
 		if best >= 0 && score >= Threshold {
 			grouped[i] = true
-			join(sorted[best].ID, s.SourceID)
+			join(sorted[best].ID, s)
 			links = append(links, Link{Duplicate: s.ID, Primary: sorted[best].ID, Similarity: score})
 		}
 	}
