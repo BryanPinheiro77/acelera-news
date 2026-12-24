@@ -40,4 +40,13 @@ test("language names are fixed strings, the same on the server and in every brow
   assert.equal(languageName("en", "pt-BR"), "Portuguese (Brazil)");
   assert.equal(languageName("es", "es"), "español");
   assert.equal(languageName("en", "und"), undefined);
+  // Variants take their base language's fixed name.
+  assert.equal(languageName("pt-BR", "en-US"), "inglês");
+  assert.equal(languageName("en", "pt-PT"), "Portuguese");
+  assert.equal(languageName("es", "es-AR"), "español");
+  // Other languages keep a name, in the locale's capitalization.
+  assert.equal(languageName("pt-BR", "fr"), "francês");
+  assert.equal(languageName("en", "fr"), "French");
+  // Inherited properties and invalid codes are not languages.
+  for (const code of ["constructor", "toString", "__proto__", "", "not a code"]) assert.equal(languageName("pt-BR", code), undefined, code);
 });
