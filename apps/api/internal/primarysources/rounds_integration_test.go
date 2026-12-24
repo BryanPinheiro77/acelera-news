@@ -141,7 +141,7 @@ func TestAdvisoriesPublishOnlyRecentEntries(t *testing.T) {
 	// The feed shows when CISA listed the entry, and the reader gets the
 	// whole catalog record.
 	store := articles.Store{Pool: pool}
-	listed, err := store.Discover(ctx, 10, 0, articles.Filter{})
+	listed, err := store.Discover(ctx, 10, articles.Position{}, articles.Filter{})
 	if err != nil || len(listed) != 2 || listed[0].CatalogAdded == "" {
 		t.Fatalf("feed: %+v %v", listed, err)
 	}

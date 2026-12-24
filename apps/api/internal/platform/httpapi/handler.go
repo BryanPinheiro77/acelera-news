@@ -42,7 +42,7 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 			return
 		}
 		for key := range query {
-			if key != "limit" && key != "before" && key != "area" && key != "topic" && key != "cursor" && key != "language" && key != "q" {
+			if key != "limit" && key != "before" && key != "area" && key != "topic" && key != "cursor" && key != "language" && key != "q" && key != "order" {
 				respond(w, http.StatusBadRequest, "invalid_query")
 				return
 			}
@@ -65,10 +65,10 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 			}
 			locale = preferences.Platform()
 		}
-		if query.Has("area") || query.Has("topic") || query.Has("cursor") || query.Has("q") {
+		if query.Has("area") || query.Has("topic") || query.Has("cursor") || query.Has("q") || query.Has("order") {
 			browse := find
 			if locale != "" {
-				browse = func(ctx context.Context, limit int, before int64, filter articles.Filter) ([]articles.Article, error) {
+				browse = func(ctx context.Context, limit int, before articles.Position, filter articles.Filter) ([]articles.Article, error) {
 					return localized(ctx, limit, before, filter, locale)
 				}
 			}
@@ -78,7 +78,7 @@ func NewLocalizedHandler(check databaseCheck, list articleList, read articleRead
 		load := list
 		if locale != "" {
 			load = func(ctx context.Context, limit int, before int64) ([]articles.Article, error) {
-				return localized(ctx, limit, before, articles.Filter{}, locale)
+				return localized(ctx, limit, articles.Position{ID: before}, articles.Filter{}, locale)
 			}
 		}
 		articleHandler(load, locale, slots, query)(w, r)

@@ -44,4 +44,8 @@ type Article struct {
 	// AnnouncedAt is when arXiv announced a paper in its feed. Papers carry
 	// no publication date, and an announcement is not one either.
 	AnnouncedAt *time.Time `json:"announced_at,omitempty"`
+	// FeedAt orders the feed, newest first, with ties broken by ID: the date
+	// the card shows (publication, arXiv announcement or catalog day), never
+	// later than collection, truncated to the second.
+	FeedAt *time.Time `json:"feed_at,omitempty"`
 }

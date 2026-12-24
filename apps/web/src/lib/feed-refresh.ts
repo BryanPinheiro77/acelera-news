@@ -1,4 +1,4 @@
-import { parseArticlePage, type ArticlePage } from "./article-contract.ts";
+import { compareFeed, parseArticlePage, type ArticlePage, type FeedPosition } from "./article-contract.ts";
 import { articleURL, type DiscoverySelection } from "./discovery.ts";
 import type { Locale } from "./i18n/locales.ts";
 
@@ -6,9 +6,9 @@ export function sameArticles(left: ArticlePage, right: ArticlePage): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
-// Re-read the loaded ID range so removed/corrected entries are not blindly merged.
+// Re-read the loaded range, down to `boundary`, so removed/corrected entries are not blindly merged.
 // The API has no cross-request snapshot token; this is a best-effort read window.
-export async function fetchArticleWindow(minimumId: number | null, signal: AbortSignal, selection?: DiscoverySelection, boundaryCursor?: string, locale?: Locale): Promise<ArticlePage> {
+export async function fetchArticleWindow(boundary: FeedPosition | null, signal: AbortSignal, selection?: DiscoverySelection, boundaryCursor?: string, locale?: Locale): Promise<ArticlePage> {
   let cursor: string | null = null;
   const items: ArticlePage["items"] = [];
   let readingLanguage: Locale | undefined;
@@ -19,17 +19,15 @@ export async function fetchArticleWindow(minimumId: number | null, signal: Abort
     if (count > 0 && readingLanguage !== page.reading_language) throw new Error("Feed locale changed");
     readingLanguage = page.reading_language;
     const next = selection ? page.next_cursor : page.next_before;
-    const previous = items.at(-1)?.id;
-    if (previous !== undefined && page.items.some((item) => item.id >= previous)) throw new Error("Invalid article order");
-    for (let index = 1; index < page.items.length; index++) {
-      if (page.items[index].id >= page.items[index - 1].id) throw new Error("Invalid article order");
-    }
+    const previous = items.at(-1);
+    if (previous && page.items[0] && compareFeed(previous, page.items[0]) >= 0) throw new Error("Invalid article order");
     items.push(...page.items);
-    if (!next || minimumId === null || (items.at(-1)?.id ?? Infinity) <= minimumId) {
-      const retained = minimumId === null ? items : items.filter((item) => item.id >= minimumId);
-      if (retained.length === 0 && items.length > 0 && minimumId !== null) {
+    const last = items.at(-1);
+    if (!next || boundary === null || (last && compareFeed(last, boundary) >= 0)) {
+      const retained = boundary === null ? items : items.filter((item) => compareFeed(item, boundary) <= 0);
+      if (retained.length === 0 && items.length > 0 && boundary !== null) {
         if (selection && !boundaryCursor) throw new Error("Missing loaded-window cursor");
-        return selection ? { ...page, items: [], next_before: null, next_cursor: boundaryCursor } : { ...page, items: [], next_before: String(minimumId) };
+        return selection ? { ...page, items: [], next_before: null, next_cursor: boundaryCursor } : { ...page, items: [], next_before: String(boundary.id) };
       }
       // Do not expand into older pages merely to finish a refresh batch. The
       // cursor must point at the last retained row so no older item is skipped.

@@ -29,7 +29,7 @@ func TestPublicReadSlotsSharedAcrossRoutesAndReleasedOnCancellation(t *testing.T
 		storageCalls.Add(1)
 		return reading.Document{}, nil
 	}
-	localized := func(context.Context, int, int64, articles.Filter, readinglanguage.Locale) ([]articles.Article, error) {
+	localized := func(context.Context, int, articles.Position, articles.Filter, readinglanguage.Locale) ([]articles.Article, error) {
 		storageCalls.Add(1)
 		return nil, nil
 	}

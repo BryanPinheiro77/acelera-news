@@ -28,11 +28,11 @@ var errFeedUnavailable = errors.New("articles unavailable")
 
 // LocalizedFeed reads the bounded discovery page and its translation projection
 // from one read-only snapshot, with at most two data queries.
-func (s Store) LocalizedFeed(ctx context.Context, limit int, before int64, filter Filter, locale readinglanguage.Locale) ([]Article, error) {
+func (s Store) LocalizedFeed(ctx context.Context, limit int, before Position, filter Filter, locale readinglanguage.Locale) ([]Article, error) {
 	return s.localizedFeed(ctx, limit, before, filter, locale, sources.ReadingPermissions)
 }
 
-func (s Store) localizedFeed(ctx context.Context, limit int, before int64, filter Filter, locale readinglanguage.Locale,
+func (s Store) localizedFeed(ctx context.Context, limit int, before Position, filter Filter, locale readinglanguage.Locale,
 	admit func(string, string, readinglanguage.Scope) readinglanguage.Permissions) ([]Article, error) {
 	preferences, err := readinglanguage.NewPreferences("").WithPlatform(string(locale))
 	if err != nil || limit < 1 || limit > 51 {

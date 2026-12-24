@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
@@ -49,9 +50,23 @@ func (s Store) SetClassification(ctx context.Context, id int64, version int, has
 	return nil
 }
 
+// feedAt is the feed's order: the date a card shows (the source's publication,
+// the arXiv announcement or the KEV catalog day), falling back to collection
+// and never later than it, so a future or missing date cannot pin a story to
+// the top. Seconds keep the browser's millisecond dates in the same order.
+// Pages continue from an article ID; its position is recomputed here, so
+// cursors stay ID-based and unsigned (ADR 0063).
+const feedAt = `date_trunc('second', LEAST(COALESCE(a.published_at,
+	NULLIF(pm.metadata->>'announced_at','')::timestamptz,
+	CASE WHEN k.metadata->>'dateAdded' ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' THEN (k.metadata->>'dateAdded')::date::timestamp AT TIME ZONE 'UTC' END,
+	a.collected_at), a.collected_at))`
+
+const feedAtJoins = `LEFT JOIN paper_metadata pm ON pm.article_id=a.id AND pm.content_version=a.content_version AND pm.content_hash=a.content_hash
+	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash`
+
 // Discover filters before keyset pagination. One snapshot query returns bounded
 // arrays with no topic joins that could duplicate rows or create N+1 queries.
-func (s Store) Discover(ctx context.Context, limit int, before int64, filter Filter) ([]Article, error) {
+func (s Store) Discover(ctx context.Context, limit int, before Position, filter Filter) ([]Article, error) {
 	return discover(ctx, s.Pool, limit, before, filter)
 }
 
@@ -65,7 +80,7 @@ const searchText = `translate(lower(a.title || ' ' || a.display_summary || ' ' |
 
 func discover(ctx context.Context, db interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
-}, limit int, before int64, filter Filter, locale ...string) ([]Article, error) {
+}, limit int, before Position, filter Filter, locale ...string) ([]Article, error) {
 	target := ""
 	if len(locale) == 1 {
 		target = locale[0]
@@ -82,20 +97,26 @@ func discover(ctx context.Context, db interface {
 	for i, kind := range filter.types {
 		types[i] = string(kind)
 	}
+	boundary, order := `($2::bigint=0 OR a.id<$2)`, `a.id DESC`
+	args := []any{limit, before.ID, topics, types, terms, target}
+	if filter.byDate {
+		// The emitted position, not the boundary row's current date (ADR 0063).
+		boundary, order = `($2::bigint=0 OR (`+feedAt+`,a.id)<($7::timestamptz,$2))`, `feed_at DESC, a.id DESC`
+		args = append(args, before.At)
+	}
 	rows, err := db.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
 	a.display_summary<>a.summary,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[]),COALESCE(k.metadata->>'dateAdded',''),a.withheld_reason,
-	NULLIF(pm.metadata->>'announced_at','')::timestamptz
+	NULLIF(pm.metadata->>'announced_at','')::timestamptz,`+feedAt+` AS feed_at
 	FROM articles a JOIN sources s ON s.id=a.source_id
-	LEFT JOIN paper_metadata pm ON pm.article_id=a.id AND pm.content_version=a.content_version AND pm.content_hash=a.content_hash
+	`+feedAtJoins+`
 	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash
-	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash
 	WHERE a.publication_status='published' AND a.evidence_status='passed'
-	AND ($2::bigint=0 OR a.id<$2)
+	AND `+boundary+`
 	AND (cardinality($3::text[])=0 OR d.topics && $3::text[])
 	AND (cardinality($4::text[])=0 OR COALESCE(d.content_type,'unknown')=ANY($4::text[]))
 	AND (cardinality($5::text[])=0 OR NOT EXISTS (
 		SELECT 1 FROM unnest($5::text[]) term WHERE strpos(`+searchText+`, term)=0))
-	ORDER BY a.id DESC LIMIT $1`, limit, before, topics, types, terms, target)
+	ORDER BY `+order+` LIMIT $1`, args...)
 	if err != nil {
 		return nil, errors.New("articles unavailable")
 	}
@@ -105,8 +126,12 @@ func discover(ctx context.Context, db interface {
 		var item Article
 		var raw []string
 		var reason string
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt); err != nil {
+		var at time.Time
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt, &at); err != nil {
 			return nil, errors.New("articles unavailable")
+		}
+		if filter.byDate {
+			item.FeedAt = &at
 		}
 		item.Topics = make([]Topic, len(raw))
 		for i, topic := range raw {

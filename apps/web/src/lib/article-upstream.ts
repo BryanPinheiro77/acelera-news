@@ -68,7 +68,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
     }
     const target = new URL("/v1/articles", base);
     const input = new URL(request.url).searchParams;
-    for (const key of ["limit", "before", "area", "topic", "cursor", "q"]) {
+    for (const key of ["limit", "before", "area", "topic", "cursor", "q", "order"]) {
       for (const value of input.getAll(key)) target.searchParams.append(key, value);
     }
     if (locale) target.searchParams.set("language", locale);
@@ -85,7 +85,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
     if (!response.ok) {
       return await upstreamUnavailable(response, "articles_unavailable");
     }
-    const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
+    const discovery = ["area", "topic", "cursor", "order"].some((key) => input.has(key));
     const maxBytes = locale ? MAX_LOCALIZED_FEED_BYTES : MAX_RESPONSE_BYTES;
     const page = parseArticlePage(await boundedJSON(response, maxBytes), discovery, locale);
     return Response.json(page, { headers });

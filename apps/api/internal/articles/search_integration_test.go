@@ -57,9 +57,9 @@ func TestSearchPublishedCatalogPostgres(t *testing.T) {
 		}
 		var items []articles.Article
 		if locale == "" {
-			items, err = store.Discover(ctx, 20, 0, filter)
+			items, err = store.Discover(ctx, 20, articles.Position{}, filter)
 		} else {
-			items, err = store.LocalizedFeed(ctx, 20, 0, filter, "pt-BR")
+			items, err = store.LocalizedFeed(ctx, 20, articles.Position{}, filter, "pt-BR")
 		}
 		if err != nil {
 			t.Fatal(err)
