@@ -383,3 +383,32 @@ test("says when a story's full text is still being prepared", async ({ page }) =
   await expect(page.getByRole("heading", { level: 2, name: "Matéria completa" })).toBeVisible();
   await expect(page.getByText(/em preparação/)).toHaveCount(0);
 });
+
+test("offers sharing by link, by network and by the system sheet when the browser has one", async ({ page, baseURL }) => {
+  await page.addInitScript(() => {
+    const calls: unknown[] = [];
+    Object.assign(window, { shareCalls: calls });
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (data: unknown) => { calls.push(data); } });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text: string) => { calls.push(text); } } });
+  });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  const canonical = new URL("/articles/4", baseURL).href;
+  await expect(share.getByRole("link", { name: /^LinkedIn/ })).toHaveAttribute("href", `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(canonical)}`);
+  await expect(share.getByRole("link", { name: /^WhatsApp/ })).toHaveAttribute("target", "_blank");
+  await expect(share.getByRole("link", { name: /^X/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await share.getByRole("button", { name: "Copiar link" }).click();
+  await expect(share.getByRole("status")).toHaveText("Link copiado.");
+  await share.getByRole("button", { name: "Mais opções" }).click();
+  const calls = await page.evaluate(() => (window as unknown as { shareCalls: unknown[] }).shareCalls);
+  expect(calls[0]).toBe(canonical);
+  expect(calls[1]).toMatchObject({ url: canonical, title: expect.stringMatching(/^Synthetic publication 04/) });
+});
+
+test("hides the system share button when the browser has none", async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(navigator, "share", { configurable: true, value: undefined }); });
+  await page.goto("/articles/4");
+  const share = page.getByRole("group", { name: "Compartilhar" });
+  await expect(share.getByRole("button", { name: "Copiar link" })).toBeVisible();
+  await expect(share.getByRole("button", { name: "Mais opções" })).toHaveCount(0);
+});
