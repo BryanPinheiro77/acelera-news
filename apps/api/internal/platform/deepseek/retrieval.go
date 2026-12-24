@@ -98,21 +98,28 @@ func (c *Client) Search(ctx context.Context, query string, count int) ([]Result,
 	if err := c.post(ctx, "search", "/v1/tools/search", request, &response); err != nil {
 		return nil, err
 	}
-	if response.Results == nil || len(*response.Results) > count {
+	if response.Results == nil {
 		return nil, &Failure{Code: "invalid_response"}
 	}
-	results := make([]Result, 0, len(*response.Results))
+	// Results are untrusted web listings. One unusable entry (a plain-HTTP or
+	// non-ASCII address, a missing title, an oversized snippet) is skipped
+	// rather than failing the search: rejecting the whole response failed the
+	// same query identically on every retry (issue #194). Only the first count
+	// results are considered, whatever the provider returns.
+	listed := *response.Results
+	if len(listed) > count {
+		listed = listed[:count]
+	}
+	results := make([]Result, 0, len(listed))
 	seen := map[string]bool{}
-	for _, result := range *response.Results {
+	for _, result := range listed {
 		canonical, ok := candidateURL(result.URL)
-		if !ok || !bounded(result.Title, 500, true) || !bounded(result.Snippet, 2000, false) {
-			return nil, &Failure{Code: "invalid_response"}
+		if !ok || !bounded(result.Title, 500, true) || !bounded(result.Snippet, 2000, false) || seen[canonical] {
+			continue
 		}
 		result.URL = canonical
-		if !seen[canonical] {
-			results = append(results, result)
-			seen[canonical] = true
-		}
+		results = append(results, result)
+		seen[canonical] = true
 	}
 	return results, nil
 }

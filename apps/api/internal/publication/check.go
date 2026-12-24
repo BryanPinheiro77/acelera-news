@@ -3,6 +3,7 @@ package publication
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
@@ -116,7 +117,10 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		label = SourceAttributed
 		return published, nil
 	}
-	fail := func(reason string) (Result, error) {
+	// fail records reason. stage and cause only reach the worker log, so the
+	// operational cause of a failed check can be told apart (issue #194).
+	fail := func(reason, stage string, cause error) (Result, error) {
+		logCheckFailure(articleID, attempt, reason, stage, cause)
 		label = "failed"
 		if reason == "budget_exhausted" {
 			label = "budget_denied"
@@ -137,16 +141,16 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return attribute(applied, reason)
 	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "rights_before_extract", ctx.Err())
 	}
 	extracted, err := services.Extract(ctx, capture.Input)
 	if err != nil {
-		return fail(checkCallFailure(err))
+		return fail(checkCallFailure(err), "extract", err)
 	}
 	request := verification.Request{ArticleID: articleID, ContentVersion: capture.Input.ContentVersion,
 		Title: capture.Input.Title, Summary: capture.Input.Summary, Claims: extracted.Claims}
 	if extracted.ContractVersion != verification.ExtractionVersion || extracted.ContentSnapshot != capture.InputSnapshot || request.Validate() != nil {
-		return fail("invalid_extraction_output")
+		return fail("invalid_extraction_output", "extract_output", nil)
 	}
 	if services.Classify != nil {
 		services.Classify(ctx, capture, extracted.Classification)
@@ -162,15 +166,15 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	}
 	technology = true
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "rights_before_retrieve", ctx.Err())
 	}
 	evidence, err := services.Retrieve(ctx, capture, request.Claims)
 	if err != nil && checkCallFailure(err) == "budget_exhausted" {
-		return fail("budget_exhausted")
+		return fail("budget_exhausted", "retrieve", err)
 	}
 	noEvidence = errors.Is(err, evidenceretrieval.ErrNoEvidence) || (err == nil && len(evidence) == 0)
 	if err != nil || len(evidence) == 0 || len(evidence) > verification.MaxEvidenceDocuments {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", retrievalStage(err, noEvidence), err)
 	}
 	clock, cancel := context.WithTimeout(ctx, 2*time.Second)
 	err = s.pool.QueryRow(clock, "SELECT clock_timestamp()").Scan(&policy.Now)
@@ -180,7 +184,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
-			return fail("canceled")
+			return fail("canceled", "clock", ctx.Err())
 		}
 		return Result{}, err
 	}
@@ -190,7 +194,7 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	for _, item := range evidence {
 		excerpt := item.Excerpt
 		if err := excerpt.Snapshot.Revalidate(policy, excerpt.Text); err != nil {
-			return fail("retrieval_failure")
+			return fail("retrieval_failure", "revalidate", err)
 		}
 		ref := excerpt.Snapshot.Reference()
 		if expires := ref.Deadline(policy.MaxAge); deadline.IsZero() || expires.Before(deadline) {
@@ -203,10 +207,10 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		excerpts[item.ID] = excerpt
 	}
 	if request.Validate() != nil {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "evidence_request", request.Validate())
 	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "rights_before_assess", ctx.Err())
 	}
 	// Sample after the rights callbacks, then limit the model context to the
 	// remaining evidence lifetime. The monotonic start bounds the query delay.
@@ -219,26 +223,26 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 	cancel()
 	if err != nil {
 		if ctx.Err() != nil {
-			return fail("canceled")
+			return fail("canceled", "clock", ctx.Err())
 		}
 		return Result{}, err
 	}
 	assessmentCtx, finishAssessment := context.WithDeadline(ctx, start.Add(deadline.Sub(policy.Now)))
 	defer finishAssessment()
 	if assessmentCtx.Err() != nil {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "evidence_expired", nil)
 	}
 	assessment, err := services.Assess(assessmentCtx, request)
 	assessmentErr := assessmentCtx.Err()
 	finishAssessment()
 	if assessmentErr != nil {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "assess_deadline", assessmentErr)
 	}
 	if err != nil {
-		return fail(checkCallFailure(err))
+		return fail(checkCallFailure(err), "assess", err)
 	}
 	if ctx.Err() != nil || !services.AllowsArticle(capture) {
-		return fail("retrieval_failure")
+		return fail("retrieval_failure", "rights_after_assess", ctx.Err())
 	}
 	checked, err := history.RecordObservedAssessment(ctx, attempt, request, assessment, observations)
 	if err != nil {
@@ -258,6 +262,35 @@ func (s *Store) RunObservedCheck(ctx context.Context, attempt string, articleID 
 		return applied, err
 	}
 	return attribute(applied, checked.Reason)
+}
+
+func retrievalStage(err error, noEvidence bool) string {
+	switch {
+	case noEvidence:
+		return "no_evidence"
+	case err != nil:
+		return "retrieve"
+	}
+	return "evidence_count"
+}
+
+// logCheckFailure reports why a check failed. A story with no usable evidence
+// is ordinary; anything else is an operational cause worth a warning. The
+// error text is bounded: it can quote provider or page details.
+func logCheckFailure(articleID int64, attempt, reason, stage string, cause error) {
+	level := slog.LevelWarn
+	if stage == "no_evidence" {
+		level = slog.LevelInfo
+	}
+	detail := ""
+	if cause != nil {
+		detail = cause.Error()
+		if runes := []rune(detail); len(runes) > 300 {
+			detail = string(runes[:300])
+		}
+	}
+	slog.Log(context.Background(), level, "verification failed", "article_id", articleID, "attempt", attempt,
+		"reason", reason, "stage", stage, "error", detail)
 }
 
 func checkCallFailure(err error) string {
