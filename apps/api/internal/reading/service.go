@@ -96,6 +96,8 @@ type Document struct {
 	// BodyPending names the kind of body ("news", "paper" or "advisory")
 	// still expected in that language when none exists yet.
 	BodyPending string `json:"body_pending,omitempty"`
+	// AlsoIn lists other sources' reports of the same story (ADR 0067).
+	AlsoIn []articles.AlsoIn `json:"also_in,omitempty"`
 }
 
 // Advisory shows a KEV record in full; NVDURL links the CVE's own page.
@@ -176,7 +178,7 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 			}
 		}
 	}
-	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID), Confirmation: item.Confirmation,
+	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID), Confirmation: item.Confirmation, AlsoIn: item.AlsoIn,
 		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,

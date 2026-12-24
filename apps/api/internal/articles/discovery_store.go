@@ -3,7 +3,9 @@ package articles
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -61,6 +63,19 @@ const feedAt = `date_trunc('second', LEAST(COALESCE(a.published_at,
 	CASE WHEN k.metadata->>'dateAdded' ~ '^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' THEN (k.metadata->>'dateAdded')::date::timestamp AT TIME ZONE 'UTC' END,
 	a.collected_at), a.collected_at))`
 
+// notGrouped keeps a story grouped under another published one out of feed
+// lists (ADR 0067); it stays readable by its own link.
+const notGrouped = `NOT EXISTS (SELECT 1 FROM story_duplicates_current g JOIN articles p ON p.id=g.primary_id
+	WHERE g.article_id=a.id AND p.publication_status='published' AND p.evidence_status='passed')`
+
+// alsoIn lists the published reports grouped under a story as JSON. Entries
+// carry only the internal ID and a bounded source name, so a page of cards
+// stays small whatever the reports' URLs are.
+var alsoIn = `COALESCE((SELECT json_agg(json_build_object('id',x.id,'source_name',left(xs.name,` + strconv.Itoa(maxAlsoInName) + `)) ORDER BY x.collected_at,x.id)
+	FROM (SELECT x.id,x.source_id,x.collected_at FROM story_duplicates_current g JOIN articles x ON x.id=g.article_id
+		WHERE g.primary_id=a.id AND x.publication_status='published' AND x.evidence_status='passed'
+		ORDER BY x.collected_at,x.id LIMIT ` + strconv.Itoa(MaxAlsoIn) + `) x JOIN sources xs ON xs.id=x.source_id),'[]')`
+
 const feedAtJoins = `LEFT JOIN paper_metadata pm ON pm.article_id=a.id AND pm.content_version=a.content_version AND pm.content_hash=a.content_hash
 	LEFT JOIN kev_advisories k ON k.article_id=a.id AND k.content_version=a.content_version AND k.content_hash=a.content_hash`
 
@@ -106,11 +121,11 @@ func discover(ctx context.Context, db interface {
 	}
 	rows, err := db.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,
 	a.display_summary<>a.summary,COALESCE(d.content_type,'unknown'),COALESCE(d.topics,'{}'::text[]),COALESCE(k.metadata->>'dateAdded',''),a.withheld_reason,
-	NULLIF(pm.metadata->>'announced_at','')::timestamptz,`+feedAt+` AS feed_at
+	NULLIF(pm.metadata->>'announced_at','')::timestamptz,`+feedAt+` AS feed_at,`+alsoIn+`
 	FROM articles a JOIN sources s ON s.id=a.source_id
 	`+feedAtJoins+`
 	LEFT JOIN article_discovery d ON d.article_id=a.id AND d.content_version=a.content_version AND d.content_hash=a.content_hash
-	WHERE a.publication_status='published' AND a.evidence_status='passed'
+	WHERE a.publication_status='published' AND a.evidence_status='passed' AND `+notGrouped+`
 	AND `+boundary+`
 	AND (cardinality($3::text[])=0 OR d.topics && $3::text[])
 	AND (cardinality($4::text[])=0 OR COALESCE(d.content_type,'unknown')=ANY($4::text[]))
@@ -127,8 +142,15 @@ func discover(ctx context.Context, db interface {
 		var raw []string
 		var reason string
 		var at time.Time
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt, &at); err != nil {
+		var grouped []byte
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &item.ContentType, &raw, &item.CatalogAdded, &reason, &item.AnnouncedAt, &at, &grouped); err != nil {
 			return nil, errors.New("articles unavailable")
+		}
+		if err := json.Unmarshal(grouped, &item.AlsoIn); err != nil {
+			return nil, errors.New("articles unavailable")
+		}
+		if len(item.AlsoIn) == 0 {
+			item.AlsoIn = nil
 		}
 		if filter.byDate {
 			item.FeedAt = &at

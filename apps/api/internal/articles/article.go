@@ -48,4 +48,22 @@ type Article struct {
 	// the card shows (publication, arXiv announcement or catalog day), never
 	// later than collection, truncated to the second.
 	FeedAt *time.Time `json:"feed_at,omitempty"`
+	// AlsoIn lists other sources' reports grouped under this story
+	// (ADR 0067), first collected first, at most MaxAlsoIn.
+	AlsoIn []AlsoIn `json:"also_in,omitempty"`
+}
+
+// MaxAlsoIn bounds the grouped reports listed with a story, and
+// maxAlsoInName the characters of each source name, so the list adds a
+// bounded number of bytes to every card.
+const (
+	MaxAlsoIn     = 5
+	maxAlsoInName = 80
+)
+
+// AlsoIn is another source's report of the same story, read at its internal
+// page, which links the original.
+type AlsoIn struct {
+	ID         int64  `json:"id"`
+	SourceName string `json:"source_name"`
 }

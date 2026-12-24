@@ -211,3 +211,12 @@ test("a pending body notice is kept only without a body", () => {
   assert.ok(withBody.body);
   assert.equal(withBody.body_pending, undefined);
 });
+
+test("the reader keeps grouped reports of the same story", () => {
+  const base = { id: 1, source_name: "Synthetic", original_url: "https://example.invalid/a", original_language: "en", original_title: "T", author: "",
+    published_at: null, source_updated_at: null, content_version: 1, scope: "title_summary", status: "original", reason: "", target_language: "",
+    display_language: "en", original_available: true, translation_kind: "", content: { title: "T", summary: "S" } };
+  const report = { id: 2, source_name: "Synthetic B" };
+  assert.deepEqual(parseReading({ ...base, also_in: [report, { id: 3.5, source_name: "C" }] }).also_in, [report]);
+  assert.equal(parseReading(base).also_in, undefined);
+});

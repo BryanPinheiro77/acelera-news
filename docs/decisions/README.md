@@ -79,6 +79,7 @@
 | [0064 — AI explanations of papers and security advisories](0064-paper-and-advisory-explanations.md) | Papers and KEV advisories get four-part AI explanations from their record and, for arXiv, the paper's HTML text, read transiently every 15 seconds at most |
 | [0065 — Isolated PDF reading for paper explanations](0065-isolated-pdf-paper-reading.md) | SBC and HTML-less arXiv papers are explained from their PDF text, read by PDFium in WebAssembly inside a child process with no environment, filesystem or network beyond its stdin, and bounded time, memory and output |
 | [0066 — USD 6 per day and news bodies before papers](0066-daily-usd-6-news-bodies-first.md) | Daily dollar limit USD 3 → USD 6; story and advisory bodies before papers; monthly USD 30 unchanged |
+| [0067 — Group duplicate stories by text similarity (stage 1)](0067-story-groups-title-similarity.md) | Worker stage groups near-identical reports from other sources within 48 h; one card lists the others as "Também em" |
 | [0060 — Single-operator admin panel](0060-admin-panel.md) | One admin password hashed in `ADMIN_PASSWORD_HASH`; opaque PostgreSQL sessions; read-only `/admin` with subscribers, pipeline and spend |
 | [0056 — 2,000 provider calls per day](0056-daily-attempt-limit.md) | Daily attempt limit 512 → 2,000; dollar limits unchanged |
 | [0055 — One trusted outlet confirms a story](0055-one-outlet-confirmation.md) | `broad-tech-evidence-v2`: one independent trusted outlet suffices; share markers dropped from URLs; BBC, Eurostar and Cloudflare changelog added; 6 checks per round |

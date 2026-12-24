@@ -92,6 +92,15 @@ func TestDiscoveryBrowserFixture(t *testing.T) {
 	if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}, false); err != nil {
 		t.Fatal(err)
 	}
+	// Story 44 is another report of story 4, grouped under it (ADR 0067): it
+	// leaves feed lists, and story 4 lists it as "also in".
+	if err := add(articles.ContentNews, []articles.Topic{articles.TopicAI}, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO story_duplicates(article_id, primary_id, similarity, article_version, article_hash, primary_version, primary_hash)
+		SELECT d.id, p.id, 0.5, d.content_version, d.content_hash, p.content_version, p.content_hash FROM articles d, articles p WHERE d.source_entry_id='ui-fixture-44' AND p.source_entry_id='ui-fixture-4'`); err != nil {
+		t.Fatal(err)
+	}
 	// The fourth story (news, confirmed) has a fictional AI-written body in
 	// every locale (ADR 0058), written from its page and one registry page.
 	for _, language := range []string{"pt-BR", "en", "es"} {

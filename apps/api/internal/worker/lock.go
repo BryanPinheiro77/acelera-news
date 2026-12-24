@@ -19,9 +19,10 @@ const (
 	ProceedingsLockKey  int64 = 7192046206
 	NewsletterLockKey   int64 = 7192046207
 	ArticleBodyLockKey  int64 = 7192046208
+	StoryGroupsLockKey  int64 = 7192046209
 )
 
-// MinPoolConns lets the eight stages run together: each holds one connection
+// MinPoolConns lets the nine stages run together: each holds one connection
 // for its lock while its pass uses others, and health checks need one more.
 // pgxpool defaults to max(4, NumCPU), which starved concurrent stages on the
 // 1-vCPU production host (#123).

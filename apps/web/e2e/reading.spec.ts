@@ -384,6 +384,23 @@ test("says when a story's full text is still being prepared", async ({ page }) =
   await expect(page.getByText(/em preparação/)).toHaveCount(0);
 });
 
+test("groups another report of the same story under one card and lists it as also in", async ({ page }) => {
+  // The grouped report matches a search but is not listed.
+  await page.goto("/feed?q=publication%2044");
+  await expect(page.getByRole("heading", { name: "Nada encontrado." })).toBeVisible();
+  await page.goto("/feed?q=publication%2004");
+  const card = page.locator(".article-row", { has: page.getByRole("heading", { name: /^Synthetic publication 04 —/ }) });
+  const alsoIn = card.locator(".article-also-in");
+  await expect(alsoIn).toContainText("Também em:");
+  await expect(alsoIn.getByRole("link", { name: /^Fictional publisher — UI fixture/ })).toHaveAttribute("href", "/articles/44");
+  // The grouped report stays readable by its own link and points back.
+  await page.goto("/articles/44");
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 44 —/ })).toBeVisible();
+  await expect(page.locator(".article-also-in").getByRole("link")).toHaveAttribute("href", "/articles/4");
+  await page.locator(".article-also-in").getByRole("link").click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Synthetic publication 04 —/ })).toBeVisible();
+});
+
 test("offers sharing by link, by network and by the system sheet when the browser has one", async ({ page, baseURL }) => {
   await page.addInitScript(() => {
     const calls: unknown[] = [];

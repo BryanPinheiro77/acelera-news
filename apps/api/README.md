@@ -123,6 +123,10 @@ WORKER_COLLECTION_ENABLED=true WORKER_COLLECTION_SOURCES=infoq make dev-worker
 Collection checks admitted sources every minute and each source keeps its
 15-minute due time. Collected candidates stay withheld.
 
+Story grouping (`story_groups`, [ADR 0067](../../docs/decisions/0067-story-groups-title-similarity.md))
+runs every 5 minutes without a gate: it reads published news, calls no provider
+and groups near-identical reports from other sources so the feed shows one card.
+
 `WORKER_VERIFICATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds checking
 rounds every 15 minutes: up to 3 withheld candidates collected in the last 7 days,
 newest first, at most 3 attempts per content version, with web evidence from the

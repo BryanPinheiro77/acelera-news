@@ -191,6 +191,7 @@ const entries = {
   shareFailed: ["Não foi possível abrir o compartilhamento. Copie o link.", "Sharing could not open. Copy the link instead.", "No se pudo abrir el menú para compartir. Copia el enlace."],
   newsConfirmed: ["Confirmada por outras fontes", "Confirmed by other sources", "Confirmada por otras fuentes"],
   newsReportedBy: ["Reportada por", "Reported by", "Reportada por"],
+  alsoIn: ["Também em", "Also in", "También en"],
   newsOfficial: ["Anúncio oficial de", "Official announcement from", "Anuncio oficial de"],
   discoveryEmptyTitle: ["Nenhuma publicação nesta seleção.", "No publications match this selection.", "No hay publicaciones en esta selección."],
   discoveryEmptyDetail: ["Tente outros tópicos ou selecione Todos. Novas publicações aparecerão aqui quando estiverem disponíveis.", "Try other topics or select All. New publications will appear here when available.", "Prueba otros temas o selecciona Todos. Las nuevas publicaciones aparecerán aquí cuando estén disponibles."],
