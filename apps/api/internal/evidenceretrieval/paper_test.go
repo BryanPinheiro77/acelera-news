@@ -66,7 +66,7 @@ func TestPaperRefusesOtherPagesBeforeFetching(t *testing.T) {
 }
 
 func TestGateSpacesRequestsAndStopsOnCancel(t *testing.T) {
-	g := &gate{interval: 50 * time.Millisecond}
+	g := newGate(50 * time.Millisecond)
 	start := time.Now()
 	for range 2 {
 		if err := g.wait(context.Background()); err != nil {
@@ -88,7 +88,7 @@ func TestGateSpacesRequestsAndStopsOnCancel(t *testing.T) {
 func TestEveryDirectArxivReadSharesTheGate(t *testing.T) {
 	saved := arxivGate
 	t.Cleanup(func() { arxivGate = saved })
-	arxivGate = &gate{interval: 150 * time.Millisecond}
+	arxivGate = newGate(150 * time.Millisecond)
 	serve := func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte("Synthetic page."))
@@ -115,5 +115,24 @@ func TestEveryDirectArxivReadSharesTheGate(t *testing.T) {
 	cancel()
 	if _, err := paper.fetch(ctx, StoryProject, "https://arxiv.org/abs/2612.00003"); !errors.Is(err, context.Canceled) {
 		t.Fatalf("canceled wait: %v", err)
+	}
+}
+
+// A caller queued behind another's wait gives up as soon as it is canceled.
+func TestGateQueuedCallerObservesCancellation(t *testing.T) {
+	g := newGate(400 * time.Millisecond)
+	if err := g.wait(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	go func() { _ = g.wait(context.Background()) }() // Holds the turn for about 400 ms.
+	time.Sleep(20 * time.Millisecond)
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if err := g.wait(ctx); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("queued wait: %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > 200*time.Millisecond {
+		t.Fatalf("cancellation observed after %v", elapsed)
 	}
 }
