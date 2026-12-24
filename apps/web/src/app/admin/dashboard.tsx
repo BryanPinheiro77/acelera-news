@@ -54,7 +54,7 @@ function safeURL(value: string) {
 }
 
 function Withheld({ items }: { items: WithheldItem[] }) {
-  if (items.length === 0) return <p className={styles.note}>Nada retido nos últimos 7 dias.</p>;
+  if (items.length === 0) return <p className={styles.note}>Nenhum item coletado nos últimos 7 dias está retido.</p>;
   const groups = new Map<string, WithheldItem[]>();
   for (const item of items) groups.set(item.reason, [...(groups.get(item.reason) ?? []), item]);
   return <>{[...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(([reason, list]) => <details key={reason} className={styles.group}>
@@ -128,7 +128,8 @@ export function Dashboard({ data }: { data: Overview }) {
 
     <section aria-labelledby="admin-withheld">
       <h2 id="admin-withheld">Retidas (7 dias)</h2>
-      <p className={styles.note}>Itens checados e mantidos fora do site, por motivo; os mais recentes primeiro{data.withheld_7d.length >= 300 ? ", limitados a 300" : ""}. Os links abrem a fonte original.</p>
+      <p className={styles.note}>Itens coletados nos últimos 7 dias e atualmente retidos ou retirados, por motivo; os coletados mais recentemente primeiro. Os links abrem a fonte original.</p>
+      {data.withheld_7d_partial ? <p className={styles.note} role="status">Lista parcial: mostrando os {number.format(data.withheld_7d.length)} mais recentes.</p> : null}
       <Withheld items={data.withheld_7d} />
     </section>
 

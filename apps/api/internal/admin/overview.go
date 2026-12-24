@@ -2,6 +2,7 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/opsreport"
@@ -16,6 +17,12 @@ const MaxSubscribers = 500
 // MaxWithheld bounds the listed withheld items (issue #203).
 const MaxWithheld = 300
 
+// MaxWithheldBytes bounds the encoded withheld list so that, with the other
+// bounded sections, the overview stays well below the 2 MiB the admin page
+// accepts. Source titles and URLs can be long and JSON escaping enlarges
+// them, so a row count alone cannot guarantee that.
+const MaxWithheldBytes = 512 << 10
+
 type Overview struct {
 	Newsletter   Newsletter       `json:"newsletter"`
 	Articles     Articles         `json:"articles"`
@@ -24,6 +31,8 @@ type Overview struct {
 	Bodies       map[string]int64 `json:"article_bodies"`
 	Pipeline     opsreport.Report `json:"pipeline_24h"`
 	Withheld     []WithheldItem   `json:"withheld_7d"`
+	// WithheldPartial reports that more items matched than are listed.
+	WithheldPartial bool `json:"withheld_7d_partial"`
 }
 
 // WithheldItem is a checked item kept off the site. Title and URL come from
@@ -178,19 +187,20 @@ func readArticles(ctx context.Context, tx pgx.Tx, view *Overview) error {
 	return err
 }
 
-// readWithheld lists the newest items collected in the last 7 days whose
-// check kept them off the site, most recently collected first. Items still
-// waiting for a check are not listed.
+// readWithheld lists items collected in the last 7 days that are currently
+// withheld or withdrawn, most recently collected first. Items still waiting
+// for a check are not listed. The list stops at MaxWithheld items or
+// MaxWithheldBytes of encoded JSON, whichever comes first, and says so.
 func readWithheld(ctx context.Context, tx pgx.Tx, view *Overview) error {
 	rows, err := tx.Query(ctx, `SELECT a.id, a.source_id, a.title, a.original_url, a.withheld_reason, a.collected_at, vr.completed_at
 		FROM articles a LEFT JOIN verification_results vr ON vr.attempt_id = a.last_verification_attempt_id
 		WHERE a.publication_status IN ('withheld', 'withdrawn') AND a.withheld_reason <> 'evidence_policy_pending'
 			AND a.collected_at > now() - interval '7 days'
-		ORDER BY a.collected_at DESC, a.id DESC LIMIT $1`, MaxWithheld)
+		ORDER BY a.collected_at DESC, a.id DESC LIMIT $1`, MaxWithheld+1)
 	if err != nil {
 		return err
 	}
-	view.Withheld, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (WithheldItem, error) {
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (WithheldItem, error) {
 		var w WithheldItem
 		err := row.Scan(&w.ID, &w.Source, &w.Title, &w.URL, &w.Reason, &w.CollectedAt, &w.CheckedAt)
 		if source, findErr := sources.Find(w.Source); findErr == nil {
@@ -198,7 +208,28 @@ func readWithheld(ctx context.Context, tx pgx.Tx, view *Overview) error {
 		}
 		return w, err
 	})
+	if err != nil {
+		return err
+	}
+	view.Withheld, view.WithheldPartial, err = boundWithheld(items)
 	return err
+}
+
+// boundWithheld keeps the leading items that fit MaxWithheld and
+// MaxWithheldBytes, and reports whether any were left out.
+func boundWithheld(items []WithheldItem) ([]WithheldItem, bool, error) {
+	size := 2 // The enclosing brackets.
+	for i, item := range items {
+		encoded, err := json.Marshal(item)
+		if err != nil {
+			return nil, false, err
+		}
+		size += len(encoded) + 1 // Plus a separating comma.
+		if i == MaxWithheld || size > MaxWithheldBytes {
+			return items[:i], true, nil
+		}
+	}
+	return items, false, nil
 }
 
 func counts(ctx context.Context, tx pgx.Tx, query string) (map[string]int64, error) {

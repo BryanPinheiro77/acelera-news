@@ -51,6 +51,7 @@ export type Overview = {
   stored_translations: Counts;
   article_bodies: Counts;
   withheld_7d: WithheldItem[];
+  withheld_7d_partial: boolean;
   pipeline_24h: {
     verification: Counts; publication: Counts; translation: Counts; collection: Counts;
     provider_attempts: ProviderTotals[];
@@ -66,7 +67,7 @@ export function isOverview(value: unknown): value is Overview {
   if (!isRecord(value) || !isRecord(value.newsletter) || !isRecord(value.articles) || !isRecord(value.pipeline_24h)) return false;
   const pipeline = value.pipeline_24h;
   return Array.isArray(value.newsletter.subscribers) && Array.isArray(value.sources) &&
-    isRecord(value.stored_translations) && isRecord(value.article_bodies) && Array.isArray(value.withheld_7d) &&
+    isRecord(value.stored_translations) && isRecord(value.article_bodies) && Array.isArray(value.withheld_7d) && typeof value.withheld_7d_partial === "boolean" &&
     Array.isArray(pipeline.provider_attempts) && isRecord(pipeline.allowances_as_of_utc) &&
     isRecord(pipeline.verification) && isRecord(pipeline.publication) && isRecord(pipeline.translation);
 }
