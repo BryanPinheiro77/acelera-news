@@ -146,9 +146,23 @@ request approved by mistake skips the rollout with a notice instead of taking
 the site back. Reject the others or let them expire. Remove the
 variable to go back to manual releases.
 
+**Versions (#206):** releases batch several merges and carry a semantic
+version, starting at `v1.0.0` for the public launch (2026-12-24). Bump the
+minor version for new features, the patch version for fixes only and the
+major version for a change that breaks what readers or links rely on. Run the
+workflow on `main` with **deploy** checked and **version** set, such as
+`gh workflow run release.yml --ref main -f deploy=true -f version=v1.1.0`. An
+invalid or existing version fails before the rollout. Once the VPS reports
+that commit as live, the `publish` job tags it and creates a GitHub Release
+with notes generated from the merged pull requests. A failed or skipped
+rollout publishes nothing. Images and `RELEASE` stay addressed by commit
+SHA; the version only labels the deployed commit. If publishing fails after a
+live rollout, create the release by hand with
+`gh release create <version> --target <sha> --generate-notes`.
+
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without
-building. Migrations are forward-only and follow expand/contract
+building. A rollback takes no version. Migrations are forward-only and follow expand/contract
 ([ADR 0046](decisions/0046-safe-releases-for-open-tabs.md)), so the previous
 release always works with the newer schema.
 

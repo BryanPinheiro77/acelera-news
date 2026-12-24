@@ -3,7 +3,9 @@ name: Release
 # Images are built for each change on main once CI passes for that commit.
 # Deploying needs approval in the production environment: automatically
 # requested when the AUTO_DEPLOY repository variable is "true", or by running
-# this workflow manually with "deploy" checked (ADR 0038, ADR 0051).
+# this workflow manually with "deploy" checked (ADR 0038, ADR 0051). A
+# manual deploy may name a version: once that commit is live, it is tagged
+# and gets a GitHub Release with generated notes (#206).
 on:
   workflow_run:
     workflows: [CI]
@@ -17,6 +19,10 @@ on:
         default: false
       release:
         description: Existing image SHA to redeploy without building (rollback); empty builds this commit
+        type: string
+        default: ""
+      version:
+        description: Version to tag and release once deployed, such as v1.0.0; empty publishes none
         type: string
         default: ""
 
@@ -155,17 +161,32 @@ jobs:
     # No concurrency group: GitHub would cancel a pending deploy when another
     # run joins, possibly the newest one. rollout.sh serializes rollouts on the
     # VPS and refuses a release older than the live one instead.
+    outputs:
+      live: ${{ steps.live.outputs.live }}
     steps:
       - name: Choose release
         id: release
         env:
           REQUESTED: ${{ inputs.release }}
+          VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
           release="${REQUESTED:-$SHA}"
           if ! printf '%s' "$release" | grep -Eq '^[0-9a-f]{40}$'; then
             echo "release must be a full lowercase commit SHA" >&2
             exit 1
+          fi
+          if [ -n "$VERSION" ]; then
+            # Versions label new releases only; a rollback keeps the earlier
+            # release's version.
+            if [ -n "$REQUESTED" ]; then
+              echo "version cannot be combined with a rollback release" >&2
+              exit 1
+            fi
+            if ! printf '%s' "$VERSION" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'; then
+              echo "version must look like v1.2.3" >&2
+              exit 1
+            fi
           fi
           echo "sha=$release" >> "$GITHUB_OUTPUT"
       # Stack files come from the commit being released or, for a rollback,
@@ -177,6 +198,16 @@ jobs:
           persist-credentials: false
       # Approval may come after later merges: check again so approving an old
       # request skips its rollout. A rollback skips the check.
+      - name: Refuse an existing version
+        if: inputs.version != ''
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "version $VERSION already exists" >&2
+            exit 1
+          fi
       - name: Skip a release superseded on main
         id: check
         if: inputs.release == ''
@@ -231,3 +262,38 @@ jobs:
           scp "${ssh_opts[@]}" deploy/compose.yaml deploy/Caddyfile deploy/rollout.sh deploy/status.sh "$VPS_USER@$VPS_HOST:$staged/"
           # shellcheck disable=SC2029
           ssh "${ssh_opts[@]}" "$VPS_USER@$VPS_HOST" "sh $staged/rollout.sh $RELEASE $GENERATION"
+      # rollout.sh succeeds without rolling out a release older than the live
+      # one; only a commit that is actually live gets a version.
+      - name: Confirm the release is live
+        id: live
+        if: steps.check.outputs.current != 'false' && inputs.version != ''
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          RELEASE: ${{ steps.release.outputs.sha }}
+        run: |
+          set -euo pipefail
+          live=$(ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 -o ConnectionAttempts=3 "$VPS_USER@$VPS_HOST" "cat /opt/acelera-news/RELEASE")
+          if [ "$live" = "$RELEASE" ]; then
+            echo "live=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::$RELEASE is not the live release; no version published"
+          fi
+
+  publish:
+    name: Publish version
+    needs: deploy
+    if: needs.deploy.outputs.live == 'true' && inputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Only this job may write to the repository, and only a tag and Release.
+    permissions:
+      contents: write
+    steps:
+      - name: Tag the deployed commit and create the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.version }}
+        run: gh release create "$VERSION" --target "$SHA" --title "$VERSION" --generate-notes
