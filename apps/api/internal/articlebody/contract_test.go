@@ -2,6 +2,7 @@ package articlebody
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -105,5 +106,60 @@ func TestCopiedDetectsLongVerbatimRuns(t *testing.T) {
 	}
 	if Copied([]string{"anything at all"}, nil) {
 		t.Fatal("no material cannot be copied")
+	}
+}
+
+func TestExplainerRequestAndResponse(t *testing.T) {
+	r := Request{Version: ExplainerVersion, Kind: KindPaper, Review: ReviewUnknown, Language: "es", Title: "Synthetic paper", SourceName: "arXiv",
+		Materials: []Material{{Role: RoleRecord, URL: "https://arxiv.org/abs/2612.00001", Text: "Abstract: synthetic."},
+			{Role: RolePaper, URL: "https://arxiv.org/html/2612.00001v1", Text: "## 1 Introduction\nSynthetic."}}}
+	if err := r.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	if prompt, schema := r.Prompt(); prompt != ExplainerPrompt || schema != ExplainerSchema {
+		t.Fatal("explainer prompt")
+	}
+	for name, mutate := range map[string]func(*Request){
+		"news version":    func(r *Request) { r.Version = PromptVersion },
+		"no kind":         func(r *Request) { r.Kind = "" },
+		"review missing":  func(r *Request) { r.Review = "" },
+		"advisory review": func(r *Request) { r.Kind = KindAdvisory },
+		"page role":       func(r *Request) { r.Materials[0].Role = RoleOriginal },
+		"paper first":     func(r *Request) { r.Materials[0], r.Materials[1] = r.Materials[1], r.Materials[0] },
+		"advisory paper":  func(r *Request) { r.Kind, r.Review = KindAdvisory, "" },
+		"news with kind": func(r *Request) {
+			r.Version, r.Materials = PromptVersion, []Material{{Role: RoleOriginal, URL: "https://a.invalid/x", Text: "x"}}
+		},
+	} {
+		bad := r
+		bad.Materials = append([]Material(nil), r.Materials...)
+		mutate(&bad)
+		if bad.Validate() == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	good := `{"insufficient":false,"paragraphs":[{"part":"what","text":"A."},{"part":"details","text":"B."},{"part":"details","text":"C."},{"part":"impact","text":"D."},{"part":"closing","text":"E."}]}`
+	response, err := DecodeExplainer(strings.NewReader(good))
+	if err != nil || len(response.Paragraphs) != 5 || fmt.Sprint(response.Sections) != "[1 2 2 3 4]" {
+		t.Fatalf("%+v %v", response, err)
+	}
+	for _, bad := range []string{
+		`{"insufficient":false,"paragraphs":[{"part":"what","text":"A."},{"part":"impact","text":"B."},{"part":"details","text":"C."},{"part":"closing","text":"D."}]}`,
+		`{"insufficient":false,"paragraphs":[{"part":"what","text":"A."},{"part":"details","text":"B."},{"part":"impact","text":"C."}]}`,
+		`{"insufficient":false,"paragraphs":[{"part":"intro","text":"A."},{"part":"details","text":"B."},{"part":"impact","text":"C."},{"part":"closing","text":"D."}]}`,
+		`{"insufficient":false,"paragraphs":[{"part":"what","text":"<b>A</b>"},{"part":"details","text":"B."},{"part":"impact","text":"C."},{"part":"closing","text":"D."}]}`,
+		`{"insufficient":true,"paragraphs":[{"part":"what","text":"A."}]}`,
+		`{"insufficient":false,"paragraphs":["A.","B.","C.","D."]}`,
+	} {
+		if _, err := DecodeExplainer(strings.NewReader(bad)); err == nil {
+			t.Errorf("accepted %s", bad)
+		}
+	}
+	if response, err := DecodeFor(ExplainerVersion, strings.NewReader(`{"insufficient":true,"paragraphs":[]}`)); err != nil || !response.Insufficient {
+		t.Fatal("insufficient explanation")
+	}
+	var schema map[string]any
+	if json.Unmarshal([]byte(ExplainerSchema), &schema) != nil {
+		t.Fatal("explainer schema is not JSON")
 	}
 }

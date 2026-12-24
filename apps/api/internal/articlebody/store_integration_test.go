@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -127,7 +128,8 @@ func TestCandidatesAreCurrentPublishedNewsWithTheirCheckEvidence(t *testing.T) {
 	seedStory(t, pool, ctx, 4, "other-fixture", "published", "")
 	seedStory(t, pool, ctx, 5, "news-fixture", "published", "source_attributed")
 	attachCheck(t, pool, ctx, 5) // A credited story cites no confirming pages.
-	// RSS stories classified as another content type keep their own reading.
+	// RSS stories classified as papers keep their own reading; outlet reports
+	// classified as security advisories are news and get bodies (ADR 0064).
 	for id, kind := range map[int64]string{6: "paper", 7: "security-advisory", 8: "news", 9: "unknown"} {
 		seedStory(t, pool, ctx, id, "news-fixture", "published", "")
 		if _, err := pool.Exec(ctx, `INSERT INTO article_discovery(article_id,content_version,content_hash,content_type,topics)
@@ -137,11 +139,11 @@ func TestCandidatesAreCurrentPublishedNewsWithTheirCheckEvidence(t *testing.T) {
 	}
 
 	store := Store{Pool: pool}
-	got, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 5 || got[0].ArticleID != 9 || got[1].ArticleID != 8 || got[2].ArticleID != 5 || got[3].ArticleID != 2 || got[4].ArticleID != 1 {
+	if len(got) != 6 || got[0].ArticleID != 9 || got[1].ArticleID != 8 || got[2].ArticleID != 7 || got[3].ArticleID != 5 || got[4].ArticleID != 2 || got[5].ArticleID != 1 || got[0].Kind != KindNews {
 		t.Fatalf("got %+v", got)
 	}
 	c := byID(got)
@@ -160,7 +162,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	pool, ctx := isolated(t)
 	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
 	store := Store{Pool: pool}
-	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil)
 	if err != nil || len(candidates) != 1 {
 		t.Fatal(candidates, err)
 	}
@@ -172,7 +174,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	}
 	sources := []Source{{URL: c.URL, Role: RoleOriginal}}
 	paragraphs := []string{"Um.", "Dois.", "Três."}
-	if err := store.Save(ctx, attempt, c, "pt-BR", paragraphs, sources, "synthetic-model"); err != nil {
+	if err := store.Save(ctx, attempt, c, "pt-BR", Response{Paragraphs: paragraphs}, sources, "synthetic-model"); err != nil {
 		t.Fatal(err)
 	}
 	body, err := store.Read(ctx, 1, 1, "pt-BR")
@@ -194,7 +196,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("%+v %v", got, err)
 	}
 	// Budget refusals before sending space retries but never use attempts.
@@ -208,7 +210,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET started_at=started_at-interval '1 hour' WHERE language='es'`); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
 		t.Fatalf("%+v %v", got, err)
 	}
 	for range MaxAttempts - 1 {
@@ -217,7 +219,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("attempt bound: %+v %v", got, err)
 	}
 
@@ -234,7 +236,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if _, err := pool.Exec(ctx, string(migration)); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
 		t.Fatalf("relabeled rejections: %+v %v", got, err)
 	}
 	for range MaxAttempts {
@@ -243,7 +245,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("new copy rejections: %+v %v", got, err)
 	}
 
@@ -260,7 +262,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 	if _, err := pool.Exec(ctx, string(reopen)); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 1 || !slices.Equal(got[0].Missing, []string{"es"}) {
 		t.Fatalf("relabeled unreadable pages: %+v %v", got, err)
 	}
 	for range MaxAttempts {
@@ -269,7 +271,7 @@ func TestSavedBodiesAndTerminalOrRecentAttemptsLeaveTheQueue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("new unreadable pages: %+v %v", got, err)
 	}
 }
@@ -278,7 +280,7 @@ func TestBodyForChangedStoryIsDiscarded(t *testing.T) {
 	pool, ctx := isolated(t)
 	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
 	store := Store{Pool: pool}
-	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil)
 	if err != nil || len(candidates) != 1 {
 		t.Fatal(candidates, err)
 	}
@@ -291,7 +293,7 @@ func TestBodyForChangedStoryIsDiscarded(t *testing.T) {
 	if _, err := pool.Exec(ctx, `UPDATE articles SET title='Synthetic edited title', content_hash=decode(repeat('03',32),'hex') WHERE id=1`); err != nil {
 		t.Fatal(err)
 	}
-	err = store.Save(ctx, attempt, c, "pt-BR", []string{"Um.", "Dois.", "Três."}, []Source{{URL: c.URL, Role: RoleOriginal}}, "synthetic-model")
+	err = store.Save(ctx, attempt, c, "pt-BR", Response{Paragraphs: []string{"Um.", "Dois.", "Três."}}, []Source{{URL: c.URL, Role: RoleOriginal}}, "synthetic-model")
 	if !errors.Is(err, ErrConflict) {
 		t.Fatalf("got %v", err)
 	}
@@ -300,7 +302,7 @@ func TestBodyForChangedStoryIsDiscarded(t *testing.T) {
 		t.Fatal(stored, err)
 	}
 	// The edited story is withheld until checked again, so it is no candidate.
-	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}); err != nil || len(got) != 0 {
+	if got, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil); err != nil || len(got) != 0 {
 		t.Fatalf("%+v %v", got, err)
 	}
 }
@@ -309,7 +311,7 @@ func TestDatabaseBoundsBodies(t *testing.T) {
 	pool, ctx := isolated(t)
 	seedStory(t, pool, ctx, 1, "news-fixture", "published", "")
 	store := Store{Pool: pool}
-	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"})
+	candidates, err := store.Candidates(ctx, 10, []string{"news-fixture"}, nil)
 	if err != nil || len(candidates) != 1 {
 		t.Fatal(candidates, err)
 	}
@@ -318,7 +320,63 @@ func TestDatabaseBoundsBodies(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Two paragraphs are below the database minimum.
-	if err := store.Save(ctx, attempt, candidates[0], "pt-BR", []string{"Um.", "Dois."}, []Source{{URL: candidates[0].URL, Role: RoleOriginal}}, "synthetic-model"); err == nil {
+	if err := store.Save(ctx, attempt, candidates[0], "pt-BR", Response{Paragraphs: []string{"Um.", "Dois."}}, []Source{{URL: candidates[0].URL, Role: RoleOriginal}}, "synthetic-model"); err == nil {
 		t.Fatal("database accepted a two-paragraph body")
+	}
+}
+
+// Papers and KEV advisories from primary sources are explained (ADR 0064);
+// the same sources' items are never news candidates.
+func TestExplanationCandidatesCarryTheirRecordAndKeepTheirParts(t *testing.T) {
+	pool, ctx := isolated(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+		('primary-fixture','Fictional primary fixture','https://primary.invalid/feed','https://primary.invalid','https://primary.invalid/terms','metadata_and_summary')`); err != nil {
+		t.Fatal(err)
+	}
+	seedStory(t, pool, ctx, 20, "primary-fixture", "published", "primary_source")
+	seedStory(t, pool, ctx, 21, "primary-fixture", "published", "primary_source")
+	seedStory(t, pool, ctx, 22, "primary-fixture", "published", "primary_source") // Neither paper nor advisory.
+	if _, err := pool.Exec(ctx, `INSERT INTO paper_metadata(article_id,arxiv_id,arxiv_version,content_version,content_hash,metadata)
+		VALUES(20,'2612.00001',2,1,decode(repeat('01',32),'hex'),'{"id":"2612.00001","version":2,"abstract":"Synthetic abstract.","feed_generated_at":"2026-12-23T00:00:00Z"}')`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO kev_advisories(article_id,cve_id,content_version,content_hash,listed,last_catalog_version,last_catalog_released_at,metadata)
+		VALUES(21,'CVE-2026-0001',1,decode(repeat('01',32),'hex'),true,'synthetic',now(),'{"cveID":"CVE-2026-0001","shortDescription":"Synthetic flaw."}')`); err != nil {
+		t.Fatal(err)
+	}
+	store := Store{Pool: pool}
+	if got, err := store.Candidates(ctx, 10, []string{"primary-fixture"}, nil); err != nil || len(got) != 2 || got[0].Kind != KindNews || got[1].ArticleID != 21 {
+		t.Fatalf("without primary sources the non-papers are news: %+v %v", got, err)
+	}
+	got, err := store.Candidates(ctx, 10, []string{"primary-fixture"}, []string{"primary-fixture"})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("%+v %v", got, err)
+	}
+	c := byID(got)
+	if c[20].Kind != KindPaper || explain(c[20], false).paperURL != "https://arxiv.org/html/2612.00001v2" ||
+		c[21].Kind != KindAdvisory || !strings.Contains(explain(c[21], false).record, "CVE: CVE-2026-0001") {
+		t.Fatalf("%+v", got)
+	}
+	attempt, err := store.Begin(ctx, c[20], "es")
+	if err != nil {
+		t.Fatal(err)
+	}
+	written := Response{Paragraphs: []string{"Qué.", "Cómo.", "Por qué.", "Límites."}, Sections: []int{1, 2, 3, 4}}
+	if err := store.Save(ctx, attempt, c[20], "es", written, []Source{{URL: c[20].URL, Role: RoleRecord}}, "synthetic-model"); err != nil {
+		t.Fatal(err)
+	}
+	body, err := store.Read(ctx, 20, 1, "es")
+	if err != nil || body == nil || body.Kind != KindPaper || !slices.Equal(body.Sections, written.Sections) || body.Sources[0].Role != RoleRecord {
+		t.Fatalf("%+v %v", body, err)
+	}
+	var version string
+	if err := pool.QueryRow(ctx, `SELECT prompt_version FROM article_bodies WHERE article_id=20`).Scan(&version); err != nil || version != ExplainerVersion {
+		t.Fatal(version, err)
+	}
+	// The database refuses an explanation whose parts do not match its paragraphs.
+	attempt, _ = store.Begin(ctx, c[21], "es")
+	bad := Response{Paragraphs: []string{"Uno.", "Dos.", "Tres."}, Sections: []int{1, 2}}
+	if err := store.Save(ctx, attempt, c[21], "es", bad, []Source{{URL: c[21].URL, Role: RoleRecord}}, "synthetic-model"); err == nil {
+		t.Fatal("mismatched sections accepted")
 	}
 }

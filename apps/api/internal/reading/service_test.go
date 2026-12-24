@@ -3,6 +3,7 @@ package reading
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -184,7 +185,7 @@ func TestReadAddsTheBodyInTheDisplayedLanguage(t *testing.T) {
 		if id != 1 || version != 1 {
 			t.Fatalf("wrong key %d %d", id, version)
 		}
-		return &articlebody.Body{Paragraphs: []string{language + " one.", "two.", "three."}, Sources: []articlebody.Source{
+		return &articlebody.Body{Kind: articlebody.KindNews, Paragraphs: []string{language + " one.", "two.", "three."}, Sources: []articlebody.Source{
 			{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal},
 			{URL: "https://www.registry.invalid/report", Role: articlebody.RoleCorroborating}}}, nil
 	}
@@ -203,8 +204,13 @@ func TestReadAddsTheBodyInTheDisplayedLanguage(t *testing.T) {
 		"failure": func(context.Context, int64, int, string) (*articlebody.Body, error) {
 			return nil, errors.New("synthetic")
 		},
+		// A news story never shows an explanation, nor one whose parts are missing.
+		"other kind": func(context.Context, int64, int, string) (*articlebody.Body, error) {
+			return &articlebody.Body{Kind: articlebody.KindPaper, Paragraphs: []string{"a", "b", "c", "d"}, Sections: []int{1, 2, 3, 4},
+				Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleRecord}}}, nil
+		},
 		"unsafe source": func(context.Context, int64, int, string) (*articlebody.Body, error) {
-			return &articlebody.Body{Paragraphs: []string{"a", "b", "c"}, Sources: []articlebody.Source{{URL: "javascript:alert(1)", Role: "original"}}}, nil
+			return &articlebody.Body{Kind: articlebody.KindNews, Paragraphs: []string{"a", "b", "c"}, Sources: []articlebody.Source{{URL: "javascript:alert(1)", Role: "original"}}}, nil
 		},
 	} {
 		s.LoadBody = load
@@ -246,7 +252,7 @@ func TestReadShowsTheBodyBeforeTheTranslationIsReady(t *testing.T) {
 	var asked string
 	s.LoadBody = func(_ context.Context, _ int64, _ int, language string) (*articlebody.Body, error) {
 		asked = language
-		return &articlebody.Body{Paragraphs: []string{"um.", "dois.", "três."}, Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal}}}, nil
+		return &articlebody.Body{Kind: articlebody.KindNews, Paragraphs: []string{"um.", "dois.", "três."}, Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal}}}, nil
 	}
 	doc, err := s.Read(context.Background(), 1, "pt-BR", "")
 	if err != nil || doc.Content != nil || doc.Status == readinglanguage.Translated || doc.OriginalTitle != "Synthetic original" {
@@ -254,5 +260,33 @@ func TestReadShowsTheBodyBeforeTheTranslationIsReady(t *testing.T) {
 	}
 	if asked != "pt-BR" || doc.Body == nil || doc.Body.Language != "pt-BR" || doc.Body.Paragraphs[0] != "um." {
 		t.Fatalf("asked %q, body %+v", asked, doc.Body)
+	}
+}
+
+// ADR 0064: a KEV advisory shows its explanation with its parts and the
+// catalog credited to the source; a news retelling stored for it does not.
+func TestReadShowsAnAdvisoryExplanation(t *testing.T) {
+	s := fixtureService()
+	load := s.Load
+	s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+		item, err := load(ctx, id)
+		item.SourceID, item.SourceName = sources.KEVSourceID, "CISA KEV"
+		item.Advisory = &articles.KEVRecord{CVEID: "CVE-2026-0001", Vendor: "Vendor", Product: "Product", Name: "Name", DateAdded: "2026-12-01",
+			Description: "Synthetic flaw.", RequiredAction: "Apply updates.", DueDate: "2026-12-22"}
+		return item, err
+	}
+	kind := articlebody.KindAdvisory
+	s.LoadBody = func(_ context.Context, _ int64, _ int, language string) (*articlebody.Body, error) {
+		return &articlebody.Body{Kind: kind, Paragraphs: []string{language + " what.", "details.", "impact.", "closing."}, Sections: []int{1, 2, 3, 4},
+			Sources: []articlebody.Source{{URL: "https://www.cisa.gov/known-exploited-vulnerabilities-catalog", Role: articlebody.RoleRecord}}}, nil
+	}
+	doc, err := s.Read(context.Background(), 1, "en", "original")
+	if err != nil || doc.Body == nil || doc.Body.Kind != articlebody.KindAdvisory || fmt.Sprint(doc.Body.Sections) != "[1 2 3 4]" ||
+		doc.Body.Sources[0].Name != "CISA KEV" || doc.Advisory == nil {
+		t.Fatalf("%+v %v", doc.Body, err)
+	}
+	kind = articlebody.KindNews
+	if doc, err = s.Read(context.Background(), 1, "en", "original"); err != nil || doc.Body != nil {
+		t.Fatalf("news body on an advisory: %+v %v", doc.Body, err)
 	}
 }

@@ -31,7 +31,7 @@ func (f *fakeStore) Read(_ context.Context, _ int64, _ int, language string) (*B
 	return f.stored[language], f.readErr
 }
 
-func (f *fakeStore) Candidates(context.Context, int, []string) ([]Candidate, error) {
+func (f *fakeStore) Candidates(context.Context, int, []string, []string) ([]Candidate, error) {
 	return f.candidates, nil
 }
 func (f *fakeStore) Begin(_ context.Context, c Candidate, language string) (int64, error) {
@@ -45,7 +45,8 @@ func (f *fakeStore) Finish(_ context.Context, id int64, outcome, reason string) 
 	}
 	return nil
 }
-func (f *fakeStore) Save(_ context.Context, id int64, _ Candidate, _ string, paragraphs []string, sources []Source, _ string) error {
+func (f *fakeStore) Save(_ context.Context, id int64, _ Candidate, _ string, written Response, sources []Source, _ string) error {
+	paragraphs := written.Paragraphs
 	if f.saveErr != nil {
 		return f.saveErr
 	}
@@ -60,6 +61,7 @@ func (f fakeReader) Story(_ context.Context, url, _ string) (string, error) { re
 func (f fakeReader) Evidence(_ context.Context, url string) (string, error) {
 	return f.page(url)
 }
+func (f fakeReader) Paper(_ context.Context, url string) (string, error) { return f.page(url) }
 func (f fakeReader) page(url string) (string, error) {
 	if text, ok := f.pages[url]; ok {
 		return text, nil
@@ -415,5 +417,94 @@ func TestAnInsufficientRetellingCountsAsUnwritable(t *testing.T) {
 	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
 	if err != nil || result.Unwritable != 1 || store.attempts[0].outcome != "insufficient" {
 		t.Fatalf("%+v %v", result, err)
+	}
+}
+
+// explained answers explanation requests in four parts; a retelling keeps them.
+func explained(r Request) (Response, error) {
+	if r.Version != ExplainerVersion {
+		return written(r)
+	}
+	return Response{Paragraphs: []string{r.Language + " what.", r.Language + " details.", r.Language + " impact.", r.Language + " closing."},
+		Sections: []int{1, 2, 3, 4}}, nil
+}
+
+func paperCandidate(id int64, kind string, metadata string) Candidate {
+	c := candidate(id)
+	c.SourceID, c.Kind, c.Metadata, c.Language = "primary", kind, []byte(metadata), "en"
+	return c
+}
+
+func explainerRound(store *fakeStore, reader fakeReader, writer *fakeWriter) Round {
+	r := round(store, reader, writer, providerbudget.DayUsage{})
+	r.Sources, r.Primary = []string{"synthetic", "primary"}, []string{"primary"}
+	r.Name = func(id string) (string, bool) { return "Synthetic Primary", true }
+	r.PeerReviewed = func(string) bool { return false }
+	return r
+}
+
+func TestRoundExplainsAPaperFromItsRecordAndHTML(t *testing.T) {
+	c := paperCandidate(10, KindPaper, `{"id":"2612.19105","version":2,"abstract":"Synthetic abstract about a benchmark.","authors":["A. Author"]}`)
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: explained}
+	html := "https://arxiv.org/html/2612.19105v2"
+	reader := fakeReader{pages: map[string]string{html: story("section")}}
+	result, err := explainerRound(store, reader, writer).Run(context.Background())
+	if err != nil || result.Written != 3 || len(writer.requests) != 3 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	// English is the paper's own language: written last, from another explanation.
+	for i, r := range writer.requests[:2] {
+		if r.Validate() != nil || r.Version != ExplainerVersion || r.Kind != KindPaper || r.Review != ReviewUnknown || r.Summary != "" ||
+			len(r.Materials) != 2 || r.Materials[0].Role != RoleRecord || !strings.Contains(r.Materials[0].Text, "Abstract: Synthetic abstract") ||
+			r.Materials[1].Role != RolePaper || r.Materials[1].URL != html {
+			t.Fatalf("request %d: %+v", i, r)
+		}
+	}
+	own := writer.requests[2]
+	if own.Language != "en" || len(own.Materials) != 1 || own.Materials[0].Role != RoleRetelling ||
+		!strings.HasPrefix(own.Materials[0].Text, "[what] pt-BR what.") || own.Validate() != nil {
+		t.Fatalf("own-language request: %+v", own)
+	}
+	if a := store.attempts[0]; a.outcome != "written" || len(a.sources) != 2 || a.sources[0].Role != RoleRecord || a.sources[1].URL != html {
+		t.Fatalf("credits: %+v", a)
+	}
+}
+
+func TestRoundExplainsFromTheRecordAloneWhenThePaperIsUnreadable(t *testing.T) {
+	c := paperCandidate(11, KindPaper, `{"id":"2612.19106","version":1,"abstract":"Synthetic abstract."}`)
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: explained}
+	if _, err := explainerRound(store, fakeReader{}, writer).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if r := writer.requests[0]; len(r.Materials) != 1 || r.Materials[0].Role != RoleRecord || r.Validate() != nil {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestRoundExplainsAnAdvisoryFromItsCatalogEntry(t *testing.T) {
+	c := paperCandidate(12, KindAdvisory, `{"cveID":"CVE-2026-0001","vendorProject":"Synthetic vendor","product":"Synthetic product",`+
+		`"shortDescription":"Synthetic flaw.","requiredAction":"Apply updates.","dueDate":"2027-01-04","knownRansomwareCampaignUse":"Unknown"}`)
+	store := &fakeStore{candidates: []Candidate{c}}
+	writer := &fakeWriter{respond: explained}
+	if _, err := explainerRound(store, fakeReader{}, writer).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	r := writer.requests[0]
+	if r.Kind != KindAdvisory || r.Review != "" || len(r.Materials) != 1 || r.Validate() != nil ||
+		!strings.Contains(r.Materials[0].Text, "Due date for US federal agencies: 2027-01-04") {
+		t.Fatalf("%+v", r)
+	}
+}
+
+func TestRoundRecordsAnAdvisoryWithoutAUsableRecord(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{paperCandidate(13, KindAdvisory, `{"cveID":"CVE-2026-0002"}`)}}
+	writer := &fakeWriter{respond: explained}
+	if _, err := explainerRound(store, fakeReader{}, writer).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if len(writer.requests) != 0 || len(store.attempts) != 3 || store.attempts[0].outcome != "unavailable" || store.attempts[0].reason != "no_record" {
+		t.Fatalf("%+v %+v", writer.requests, store.attempts)
 	}
 }

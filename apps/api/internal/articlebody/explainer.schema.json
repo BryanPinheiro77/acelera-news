@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["insufficient", "paragraphs"],
+  "properties": {
+    "insufficient": {"type": "boolean"},
+    "paragraphs": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["part", "text"],
+        "properties": {
+          "part": {"type": "string", "enum": ["what", "details", "impact", "closing"]},
+          "text": {"type": "string", "minLength": 1, "maxLength": 1500}
+        }
+      }
+    }
+  }
+}

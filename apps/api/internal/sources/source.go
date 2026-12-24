@@ -46,8 +46,9 @@ type Source struct {
 	// to blog.google. Reading a story may follow redirects to these hosts and
 	// to ArticleHosts only.
 	RedirectHosts []string
-	// NoArticleBody opts a news source out of AI-written bodies (ADR 0058),
-	// for example after a publisher objects. Stored bodies stop showing too.
+	// NoArticleBody opts a source out of AI-written bodies (ADR 0058) or
+	// explanations (ADR 0064), for example after a publisher or arXiv
+	// objects. Stored texts stop showing too.
 	NoArticleBody bool
 }
 
@@ -126,10 +127,11 @@ func AdmittedIDs() []string {
 	return ids
 }
 
-// ArticleBodyIDs lists the news sources whose stories get AI-written bodies.
+// ArticleBodyIDs lists the sources whose items get AI-written text: news
+// sources get bodies (ADR 0058), primary sources explanations (ADR 0064).
 func ArticleBodyIDs() []string {
 	ids := []string{}
-	for _, source := range registry {
+	for _, source := range append(append([]Source{}, registry...), primary...) {
 		if !source.NoArticleBody {
 			ids = append(ids, source.ID)
 		}
@@ -137,15 +139,11 @@ func ArticleBodyIDs() []string {
 	return ids
 }
 
-// AllowsArticleBody reports whether a story's AI-written body may be shown:
-// an admitted news source that has not opted out.
+// AllowsArticleBody reports whether an item's AI-written text may be shown:
+// an admitted news or primary source that has not opted out.
 func AllowsArticleBody(id string) bool {
-	for _, source := range registry {
-		if source.ID == id {
-			return !source.NoArticleBody
-		}
-	}
-	return false
+	source, err := Find(id)
+	return err == nil && !source.NoArticleBody
 }
 
 // IsOfficial reports whether id is an admitted official announcement feed.
