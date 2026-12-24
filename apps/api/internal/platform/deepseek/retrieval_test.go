@@ -104,7 +104,8 @@ func TestEmptySearchDiffersFromMalformedResponse(t *testing.T) {
 		valid bool
 	}{
 		{`{"results":[]}`, true}, {`{}`, false}, {`{"results":null}`, false}, {`null`, false},
-		{`{"results":[]} {}`, false}, {`{"results":[{"title":"Synthetic","url":"javascript:bad"}]}`, true},
+		{`{"results":[]} {}`, false}, {`{"results":[{"title":"Synthetic","url":"javascript:bad"}]}`, false},
+		{`{"results":[{},null,{"url":"https://vendor.invalid/x","title":"","snippet":"x"}]}`, false},
 		{strings.Repeat(" ", maxBodyBytes+1), false},
 	} {
 		t.Run(tc.body[:min(len(tc.body), 30)], func(t *testing.T) {

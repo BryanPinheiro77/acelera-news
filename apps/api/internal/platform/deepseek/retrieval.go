@@ -103,7 +103,7 @@ func (c *Client) Search(ctx context.Context, query string, count int) ([]Result,
 	}
 	// Results are untrusted web listings. One unusable entry (a plain-HTTP or
 	// non-ASCII address, a missing title, an oversized snippet) is skipped
-	// rather than failing the search: rejecting the whole response failed the
+	// while others are usable, rather than failing the search: rejecting the whole response failed the
 	// same query identically on every retry (issue #194). Only the first count
 	// results are considered, whatever the provider returns.
 	listed := *response.Results
@@ -120,6 +120,12 @@ func (c *Client) Search(ctx context.Context, query string, count int) ([]Result,
 		result.URL = canonical
 		results = append(results, result)
 		seen[canonical] = true
+	}
+	// Results that are all unusable are a broken response, not an empty
+	// search: treating them as "nothing found" would let a story be credited
+	// to its outlet while the search service misbehaves (ADR 0057).
+	if len(listed) > 0 && len(results) == 0 {
+		return nil, &Failure{Code: "invalid_response"}
 	}
 	return results, nil
 }
