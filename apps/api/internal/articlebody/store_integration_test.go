@@ -483,8 +483,26 @@ func TestPendingMatchesTheQueueAndIgnoresRetrySpacing(t *testing.T) {
 	if pending(1, "pt-BR") || pending(1, "en") || !pending(1, "es") {
 		t.Fatal("written and insufficient end it; a spaced retry stays pending")
 	}
-	for range MaxAttempts - 1 {
+	for range MaxAttempts - 2 {
 		finish("es", "failed")
+	}
+	// The last allowed try is running: still pending until it ends.
+	last, err := store.Begin(ctx, c, "es")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pending(1, "es") {
+		t.Fatal("the running last try was not pending")
+	}
+	// Abandoned past the running window, it no longer counts.
+	if _, err := pool.Exec(ctx, `UPDATE article_body_attempts SET started_at = started_at - interval '1 hour' WHERE id = $1`, last); err != nil {
+		t.Fatal(err)
+	}
+	if pending(1, "es") {
+		t.Fatal("an abandoned last try still pending")
+	}
+	if err := store.Finish(ctx, last, "failed", ""); err != nil {
+		t.Fatal(err)
 	}
 	if pending(1, "es") {
 		t.Fatal("exhausted tries still pending")

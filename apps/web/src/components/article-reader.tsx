@@ -104,7 +104,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
       <h1 lang={doc.scope === "research_abstract" ? doc.original_language : doc.content ? doc.display_language : doc.original_title ? doc.original_language : locale}>{plainMath(doc.content?.title ?? (doc.original_title || m.articleReading))}</h1>
       {/* Right under the title, whether or not the summary is translated yet. */}
       {!doc.body && doc.body_pending ? (() => {
-        const explainer = Boolean(doc.research || doc.advisory || doc.scope === "research_abstract");
+        const explainer = doc.body_pending !== "news";
         return <div className="reading-pending" role="status" lang={locale}>
           <ClockIcon aria-hidden="true" />
           <div><strong>{explainer ? m.explainerPending : m.articleBodyPending}</strong><p>{explainer ? m.explainerPendingDetail : m.articleBodyPendingDetail}</p></div>

@@ -29,8 +29,8 @@ export type ReadingDocument = {
   peer_reviewed?: boolean;
   confirmation?: Confirmation;
   body?: ArticleBody;
-  /** No body yet in this language, but one is still expected. */
-  body_pending?: boolean;
+  /** The kind of body still expected in this language, when none exists yet. */
+  body_pending?: ArticleBody["kind"];
 };
 
 /**
@@ -233,6 +233,6 @@ export function parseReading(value: unknown): ReadingDocument {
     ...(isConfirmation(d.confirmation) ? { confirmation: d.confirmation } : {}),
     // A malformed body is dropped: the summary still reads correctly.
     ...(body ? { body } : {}),
-    ...(!body && d.body_pending === true ? { body_pending: true } : {}),
+    ...(!body && (d.body_pending === "news" || d.body_pending === "paper" || d.body_pending === "advisory") ? { body_pending: d.body_pending } : {}),
   };
 }

@@ -323,11 +323,23 @@ func TestReadSaysWhenABodyIsStillExpected(t *testing.T) {
 		return id == 1, nil
 	}
 	doc, err := s.Read(context.Background(), 1, "pt-BR", "original")
-	if err != nil || doc.Body != nil || !doc.BodyPending || len(asked) != 1 || asked[0] != "en" {
+	if err != nil || doc.Body != nil || doc.BodyPending != articlebody.KindNews || len(asked) != 1 || asked[0] != "en" {
 		t.Fatalf("%+v %v %v", doc.BodyPending, asked, err)
 	}
+	// A paper read in the default scope still names its kind, so the reader
+	// says an explanation is coming rather than a story.
+	load := s.Load
+	s.Load = func(ctx context.Context, id int64) (articles.PublishedReading, error) {
+		item, err := load(ctx, id)
+		item.SourceID = "sbc-sbes"
+		return item, err
+	}
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.Research != nil || doc.BodyPending != articlebody.KindPaper {
+		t.Fatalf("paper: %+v %v", doc.BodyPending, err)
+	}
+	s.Load = load
 	s.BodyPending = func(context.Context, int64, string) (bool, error) { return true, errors.New("synthetic") }
-	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.BodyPending {
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.BodyPending != "" {
 		t.Fatal("a failed lookup showed the notice")
 	}
 	s.BodyPending = func(context.Context, int64, string) (bool, error) {
@@ -338,7 +350,7 @@ func TestReadSaysWhenABodyIsStillExpected(t *testing.T) {
 		return &articlebody.Body{Kind: articlebody.KindNews, Paragraphs: []string{"a.", "b.", "c."},
 			Sources: []articlebody.Source{{URL: "https://example.invalid/original", Role: articlebody.RoleOriginal}}}, nil
 	}
-	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.Body == nil || doc.BodyPending {
+	if doc, err := s.Read(context.Background(), 1, "pt-BR", "original"); err != nil || doc.Body == nil || doc.BodyPending != "" {
 		t.Fatalf("%+v %v", doc, err)
 	}
 }

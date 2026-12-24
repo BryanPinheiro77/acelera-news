@@ -203,10 +203,11 @@ test("a pending body notice is kept only without a body", () => {
   const base = { id: 1, source_name: "Synthetic", original_url: "https://example.invalid/a", original_language: "en", original_title: "T", author: "",
     published_at: null, source_updated_at: null, content_version: 1, scope: "title_summary", status: "original", reason: "", target_language: "",
     display_language: "en", original_available: true, translation_kind: "", content: { title: "T", summary: "S" } };
-  assert.equal(parseReading({ ...base, body_pending: true }).body_pending, true);
-  assert.equal(parseReading({ ...base, body_pending: "yes" }).body_pending, undefined);
+  assert.equal(parseReading({ ...base, body_pending: "news" }).body_pending, "news");
+  assert.equal(parseReading({ ...base, body_pending: "paper" }).body_pending, "paper");
+  assert.equal(parseReading({ ...base, body_pending: true }).body_pending, undefined);
   const body = { kind: "news", language: "en", paragraphs: ["One.", "Two.", "Three."], sources: [{ url: "https://example.invalid/a", name: "Synthetic", role: "original" }] };
-  const withBody = parseReading({ ...base, body, body_pending: true });
+  const withBody = parseReading({ ...base, body, body_pending: "news" });
   assert.ok(withBody.body);
   assert.equal(withBody.body_pending, undefined);
 });

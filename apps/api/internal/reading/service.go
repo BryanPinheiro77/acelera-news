@@ -93,8 +93,9 @@ type Document struct {
 	Advisory *Advisory `json:"advisory,omitempty"`
 	// Body is present for news with a stored body in the displayed language.
 	Body *Body `json:"body,omitempty"`
-	// BodyPending: no body yet in that language, but one is still expected.
-	BodyPending bool `json:"body_pending,omitempty"`
+	// BodyPending names the kind of body ("news", "paper" or "advisory")
+	// still expected in that language when none exists yet.
+	BodyPending string `json:"body_pending,omitempty"`
 }
 
 // Advisory shows a KEV record in full; NVDURL links the CVE's own page.
@@ -225,8 +226,9 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		document.Body = s.body(ctx, item, language)
 		if document.Body == nil && language != "" && s.BodyPending != nil {
 			// A failed lookup only omits the notice.
-			pending, err := s.BodyPending(ctx, item.ID, language)
-			document.BodyPending = err == nil && pending
+			if pending, err := s.BodyPending(ctx, item.ID, language); err == nil && pending {
+				document.BodyPending = bodyKind(item)
+			}
 		}
 	}
 

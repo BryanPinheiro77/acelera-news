@@ -133,8 +133,18 @@ LIMIT $1`
 
 // selectPending applies the candidate rules to one story ($7) and language
 // ($8). The caller passes no retry spacing, so a story between tries still
-// counts as pending.
-const selectPending = `SELECT EXISTS (SELECT 1 FROM (` + candidateRows + `) p WHERE p.id = $7 AND $8 = ANY(p.missing) LIMIT $1)`
+// counts as pending. A try still running (no outcome, started within $9
+// microseconds) counts too, even when it is the last one allowed; an
+// abandoned try stops counting after that window.
+const selectPending = `SELECT EXISTS (SELECT 1 FROM (` + candidateRows + `) p WHERE p.id = $7 AND $8 = ANY(p.missing) LIMIT $1)
+  OR EXISTS (SELECT 1 FROM articles a JOIN article_body_attempts t ON t.article_id = a.id AND t.content_version = a.content_version
+    WHERE a.id = $7 AND a.publication_status = 'published' AND t.language = $8 AND t.outcome IS NULL
+      AND t.started_at > clock_timestamp() - $9::bigint * interval '1 microsecond'
+      AND NOT EXISTS (SELECT 1 FROM article_bodies b
+        WHERE b.article_id = a.id AND b.content_version = a.content_version AND b.language = $8))`
+
+// runningWindow bounds how long a try without an outcome counts as running.
+const runningWindow = 15 * time.Minute
 
 // Candidates returns up to limit stories, papers and advisories from the
 // given sources: stories and advisories first, then papers, each most
@@ -174,8 +184,8 @@ func (s Store) Candidates(ctx context.Context, limit int, sourceIDs, primary []s
 
 // Pending reports whether a body in language is still expected for a story:
 // it qualifies under the same rules as Candidates and has tries left. Tries
-// spaced by RetryAfter still count as pending; a final "insufficient" or
-// exhausted tries do not. Like Candidates, it says nothing about whether the
+// spaced by RetryAfter and a try still running count as pending; a final
+// "insufficient" or exhausted tries do not. Like Candidates, it says nothing about whether the
 // worker is running.
 func (s Store) Pending(ctx context.Context, articleID int64, language string, sourceIDs, primary []string) (bool, error) {
 	if s.Pool == nil || articleID < 1 || !slices.Contains(Languages, language) {
@@ -187,7 +197,7 @@ func (s Store) Pending(ctx context.Context, articleID int64, language string, so
 	ctx, cancel := context.WithTimeout(ctx, queryTimeout)
 	defer cancel()
 	var pending bool
-	if err := s.Pool.QueryRow(ctx, selectPending, 1, sourceIDs, Languages, 0, MaxAttempts, primary, articleID, language).Scan(&pending); err != nil {
+	if err := s.Pool.QueryRow(ctx, selectPending, 1, sourceIDs, Languages, 0, MaxAttempts, primary, articleID, language, runningWindow.Microseconds()).Scan(&pending); err != nil {
 		return false, database.WithContextCause(ctx, ErrUnavailable)
 	}
 	return pending, nil
