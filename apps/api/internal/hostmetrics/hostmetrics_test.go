@@ -52,6 +52,16 @@ func TestBusyPercentCountsIdleAndIOWaitAsIdle(t *testing.T) {
 	}
 }
 
+func TestCPUTimesIgnoreGuestColumnsCountedInUser(t *testing.T) {
+	proc := fakeProc(t)
+	// 50 user jiffies were guest time, also reported in the guest column.
+	write(t, proc, "stat", "cpu  50 0 0 50 0 0 0 0 50 0\ncpu0 50 0 0 50 0 0 0 0 50 0\n")
+	got, _, err := cpuTimes(filepath.Join(proc, "stat"))
+	if err != nil || got != [2]uint64{50, 100} || busyPercent([2]uint64{}, got) != 50 {
+		t.Fatal(got, err)
+	}
+}
+
 func TestBrokenProcLeavesHostEmpty(t *testing.T) {
 	proc := fakeProc(t)
 	write(t, proc, "meminfo", "MemTotal: 10 kB\nMemAvailable: 20 kB\n")

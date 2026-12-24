@@ -175,8 +175,10 @@ func cpuTimes(path string) ([2]uint64, int, error) {
 			cpus++
 			continue
 		}
+		// user nice system idle iowait irq softirq steal; guest and
+		// guest_nice that follow are already counted in user and nice.
 		var total, idle uint64
-		for i, v := range f[1:] {
+		for i, v := range f[1:min(len(f), 9)] {
 			n, err := strconv.ParseUint(v, 10, 64)
 			if err != nil {
 				return [2]uint64{}, 0, err

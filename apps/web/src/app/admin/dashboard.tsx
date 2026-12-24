@@ -112,7 +112,7 @@ function Server({ resources }: { resources: Resources | null }) {
           <td>{c.name}</td><td>{c.cpu_percent}</td><td>{c.memory_usage}</td><td>{c.memory_percent}</td>
         </tr>)}</tbody>
       </table>
-    </div> : <p className={styles.note}>Uso por contêiner indisponível: a medição do servidor não rodou nos últimos 3 minutos.</p>}
+    </div> : <p className={styles.note}>Uso por contêiner indisponível: amostra ausente, inválida ou com mais de 3 minutos. Verifique o timer acelera-metrics.</p>}
   </>;
 }
 
