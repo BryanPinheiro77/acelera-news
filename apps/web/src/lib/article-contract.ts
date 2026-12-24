@@ -26,7 +26,17 @@ export type Article = {
   catalog_added_at?: string;
   /** When arXiv announced a paper; not a publication date. */
   announced_at?: string;
+  /** The date the feed orders by (ADR 0063); absent from older API responses. */
+  feed_at?: string;
 };
+
+export type FeedPosition = { id: number; feed_at?: string };
+
+/** Negative when `a` is listed before `b`: newer `feed_at` first, then higher ID. */
+export function compareFeed(a: FeedPosition, b: FeedPosition): number {
+  const byDate = a.feed_at && b.feed_at ? Date.parse(b.feed_at) - Date.parse(a.feed_at) : 0;
+  return byDate || b.id - a.id;
+}
 
 export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
 
@@ -76,7 +86,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
     throw new Error("Invalid article cursor");
   }
   const ids = new Set<number>();
-  let previousID = Infinity;
+  let previous: FeedPosition | null = null;
   const items = page.items.map((value: unknown): Article => {
     if (!value || typeof value !== "object") throw new Error("Invalid article");
     const item = value as Record<string, unknown>;
@@ -96,8 +106,10 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       throw new Error("Invalid article identity");
     }
     ids.add(item.id);
-    if (item.id >= previousID) throw new Error("Invalid article order");
-    previousID = item.id;
+    const feedAt = item.feed_at === undefined ? undefined : date(item.feed_at);
+    const position: FeedPosition = feedAt ? { id: item.id, feed_at: feedAt } : { id: item.id };
+    if (previous && compareFeed(previous, position) >= 0) throw new Error("Invalid article order");
+    previous = position;
     const original = new URL(text(item.original_url));
     if (!["https:", "http:"].includes(original.protocol) || original.username || original.password) {
       throw new Error("Invalid article link");
@@ -118,6 +130,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       ...(isConfirmation(item.confirmation) ? { confirmation: item.confirmation } : {}),
       ...(isCalendarDay(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
       ...(typeof item.announced_at === "string" && Number.isFinite(Date.parse(item.announced_at)) ? { announced_at: item.announced_at } : {}),
+      ...(feedAt ? { feed_at: feedAt } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

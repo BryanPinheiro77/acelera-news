@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
-import { parseArticlePage, type Article, type ArticlePage, type ContentType } from "@/lib/article-contract";
+import { compareFeed, parseArticlePage, type Article, type ArticlePage, type ContentType, type FeedPosition } from "@/lib/article-contract";
 import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 import { useReadingPreferences } from "./reading-preferences";
@@ -25,6 +25,9 @@ function ArticleDate({ value, label, withTime = false }: { value: string | null;
   return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, format).format(date)}</time></span>;
 }
 
+function positionOf({ id, feed_at }: FeedPosition): FeedPosition { return feed_at ? { id, feed_at } : { id }; }
+function boundaryOf(article: Article) { return { ...positionOf(article), cursor: article.cursor_after }; }
+
 export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const { locale, messages: m } = useI18n();
   const { feedNavigation } = useReadingPreferences();
@@ -36,7 +39,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const [update, setUpdate] = useState<ArticlePage | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
-  const loadedBoundary = useRef<{ id: number; cursor?: string } | null>(null);
+  const loadedBoundary = useRef<(FeedPosition & { cursor?: string }) | null>(null);
   const scrollAnchor = useRef<{ id: string; top: number; fallbackY: number; focus: boolean } | null>(null);
 
   useEffect(() => {
@@ -46,10 +49,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const saved = feedNavigation.read(locale, selection);
       try {
         // Saved geometry never bypasses fresh Go publication/admission checks.
-        const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor, locale);
+        const result = await fetchArticleWindow(saved?.boundary ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor, locale);
         if (!controller.signal.aborted) {
           const last = result.items.at(-1);
-          loadedBoundary.current = saved?.minimumId != null ? { id: saved.minimumId, cursor: saved.cursor } : last ? { id: last.id, cursor: last.cursor_after } : null;
+          loadedBoundary.current = saved?.boundary ? { ...saved.boundary, cursor: saved.cursor } : last ? boundaryOf(last) : null;
           if (saved) { scrollAnchor.current = saved; feedNavigation.clear(); }
           setCanStartLatest(false);
           setPage(result); setFailed(false);
@@ -76,7 +79,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       pending.current = active;
       try {
         const boundary = loadedBoundary.current;
-        const result = await fetchArticleWindow(boundary?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor, locale);
+        const result = await fetchArticleWindow(boundary ? positionOf(boundary) : null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor, locale);
         if (!active.signal.aborted) {
           setRefreshFailed(false);
           setUpdate(sameArticles(page!, result) ? null : result);
@@ -125,7 +128,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
     rememberPosition(retained, true);
     if (!loadedBoundary.current) {
       const last = update.items.at(-1);
-      if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+      if (last) loadedBoundary.current = boundaryOf(last);
     }
     setPage(update);
     setUpdate(null);
@@ -149,11 +152,11 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const result = parseArticlePage(await response.json(), Boolean(selection), locale);
       if (result.reading_language !== page.reading_language) throw new Error("Feed locale changed");
       markUnsafeToReload(); // Older pages cannot be rebuilt by a reload (ADR 0046).
-      const boundary = page.items.at(-1)?.id;
-      if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
+      const boundary = page.items.at(-1);
+      if (boundary && result.items[0] && compareFeed(boundary, result.items[0]) >= 0) throw new Error("Invalid continuation order");
       if (!controller.signal.aborted) {
         const last = result.items.at(-1);
-        if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+        if (last) loadedBoundary.current = boundaryOf(last);
       }
       if (!controller.signal.aborted) setPage((current) => {
         const existing = new Set(current?.items.map((item) => item.id));
@@ -203,7 +206,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
           {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} onOpen={() => {
             const row = document.getElementById(`article-${article.id}`);
             const boundary = loadedBoundary.current;
-            feedNavigation.save({ locale, selection, articleId: article.id, minimumId: boundary?.id ?? null, cursor: boundary?.cursor, id: row?.id ?? "", top: row?.getBoundingClientRect().top ?? 0, fallbackY: window.scrollY, focus: true });
+            feedNavigation.save({ locale, selection, articleId: article.id, boundary: boundary ? positionOf(boundary) : null, cursor: boundary?.cursor, id: row?.id ?? "", top: row?.getBoundingClientRect().top ?? 0, fallbackY: window.scrollY, focus: true });
           }} />)}
         </ul>
       ) : null}

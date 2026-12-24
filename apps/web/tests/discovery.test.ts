@@ -49,7 +49,7 @@ test("filtered refresh retains selected query and a server token at the trimmed 
     calls.push(String(url));
     return Response.json(calls.length===1 ? {items:[item(8),item(7)],next_before:null,next_cursor:"token_7"} : {items:[item(6),item(3)],next_before:null,next_cursor:null});
   });
-  const result=await fetchArticleWindow(5,new AbortController().signal,selection);
+  const result=await fetchArticleWindow({ id: 5 },new AbortController().signal,selection);
   assert.deepEqual(result.items.map(item=>item.id),[8,7,6]);
   assert.equal(result.next_cursor,"token_6");
   assert.deepEqual(calls,["/api/articles?area=papers&topic=ai&topic=security","/api/articles?area=papers&topic=ai&topic=security&cursor=token_7"]);
@@ -57,7 +57,7 @@ test("filtered refresh retains selected query and a server token at the trimmed 
 
 test("an emptied loaded window retains its previous bound cursor without loading older results",async(t)=>{
   t.mock.method(globalThis,"fetch",async()=>Response.json({items:[item(4),item(3)],next_before:null,next_cursor:null}));
-  const result=await fetchArticleWindow(5,new AbortController().signal,selection,"previous_boundary_5");
+  const result=await fetchArticleWindow({ id: 5 },new AbortController().signal,selection,"previous_boundary_5");
   assert.deepEqual(result.items,[]);
   assert.equal(result.next_cursor,"previous_boundary_5");
 });
