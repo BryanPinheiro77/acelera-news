@@ -5,21 +5,22 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon, ClockIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
+import { ShareArticle } from "./share-article";
 import { languageName } from "@/lib/i18n/language-names";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
 import { parseReading, type AdvisoryReading, type ArticleBody, type ReadingDocument } from "@/lib/reading-contract";
 import type { Messages } from "@/lib/i18n/messages";
 
-export function ArticleReader({ id }: { id: number }) {
+export function ArticleReader({ id, shareURL }: { id: number; shareURL?: string }) {
   const { locale } = useI18n();
   const { choices, choose } = useReadingPreferences();
   const choice = choices[id];
   const restoreFocusRef = useRef<Locale | null>(null);
-  return <ReadingRequest key={`${id}:${locale}:${choice ?? "platform"}`} id={id} choice={choice} restoreFocusRef={restoreFocusRef} choose={(value) => { if (value !== choice) restoreFocusRef.current = locale; choose(id, value); }} />;
+  return <ReadingRequest key={`${id}:${locale}:${choice ?? "platform"}`} id={id} shareURL={shareURL} choice={choice} restoreFocusRef={restoreFocusRef} choose={(value) => { if (value !== choice) restoreFocusRef.current = locale; choose(id, value); }} />;
 }
 
-function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; choice?: ArticleChoice; restoreFocusRef: RefObject<Locale | null>; choose: (value?: ArticleChoice) => void }) {
+function ReadingRequest({ id, shareURL, choice, choose, restoreFocusRef }: { id: number; shareURL?: string; choice?: ArticleChoice; restoreFocusRef: RefObject<Locale | null>; choose: (value?: ArticleChoice) => void }) {
   const { messages: m } = useI18n();
   const [result, setResult] = useState<ReadingDocument | "error" | "not_found" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -55,7 +56,7 @@ function ReadingRequest({ id, choice, choose, restoreFocusRef }: { id: number; c
   </>;
   if (!result) return <><ReadingBack id={id} /><div className="reading-loading" role="status"><span className="sr-only">{m.loading}</span><div className="feed-skeleton" aria-hidden="true"><div className="skeleton-row"><span className="skeleton-title" /><span className="skeleton-meta" /><span className="skeleton-tools" /><span className="skeleton-copy" /><span className="skeleton-copy-short" /></div></div></div></>;
   // Rechecking a title translation keeps the body on screen until the new reading arrives.
-  return <ReadingView document={result} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { if (!result.body) setResult(null); setAttempt((value) => value + 1); }} />;
+  return <ReadingView document={result} shareURL={shareURL} restoreFocusRef={restoreFocusRef} choice={choice} choose={choose} onRefresh={() => { if (!result.body) setResult(null); setAttempt((value) => value + 1); }} />;
 }
 
 function ReadingBack({ preview = false, id }: { preview?: boolean; id: number }) {
@@ -64,8 +65,10 @@ function ReadingBack({ preview = false, id }: { preview?: boolean; id: number })
   return <Link className="reading-back" href={preview ? "/feed/preview" : feedNavigation.returnTo(locale, id)}><ArrowLeftIcon aria-hidden="true" />{preview ? m.backToPreview : m.backToFeed}</Link>;
 }
 
-export function ReadingView({ document: doc, choice, choose, onRefresh, preview = false, restoreFocusRef }: {
+export function ReadingView({ document: doc, choice, choose, onRefresh, preview = false, restoreFocusRef, shareURL }: {
   document: ReadingDocument;
+  /** The canonical article URL; preview readings have none and offer no sharing. */
+  shareURL?: string;
   choice?: ArticleChoice;
   choose: (value?: ArticleChoice) => void;
   onRefresh?: () => void;
@@ -129,6 +132,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         </div>
         <a className="article-source-link" href={doc.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
       </div>
+      {shareURL && !preview ? <ShareArticle url={shareURL} title={doc.content?.title ?? (doc.original_title || m.articleReading)} /> : null}
       {doc.content || doc.body ? <>
         {doc.body ? <>
           <h2 className="reading-scope">{doc.body.kind === "news" ? m.articleBodyScope : m.explainerScope}</h2>

@@ -426,6 +426,14 @@ html.theme-reveal-active::view-transition { pointer-events: none; }
 .language-switch button:hover:not([aria-pressed="true"]) { background: var(--background); color: var(--ink); }
 .language-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .language-switch button { transition: none; } }
+.reading-share { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-block: -0.5rem 1.25rem; font-size: 0.875rem; color: var(--muted); }
+.reading-share > span:first-child { margin-inline-end: 0.25rem; }
+.reading-share :is(button, a) { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0.25rem 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.reading-share :is(button, a):hover { border-color: var(--accent); color: var(--accent); }
+.reading-share :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.reading-share svg { width: 15px; height: 15px; }
+.reading-share-status:empty { display: none; }
+.reading-share-status { color: var(--accent); }
 .reading-tools:has(.reading-language) { align-items: center; }
 
 .article-source-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; color: var(--accent); font-size: 0.875rem; text-underline-offset: 4px; }
