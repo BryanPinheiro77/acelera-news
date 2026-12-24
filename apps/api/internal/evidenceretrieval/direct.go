@@ -61,6 +61,13 @@ func (f directFetcher) fetch(ctx context.Context, project, rawURL string) (direc
 	if f.allowFetch == nil || !f.allowFetch(target) {
 		return directDocument{}, ErrPermission
 	}
+	// Every direct read of arXiv (papers, evidence, story links) waits its
+	// turn, before the request timeout starts (ADR 0064).
+	if g := hostGate(target.URL); g != nil {
+		if err := g.wait(ctx); err != nil {
+			return directDocument{}, err
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, f.timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.URL, nil)

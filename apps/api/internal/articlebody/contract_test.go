@@ -150,6 +150,7 @@ func TestExplainerRequestAndResponse(t *testing.T) {
 		`{"insufficient":false,"paragraphs":[{"part":"what","text":"<b>A</b>"},{"part":"details","text":"B."},{"part":"impact","text":"C."},{"part":"closing","text":"D."}]}`,
 		`{"insufficient":true,"paragraphs":[{"part":"what","text":"A."}]}`,
 		`{"insufficient":false,"paragraphs":["A.","B.","C.","D."]}`,
+		`{"insufficient":false,"paragraphs":[{"part":"what","text":"A."},{"part":"what","text":"B."},{"part":"what","text":"C."},{"part":"details","text":"D."},{"part":"impact","text":"E."},{"part":"closing","text":"F."}]}`,
 	} {
 		if _, err := DecodeExplainer(strings.NewReader(bad)); err == nil {
 			t.Errorf("accepted %s", bad)

@@ -3,6 +3,7 @@ package evidenceretrieval
 import (
 	"context"
 	"errors"
+	"net/url"
 	"regexp"
 	"strings"
 	"sync"
@@ -26,8 +27,21 @@ const (
 
 var errNotPaperPage = errors.New("not an arXiv HTML page")
 
-// arxivGate spaces every arXiv request this process makes.
+// arxivGate spaces every direct request this process makes to arXiv, from
+// any reader: paper pages, evidence pages and story links.
 var arxivGate = &gate{interval: ArxivInterval}
+
+// hostGate returns the gate for a URL's host, or nil when it has none.
+func hostGate(rawURL string) *gate {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return nil
+	}
+	if host := strings.ToLower(u.Hostname()); host == "arxiv.org" || strings.HasSuffix(host, ".arxiv.org") {
+		return arxivGate
+	}
+	return nil
+}
 
 type gate struct {
 	mu       sync.Mutex
@@ -61,10 +75,7 @@ func (m MaterialReader) Paper(ctx context.Context, rawURL string) (string, error
 	if !strings.HasPrefix(rawURL, arxivHTMLPrefix) || strings.ContainsAny(rawURL[len(arxivHTMLPrefix):], "/?#") {
 		return "", errNotPaperPage
 	}
-	if err := arxivGate.wait(ctx); err != nil {
-		return "", err
-	}
-	doc, err := m.story.fetch(ctx, StoryProject, rawURL)
+	doc, err := m.story.fetch(ctx, StoryProject, rawURL) // Waits for the arXiv gate.
 	if err != nil {
 		return "", err
 	}

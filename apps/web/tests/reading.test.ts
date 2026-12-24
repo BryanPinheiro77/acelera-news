@@ -165,4 +165,8 @@ test("explanations of papers and advisories keep their four parts in order (ADR 
   for (const sections of [undefined, [1, 2, 3, 4], [1, 3, 2, 3, 4], [2, 2, 3, 4, 4], [1, 2, 3, 3, 3], [1, 2, 2, 3, 5], [1, 2, 2.5, 3, 4]]) {
     assert.equal(parseReading({ ...original, body: { ...explanation, sections } }).body, undefined, JSON.stringify(sections));
   }
+  // At most two paragraphs per part.
+  const six = { ...explanation, paragraphs: [...explanation.paragraphs, "Extra."] };
+  assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 2, 2, 3, 4] } }).body?.paragraphs.length, 6);
+  assert.equal(parseReading({ ...original, body: { ...six, sections: [1, 1, 1, 2, 3, 4] } }).body, undefined);
 });

@@ -47,9 +47,11 @@ whatever its license, after seeing an example written from the record alone.
 The reasoning is the same as for news (ADR 0058) and science journalism: the
 text is read once, the explanation reports facts and results in its own words,
 and nothing from the paper is stored or served. This is a risk assessment, not
-legal advice. The non-exclusive and ND licenses state that their authors do
-not want reuse or derivatives, so the risk is higher than for news, whose
-terms cover summaries and links.
+legal advice. Robots rules allow technical access, not reuse. The
+non-exclusive license limits reuse by others and the ND licenses forbid
+derivatives, so the risk is higher than for news, whose terms cover summaries
+and links. Not storing the text locally does not by itself authorize sending
+it to the provider; Bryan accepted that risk.
 
 - **Kinds.** The article body tables hold three kinds: `news` (ADR 0058),
   `paper` and `advisory` (migration 034). Papers are arXiv records with stored
@@ -65,7 +67,8 @@ terms cover summaries and links.
   - arXiv papers with a current identifier also get their HTML page,
     `https://arxiv.org/html/<id>v<version>` (role `paper`), fetched with the
     story fetcher rules (HTTPS, no redirects, 2 MiB). One process-wide gate
-    spaces arXiv requests 15 seconds apart.
+    spaces every direct request to arXiv 15 seconds apart, from any reader:
+    paper pages, evidence pages and story links.
   - From the page's LaTeXML sections, the introduction, results, experiments,
     evaluation, discussion, limitations and conclusion are kept first, then
     other sections while room remains, up to 5,000 characters each and 18,000
@@ -81,7 +84,8 @@ terms cover summaries and links.
     statement about the paper or advisory must come from the materials. It may
     briefly explain general concepts (what a benchmark or an SQL injection
     is) as general knowledge, never as a claim about the item.
-  - Four parts, in order, 1 or 2 paragraphs each (4 to 8 paragraphs):
+  - Four parts, in order, 1 or 2 paragraphs each (4 to 8 paragraphs, both
+    bounds checked in Go and in the reader):
     papers: what it is, what the authors did with the reported results, why
     it matters, and the limits of the reading (review status: peer reviewed
     for SBC, unknown for arXiv; results as the authors report them; based on
@@ -115,6 +119,13 @@ terms cover summaries and links.
   about USD 0.012 per paper in three languages. Covering the ~560 items
   already published takes about USD 6 spread over days by the 60% yield. These
   are estimates, not invoices.
+- **Checking priority.** Phase separation and the 60% yield do not guarantee
+  that checking rounds run: nine writing calls of about 15 seconds can
+  already exceed the 90 seconds before the next check. Admission
+  coordination remains the follow-up if checking stalls.
+- **Full-abstract reading.** Explanations are not shown in the dormant
+  `research_abstract` reading scope (not used in production) until the reader
+  handles them there (issue #188).
 - **arXiv load.** At most one request every 15 seconds; at three items per
   five-minute round, rounds that read papers can wait up to 30 seconds more.
 - **Accuracy.** The explanation is model prose. The prompt, the part check

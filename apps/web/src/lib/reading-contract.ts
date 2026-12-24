@@ -46,12 +46,13 @@ export type ArticleBody = {
 
 const bodyRoles = ["original", "corroborating", "record", "paper"];
 
-// Explanations cover all four parts in order, one or more paragraphs each.
+// Explanations cover all four parts in order, one or two paragraphs each.
 function validSections(value: unknown, paragraphs: number): value is number[] {
   if (!Array.isArray(value) || value.length !== paragraphs || paragraphs < 4) return false;
-  let last = 0;
+  let last = 0, inPart = 0;
   for (const part of value) {
-    if (!Number.isInteger(part) || part < last || part > last + 1 || part < 1) return false;
+    inPart = part === last ? inPart + 1 : 1;
+    if (!Number.isInteger(part) || part < last || part > last + 1 || part < 1 || inPart > 2) return false;
     last = part;
   }
   return last === 4;

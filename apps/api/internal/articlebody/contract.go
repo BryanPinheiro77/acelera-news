@@ -185,7 +185,10 @@ func DecodeFor(version string, r io.Reader) (Response, error) {
 	return Decode(r)
 }
 
-// DecodeExplainer accepts four parts in order, each present, in 4 to 8
+// MaxPartParagraphs bounds each explanation part, as the prompt asks.
+const MaxPartParagraphs = 2
+
+// DecodeExplainer accepts four parts in order, each present with 1 or 2
 // bounded paragraphs of prose.
 func DecodeExplainer(r io.Reader) (Response, error) {
 	body, err := io.ReadAll(io.LimitReader(r, MaxResponseBytes+1))
@@ -214,11 +217,16 @@ func DecodeExplainer(r io.Reader) (Response, error) {
 		return Response{}, ErrResponse
 	}
 	var response Response
-	total, last := 0, 0
+	total, last, inPart := 0, 0, 0
 	for _, p := range raw.Paragraphs {
 		section := slices.Index(Parts, p.Part) + 1
 		text := strings.TrimSpace(p.Text)
-		if section == 0 || section < last || section > last+1 || !validParagraph(text) {
+		if section == last {
+			inPart++
+		} else {
+			inPart = 1
+		}
+		if section == 0 || section < last || section > last+1 || inPart > MaxPartParagraphs || !validParagraph(text) {
 			return Response{}, ErrResponse
 		}
 		last = section

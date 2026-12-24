@@ -2,9 +2,13 @@ package evidenceretrieval
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
 // A synthetic LaTeXML page: sections in arXiv's markup, with math, nested
@@ -74,5 +78,40 @@ func TestGateSpacesRequestsAndStopsOnCancel(t *testing.T) {
 	cancel()
 	if g.wait(ctx) == nil {
 		t.Fatal("canceled wait returned")
+	}
+}
+
+// The gate covers every direct reader of arXiv, not only paper pages: an
+// evidence read right after a paper read waits too (PR Reviewer, #174).
+func TestEveryDirectArxivReadSharesTheGate(t *testing.T) {
+	saved := arxivGate
+	t.Cleanup(func() { arxivGate = saved })
+	arxivGate = &gate{interval: 150 * time.Millisecond}
+	serve := func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write([]byte("Synthetic page."))
+	}
+	paper := directFixtureHosts(t, []string{"arxiv.org", "example.org"}, serve)
+	evidence := directFixtureHosts(t, []string{"arxiv.org", "example.org"}, serve)
+	for _, f := range []*directFetcher{&paper, &evidence} {
+		f.allowFetch = func(sources.EvidenceTarget) bool { return true }
+	}
+	start := time.Now()
+	if _, err := paper.fetch(t.Context(), StoryProject, "https://arxiv.org/html/2612.00001v1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := evidence.fetch(t.Context(), StoryProject, "https://example.org/other"); err != nil || time.Since(start) > 100*time.Millisecond {
+		t.Fatalf("another host waited: %v %v", err, time.Since(start))
+	}
+	if _, err := evidence.fetch(t.Context(), StoryProject, "https://arxiv.org/abs/2612.00002"); err != nil {
+		t.Fatal(err)
+	}
+	if elapsed := time.Since(start); elapsed < 150*time.Millisecond {
+		t.Fatalf("second arXiv read after %v", elapsed)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := paper.fetch(ctx, StoryProject, "https://arxiv.org/abs/2612.00003"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("canceled wait: %v", err)
 	}
 }
