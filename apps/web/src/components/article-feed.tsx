@@ -4,6 +4,7 @@ import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
+import { AlsoInSources } from "./also-in";
 import { languageName } from "@/lib/i18n/language-names";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
 import { compareFeed, parseArticlePage, type Article, type ArticlePage, type ContentType, type FeedPosition } from "@/lib/article-contract";
@@ -265,6 +266,7 @@ export function ArticleRow({ article, topics, contentType = article.content_type
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
         <div className="article-meta">{!children ? <span>{m.originalLanguage}: {originalName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} withTime={!demonstration} /></div>
+        <AlsoInSources reports={article.also_in} />
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

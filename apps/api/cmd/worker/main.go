@@ -24,6 +24,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/providerbudget"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/publication"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/storygroups"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationrun"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/translationstorage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
@@ -55,6 +56,8 @@ const (
 	// The Monday edition goes out within minutes of 09:00 São Paulo, and
 	// retention cleanup keeps pace with it.
 	newsletterTick = 15 * time.Minute
+	// Grouping follows publication, which checking does every 5 minutes.
+	storyGroupsTick = 5 * time.Minute
 )
 
 func main() {
@@ -156,6 +159,15 @@ func run() error {
 			},
 		})
 	}
+	// Grouping reads published stories and calls no provider (ADR 0067).
+	stages = append(stages, worker.Stage{
+		Name: "story_groups", LockKey: worker.StoryGroupsLockKey, Interval: storyGroupsTick,
+		Pass: func(ctx context.Context) error {
+			result, err := storygroups.Run(ctx, pool, time.Now())
+			slog.InfoContext(ctx, "story groups pass", "compared", result.Compared, "grouped", result.Grouped)
+			return err
+		},
+	})
 	if cfg.Verification.Enabled {
 		extract, assess, model := deepseek.PromptVersions()
 		versions := verificationhistory.Versions{ExtractionPrompt: extract, AssessmentPrompt: assess, Model: model}

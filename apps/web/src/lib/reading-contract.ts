@@ -5,6 +5,28 @@ export type Confirmation = "confirmed" | "reported" | "official";
 
 export function isConfirmation(value: unknown): value is Confirmation { return value === "confirmed" || value === "reported" || value === "official"; }
 
+/** Another source's report of the same story (ADR 0067). */
+export type AlsoIn = { id: number; source_name: string; url: string };
+
+/**
+ * Keeps the well-formed grouped reports, at most five; a malformed one is
+ * dropped because the story reads correctly without it.
+ */
+export function parseAlsoIn(value: unknown): AlsoIn[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const out: AlsoIn[] = [];
+  for (const entry of value.slice(0, 5)) {
+    if (!entry || typeof entry !== "object") continue;
+    const { id, source_name: name, url } = entry as Record<string, unknown>;
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < 1 || typeof name !== "string" || !name.trim() || typeof url !== "string") continue;
+    let parsed: URL;
+    try { parsed = new URL(url); } catch { continue; }
+    if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) continue;
+    out.push({ id, source_name: name, url: parsed.href });
+  }
+  return out.length > 0 ? out : undefined;
+}
+
 export type ReadingDocument = {
   research?: ResearchReading;
   advisory?: AdvisoryReading;
@@ -31,6 +53,7 @@ export type ReadingDocument = {
   body?: ArticleBody;
   /** The kind of body still expected in this language, when none exists yet. */
   body_pending?: ArticleBody["kind"];
+  also_in?: AlsoIn[];
 };
 
 /**
@@ -217,6 +240,7 @@ export function parseReading(value: unknown): ReadingDocument {
   // title/summary translation does; it is then in the target language.
   const body = ready ? parseBody(d.body, d.display_language as string)
     : d.original_available && d.scope === "title_summary" ? parseBody(d.body, d.target_language as string) : undefined;
+  const alsoIn = parseAlsoIn(d.also_in);
   // Project public fields; unknown upstream properties never cross this boundary.
   return {
     ...(d.research === undefined ? {} : { research: parseResearch(d.research) }),
@@ -234,5 +258,6 @@ export function parseReading(value: unknown): ReadingDocument {
     // A malformed body is dropped: the summary still reads correctly.
     ...(body ? { body } : {}),
     ...(!body && (d.body_pending === "news" || d.body_pending === "paper" || d.body_pending === "advisory") ? { body_pending: d.body_pending } : {}),
+    ...(alsoIn ? { also_in: alsoIn } : {}),
   };
 }

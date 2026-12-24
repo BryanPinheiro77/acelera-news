@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowLeftIcon, ArrowTopRightIcon, ChevronDownIcon, ClockIcon } from "@radix-ui/react-icons";
 import { useI18n } from "./i18n-provider";
+import { AlsoInSources } from "./also-in";
 import { languageName } from "@/lib/i18n/language-names";
 import { useReadingPreferences, type ArticleChoice } from "./reading-preferences";
 import { locales, type Locale } from "@/lib/i18n/locales";
@@ -119,6 +120,7 @@ export function ReadingView({ document: doc, choice, choose, onRefresh, preview 
         {doc.peer_reviewed ? <span>{m.peerReviewed}</span> : null}
         {doc.confirmation ? <span>{doc.confirmation === "confirmed" ? m.newsConfirmed : `${doc.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${doc.source_name}`}</span> : null}
       </div>
+      <AlsoInSources reports={doc.also_in} />
       <div className="reading-tools">
         <div className="reading-language">
           <span id={`reading-language-${doc.id}`}>{m.readingLanguage}</span>

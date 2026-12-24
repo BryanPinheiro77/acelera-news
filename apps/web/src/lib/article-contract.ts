@@ -1,4 +1,4 @@
-import { isCalendarDay, isConfirmation, type Confirmation } from "./reading-contract.ts";
+import { isCalendarDay, isConfirmation, parseAlsoIn, type AlsoIn, type Confirmation } from "./reading-contract.ts";
 import { isTopic, type TopicID } from "./discovery.ts";
 import { isLocale, type Locale } from "./i18n/locales.ts";
 
@@ -28,6 +28,8 @@ export type Article = {
   announced_at?: string;
   /** The date the feed orders by (ADR 0063); absent from older API responses. */
   feed_at?: string;
+  /** Other sources' reports grouped under this story (ADR 0067). */
+  also_in?: AlsoIn[];
 };
 
 export type FeedPosition = { id: number; feed_at?: string };
@@ -115,6 +117,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
     const position: FeedPosition = feedAt ? { id: item.id, feed_at: feedAt } : { id: item.id };
     if (previous && compareFeed(previous, position) >= 0) throw new Error("Invalid article order");
     previous = position;
+    const alsoIn = parseAlsoIn(item.also_in);
     const original = new URL(text(item.original_url));
     if (!["https:", "http:"].includes(original.protocol) || original.username || original.password) {
       throw new Error("Invalid article link");
@@ -136,6 +139,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       ...(isCalendarDay(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
       ...(typeof item.announced_at === "string" && Number.isFinite(Date.parse(item.announced_at)) ? { announced_at: item.announced_at } : {}),
       ...(feedAt ? { feed_at: feedAt } : {}),
+      ...(alsoIn ? { also_in: alsoIn } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

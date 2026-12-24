@@ -36,6 +36,17 @@ test("keeps only known confirmation labels", () => {
   assert.equal(parseArticlePage({ items: [{ ...article, confirmation: "verified" }], next_before: null }).items[0].confirmation, undefined);
 });
 
+test("keeps well-formed grouped reports from other sources, at most five", () => {
+  const good = { id: 9, source_name: "Synthetic outlet B", url: "https://fixture.invalid/9" };
+  const page = parseArticlePage({ items: [{ ...article, also_in: [good, { ...good, id: 0 }, { ...good, id: 10, url: "javascript:alert(1)" },
+    { ...good, id: 11, url: "https://user:pass@fixture.invalid/" }, { ...good, id: 12, source_name: " " }] }], next_before: null });
+  assert.deepEqual(page.items[0].also_in, [good]);
+  const many = Array.from({ length: 7 }, (_, i) => ({ ...good, id: i + 1 }));
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: many }], next_before: null }).items[0].also_in?.length, 5);
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: [] }], next_before: null }).items[0].also_in, undefined);
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: "x" }], next_before: null }).items[0].also_in, undefined);
+});
+
 test("projects stored translations and keeps original fields for each fallback state", () => {
   const projection = {
     status: "translated", display_language: "pt-BR", translation_kind: "machine",
