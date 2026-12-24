@@ -22,13 +22,29 @@ const (
 	MaxPaperRunes   = 18000
 	maxSectionRunes = 5000
 	arxivHTMLPrefix = "https://arxiv.org/html/"
+	// SBCInterval spaces requests to SOL (SBC), which states no crawl delay.
+	SBCInterval = 10 * time.Second
 )
 
-var errNotPaperPage = errors.New("not an arXiv HTML page")
+var (
+	errNotPaperPage = errors.New("not a paper page this reader supports")
+	errNoPDFReader  = errors.New("PDF reading is not configured")
+)
+
+var (
+	// arxivPDF is a versioned arXiv PDF, read when the paper has no HTML.
+	arxivPDF = regexp.MustCompile(`^https://arxiv\.org/pdf/[0-9]{4}\.[0-9]{4,5}v[0-9]+$`)
+	// sbcArticle is an SBC OpenJournalSystems article page.
+	sbcArticle = regexp.MustCompile(`^https://sol\.sbc\.org\.br/index\.php/([a-z0-9_-]+)/article/view/([0-9]+)$`)
+)
 
 // arxivGate spaces every direct request this process makes to arXiv, from
-// any reader: paper pages, evidence pages and story links.
-var arxivGate = newGate(ArxivInterval)
+// any reader: paper pages, evidence pages and story links. sbcGate does the
+// same for SOL.
+var (
+	arxivGate = newGate(ArxivInterval)
+	sbcGate   = newGate(SBCInterval)
+)
 
 // hostGate returns the gate for a URL's host, or nil when it has none.
 func hostGate(rawURL string) *gate {
@@ -36,8 +52,11 @@ func hostGate(rawURL string) *gate {
 	if err != nil {
 		return nil
 	}
-	if host := strings.ToLower(u.Hostname()); host == "arxiv.org" || strings.HasSuffix(host, ".arxiv.org") {
+	switch host := strings.ToLower(u.Hostname()); {
+	case host == "arxiv.org" || strings.HasSuffix(host, ".arxiv.org"):
 		return arxivGate
+	case host == "sol.sbc.org.br":
+		return sbcGate
 	}
 	return nil
 }
@@ -76,14 +95,96 @@ func (g *gate) wait(ctx context.Context) error {
 	return nil
 }
 
-// Paper returns the sections of an arXiv HTML page that explain the paper:
-// its introduction, results and conclusion first, then the rest within
-// MaxPaperRunes, in document order. Related work, appendices, references and
-// similar sections are left out, and so is math markup.
+// Paper returns the text of a paper for its explanation, from an arXiv HTML
+// page, an arXiv PDF or an SBC article page's PDF (ADR 0065). Any other URL
+// is refused before fetching.
 func (m MaterialReader) Paper(ctx context.Context, rawURL string) (string, error) {
-	if !strings.HasPrefix(rawURL, arxivHTMLPrefix) || strings.ContainsAny(rawURL[len(arxivHTMLPrefix):], "/?#") {
+	switch {
+	case strings.HasPrefix(rawURL, arxivHTMLPrefix) && !strings.ContainsAny(rawURL[len(arxivHTMLPrefix):], "/?#"):
+		return m.htmlPaper(ctx, rawURL)
+	case arxivPDF.MatchString(rawURL):
+		if m.pdftext.Path == "" {
+			return "", errNoPDFReader
+		}
+		doc, err := m.pdf.fetch(ctx, StoryProject, rawURL)
+		if err != nil {
+			return "", err
+		}
+		return m.pdftext.Text(ctx, []byte(doc.body))
+	case sbcArticle.MatchString(rawURL):
+		return m.sbcPaper(ctx, rawURL)
+	}
+	return "", errNotPaperPage
+}
+
+// sbcPaper reads the PDF an SBC article page declares in citation_pdf_url.
+// SOL serves it only within a session started on the article page, so the
+// download sends back that page's cookies and the galley page as Referer;
+// the User-Agent stays the project's own. A redirect (papers published by
+// Springer) or any other response leaves the record alone.
+func (m MaterialReader) sbcPaper(ctx context.Context, rawURL string) (string, error) {
+	if m.pdftext.Path == "" {
+		return "", errNoPDFReader
+	}
+	match := sbcArticle.FindStringSubmatch(rawURL)
+	page, err := m.story.fetch(ctx, StoryProject, rawURL)
+	if err != nil {
+		return "", err
+	}
+	pdfURL := metaContent(page.body, "citation_pdf_url")
+	download := regexp.MustCompile(`^https://sol\.sbc\.org\.br/index\.php/` + regexp.QuoteMeta(match[1]) +
+		`/article/download/` + match[2] + `/[0-9]+$`)
+	if !download.MatchString(pdfURL) {
 		return "", errNotPaperPage
 	}
+	doc, err := m.pdf.get(ctx, StoryProject, pdfURL, requestOptions{
+		cookies: page.cookies, referer: strings.Replace(pdfURL, "/article/download/", "/article/view/", 1),
+	})
+	if err != nil {
+		return "", err
+	}
+	return m.pdftext.Text(ctx, []byte(doc.body))
+}
+
+// metaContent returns the content of the first <meta name=name> in body.
+func metaContent(body, name string) string {
+	tokenizer := html.NewTokenizer(strings.NewReader(body))
+	for {
+		token := tokenizer.Next()
+		switch token {
+		case html.ErrorToken:
+			return ""
+		case html.StartTagToken, html.SelfClosingTagToken:
+			tag, hasAttributes := tokenizer.TagName()
+			if string(tag) == "body" {
+				return ""
+			}
+			if string(tag) != "meta" || !hasAttributes {
+				continue
+			}
+			var metaName, content string
+			for more := true; more; {
+				var key, value []byte
+				key, value, more = tokenizer.TagAttr()
+				switch string(key) {
+				case "name":
+					metaName = string(value)
+				case "content":
+					content = string(value)
+				}
+			}
+			if metaName == name {
+				return content
+			}
+		}
+	}
+}
+
+// htmlPaper returns the sections of an arXiv HTML page that explain the
+// paper: its introduction, results and conclusion first, then the rest within
+// MaxPaperRunes, in document order. Related work, appendices, references and
+// similar sections are left out, and so is math markup.
+func (m MaterialReader) htmlPaper(ctx context.Context, rawURL string) (string, error) {
 	doc, err := m.story.fetch(ctx, StoryProject, rawURL) // Waits for the arXiv gate.
 	if err != nil {
 		return "", err

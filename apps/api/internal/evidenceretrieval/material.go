@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/pdftext"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"golang.org/x/net/html"
 )
@@ -24,14 +25,27 @@ const (
 // direct fetcher rules as verification (HTTPS, 2 MiB, UTF-8 text); a story may
 // follow up to two redirects within its publisher's hosts (fetchStory).
 type MaterialReader struct {
-	story, web directFetcher
+	story, web, pdf directFetcher
+	// pdftext reads downloaded PDFs in a child process; without a binary,
+	// PDF papers are not fetched at all.
+	pdftext pdftext.Runner
 }
 
 func NewMaterialReader() MaterialReader {
+	story := func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }
+	pdf := newDirectFetcher(15*time.Second, pdftext.MaxPDFBytes, story)
+	pdf.pdf = true
 	return MaterialReader{
-		story: newDirectFetcher(10*time.Second, 2<<20, func(target sources.EvidenceTarget) bool { return target.Project == StoryProject }),
+		story: newDirectFetcher(10*time.Second, 2<<20, story),
 		web:   newDirectFetcher(10*time.Second, 2<<20, func(target sources.EvidenceTarget) bool { return target.Project == WebProject }),
+		pdf:   pdf,
 	}
+}
+
+// WithPDFText enables PDF papers, read by the cmd/pdftext binary at path.
+func (m MaterialReader) WithPDFText(path string) MaterialReader {
+	m.pdftext = pdftext.Runner{Path: path}
+	return m
 }
 
 // Story returns the readable text of the article page titled title.

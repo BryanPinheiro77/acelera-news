@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -220,7 +221,7 @@ func run() error {
 		prices := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: cfg.PricesReviewedAt,
 			ValidUntil: cfg.PricesReviewedAt.Add(providerbudget.ProductionPriceValidity), Production: true}
 		budget := providerbudget.Store{Pool: pool}
-		round := articlebody.Round{Store: articlebody.Store{Pool: pool}, Read: evidenceretrieval.NewMaterialReader(),
+		round := articlebody.Round{Store: articlebody.Store{Pool: pool}, Read: evidenceretrieval.NewMaterialReader().WithPDFText(pdfTextPath()),
 			NewWriter: func(runID string) articlebody.Writer {
 				return deepseek.NewArticleProduction(cfg.ProviderKey, budget, runID, prices)
 			},
@@ -330,4 +331,19 @@ func run() error {
 		return errors.New("worker graceful shutdown did not complete")
 	}
 	return result
+}
+
+// pdfTextPath is the cmd/pdftext binary installed beside the worker (ADR
+// 0065). Without it, PDF papers are explained from their record alone.
+func pdfTextPath() string {
+	self, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	path := filepath.Join(filepath.Dir(self), "pdftext")
+	if info, err := os.Stat(path); err != nil || !info.Mode().IsRegular() {
+		slog.Warn("pdftext binary not found; PDF papers use their record alone", "path", path)
+		return ""
+	}
+	return path
 }

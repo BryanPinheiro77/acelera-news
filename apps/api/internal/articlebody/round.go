@@ -31,7 +31,7 @@ const (
 type Reader interface {
 	Story(ctx context.Context, url, title string) (string, error)
 	Evidence(ctx context.Context, url string) (string, error)
-	// Paper returns the readable sections of a paper's HTML page.
+	// Paper returns the readable text of a paper's HTML page or PDF.
 	Paper(ctx context.Context, url string) (string, error)
 }
 
@@ -368,19 +368,22 @@ func (r Round) materials(ctx context.Context, c Candidate) []Material {
 	return out
 }
 
-// explanationMaterials is the record and, for papers with an HTML page, the
-// paper's own text within the remaining byte bound. An unreadable page
-// leaves the record alone: the explanation then says it rests on the abstract.
+// explanationMaterials is the record and, when one of the paper's URLs
+// reads, the paper's own text within the remaining byte bound. An unreadable
+// paper leaves the record alone: the explanation then says it rests on the
+// abstract.
 func (r Round) explanationMaterials(ctx context.Context, c Candidate, exp explanation) []Material {
 	if exp.record == "" {
 		return nil
 	}
 	out := []Material{{Role: RoleRecord, URL: c.URL, Text: exp.record}}
-	if exp.paperURL == "" {
-		return out
-	}
-	if text, err := r.Read.Paper(ctx, exp.paperURL); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
-		out = append(out, Material{Role: RolePaper, URL: exp.paperURL, Text: fitBytes(text, MaxMaterialBytes-len(exp.record))})
+	for _, url := range exp.paperURLs {
+		if text, err := r.Read.Paper(ctx, url); err == nil && utf8.RuneCountInString(text) >= minMaterialRunes {
+			return append(out, Material{Role: RolePaper, URL: url, Text: fitBytes(text, MaxMaterialBytes-len(exp.record))})
+		}
+		if ctx.Err() != nil {
+			break
+		}
 	}
 	return out
 }
