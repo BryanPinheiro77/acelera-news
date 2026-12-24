@@ -26,5 +26,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function ReadingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) notFound();
-  return <div className="site-shell"><SiteHeader active="feed" /><main id="main-content" className="reading-main"><ArticleReader id={Number(id)} /></main><SiteFooter surface="feed" /></div>;
+  return <div className="site-shell"><SiteHeader active="feed" /><main id="main-content" className="reading-main"><ArticleReader id={Number(id)} shareURL={new URL(`/articles/${id}`, process.env.SITE_URL ?? "http://127.0.0.1:3000").href} /></main><SiteFooter surface="feed" /></div>;
 }

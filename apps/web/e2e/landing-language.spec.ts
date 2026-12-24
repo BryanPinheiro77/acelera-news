@@ -10,7 +10,7 @@ test("switching the platform language updates printed stories and their bending 
   await root.locator(".paper-book").scrollIntoViewIfNeeded();
   await expect(root.locator(".paper-leaf").first().locator(".paper-curl")).toHaveCount(1);
   for (const [locale, label, step] of [["en", "English", "Step 1 of 3"], ["es", "Español", "Paso 1 de 3"], ["pt-BR", "Português", "Passo 1 de 3"]]) {
-    await page.locator(".account-menu > summary").click();
+    await page.locator(".language-menu > summary").click();
     await page.getByRole("button", { name: label, exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(root).toHaveAttribute("data-test-mounted", "yes");
