@@ -1,17 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 const fictionalTitle = /^Synthetic publication \d+ —/;
-
-// The API limits reads per client address, as in production. Without a
-// forwarded address every test shares one bucket, so each test reads as its
-// own documentation-range client (RFC 5737).
-let client = 0;
-test.beforeEach(async ({ context }) => {
-  client += 1;
-  await context.setExtraHTTPHeaders({ "X-Forwarded-For": `198.51.100.${client % 250 + 1}` });
-});
 
 test("paginates the public feed without exposing the withheld candidate", async ({ page }) => {
   await page.goto("/feed");

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 for (const width of [320, 390, 650]) {
   test(`mobile newspaper keeps each step compact with decoded images at ${width}px`, async ({ page }, testInfo) => {

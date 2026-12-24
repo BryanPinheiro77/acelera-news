@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("switching the platform language updates printed stories and their bending copies together", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });

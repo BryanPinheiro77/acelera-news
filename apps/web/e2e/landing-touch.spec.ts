@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("touch tablets keep the paper curve with six decorative strips per sheet", async ({ browser, baseURL }, testInfo) => {
   const context = await browser.newContext({ viewport: { width: 1024, height: 1100 }, hasTouch: true, reducedMotion: "no-preference" });

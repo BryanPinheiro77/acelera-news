@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { languageCookie } from "../src/lib/i18n/locales";
 
 for (const [locale, privacy, terms] of [
