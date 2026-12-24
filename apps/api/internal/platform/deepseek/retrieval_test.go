@@ -105,6 +105,7 @@ func TestEmptySearchDiffersFromMalformedResponse(t *testing.T) {
 	}{
 		{`{"results":[]}`, true}, {`{}`, false}, {`{"results":null}`, false}, {`null`, false},
 		{`{"results":[]} {}`, false}, {`{"results":[{"title":"Synthetic","url":"javascript:bad"}]}`, false},
+		{`{"results":[{},null,{"url":"https://vendor.invalid/x","title":"","snippet":"x"}]}`, false},
 		{strings.Repeat(" ", maxBodyBytes+1), false},
 	} {
 		t.Run(tc.body[:min(len(tc.body), 30)], func(t *testing.T) {
@@ -117,6 +118,23 @@ func TestEmptySearchDiffersFromMalformedResponse(t *testing.T) {
 				t.Fatal("empty search was not a successful empty slice")
 			}
 		})
+	}
+}
+
+func TestSearchSkipsUnusableResultsInsteadOfFailing(t *testing.T) {
+	long := strings.Repeat("x", 2001)
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"results":[` +
+			`{"title":"Plain HTTP","url":"http://vendor.invalid/a","snippet":"x"},` +
+			`{"title":"Non-ASCII host","url":"https://exemplo.ação.invalid/c","snippet":"x"},` +
+			`{"title":"","url":"https://vendor.invalid/d","snippet":"x"},` +
+			`{"title":"Long snippet","url":"https://vendor.invalid/e","snippet":"` + long + `"},` +
+			`{"title":"Usable","url":"https://vendor.invalid/f","snippet":"Synthetic."},` +
+			`{"title":"Beyond count","url":"https://vendor.invalid/g","snippet":"x"}]}`))
+	})
+	results, err := c.Search(context.Background(), "synthetic", 5)
+	if err != nil || len(results) != 1 || results[0].URL != "https://vendor.invalid/f" {
+		t.Fatalf("got %+v %v", results, err)
 	}
 }
 

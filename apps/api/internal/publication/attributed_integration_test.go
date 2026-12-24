@@ -10,6 +10,7 @@ import (
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/evidenceretrieval"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/deepseek"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verification"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/verificationhistory"
@@ -158,6 +159,20 @@ func TestUnconfirmedStoriesStayWithheldOutsideTheRule(t *testing.T) {
 			return nil, errors.New("synthetic search transport failure")
 		}
 		_, err := s.RunObservedCheck(ctx, "unconfirmed-transport", id, attributedVersions, attributedPolicy(), services)
+		must(t, err)
+		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
+			t.Fatalf("status %s", status)
+		}
+	})
+	t.Run("search response with no usable result", func(t *testing.T) {
+		// deepseek.Search reports an all-invalid listing as invalid_response
+		// (issue #194); the check must stay withheld, not credit the outlet.
+		s, ctx, id, _ := fixture(t)
+		services := unconfirmedServices(t, true)
+		services.Retrieve = func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+			return nil, &deepseek.Failure{Code: "invalid_response"}
+		}
+		_, err := s.RunObservedCheck(ctx, "unconfirmed-invalid-search", id, attributedVersions, attributedPolicy(), services)
 		must(t, err)
 		if status, _, _ := state(t, s, ctx, id); status != "withheld" {
 			t.Fatalf("status %s", status)
