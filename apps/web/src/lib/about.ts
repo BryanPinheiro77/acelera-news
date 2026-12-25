@@ -27,7 +27,7 @@ export const about: Record<Locale, AboutPage> = {
         "As traduções também são feitas por IA e identificadas, e o original continua disponível. A IA pode errar ou omitir detalhes: a fonte original é a referência.",
       ] },
       { heading: "Notícias repetidas", body: [
-        "Agrupamos notícias recentes que o sistema identifica como sendo do mesmo acontecimento: o feed mostra um só card, o da primeira fonte coletada, e lista as outras em “Também em”. Cada reportagem continua com a própria página e o próprio link.",
+        "Agrupamos notícias recentes que o sistema identifica como sendo do mesmo acontecimento: o feed mostra um só card, o anúncio oficial da empresa quando ele existe ou, se não, o da primeira fonte coletada, e lista as outras em “Também em”. Cada reportagem continua com a própria página e o próprio link.",
         "A comparação é automática e prefere deixar passar uma repetição a esconder uma notícia diferente.",
       ] },
       { heading: "Correções", body: [
@@ -53,7 +53,7 @@ export const about: Record<Locale, AboutPage> = {
         "Translations are also made by AI and labeled, and the original stays available. The AI can make mistakes or leave out details: the original source is the reference.",
       ] },
       { heading: "Repeated news", body: [
-        "We group recent news that the system identifies as the same event: the feed shows a single card, from the first source collected, and lists the others under “Also in”. Each report keeps its own page and link.",
+        "We group recent news that the system identifies as the same event: the feed shows a single card, the company's official announcement when there is one or otherwise the first source collected, and lists the others under “Also in”. Each report keeps its own page and link.",
         "The comparison is automatic and would rather let a repeat through than hide a different story.",
       ] },
       { heading: "Corrections", body: [
@@ -79,7 +79,7 @@ export const about: Record<Locale, AboutPage> = {
         "Las traducciones también las hace la IA y están identificadas, y el original sigue disponible. La IA puede equivocarse u omitir detalles: la fuente original es la referencia.",
       ] },
       { heading: "Noticias repetidas", body: [
-        "Agrupamos noticias recientes que el sistema identifica como el mismo hecho: el feed muestra una sola tarjeta, la de la primera fuente recopilada, y lista las demás en “También en”. Cada nota conserva su propia página y su propio enlace.",
+        "Agrupamos noticias recientes que el sistema identifica como el mismo hecho: el feed muestra una sola tarjeta, el anuncio oficial de la empresa cuando existe o, si no, la de la primera fuente recopilada, y lista las demás en “También en”. Cada nota conserva su propia página y su propio enlace.",
         "La comparación es automática y prefiere dejar pasar una repetición antes que ocultar una noticia distinta.",
       ] },
       { heading: "Correcciones", body: [

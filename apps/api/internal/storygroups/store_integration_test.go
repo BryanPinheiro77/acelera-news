@@ -197,7 +197,7 @@ func TestRunSkipsStoriesThatChangedSinceRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	links, err := Group(ctx, stories)
+	links, _, err := Group(ctx, stories)
 	if err != nil || len(links) != 1 {
 		t.Fatalf("%+v %v", links, err)
 	}
@@ -236,5 +236,80 @@ func TestAlsoInEntriesStayBounded(t *testing.T) {
 	encoded, err := json.Marshal(entry)
 	if err != nil || len(entry) != 1 || len([]rune(entry[0].SourceName)) != 80 || len(encoded) > 200 {
 		t.Fatalf("%d bytes: %s %v", len(encoded), encoded, err)
+	}
+}
+
+// An official announcement leads its group (issue #222), whether it arrives
+// after the outlets or was grouped under one before this rule existed.
+func TestOfficialAnnouncementLeadsTheGroup(t *testing.T) {
+	for _, existing := range []bool{false, true} {
+		t.Run(map[bool]string{false: "new", true: "existing"}[existing], func(t *testing.T) {
+			pool, ctx := isolated(t)
+			if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+				('openai','OpenAI','https://fixture.invalid/openai','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary')`); err != nil {
+				t.Fatal(err)
+			}
+			now := time.Now().UTC()
+			seed(t, pool, ctx, 1, "fixture-a", now.Add(-5*time.Hour), "Modelo fictício Zentro 7 da OpenAI corrige software sem código-fonte",
+				"A OpenAI apresentou o Zentro 7 para segurança de software.")
+			seed(t, pool, ctx, 2, "openai", now.Add(-3*time.Hour), "Apresentando o Zentro 7 para segurança de software",
+				"A OpenAI apresenta o Zentro 7, que corrige software sem o código-fonte.")
+			seed(t, pool, ctx, 3, "fixture-b", now.Add(-2*time.Hour), "OpenAI lança Zentro 7 para corrigir software sem código-fonte",
+				"O Zentro 7 da OpenAI corrige falhas de software.")
+			if existing {
+				// Grouped by the earlier rule: the first collected story leads.
+				if _, err := pool.Exec(ctx, `INSERT INTO story_duplicates(article_id,primary_id,similarity,article_version,article_hash,primary_version,primary_hash)
+					SELECT d.id,1,0.5,d.content_version,d.content_hash,p.content_version,p.content_hash FROM articles d, articles p WHERE d.id IN (2,3) AND p.id=1`); err != nil {
+					t.Fatal(err)
+				}
+			}
+			result, err := Run(ctx, pool, now)
+			if err != nil || result.Promoted != 1 || result.Grouped != map[bool]int{false: 1, true: 0}[existing] {
+				t.Fatalf("%+v %v", result, err)
+			}
+			store := articles.Store{Pool: pool}
+			feed := feedIDs(t, ctx, store)
+			if _, shown := feed[2]; !shown || len(feed) != 1 || len(feed[2]) != 2 || feed[2][0].ID != 1 || feed[2][1].ID != 3 {
+				t.Fatalf("the official card leads: %+v", feed)
+			}
+			if reading, err := store.ReadPublished(ctx, 1); err != nil || len(reading.AlsoIn) != 2 || reading.AlsoIn[0].ID != 2 {
+				t.Fatalf("%+v %v", reading.AlsoIn, err)
+			}
+			if again, err := Run(ctx, pool, now); err != nil || again.Promoted != 0 || again.Grouped != 0 {
+				t.Fatalf("stable: %+v %v", again, err)
+			}
+		})
+	}
+}
+
+// A promotion whose official story changed since it was read changes nothing.
+func TestPromotionSkipsChangedStories(t *testing.T) {
+	pool, ctx := isolated(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+		('openai','OpenAI','https://fixture.invalid/openai','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary')`); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	seed(t, pool, ctx, 1, "fixture-a", now.Add(-5*time.Hour), "Modelo fictício Zentro 7 da OpenAI corrige software sem código-fonte",
+		"A OpenAI apresentou o Zentro 7 para segurança de software.")
+	seed(t, pool, ctx, 2, "openai", now.Add(-3*time.Hour), "Apresentando o Zentro 7 para segurança de software",
+		"A OpenAI apresenta o Zentro 7, que corrige software sem o código-fonte.")
+	stories, snapshots, err := load(ctx, pool, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, promotions, err := Group(ctx, stories)
+	if err != nil || len(promotions) != 1 {
+		t.Fatalf("%+v %v", promotions, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET content_hash=decode(repeat('02',32),'hex') WHERE id=2`); err != nil {
+		t.Fatal(err)
+	}
+	var rows int
+	if done, err := promote(ctx, pool, promotions[0], snapshots); err != nil || done {
+		t.Fatalf("%v %v", done, err)
+	}
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM story_duplicates`).Scan(&rows); err != nil || rows != 0 {
+		t.Fatalf("%d %v", rows, err)
 	}
 }

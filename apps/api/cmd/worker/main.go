@@ -164,7 +164,7 @@ func run() error {
 		Name: "story_groups", LockKey: worker.StoryGroupsLockKey, Interval: storyGroupsTick,
 		Pass: func(ctx context.Context) error {
 			result, err := storygroups.Run(ctx, pool, time.Now())
-			slog.InfoContext(ctx, "story groups pass", "compared", result.Compared, "grouped", result.Grouped)
+			slog.InfoContext(ctx, "story groups pass", "compared", result.Compared, "grouped", result.Grouped, "promoted", result.Promoted)
 			return err
 		},
 	})

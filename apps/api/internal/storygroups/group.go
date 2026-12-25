@@ -22,6 +22,9 @@ type Story struct {
 	// Groupable marks stories recent enough to join a group now; older ones
 	// only serve as primaries and as word statistics.
 	Groupable bool
+	// Official marks a company's own announcement (ADR 0059), which leads
+	// any group it belongs to.
+	Official bool
 }
 
 // Link groups Duplicate under Primary.
@@ -30,13 +33,24 @@ type Link struct {
 	Similarity         float64
 }
 
+// Promotion makes Official the primary of the group Former leads: Former
+// and its other reports move under Official. Grouped is true when Official
+// was already one of Former's reports.
+type Promotion struct {
+	Official, Former int64
+	Similarity       float64
+	Grouped          bool
+}
+
 // Group returns new links for groupable, ungrouped stories. Each joins the
 // most similar story that was collected before it, is within Window, is not
 // itself grouped under another and whose group has no story from the same
 // source, when the similarity reaches Threshold and its Identifiers conflict
-// with no story in that group. A story that already leads a group stays its primary. Existing
-// links are never changed. It stops when ctx ends.
-func Group(ctx context.Context, stories []Story) ([]Link, error) {
+// with no story in that group. An official story leads its group (issue
+// #222): one that matches a group led by a non-official story, or already
+// belongs to one, is returned as a Promotion instead. Otherwise a primary
+// stays the primary. It stops when ctx ends.
+func Group(ctx context.Context, stories []Story) ([]Link, []Promotion, error) {
 	sorted := append([]Story{}, stories...)
 	sort.Slice(sorted, func(i, j int) bool {
 		if !sorted[i].Collected.Equal(sorted[j].Collected) {
@@ -64,16 +78,43 @@ func Group(ctx context.Context, stories []Story) ([]Link, error) {
 	}
 	vectors := Vectors(texts)
 	grouped := make([]bool, len(sorted))
+	index := make(map[int64]int, len(sorted))
 	for i, s := range sorted {
 		grouped[i] = s.Primary != 0
+		index[s.ID] = i
 	}
 	var links []Link
+	var promotions []Promotion
+	// promote moves the group led by sorted[former] under sorted[official].
+	promote := func(official, former int, score float64, alreadyGrouped bool) {
+		o, f := sorted[official].ID, sorted[former].ID
+		join(f, sorted[former])
+		sources[o], ids[o] = sources[f], ids[f]
+		delete(sources, f)
+		delete(ids, f)
+		grouped[official], grouped[former] = false, true
+		for k := range links {
+			if links[k].Primary == f {
+				links[k].Primary = o
+			}
+		}
+		promotions = append(promotions, Promotion{Official: o, Former: f, Similarity: score, Grouped: alreadyGrouped})
+	}
+	// Existing groups led by a non-official story take their first official
+	// report as primary.
+	for i, s := range sorted {
+		former, ok := index[s.Primary]
+		if !s.Official || !ok || sorted[former].Official || sorted[former].Primary != 0 || sources[s.Primary] == nil {
+			continue
+		}
+		promote(i, former, min(Cosine(vectors[i], vectors[former]), 1), true)
+	}
 	for i, s := range sorted {
 		if grouped[i] || !s.Groupable || sources[s.ID] != nil {
 			continue
 		}
 		if err := ctx.Err(); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		best, score := -1, 0.0
 		for j := range i {
@@ -88,12 +129,16 @@ func Group(ctx context.Context, stories []Story) ([]Link, error) {
 			}
 		}
 		if best >= 0 && score >= Threshold {
+			if s.Official && !sorted[best].Official {
+				promote(i, best, score, false)
+				continue
+			}
 			grouped[i] = true
 			join(sorted[best].ID, s)
 			links = append(links, Link{Duplicate: s.ID, Primary: sorted[best].ID, Similarity: score})
 		}
 	}
-	return links, nil
+	return links, promotions, nil
 }
 
 func absDuration(d time.Duration) time.Duration {
