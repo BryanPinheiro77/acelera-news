@@ -77,6 +77,22 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) error {
 	}
 	return s.store.unsubscribe(ctx, token)
 }
+
+// CanErase reports whether a subscription can be found by address. Erasure needs the
+// recipient secret but never an enabled sender: opt-out outlives sending.
+func (s *Service) CanErase() bool {
+	return s != nil && s.store != nil && s.store.pool != nil && len(s.store.secret) >= 32
+}
+
+// EraseSubscription cancels the subscription for an address and erases its mailbox.
+// Account deletion uses it when the reader chooses to unsubscribe.
+func (s *Service) EraseSubscription(ctx context.Context, email string) error {
+	if !s.CanErase() {
+		return ErrDisabled
+	}
+	return s.store.erase(ctx, email)
+}
+
 func (s *Service) Cleanup(ctx context.Context) (int64, error) {
 	if s == nil || s.store == nil {
 		return 0, ErrDisabled

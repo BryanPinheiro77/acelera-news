@@ -179,6 +179,28 @@ func (s *store) unsubscribe(ctx context.Context, token string) error {
 	})
 }
 
+// erase cancels the subscription of an address, pending or active, and erases its
+// mailbox and confirmation credential. It runs in the same serialized transaction
+// as every other consent change. An address that never subscribed is not an error.
+func (s *store) erase(ctx context.Context, raw string) error {
+	if s == nil || s.pool == nil || len(s.secret) < 32 {
+		return ErrDisabled
+	}
+	email, err := NormalizeEmail(raw)
+	if err != nil {
+		// An address that cannot pass subscription validation never subscribed.
+		return nil
+	}
+	key := recipientKey(s.secret, email)
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		_, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions SET email=NULL,state='canceled',generation=generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() WHERE recipient_key=$1 AND state IN ('pending','active')`, key)
+		if err != nil {
+			return ErrUnavailable
+		}
+		return nil
+	})
+}
+
 // complete is compare-and-set and deliberately cannot requeue uncertain sends.
 func (s *store) complete(ctx context.Context, id, state, provider string) error {
 	if state != "accepted" && state != "rejected" || provider != "" && !validProviderID(provider) || state == "accepted" && provider == "" {
