@@ -43,13 +43,14 @@ type Promotion struct {
 }
 
 // Group returns new links for groupable, ungrouped stories. Each joins the
-// most similar story that was collected before it, is within Window, is not
-// itself grouped under another and whose group has no story from the same
-// source, when the similarity reaches Threshold and its Identifiers conflict
-// with no story in that group. An official story leads its group (issue
-// #222): one that matches a group led by a non-official story, or already
-// belongs to one, is returned as a Promotion instead. Otherwise a primary
-// stays the primary. It stops when ctx ends.
+// most similar earlier story that is within Window, is not itself grouped
+// under another and whose group shares no source and no conflicting
+// Identifiers with it, when the similarity reaches Threshold. An official
+// story leads its group whatever the collection order (issue #222): reports
+// may join one collected after them, and one that matches, or already
+// belongs to, a group led by an outlet is returned as a Promotion that moves
+// that group under it. Otherwise a primary stays the primary. It stops when
+// ctx ends.
 func Group(ctx context.Context, stories []Story) ([]Link, []Promotion, error) {
 	sorted := append([]Story{}, stories...)
 	sort.Slice(sorted, func(i, j int) bool {
@@ -85,11 +86,42 @@ func Group(ctx context.Context, stories []Story) ([]Link, []Promotion, error) {
 	}
 	var links []Link
 	var promotions []Promotion
-	// promote moves the group led by sorted[former] under sorted[official].
+	// members lists a story's group: its own source and identifiers plus
+	// those of every report it leads.
+	groupSources := func(x Story) map[string]bool {
+		out := map[string]bool{x.SourceID: true}
+		for source := range sources[x.ID] {
+			out[source] = true
+		}
+		return out
+	}
+	groupIDs := func(x Story) [][]string { return append([][]string{x.Text.IDs}, ids[x.ID]...) }
+	// compatible reports whether two groups may become one: no source twice
+	// and no conflicting identifiers between any of their stories.
+	compatible := func(a, b Story) bool {
+		bs := groupSources(b)
+		for source := range groupSources(a) {
+			if bs[source] {
+				return false
+			}
+		}
+		bi := groupIDs(b)
+		for _, x := range groupIDs(a) {
+			if slices.ContainsFunc(bi, func(y []string) bool { return conflicts(x, y) }) {
+				return false
+			}
+		}
+		return true
+	}
+	// promote moves the group led by sorted[former] under sorted[official],
+	// which keeps any reports it already leads.
 	promote := func(official, former int, score float64, alreadyGrouped bool) {
 		o, f := sorted[official].ID, sorted[former].ID
-		join(f, sorted[former])
-		sources[o], ids[o] = sources[f], ids[f]
+		join(o, sorted[former])
+		for source := range sources[f] {
+			sources[o][source] = true
+		}
+		ids[o] = append(ids[o], ids[f]...)
 		delete(sources, f)
 		delete(ids, f)
 		grouped[official], grouped[former] = false, true
@@ -107,21 +139,37 @@ func Group(ctx context.Context, stories []Story) ([]Link, []Promotion, error) {
 		if !s.Official || !ok || sorted[former].Official || sorted[former].Primary != 0 || sources[s.Primary] == nil {
 			continue
 		}
-		promote(i, former, min(Cosine(vectors[i], vectors[former]), 1), true)
+		promote(i, former, Cosine(vectors[i], vectors[former]), true)
 	}
+	// Collection order decides the primary between outlets only: an official
+	// story leads whatever the order, so a report may join an official story
+	// collected after it, and an official story may take over the group of
+	// an outlet collected after it. Rerunning converges after an interrupted
+	// pass, since nothing depends on which pass made a link.
 	for i, s := range sorted {
-		if grouped[i] || !s.Groupable || sources[s.ID] != nil {
+		leads := sources[s.ID] != nil
+		if grouped[i] || !s.Groupable || (leads && !s.Official) {
 			continue
 		}
 		if err := ctx.Err(); err != nil {
 			return nil, nil, err
 		}
 		best, score := -1, 0.0
-		for j := range i {
-			p := sorted[j]
-			if grouped[j] || p.SourceID == s.SourceID || sources[p.ID][s.SourceID] ||
-				absDuration(s.At.Sub(p.At)) > Window || conflicts(s.Text.IDs, p.Text.IDs) ||
-				slices.ContainsFunc(ids[p.ID], func(member []string) bool { return conflicts(s.Text.IDs, member) }) {
+		for j, p := range sorted {
+			if j == i || grouped[j] || p.SourceID == s.SourceID || absDuration(s.At.Sub(p.At)) > Window {
+				continue
+			}
+			pLeads := sources[p.ID] != nil
+			switch {
+			case leads:
+				// An official primary only takes over outlets' groups.
+				if p.Official || !pLeads {
+					continue
+				}
+			case j > i && !(p.Official && !s.Official) && !(s.Official && !p.Official && pLeads):
+				continue
+			}
+			if !compatible(s, p) {
 				continue
 			}
 			if c := Cosine(vectors[i], vectors[j]); c > score {

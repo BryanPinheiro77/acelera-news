@@ -6,7 +6,7 @@ import { legalContact } from "./legal";
 // (ADR 0055, 0057, 0059), AI texts and translations (ADR 0058, 0064), story groups
 // (ADR 0067). Revise it together with any of those.
 
-export const aboutUpdated = "2026-12-24";
+export const aboutUpdated = "2026-12-25";
 
 type Section = { heading: string; body: string[] };
 type AboutPage = { title: string; intro: string; sections: Section[] };

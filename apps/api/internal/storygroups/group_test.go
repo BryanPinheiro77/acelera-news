@@ -114,14 +114,37 @@ func TestOfficialStoryLeadsItsGroup(t *testing.T) {
 		}
 		return links, promotions
 	}
-	// A new official story takes over the outlet's group, and a later report
-	// in the same pass joins the official one.
+	// Ungrouped reports join the official story even when collected first.
 	links, promotions := run(outlet, official, late)
-	if len(promotions) != 1 || promotions[0] != (Promotion{Official: 102, Former: 101, Similarity: promotions[0].Similarity}) || promotions[0].Similarity < Threshold {
-		t.Fatalf("new: %+v", promotions)
+	if len(promotions) != 0 || len(links) != 3 || links[1] != (Link{Duplicate: 101, Primary: 102, Similarity: links[1].Similarity}) ||
+		links[2] != (Link{Duplicate: 103, Primary: 102, Similarity: links[2].Similarity}) {
+		t.Fatalf("new: %+v %+v", promotions, links)
 	}
-	if len(links) != 2 || links[1] != (Link{Duplicate: 103, Primary: 102, Similarity: links[1].Similarity}) {
-		t.Fatalf("new links: %+v", links)
+	// An outlet's existing group, even one collected after the official
+	// story, moves under it.
+	early, ledLate := official, late
+	early.Collected, early.At = outlet.Collected.Add(-time.Hour), outlet.At.Add(-time.Hour)
+	ledLate.Primary = 101
+	links, promotions = run(outlet, early, ledLate)
+	if len(promotions) != 1 || promotions[0].Official != 102 || promotions[0].Former != 101 || promotions[0].Grouped || len(links) != 1 {
+		t.Fatalf("earlier official: %+v %+v", promotions, links)
+	}
+	// After an interrupted pass promoted the official story but stored no
+	// link for a report collected before it, the next pass adds that link.
+	promoted, report := outlet, late
+	promoted.Primary = 102
+	report.Collected, report.At = official.Collected.Add(-30*time.Minute), official.At.Add(-30*time.Minute)
+	links, promotions = run(promoted, official, report)
+	if len(promotions) != 0 || len(links) != 2 || links[1] != (Link{Duplicate: 103, Primary: 102, Similarity: links[1].Similarity}) {
+		t.Fatalf("recovery: %+v %+v", promotions, links)
+	}
+	// An official story that leads reports already takes over a separate
+	// outlet group of the same event.
+	second := story(104, "techcrunch", 11, "OpenAI apresenta GPT-6.2 Cyber para segurança", "A OpenAI apresentou o GPT-6.2 Cyber para segurança.")
+	second.Primary = 102
+	links, promotions = run(outlet, official, ledLate, second)
+	if len(promotions) != 1 || promotions[0].Official != 102 || promotions[0].Former != 101 {
+		t.Fatalf("merge: %+v %+v", promotions, links)
 	}
 	// An official story already grouped under the outlet is promoted, and the
 	// outlet's other report follows.

@@ -82,8 +82,9 @@ func promote(ctx context.Context, pool *pgxpool.Pool, p Promotion, snapshots map
 			AND article_version = $3 AND article_hash = $4 AND primary_version = $5 AND primary_hash = $6
 			RETURNING similarity`, p.Official, p.Former, o.version, o.hash, f.version, f.hash).Scan(&similarity)
 	} else {
+		// It may already lead reports of its own; it must not be one.
 		var taken bool
-		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM story_duplicates WHERE $1 IN (article_id, primary_id))`, p.Official).Scan(&taken)
+		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM story_duplicates WHERE article_id = $1)`, p.Official).Scan(&taken)
 		if err == nil && taken {
 			err = pgx.ErrNoRows
 		}

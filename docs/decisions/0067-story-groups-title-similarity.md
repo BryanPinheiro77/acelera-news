@@ -52,11 +52,14 @@ that also lists the other reports.
   keep a dot, comma or hyphen between digits, so "6.2" and "6.3" differ.
 - The first collected story stays the primary, unless the group holds an
   official announcement (an `Official` source, ADR 0059): Bryan chose on
-  2026-12-25 that the company's own post leads its group (issue #222). A new
-  official story that matches a group led by an outlet, or an official story
-  already grouped under one, becomes the primary, and the former primary and
-  its reports move under it in one transaction. An official primary is never
-  replaced. Groups are one level deep, and apart from that promotion links
+  2026-12-25 that the company's own post leads its group (issue #222),
+  whatever the collection order: reports may join an official story
+  collected after them, and an official story that matches, or already
+  belongs to, a group led by an outlet becomes its primary, the former
+  primary and its reports moving under it in one transaction. Group sources
+  and identifiers are checked across both groups. An official primary is
+  never replaced, and a pass interrupted between promotion and links
+  converges on the next one. Groups are one level deep, and apart from that promotion links
   are only added (`story_duplicates`). A story never moves to another group,
   and an old story never disappears later.
 - Each link records the content version and hash of both stories when they

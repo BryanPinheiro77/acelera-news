@@ -264,7 +264,9 @@ func TestOfficialAnnouncementLeadsTheGroup(t *testing.T) {
 				}
 			}
 			result, err := Run(ctx, pool, now)
-			if err != nil || result.Promoted != 1 || result.Grouped != map[bool]int{false: 1, true: 0}[existing] {
+			// New: both reports join the official story directly. Existing:
+			// the official story takes over the outlet's group.
+			if err != nil || result.Promoted != map[bool]int{false: 0, true: 1}[existing] || result.Grouped != map[bool]int{false: 2, true: 0}[existing] {
 				t.Fatalf("%+v %v", result, err)
 			}
 			store := articles.Store{Pool: pool}
@@ -294,6 +296,12 @@ func TestPromotionSkipsChangedStories(t *testing.T) {
 		"A OpenAI apresentou o Zentro 7 para segurança de software.")
 	seed(t, pool, ctx, 2, "openai", now.Add(-3*time.Hour), "Apresentando o Zentro 7 para segurança de software",
 		"A OpenAI apresenta o Zentro 7, que corrige software sem o código-fonte.")
+	seed(t, pool, ctx, 3, "fixture-b", now.Add(-4*time.Hour), "OpenAI lança Zentro 7 para corrigir software sem código-fonte",
+		"O Zentro 7 da OpenAI corrige falhas de software.")
+	if _, err := pool.Exec(ctx, `INSERT INTO story_duplicates(article_id,primary_id,similarity,article_version,article_hash,primary_version,primary_hash)
+		SELECT 3,1,0.5,d.content_version,d.content_hash,p.content_version,p.content_hash FROM articles d, articles p WHERE d.id=3 AND p.id=1`); err != nil {
+		t.Fatal(err)
+	}
 	stories, snapshots, err := load(ctx, pool, now)
 	if err != nil {
 		t.Fatal(err)
@@ -309,7 +317,50 @@ func TestPromotionSkipsChangedStories(t *testing.T) {
 	if done, err := promote(ctx, pool, promotions[0], snapshots); err != nil || done {
 		t.Fatalf("%v %v", done, err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM story_duplicates`).Scan(&rows); err != nil || rows != 0 {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM story_duplicates WHERE primary_id=1`).Scan(&rows); err != nil || rows != 1 {
 		t.Fatalf("%d %v", rows, err)
+	}
+}
+
+// An official announcement published late, though collected before the
+// outlet that leads the group, still takes the group over; a report left
+// out by an interrupted pass joins it on the next one (issue #222).
+func TestOfficialPrimaryConvergesWhateverTheOrder(t *testing.T) {
+	pool, ctx := isolated(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO sources(id,name,feed_url,website_url,permission_url,content_scope) VALUES
+		('openai','OpenAI','https://fixture.invalid/openai','https://fixture.invalid','https://fixture.invalid/terms','metadata_and_summary')`); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	title, summary := "Modelo fictício Zentro 7 da OpenAI corrige software sem código-fonte", "A OpenAI apresentou o Zentro 7 para segurança de software."
+	seed(t, pool, ctx, 1, "fixture-a", now.Add(-4*time.Hour), title, summary)
+	seed(t, pool, ctx, 2, "fixture-b", now.Add(-3*time.Hour), title, summary)
+	seed(t, pool, ctx, 3, "openai", now.Add(-5*time.Hour), title, summary)
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='withheld', withheld_reason='synthetic' WHERE id=3`); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Run(ctx, pool, now); err != nil || result.Grouped != 1 {
+		t.Fatalf("outlets first: %+v %v", result, err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE articles SET publication_status='published', withheld_reason='' WHERE id=3`); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Run(ctx, pool, now); err != nil || result.Promoted != 1 {
+		t.Fatalf("late official: %+v %v", result, err)
+	}
+	store := articles.Store{Pool: pool}
+	if feed := feedIDs(t, ctx, store); len(feed) != 1 || len(feed[3]) != 2 {
+		t.Fatalf("%+v", feed)
+	}
+	// Simulate a pass interrupted after the promotion: one report's link is
+	// missing; the next pass restores it under the official story.
+	if _, err := pool.Exec(ctx, `DELETE FROM story_duplicates WHERE article_id=2`); err != nil {
+		t.Fatal(err)
+	}
+	if result, err := Run(ctx, pool, now); err != nil || result.Grouped != 1 || result.Promoted != 0 {
+		t.Fatalf("recovery: %+v %v", result, err)
+	}
+	if feed := feedIDs(t, ctx, store); len(feed) != 1 || len(feed[3]) != 2 {
+		t.Fatalf("%+v", feed)
 	}
 }
