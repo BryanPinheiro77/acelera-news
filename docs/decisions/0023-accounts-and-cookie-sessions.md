@@ -1,6 +1,6 @@
 # 0023 — Account authentication and cookie sessions
 
-- Status: Accepted; registration, sessions, and password lifecycle implemented with test delivery
+- Status: Accepted; registration, sessions, password lifecycle and the account deletion API implemented with test delivery
 - Date: 2026-12-13
 
 ## Context and constraints
@@ -216,9 +216,19 @@ hosting is chosen.
 - Store the minimum: normalized email, credential hash, timestamps. Do not store IP
   addresses or user agents unless a concrete need and retention period are defined.
 - Deleting an account requires the current password and an explicit confirmation
-  that deletion is permanent and cannot be undone. Once confirmed, all sessions are
-  revoked immediately, and the account, credentials, saved interests and preferences
-  are deleted from active storage. Published articles are unaffected.
+  that deletion is permanent and cannot be undone. The API requires `confirm: true`
+  and rejects a missing, false or non-boolean value; clients present it as a required
+  checkbox. Once confirmed, all sessions are revoked immediately, and the account,
+  credentials and password-reset codes are deleted from active storage in one
+  transaction. Saved interests and preferences will follow the same rule when they
+  exist. Published articles are unaffected.
+- The same request can also cancel the newsletter subscription for the account email
+  (`unsubscribeNewsletter`, default false). Cancelling happens only on an explicit
+  choice, after the session and password are verified, and erases the address and
+  confirmation credential of a pending or active subscription. It needs the newsletter
+  recipient secret. When that is unavailable, `GET /v1/accounts/session` omits
+  `newsletterErasure` so clients do not offer the choice, and a request for it fails
+  with 503 without deleting anything.
 - Never log passwords, tokens or reset secrets. Treat email addresses as personal
   data in logs.
 - Log and backup retention for deleted accounts is tracked in #19 and #21 and must
@@ -234,6 +244,27 @@ hosting is chosen.
   expires_at, used_at.
 - `sessions`: id, user_id, unique token_hash, created_at, last_seen_at, idle and
   absolute expiry, revoked_at.
+
+#### Deletion request contract
+
+Clients call the Go API from the server, never from the browser:
+
+```text
+POST /v1/accounts/delete
+Authorization: Bearer <session token>
+{"currentPassword": "...", "confirm": true, "unsubscribeNewsletter": false}
+```
+
+| Status | Meaning |
+| --- | --- |
+| 204 | Account deleted. The session token no longer works; clients should clear their cookie |
+| 400 | Invalid body: `confirm` missing, false or not a boolean, empty password, or an unknown field |
+| 401 | No valid session, or the current password is wrong. Nothing is deleted |
+| 429 | Too many attempts, with `Retry-After`. Nothing is deleted |
+| 503 | Storage failure, or `unsubscribeNewsletter` was requested while erasure is unavailable. Nothing is deleted and the request can be retried |
+
+`GET /v1/accounts/session` returns `{"email": "...", "newsletterErasure": "available"}`
+only when the subscription for the account email can be cancelled.
 
 Implementation would add numbered migrations and never edit applied ones.
 

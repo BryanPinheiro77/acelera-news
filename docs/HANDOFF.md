@@ -17,7 +17,9 @@ account entry point (for example `http://127.0.0.1:3000` with `next dev`).
 Production requires HTTPS. The normal Go runtime has no email sender.
 Registration and recovery are exercised with synthetic data and a test sender.
 Their public launch still depends on approved delivery, retention and launch
-safeguards. Permanent deletion is the third slice.
+safeguards. Permanent deletion is implemented in the API (current password, explicit
+confirmation, optional newsletter cancellation). The account-page form and Server
+Action for it are not built yet.
 See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
 
 ## First production deploy and worker fixes — #123 (2026-12-22)

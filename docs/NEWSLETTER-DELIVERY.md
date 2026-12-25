@@ -39,6 +39,13 @@ Migration 024 adds consent, edition, delivery and daily-counter tables. Existing
 migrations are unchanged. Apply migrations explicitly; only random isolated
 synthetic schemas are used during author tests. No production migration ran.
 
+Account deletion can cancel a subscription by address. `EraseSubscription` derives
+the recipient key from the account email, so it needs the HMAC secret but not an
+enabled sender. It cancels pending and active rows in the same serialized
+transaction as every other consent change and erases the address and confirmation
+credential. It only runs when the reader chooses to unsubscribe while deleting the
+account.
+
 Only active/pending subscription rows contain an address. Technical attempts
 contain a keyed recipient digest, generation, timestamps, state, provider ID,
 edition reference and optional cancellation hash; never an email or raw message.
