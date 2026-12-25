@@ -28,9 +28,10 @@ type Sender interface {
 }
 
 type Service struct {
-	pool   *pgxpool.Pool
-	sender Sender
-	work   chan struct{}
+	pool       *pgxpool.Pool
+	sender     Sender
+	newsletter NewsletterEraser
+	work       chan struct{}
 }
 
 // A nil sender disables the account email flows. The runtime has no delivery adapter.

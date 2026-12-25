@@ -27,6 +27,7 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/accounts/password/request-reset", s.requestResetHTTP)
 	mux.HandleFunc("POST /v1/accounts/password/reset", s.resetPasswordHTTP)
 	mux.HandleFunc("POST /v1/accounts/password/change", s.changePasswordHTTP)
+	mux.HandleFunc("POST /v1/accounts/delete", s.deleteAccountHTTP)
 	mux.HandleFunc("GET /v1/accounts/session", s.sessionHTTP)
 	mux.HandleFunc("POST /v1/accounts/session", s.refreshHTTP)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -126,7 +127,12 @@ func (s *Service) sessionHTTP(w http.ResponseWriter, r *http.Request) {
 		writeStatus(w, err, 0)
 		return
 	}
-	writeJSON(w, map[string]string{"email": email})
+	// writeJSON(w, map[string]string{"email": email})
+	payload := map[string]string{"email": email}
+	if s.canEraseNewsletter() {
+		payload["newsletterErasure"] = "available"
+	}
+	writeJSON(w, payload)
 }
 
 func (s *Service) refreshHTTP(w http.ResponseWriter, r *http.Request) {
@@ -170,4 +176,15 @@ func (s *Service) changePasswordHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, map[string]string{"token": token})
+}
+
+func (s *Service) deleteAccountHTTP(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Current     string `json:"currentPassword"`
+		Confirm     bool   `json:"confirm"`
+		Unsubscribe bool   `json:"unsubscribeNewsletter"`
+	}
+	if decode(w, r, &input) {
+		writeStatus(w, s.deleteAccount(r.Context(), bearer(r), input.Current, input.Confirm, input.Unsubscribe), http.StatusNoContent)
+	}
 }
