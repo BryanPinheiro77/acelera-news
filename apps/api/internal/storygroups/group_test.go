@@ -87,18 +87,80 @@ func TestGroupNeverRepeatsASourceWithinAGroup(t *testing.T) {
 func TestGroupStopsWhenCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if _, err := Group(ctx, corpus()); err == nil {
+	if _, _, err := Group(ctx, corpus()); err == nil {
 		t.Fatal("cancelled pass returned links")
 	}
 }
 
 func group(t *testing.T, stories []Story) []Link {
 	t.Helper()
-	links, err := Group(context.Background(), stories)
-	if err != nil {
-		t.Fatal(err)
+	links, promotions, err := Group(context.Background(), stories)
+	if err != nil || len(promotions) != 0 {
+		t.Fatal(promotions, err)
 	}
 	return links
+}
+
+// Official announcements lead their group (issue #222).
+func TestOfficialStoryLeadsItsGroup(t *testing.T) {
+	outlet := story(101, "thenewstack", 8, "GPT-6.2 Cyber da OpenAI agora corrige software sem o código-fonte", "A OpenAI apresentou o GPT-6.2 Cyber para segurança.")
+	official := story(102, "openai", 9, "Apresentando o GPT-6.2 Cyber para segurança cibernética", "A OpenAI apresenta o GPT-6.2 Cyber para segurança.")
+	official.Official = true
+	late := story(103, "securityweek", 10, "OpenAI lança GPT-6.2 Cyber para corrigir software", "A OpenAI lançou o GPT-6.2 Cyber para segurança.")
+	run := func(stories ...Story) ([]Link, []Promotion) {
+		links, promotions, err := Group(context.Background(), append(corpus(), stories...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return links, promotions
+	}
+	// Ungrouped reports join the official story even when collected first.
+	links, promotions := run(outlet, official, late)
+	if len(promotions) != 0 || len(links) != 3 || links[1] != (Link{Duplicate: 101, Primary: 102, Similarity: links[1].Similarity}) ||
+		links[2] != (Link{Duplicate: 103, Primary: 102, Similarity: links[2].Similarity}) {
+		t.Fatalf("new: %+v %+v", promotions, links)
+	}
+	// An outlet's existing group, even one collected after the official
+	// story, moves under it.
+	early, ledLate := official, late
+	early.Collected, early.At = outlet.Collected.Add(-time.Hour), outlet.At.Add(-time.Hour)
+	ledLate.Primary = 101
+	links, promotions = run(outlet, early, ledLate)
+	if len(promotions) != 1 || promotions[0].Official != 102 || promotions[0].Former != 101 || promotions[0].Grouped || len(links) != 1 {
+		t.Fatalf("earlier official: %+v %+v", promotions, links)
+	}
+	// After an interrupted pass promoted the official story but stored no
+	// link for a report collected before it, the next pass adds that link.
+	promoted, report := outlet, late
+	promoted.Primary = 102
+	report.Collected, report.At = official.Collected.Add(-30*time.Minute), official.At.Add(-30*time.Minute)
+	links, promotions = run(promoted, official, report)
+	if len(promotions) != 0 || len(links) != 2 || links[1] != (Link{Duplicate: 103, Primary: 102, Similarity: links[1].Similarity}) {
+		t.Fatalf("recovery: %+v %+v", promotions, links)
+	}
+	// An official story that leads reports already takes over a separate
+	// outlet group of the same event.
+	second := story(104, "techcrunch", 11, "OpenAI apresenta GPT-6.2 Cyber para segurança", "A OpenAI apresentou o GPT-6.2 Cyber para segurança.")
+	second.Primary = 102
+	links, promotions = run(outlet, official, ledLate, second)
+	if len(promotions) != 1 || promotions[0].Official != 102 || promotions[0].Former != 101 {
+		t.Fatalf("merge: %+v %+v", promotions, links)
+	}
+	// An official story already grouped under the outlet is promoted, and the
+	// outlet's other report follows.
+	grouped, groupedLate := official, late
+	grouped.Primary, groupedLate.Primary = 101, 101
+	links, promotions = run(outlet, grouped, groupedLate)
+	if len(promotions) != 1 || promotions[0].Official != 102 || promotions[0].Former != 101 || !promotions[0].Grouped || len(links) != 1 {
+		t.Fatalf("existing: %+v %+v", promotions, links)
+	}
+	// A second official story never replaces an official primary.
+	other := late
+	other.SourceID, other.Official = "google-deepmind", true
+	links, promotions = run(official, other)
+	if len(promotions) != 0 || len(links) != 2 || links[1] != (Link{Duplicate: 103, Primary: 102, Similarity: links[1].Similarity}) {
+		t.Fatalf("official primary: %+v %+v", promotions, links)
+	}
 }
 
 var base = time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)

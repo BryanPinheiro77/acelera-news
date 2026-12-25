@@ -2,9 +2,11 @@ package storygroups
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -17,9 +19,10 @@ const (
 	maxCorpus = 3000
 )
 
-// Result counts one pass: the stories read and the links stored.
+// Result counts one pass: the stories read, the links stored and the groups
+// an official story took over.
 type Result struct {
-	Compared, Grouped int
+	Compared, Grouped, Promoted int
 }
 
 // Run groups recent published news, comparing Portuguese text: the original
@@ -32,18 +35,79 @@ func Run(ctx context.Context, pool *pgxpool.Pool, now time.Time) (Result, error)
 	if err != nil {
 		return Result{}, err
 	}
-	links, err := Group(ctx, stories)
+	links, promotions, err := Group(ctx, stories)
 	if err != nil {
 		return Result{}, err
 	}
-	if len(links) == 0 {
-		return Result{Compared: len(stories)}, nil
+	result := Result{Compared: len(stories)}
+	// Promotions first: new links may already point to the official story.
+	for _, p := range promotions {
+		done, err := promote(ctx, pool, p, snapshots)
+		if err != nil {
+			return Result{}, err
+		}
+		if done {
+			result.Promoted++
+		}
 	}
-	grouped, err := insert(ctx, pool, links, snapshots)
+	if len(links) > 0 {
+		if result.Grouped, err = insert(ctx, pool, links, snapshots); err != nil {
+			return Result{}, err
+		}
+	}
+	return result, nil
+}
+
+// promote moves the group Former leads under the official story in one
+// transaction, only while both stories, and the links it moves, still have
+// the content that was compared. It reports whether it changed anything.
+func promote(ctx context.Context, pool *pgxpool.Pool, p Promotion, snapshots map[int64]snapshot) (bool, error) {
+	o, f := snapshots[p.Official], snapshots[p.Former]
+	tx, err := pool.Begin(ctx)
 	if err != nil {
-		return Result{}, err
+		return false, err
 	}
-	return Result{Compared: len(stories), Grouped: grouped}, nil
+	defer tx.Rollback(context.WithoutCancel(ctx))
+	var current int
+	if err := tx.QueryRow(ctx, `SELECT count(*) FROM articles
+		WHERE (id = $1 AND content_version = $2 AND content_hash = $3) OR (id = $4 AND content_version = $5 AND content_hash = $6)`,
+		p.Official, o.version, o.hash, p.Former, f.version, f.hash).Scan(&current); err != nil {
+		return false, err
+	}
+	similarity := p.Similarity
+	if p.Grouped {
+		// The official story leaves the group it joined; the link keeps its
+		// similarity, which is symmetric.
+		err = tx.QueryRow(ctx, `DELETE FROM story_duplicates WHERE article_id = $1 AND primary_id = $2
+			AND article_version = $3 AND article_hash = $4 AND primary_version = $5 AND primary_hash = $6
+			RETURNING similarity`, p.Official, p.Former, o.version, o.hash, f.version, f.hash).Scan(&similarity)
+	} else {
+		// It may already lead reports of its own; it must not be one.
+		var taken bool
+		err = tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM story_duplicates WHERE article_id = $1)`, p.Official).Scan(&taken)
+		if err == nil && taken {
+			err = pgx.ErrNoRows
+		}
+	}
+	if errors.Is(err, pgx.ErrNoRows) || current != 2 {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE story_duplicates SET primary_id = $1, primary_version = $2, primary_hash = $3
+		WHERE primary_id = $4 AND primary_version = $5 AND primary_hash = $6`,
+		p.Official, o.version, o.hash, p.Former, f.version, f.hash); err != nil {
+		return false, err
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO story_duplicates (article_id, primary_id, similarity,
+			article_version, article_hash, primary_version, primary_hash)
+		SELECT $1, $2, $3, $4, $5, $6, $7 WHERE NOT EXISTS (SELECT 1 FROM story_duplicates WHERE article_id = $2)
+		ON CONFLICT (article_id) DO NOTHING`, p.Former, p.Official, similarity, f.version, f.hash, o.version, o.hash)
+	if err != nil || tag.RowsAffected() != 1 {
+		return false, err
+	}
+	return true, tx.Commit(ctx)
 }
 
 // insert stores the links and returns how many it stored.
@@ -115,6 +179,7 @@ func load(ctx context.Context, pool *pgxpool.Pool, now time.Time) ([]Story, map[
 		}
 		s.Text = Text{Title: Tokens(title), Summary: Tokens(summary), IDs: Identifiers(title, summary)}
 		s.Groupable = now.Sub(s.Collected) <= Window
+		s.Official = sources.IsOfficial(s.SourceID)
 		snapshots[s.ID] = snap
 		return s, err
 	})
