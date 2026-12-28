@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -37,6 +38,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		name, verdict, status, reason, excerpt string
 		calls                                  int
 		blockBudget, denyArticle, expired      bool
+		accountRefused                         bool
 		expiresDuringRights                    bool
 		changeAfterAssessment                  string
 		applyErr                               error
@@ -47,6 +49,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		{name: "insufficient", verdict: "insufficient", status: "published", reason: "partial_summary", excerpt: releaseTitle, calls: 2},
 		{name: "contradicted", verdict: "contradicted", status: "withheld", reason: "contradictory_evidence", excerpt: releaseTitle + " " + conflictingSummary, calls: 2},
 		{name: "budget denied", blockBudget: true, status: "withheld", reason: "budget_exhausted"},
+		// An exhausted provider balance or rejected key is not the article's
+		// fault: it stops the round without spending an attempt (issue #224).
+		{name: "provider account refused", accountRefused: true, status: "withheld", reason: "budget_exhausted"},
 		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
 		{name: "expired evidence", expired: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
 		{name: "expires during rights check", expiresDuringRights: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
@@ -113,6 +118,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 						capture.Input.Title == candidate.Title && capture.Input.Summary == candidate.Summary
 				},
 				Extract: func(ctx context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+					if test.accountRefused {
+						return verification.Extraction{}, fmt.Errorf("synthetic balance refusal: %w", providerbudget.ErrAccount)
+					}
 					snapshot, err := input.SnapshotID()
 					must(t, err)
 					body, err := call(ctx, "extract", func() any {

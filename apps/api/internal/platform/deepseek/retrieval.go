@@ -237,11 +237,12 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	if response.StatusCode != http.StatusOK {
 		outcome = "failed"
 		code := "provider_error"
+		var cause error
 		switch response.StatusCode {
 		case 401:
-			code = "authentication"
+			code, cause = "authentication", providerbudget.ErrAccount
 		case 402:
-			code = "balance"
+			code, cause = "balance", providerbudget.ErrAccount
 		case 403:
 			code = "access_denied"
 		case 404:
@@ -249,7 +250,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 		case 429:
 			code = "rate_limited"
 		}
-		return &Failure{Code: code, Retryable: response.StatusCode == 408 || response.StatusCode == 429 || response.StatusCode >= 500 && response.StatusCode <= 599}
+		return &Failure{Code: code, cause: cause, Retryable: response.StatusCode == 408 || response.StatusCode == 429 || response.StatusCode >= 500 && response.StatusCode <= 599}
 	}
 	payload, err := io.ReadAll(io.LimitReader(response.Body, maxBodyBytes+1))
 	if err != nil {

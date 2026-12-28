@@ -296,9 +296,11 @@ func logCheckFailure(articleID int64, attempt, reason, stage string, cause error
 func checkCallFailure(err error) string {
 	// Any refusal by the budget ledger stops the round: spent limits, an
 	// expired price review, an accounting halt, an unresolved attempt or
-	// unavailable ledger storage. None of them says anything about the article.
+	// unavailable ledger storage, or the provider refusing the account itself
+	// (exhausted balance, rejected key). None of them says anything about the article.
 	for _, refusal := range []error{providerbudget.ErrRunLimit, providerbudget.ErrDayLimit, providerbudget.ErrDollars,
-		providerbudget.ErrPricing, providerbudget.ErrHalted, providerbudget.ErrBusy, providerbudget.ErrUnavailable} {
+		providerbudget.ErrPricing, providerbudget.ErrHalted, providerbudget.ErrBusy, providerbudget.ErrUnavailable,
+		providerbudget.ErrAccount} {
 		if errors.Is(err, refusal) {
 			return "budget_exhausted"
 		}

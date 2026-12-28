@@ -201,7 +201,7 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 		case err != nil && ctx.Err() != nil:
 			_ = r.Store.Finish(ctx, attempt, "failed", "canceled")
 			return false, ctx.Err()
-		case rewriting && errors.Is(err, ErrNotSent):
+		case rewriting && (errors.Is(err, ErrNotSent) || errors.Is(err, providerbudget.ErrAccount)):
 			// The first call was sent and charged, so this attempt counts
 			// toward MaxAttempts even though the rewrite was refused.
 			if finishErr := r.Store.Finish(ctx, attempt, "failed", "rewrite_refused"); finishErr != nil {
@@ -211,6 +211,13 @@ func (r Round) story(ctx context.Context, writer Writer, c Candidate, result *Re
 		case errors.Is(err, ErrNotSent):
 			// Nothing reached the provider: retry later without using an attempt.
 			if finishErr := r.Store.Finish(ctx, attempt, "deferred", "budget_refused"); finishErr != nil {
+				return false, finishErr
+			}
+			return true, nil
+		case errors.Is(err, providerbudget.ErrAccount):
+			// The provider refused the account (exhausted balance, rejected
+			// key) without charging: the story is not at fault (issue #224).
+			if finishErr := r.Store.Finish(ctx, attempt, "deferred", "account_refused"); finishErr != nil {
 				return false, finishErr
 			}
 			return true, nil

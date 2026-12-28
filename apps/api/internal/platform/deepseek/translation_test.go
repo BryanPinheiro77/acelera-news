@@ -108,12 +108,20 @@ func TestTranslationWirePreservesDataAndAccountsBeforeDecoding(t *testing.T) {
 }
 
 func TestTranslationBudgetAndUncertaintyMapping(t *testing.T) {
-	for _, scenario := range []string{"denied", "missing_pricing", "dispatch", "accounting", "transport", "read", "invalid_output", "model_mismatch", "missing_usage"} {
+	for _, scenario := range []string{"denied", "missing_pricing", "dispatch", "accounting", "transport", "read", "invalid_output", "model_mismatch", "missing_usage", "balance", "unauthorized"} {
 		t.Run(scenario, func(t *testing.T) {
 			r := translationInput()
 			var calls atomic.Int32
 			c := testClient(t, func(w http.ResponseWriter, req *http.Request) {
 				calls.Add(1)
+				switch scenario {
+				case "balance":
+					w.WriteHeader(http.StatusPaymentRequired)
+					return
+				case "unauthorized":
+					w.WriteHeader(http.StatusUnauthorized)
+					return
+				}
 				data := translationEnvelope(translatedWire(t, r))
 				if scenario == "invalid_output" {
 					data = translationEnvelope(`{"publish":true}`)
@@ -146,7 +154,8 @@ func TestTranslationBudgetAndUncertaintyMapping(t *testing.T) {
 			}
 			got, err := c.Generate(context.Background(), r)
 			switch scenario {
-			case "denied", "missing_pricing":
+			case "denied", "missing_pricing", "balance", "unauthorized":
+				// An account refusal says nothing about the translation (issue #224).
 				translationReason(t, err, "budget_denied")
 			case "dispatch", "accounting", "transport", "read":
 				translationReason(t, err, "uncertain_execution")

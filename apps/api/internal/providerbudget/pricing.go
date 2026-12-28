@@ -27,6 +27,11 @@ var (
 	ErrPricing = errors.New("provider pricing unconfirmed or expired")
 	ErrDollars = errors.New("provider dollar allowance exhausted")
 	ErrHalted  = errors.New("provider accounting discrepancy requires resolution")
+	// ErrAccount marks a provider refusal of the account itself, such as an
+	// exhausted balance or a rejected key. Like a budget refusal, it says
+	// nothing about the request being made, so callers do not charge it to
+	// the article or translation (issue #224).
+	ErrAccount = errors.New("provider account refused the request")
 )
 
 // PriceBook must be explicitly supplied after reviewing the official prices.

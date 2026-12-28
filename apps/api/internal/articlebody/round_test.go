@@ -282,6 +282,23 @@ func TestRoundDefersBudgetRefusalsBeforeSending(t *testing.T) {
 	}
 }
 
+// An exhausted balance or rejected key is refused by the provider without a
+// charge: the round stops and the story keeps its tries (issue #224).
+func TestRoundDefersProviderAccountRefusals(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(10), candidate(11)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{}, fmt.Errorf("synthetic balance: %w", providerbudget.ErrAccount)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/10": story("a"), "https://outlet.invalid/11": story("b")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 1 || len(store.attempts) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if a := store.attempts[0]; a.outcome != "deferred" || a.reason != "account_refused" {
+		t.Fatalf("%+v", a)
+	}
+}
+
 // A closed provider gate (an expired price review) records nothing, so the
 // stories stay eligible once prices are reviewed again.
 func TestRoundRecordsNothingWhileTheProviderGateIsClosed(t *testing.T) {
