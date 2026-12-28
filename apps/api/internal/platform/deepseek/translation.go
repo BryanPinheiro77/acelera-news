@@ -86,7 +86,8 @@ func translationFailure(err error) error {
 	switch {
 	case errors.As(err, &uncertain):
 		reason = "uncertain_execution"
-	case errors.As(err, &failure) && failure != nil && strings.HasPrefix(failure.Code, "budget_"):
+	case errors.As(err, &failure) && failure != nil && strings.HasPrefix(failure.Code, "budget_"),
+		errors.Is(err, providerbudget.ErrAccount):
 		reason = "budget_denied"
 	}
 	return &translation.Failure{Reason: reason}

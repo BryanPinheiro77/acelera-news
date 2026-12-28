@@ -165,6 +165,10 @@ func TestHTTPFailuresDoNotLeakBodiesOrRetryAutomatically(t *testing.T) {
 			if failure.Retryable != wantRetry || calls.Load() != 1 {
 				t.Fatalf("retry behavior: %+v calls=%d", failure, calls.Load())
 			}
+			// Balance and key refusals concern the account, not the request (issue #224).
+			if account := status == 401 || status == 402; errors.Is(err, providerbudget.ErrAccount) != account {
+				t.Fatalf("account refusal classification for %d: %v", status, err)
+			}
 		})
 	}
 }

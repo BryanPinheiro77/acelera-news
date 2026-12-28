@@ -27,10 +27,13 @@ type countingAssessor struct {
 func (a *countingAssessor) AssessNewsletter(ctx context.Context, request newsletter.Request) (newsletter.Response, error) {
 	a.calls++
 	response, err := a.inner.AssessNewsletter(ctx, request)
-	// The budget refuses before any provider request is sent.
+	// The budget refuses before any provider request is sent; a provider
+	// account refusal (balance, key) is not charged and says nothing about
+	// the ranking either.
 	a.refused = err != nil && (errors.Is(err, providerbudget.ErrPricing) || errors.Is(err, providerbudget.ErrDollars) ||
 		errors.Is(err, providerbudget.ErrHalted) || errors.Is(err, providerbudget.ErrRunLimit) ||
-		errors.Is(err, providerbudget.ErrDayLimit) || errors.Is(err, providerbudget.ErrBusy))
+		errors.Is(err, providerbudget.ErrDayLimit) || errors.Is(err, providerbudget.ErrBusy) ||
+		errors.Is(err, providerbudget.ErrAccount))
 	return response, err
 }
 

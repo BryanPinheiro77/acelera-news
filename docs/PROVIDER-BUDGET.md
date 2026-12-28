@@ -77,6 +77,22 @@ credentials or response bodies. Search/Fetch may
 not supply token usage, and failures can consume provider resources without usable
 accounting metadata.
 
+A DeepSeek 401 (rejected key) or 402 (exhausted balance) wraps
+`providerbudget.ErrAccount`. Like a ledger refusal, it says nothing about the
+story or translation being processed (issue #224): verification records
+`budget_exhausted` and stops the round without spending one of the article's
+three attempts; translation records `budget_denied`; article-body writing
+records a `deferred` try, except during a rewrite, which still counts as
+`rewrite_refused` because the first write was charged; newsletter ranking
+returns its attempt only when the refused call was its only one. Without this,
+an empty balance withheld every collected story for good.
+
+This preserves per-item attempts only. The call was dispatched, so the ledger
+keeps its run/day counts and, without reported usage, the maximum dollar
+reservation: repeated account refusals still consume local limits even though
+the provider charges nothing. The reused reason does not mean a local limit
+was reached or that nothing was sent.
+
 ## Dollar reservations
 
 Accepted application limits ([ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md)) are USD 0.25/run, USD 6/UTC day (ADR 0066), USD 30/UTC calendar

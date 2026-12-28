@@ -282,6 +282,23 @@ func TestRoundDefersBudgetRefusalsBeforeSending(t *testing.T) {
 	}
 }
 
+// An exhausted balance or rejected key is refused by the provider without a
+// charge: the round stops and the story keeps its tries (issue #224).
+func TestRoundDefersProviderAccountRefusals(t *testing.T) {
+	store := &fakeStore{candidates: []Candidate{candidate(10), candidate(11)}}
+	writer := &fakeWriter{respond: func(Request) (Response, error) {
+		return Response{}, fmt.Errorf("synthetic balance: %w", providerbudget.ErrAccount)
+	}}
+	reader := fakeReader{pages: map[string]string{"https://outlet.invalid/10": story("a"), "https://outlet.invalid/11": story("b")}}
+	result, err := round(store, reader, writer, providerbudget.DayUsage{}).Run(context.Background())
+	if err != nil || !result.Stopped || len(writer.requests) != 1 || len(store.attempts) != 1 {
+		t.Fatalf("%+v %v", result, err)
+	}
+	if a := store.attempts[0]; a.outcome != "deferred" || a.reason != "account_refused" {
+		t.Fatalf("%+v", a)
+	}
+}
+
 // A closed provider gate (an expired price review) records nothing, so the
 // stories stay eligible once prices are reviewed again.
 func TestRoundRecordsNothingWhileTheProviderGateIsClosed(t *testing.T) {
@@ -572,12 +589,19 @@ func TestRoundRecordsAnAdvisoryWithoutAUsableRecord(t *testing.T) {
 
 // PR Reviewer (#175): a rewrite refused before sending still counts, because
 // the first call was sent, and it stops the round like any budget refusal.
+// A provider account refusal during the rewrite counts the same way (#224).
 func TestRoundCountsAnAttemptWhoseRewriteWasRefused(t *testing.T) {
+	for _, refusal := range []error{ErrNotSent, providerbudget.ErrAccount} {
+		t.Run(refusal.Error(), func(t *testing.T) { rewriteRefused(t, refusal) })
+	}
+}
+
+func rewriteRefused(t *testing.T, refusal error) {
 	page := story("original")
 	store := &fakeStore{candidates: []Candidate{candidate(30), candidate(31)}}
 	writer := &fakeWriter{respond: func(r Request) (Response, error) {
 		if r.Avoid != "" {
-			return Response{}, fmt.Errorf("synthetic: %w", ErrNotSent)
+			return Response{}, fmt.Errorf("synthetic: %w", refusal)
 		}
 		return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
 	}}

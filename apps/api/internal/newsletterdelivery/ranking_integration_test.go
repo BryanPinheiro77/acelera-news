@@ -52,6 +52,11 @@ func TestRankingAttemptsAreCappedAcrossRestarts(t *testing.T) {
 	if _, err := s.RunWeekly(ctx, cutoff, syntheticAssessor(&calls, refused)); !errors.Is(err, providerbudget.ErrBusy) || scalar(t, s, ctx, `SELECT attempts FROM newsletter_rankings`) != 0 {
 		t.Fatalf("budget refusal counted as an attempt: %v", err)
 	}
+	// A provider account refusal (balance, key) is not charged either (#224).
+	account := fmt.Errorf("synthetic balance: %w", providerbudget.ErrAccount)
+	if _, err := s.RunWeekly(ctx, cutoff, syntheticAssessor(&calls, account)); !errors.Is(err, providerbudget.ErrAccount) || scalar(t, s, ctx, `SELECT attempts FROM newsletter_rankings`) != 0 {
+		t.Fatalf("account refusal counted as an attempt: %v", err)
+	}
 	failure := errors.New("synthetic provider failure")
 	for range MaxRankingAttempts {
 		if _, err := s.RunWeekly(ctx, cutoff, syntheticAssessor(&calls, failure)); !errors.Is(err, failure) {
