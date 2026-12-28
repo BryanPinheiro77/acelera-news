@@ -589,12 +589,19 @@ func TestRoundRecordsAnAdvisoryWithoutAUsableRecord(t *testing.T) {
 
 // PR Reviewer (#175): a rewrite refused before sending still counts, because
 // the first call was sent, and it stops the round like any budget refusal.
+// A provider account refusal during the rewrite counts the same way (#224).
 func TestRoundCountsAnAttemptWhoseRewriteWasRefused(t *testing.T) {
+	for _, refusal := range []error{ErrNotSent, providerbudget.ErrAccount} {
+		t.Run(refusal.Error(), func(t *testing.T) { rewriteRefused(t, refusal) })
+	}
+}
+
+func rewriteRefused(t *testing.T, refusal error) {
 	page := story("original")
 	store := &fakeStore{candidates: []Candidate{candidate(30), candidate(31)}}
 	writer := &fakeWriter{respond: func(r Request) (Response, error) {
 		if r.Avoid != "" {
-			return Response{}, fmt.Errorf("synthetic: %w", ErrNotSent)
+			return Response{}, fmt.Errorf("synthetic: %w", refusal)
 		}
 		return Response{Paragraphs: []string{page[:400], "two.", "three."}}, nil
 	}}

@@ -82,8 +82,16 @@ A DeepSeek 401 (rejected key) or 402 (exhausted balance) wraps
 story or translation being processed (issue #224): verification records
 `budget_exhausted` and stops the round without spending one of the article's
 three attempts; translation records `budget_denied`; article-body writing
-records a `deferred` try; newsletter ranking returns its attempt. Without this,
+records a `deferred` try, except during a rewrite, which still counts as
+`rewrite_refused` because the first write was charged; newsletter ranking
+returns its attempt only when the refused call was its only one. Without this,
 an empty balance withheld every collected story for good.
+
+This preserves per-item attempts only. The call was dispatched, so the ledger
+keeps its run/day counts and, without reported usage, the maximum dollar
+reservation: repeated account refusals still consume local limits even though
+the provider charges nothing. The reused reason does not mean a local limit
+was reached or that nothing was sent.
 
 ## Dollar reservations
 
