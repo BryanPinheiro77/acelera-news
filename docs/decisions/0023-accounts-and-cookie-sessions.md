@@ -225,7 +225,8 @@ hosting is chosen.
 - The same request can also cancel the newsletter subscription for the account email
   (`unsubscribeNewsletter`, default false). Cancelling happens only on an explicit
   choice, after the session and password are verified, and erases the address and
-  confirmation credential of a pending or active subscription. It needs the newsletter
+  confirmation credential of a pending or active subscription in the same transaction
+  as the account deletion, so a failure leaves both unchanged. It needs the newsletter
   recipient secret. When that is unavailable, `GET /v1/accounts/session` omits
   `newsletterErasure` so clients do not offer the choice, and a request for it fails
   with 503 without deleting anything.
@@ -360,8 +361,9 @@ Cross-account access (authorization):
   the previous code.
 - Go stores and validates opaque bearer sessions with 24-hour idle and seven-day
   absolute expiry. Authenticated account-page activity refreshes the idle window
-  with a POST, at most once every five minutes. GET requests only read session
-  state. Logout revokes the current token before Next.js clears the cookie.
+  with a POST, at most once every five minutes; that POST answers 204 for a live
+  session and 401 for a missing, revoked or expired one, and Next.js then clears
+  the cookie. GET requests only read session state. Logout revokes the current token before Next.js clears the cookie.
 - The Next.js account page requires a canonical server-only `ACCOUNT_WEB_ORIGIN`
   (HTTPS in production). It exposes registration only when Go has a sender.
   Go uses per-operation global minute budgets and a recipient cooldown for

@@ -44,12 +44,13 @@ per Monday (ADR 0053). Existing
 migrations are unchanged. Apply migrations explicitly; only random isolated
 synthetic schemas are used during author tests. No production migration ran.
 
-Account deletion can cancel a subscription by address. `EraseSubscription` derives
-the recipient key from the account email, so it needs the HMAC secret but not an
-enabled sender. It cancels pending and active rows in the same serialized
-transaction as every other consent change and erases the address and confirmation
-credential. It only runs when the reader chooses to unsubscribe while deleting the
-account.
+Account deletion can cancel a subscription by address. `EraseSubscriptionIn`
+derives the recipient key from the account email, so it needs the HMAC secret but
+not an enabled sender. It runs inside the account-deletion transaction, takes the
+same advisory lock as every other consent change, and erases the address and
+confirmation credential of pending and active rows. The erasure and the account
+deletion therefore commit or roll back together. It only runs when the reader
+chooses to unsubscribe while deleting the account.
 
 Only active/pending subscription rows contain an address. Technical attempts
 contain a keyed recipient digest, generation, timestamps, state, provider ID,

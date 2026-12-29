@@ -9,11 +9,12 @@ import (
 
 var errNewsletter = errors.New("newsletter subscription erasure unavailable")
 
-// NewsletterEraser cancels a newsletter subscription by address. The newsletter
-// delivery service satisfies it, so accounts never import that module.
+// NewsletterEraser cancels a newsletter subscription by address inside the
+// account-deletion transaction. The newsletter delivery service satisfies it,
+// so accounts never import that module and its policy stays there.
 type NewsletterEraser interface {
 	CanErase() bool
-	EraseSubscription(ctx context.Context, email string) error
+	EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, email string) error
 }
 
 // WithNewsletter lets account deletion also erase the newsletter subscription of
@@ -32,10 +33,9 @@ func (s *Service) canEraseNewsletter() bool {
 // current password and an explicit confirmation. Credentials, sessions and reset
 // codes go with the account through ON DELETE CASCADE.
 //
-// When the reader chose to unsubscribe, the newsletter subscription is erased first,
-// in its own transaction, and only after the session and password were verified.
-// A failure afterwards can leave the reader unsubscribed with the account intact,
-// which is the direction they asked for. A failed erasure deletes nothing.
+// When the reader chose to unsubscribe, the newsletter subscription is erased in
+// the same transaction, after the session and password were verified and locked:
+// the erasure and the deletion commit together or not at all (ADR 0023).
 func (s *Service) deleteAccount(ctx context.Context, token, current string, confirmed, unsubscribe bool) error {
 	hash, ok := tokenHash(token)
 	if !ok {
@@ -62,10 +62,8 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 	if _, valid := verifyPassword(current, encoded); !valid {
 		return errDenied
 	}
-	if unsubscribe {
-		if !s.canEraseNewsletter() || s.newsletter.EraseSubscription(ctx, email) != nil {
-			return errNewsletter
-		}
+	if unsubscribe && !s.canEraseNewsletter() {
+		return errNewsletter
 	}
 
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
@@ -81,6 +79,11 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 			WHERE token_hash = $1 AND account_id = $2 AND expires_at > statement_timestamp()
 				AND last_seen_at > statement_timestamp() - interval '24 hours' FOR UPDATE`, hash, accountID).Scan(&live); err != nil {
 			return denyMissing(err)
+		}
+		if unsubscribe {
+			if err := s.newsletter.EraseSubscriptionIn(ctx, tx, email); err != nil {
+				return errNewsletter
+			}
 		}
 		// A pending verification is keyed by address, not by account.
 		if _, err := tx.Exec(ctx, `DELETE FROM account_email_verifications WHERE email = $1`, email); err != nil {

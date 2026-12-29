@@ -78,7 +78,8 @@ func run() error {
 		return err
 	}
 	mux := http.NewServeMux()
-	mux.Handle("/v1/accounts/", accounts.New(pool, nil).Handler())
+	// Erasure stays unavailable (fail closed) until the newsletter secret is configured.
+	mux.Handle("/v1/accounts/", accounts.New(pool, nil).WithNewsletter(newsletter).Handler())
 	metricsSources := hostmetrics.Sources{Proc: "/proc", Disk: "/", ContainersDir: os.Getenv("HOST_METRICS_DIR")}
 	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
 		view, err := admin.ReadOverview(ctx, pool)

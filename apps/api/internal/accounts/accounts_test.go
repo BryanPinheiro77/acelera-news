@@ -202,6 +202,10 @@ func TestAccountFlow(t *testing.T) {
 	run("POST", "logout", nil, token, 204)
 	run("POST", "logout", nil, token, 204)
 	run("GET", "session", nil, token, 401)
+	// Refreshing a revoked or unknown session is denied, not a silent success.
+	run("POST", "session", nil, token, 401)
+	unknown, _ := newToken()
+	run("POST", "session", nil, unknown, 401)
 	run("GET", "session", nil, another, 200)
 
 	anotherHash, _ := tokenHash(another)
@@ -231,7 +235,8 @@ func TestAccountFlow(t *testing.T) {
 		t.Fatalf("POST wrote before the refresh interval: %v", err)
 	}
 	setSeen(25 * time.Hour)
-	run("POST", "session", nil, another, 204)
+	// An idle-expired session is not refreshed and is reported as signed out.
+	run("POST", "session", nil, another, 401)
 	run("GET", "session", nil, another, 401)
 	// At the absolute edge, the last activity still falls inside the idle window.
 	if _, err := pool.Exec(ctx, `UPDATE account_sessions

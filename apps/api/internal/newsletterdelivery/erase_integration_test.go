@@ -33,6 +33,36 @@ func TestEraseSubscriptionCancelsOnlyThatAddress(t *testing.T) {
 	}
 }
 
+// Account deletion erases inside its own transaction: a rollback keeps the
+// subscription and a commit cancels it (PR #69 review).
+func TestEraseSubscriptionInFollowsTheCallerTransaction(t *testing.T) {
+	s, ctx := isolated(t)
+	active(t, s, ctx, "reader@fixture.invalid")
+	kept := func() int {
+		return scalar(t, s, ctx, `SELECT count(*) FROM newsletter_subscriptions WHERE state='active' AND email='reader@fixture.invalid'`)
+	}
+	tx, err := s.store.pool.Begin(ctx)
+	check(t, err)
+	check(t, s.EraseSubscriptionIn(ctx, tx, "Reader@Fixture.Invalid"))
+	check(t, tx.Rollback(ctx))
+	if kept() != 1 {
+		t.Fatal("a rolled-back erasure canceled the subscription")
+	}
+	tx, err = s.store.pool.Begin(ctx)
+	check(t, err)
+	check(t, s.EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid"))
+	check(t, tx.Commit(ctx))
+	if kept() != 0 {
+		t.Fatal("a committed erasure kept the subscription")
+	}
+	tx, err = s.store.pool.Begin(ctx)
+	check(t, err)
+	defer func() { _ = tx.Rollback(ctx) }()
+	if !errors.Is(New(s.store.pool, nil, "").EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid"), ErrDisabled) {
+		t.Fatal("erasure must fail closed without the recipient secret")
+	}
+}
+
 func TestEraseSubscriptionNeedsTheRecipientSecretButNotASender(t *testing.T) {
 	s, ctx := isolated(t)
 	active(t, s, ctx, "reader@fixture.invalid")

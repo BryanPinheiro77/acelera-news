@@ -229,12 +229,28 @@ func (s *Service) refresh(ctx context.Context, token string) error {
 	if !ok {
 		return errDenied
 	}
-	_, err := s.pool.Exec(ctx, `
-		UPDATE account_sessions SET last_seen_at = statement_timestamp()
-		WHERE token_hash = $1 AND expires_at > statement_timestamp()
-			AND last_seen_at > statement_timestamp() - interval '24 hours'
-			AND last_seen_at <= statement_timestamp() - interval '5 minutes'`, hash)
-	return err
+	// A live session answers 204 whether or not it needed a write (at most one
+	// every five minutes); a missing, revoked or expired one is denied (ADR 0023).
+	var live bool
+	err := s.pool.QueryRow(ctx, `
+		WITH live AS (
+			SELECT token_hash, last_seen_at FROM account_sessions
+			WHERE token_hash = $1 AND expires_at > statement_timestamp()
+				AND last_seen_at > statement_timestamp() - interval '24 hours'
+		), touched AS (
+			UPDATE account_sessions s SET last_seen_at = statement_timestamp()
+			FROM live WHERE s.token_hash = live.token_hash
+				AND live.last_seen_at <= statement_timestamp() - interval '5 minutes'
+			RETURNING 1
+		)
+		SELECT EXISTS (SELECT 1 FROM live)`, hash).Scan(&live)
+	if err != nil {
+		return err
+	}
+	if !live {
+		return errDenied
+	}
+	return nil
 }
 
 func (s *Service) logout(ctx context.Context, token string) error {

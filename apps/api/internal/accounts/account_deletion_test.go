@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,12 +20,20 @@ type fakeEraser struct {
 	available bool
 	err       error
 	erased    []string
+	// record writes the erasure in the deletion transaction, so a test can see
+	// whether it was committed or rolled back with the account.
+	record bool
 }
 
 func (f *fakeEraser) CanErase() bool { return f.available }
 
-func (f *fakeEraser) EraseSubscription(_ context.Context, address string) error {
+func (f *fakeEraser) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, address string) error {
 	f.erased = append(f.erased, address)
+	if f.err == nil && f.record {
+		if _, err := tx.Exec(ctx, `INSERT INTO synthetic_erasures(email) VALUES ($1)`, address); err != nil {
+			return err
+		}
+	}
 	return f.err
 }
 
@@ -241,6 +250,37 @@ func TestAccountDeletionNewsletterChoice(t *testing.T) {
 		}
 		eraser.err = nil
 		if response := deletion(s.Handler(), token, body); response.Code != 204 || accountExists(t, ctx, pool, "retry@example.test") {
+			t.Fatalf("retry returned %d", response.Code)
+		}
+	})
+	// PR Reviewer (#69): a deletion that fails after the erasure must not leave
+	// the reader unsubscribed with the account intact.
+	t.Run("a failed deletion rolls the erasure back", func(t *testing.T) {
+		if _, err := pool.Exec(ctx, `CREATE TABLE synthetic_erasures(email text NOT NULL)`); err != nil {
+			t.Fatal(err)
+		}
+		eraser := &fakeEraser{available: true, record: true}
+		s, token := setup(t, "atomic@example.test", eraser)
+		if _, err := pool.Exec(ctx, `CREATE FUNCTION reject_account_delete() RETURNS trigger AS $$
+			BEGIN RAISE EXCEPTION 'synthetic account delete failure'; END; $$ LANGUAGE plpgsql;
+			CREATE TRIGGER reject_account_delete BEFORE DELETE ON accounts
+			FOR EACH ROW EXECUTE FUNCTION reject_account_delete();`); err != nil {
+			t.Fatal(err)
+		}
+		body := map[string]any{"currentPassword": password, "confirm": true, "unsubscribeNewsletter": true}
+		if response := deletion(s.Handler(), token, body); response.Code < 500 {
+			t.Fatalf("returned %d", response.Code)
+		}
+		if len(eraser.erased) != 1 || countRows(t, ctx, pool, `SELECT count(*) FROM synthetic_erasures`) != 0 ||
+			!accountExists(t, ctx, pool, "atomic@example.test") {
+			t.Fatal("a failed deletion kept the erasure or lost the account")
+		}
+		if _, err := pool.Exec(ctx, `DROP TRIGGER reject_account_delete ON accounts`); err != nil {
+			t.Fatal(err)
+		}
+		if response := deletion(s.Handler(), token, body); response.Code != 204 ||
+			countRows(t, ctx, pool, `SELECT count(*) FROM synthetic_erasures WHERE email = 'atomic@example.test'`) != 1 ||
+			accountExists(t, ctx, pool, "atomic@example.test") {
 			t.Fatalf("retry returned %d", response.Code)
 		}
 	})
