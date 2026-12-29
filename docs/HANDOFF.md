@@ -61,8 +61,14 @@ Production requires HTTPS. The normal Go runtime has no email sender.
 Registration and recovery are exercised with synthetic data and a test sender.
 Their public launch still depends on approved delivery, retention and launch
 safeguards. Permanent deletion is implemented in the API (current password, explicit
-confirmation, optional newsletter cancellation). The account-page form and Server
-Action for it are not built yet.
+confirmation, optional newsletter cancellation) and on the account page: a
+required checkbox, a keep/unsubscribe choice shown only when Go reports
+`newsletterErasure`, defaulting to keep, and the cookie cleared only after Go
+answers 204. The newsletter erasure runs in the deletion transaction. Server
+Action logic lives in `src/lib/account-flow.ts`, tested with a fake Go API
+(`tests/account-flow.test.ts`): rejected origins never call Go or touch the
+cookie, login/logout/password change/deletion set or clear it correctly, and a
+refresh Go rejects with 401 clears it.
 See [ADR 0023](decisions/0023-accounts-and-cookie-sessions.md).
 
 ## First production deploy and worker fixes — #123 (2026-12-22)

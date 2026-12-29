@@ -2,10 +2,12 @@
 
 import { useActionState, useEffect } from "react";
 import { useI18n } from "@/components/i18n-provider";
-import { changePassword, loginAccount, logoutAccount, refreshAccountSession, registerAccount, requestPasswordReset, resetPassword, verifyAccount } from "./actions";
+import { changePassword, deleteAccount, loginAccount, logoutAccount, refreshAccountSession, registerAccount, requestPasswordReset, resetPassword, verifyAccount } from "./actions";
 import styles from "./account.module.css";
 
-export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: string | null; canUseEmailFlows: boolean; canLogOut: boolean }) {
+export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterErasure }: {
+  email: string | null; canUseEmailFlows: boolean; canLogOut: boolean; newsletterErasure: boolean;
+}) {
   const { messages: m } = useI18n();
   const [login, signIn, signingIn] = useActionState(loginAccount, "ready");
   const [logout, signOut, signingOut] = useActionState(logoutAccount, "ready");
@@ -15,6 +17,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: st
   const [resetRequest, requestReset, requestingReset] = useActionState(requestPasswordReset, "ready");
   const [reset, completeReset, resetting] = useActionState(resetPassword, "ready");
   const [change, submitChange, changing] = useActionState(changePassword, "ready");
+  const [deletion, submitDeletion, deleting] = useActionState(deleteAccount, "ready");
 
   useEffect(() => {
     if (email) void refreshAccountSession().catch(() => {});
@@ -46,6 +49,19 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut }: { email: st
       <button className="feed-button" disabled={signingOut}>{m.signOut}</button>
       {feedback(logout)}
     </form>
+    {email && <form className={styles.form} action={submitDeletion}>
+      <h2>{m.accountDelete}</h2>
+      <p>{m.accountDeleteHelp}</p>
+      <label>{m.accountCurrentPassword}<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={1024} /></label>
+      {newsletterErasure && <fieldset className={styles.choice}>
+        <legend>{m.accountDeleteNewsletter}</legend>
+        <label><input type="radio" name="newsletter" value="keep" defaultChecked />{m.accountDeleteNewsletterKeep}</label>
+        <label><input type="radio" name="newsletter" value="unsubscribe" />{m.accountDeleteNewsletterCancel}</label>
+      </fieldset>}
+      <label className={styles.confirm}><input type="checkbox" name="confirm" value="yes" required />{m.accountDeleteConfirm}</label>
+      <button className="feed-button" disabled={deleting}>{m.accountDelete}</button>
+      {feedback(deletion)}
+    </form>}
   </>;
 
   return <>

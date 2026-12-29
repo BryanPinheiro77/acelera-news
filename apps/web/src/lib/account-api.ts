@@ -1,13 +1,15 @@
-import { canonicalOrigin } from "./account-origin";
+import { canonicalOrigin } from "./account-origin.ts";
 
-type Operation = "register" | "verify" | "login" | "logout" | "session" | "password/request-reset" | "password/reset" | "password/change";
+type Operation = "register" | "verify" | "login" | "logout" | "session" | "delete" | "password/request-reset" | "password/reset" | "password/change";
+
+export type AccountCall = (operation: Operation, method: "GET" | "POST", data?: Record<string, string | boolean>, token?: string) => Promise<Response | null>;
 
 export const sessionCookie = process.env.NODE_ENV === "production" ? "__Host-acelera-session" : "acelera-session";
 export const sessionCookieOptions = {
   path: "/", httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production",
 } as const;
 
-export async function accountAPI(operation: Operation, method: "GET" | "POST", data?: Record<string, string>, token?: string) {
+export const accountAPI: AccountCall = async (operation, method, data, token) => {
   const origin = canonicalOrigin(process.env.API_ORIGIN ?? "http://127.0.0.1:8080");
   if (!origin) return null;
   const headers = new Headers();
@@ -21,4 +23,4 @@ export async function accountAPI(operation: Operation, method: "GET" | "POST", d
   } catch {
     return null;
   }
-}
+};
