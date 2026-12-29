@@ -31,9 +31,16 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** The reader's theme preference; "system" until the browser reports one. */
+export function useTheme(): Theme {
+  return useSyncExternalStore<Theme>(subscribe, getTheme, () => "system");
+}
+
+export const themeIcons = { system: DesktopIcon, light: SunIcon, dark: MoonIcon } as const;
+
 export function ThemeControl({ showLabels = false }: { showLabels?: boolean }) {
   const { messages: m } = useI18n();
-  const theme = useSyncExternalStore<Theme>(subscribe, getTheme, () => "system");
+  const theme = useTheme();
   const reveal = useThemeReveal();
 
   function selectTheme(value: Theme, button: HTMLButtonElement) {

@@ -32,7 +32,8 @@ single-use dispatch, cancellation and outcome/usage records. See
 
 Accepted limits and conservative offline defaults; paid activation remains separate:
 
-- At most 32 provider attempts per run and 512 across the application per UTC day.
+- At most 32 provider attempts per run and 512 across the application per UTC day
+  (raised to 2,000 by [ADR 0056](0056-daily-attempt-limit.md)).
 - At most 1 unresolved provider attempt across the application at a time.
 - Accepted dollar limits: USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the
   first experiment cumulatively. Attempt and currency limits apply together.

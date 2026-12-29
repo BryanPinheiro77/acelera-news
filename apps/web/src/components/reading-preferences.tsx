@@ -4,10 +4,11 @@ import { createContext, useContext, useState, useRef, useMemo, type ReactNode } 
 import { useI18n } from "./i18n-provider";
 import { discoveryHref, type DiscoverySelection } from "@/lib/discovery";
 import type { Locale } from "@/lib/i18n/locales";
+import type { FeedPosition } from "@/lib/article-contract";
 
 export type ArticleChoice = "original" | Locale;
 type Choices = Record<number, ArticleChoice>;
-export type FeedReturn = { locale: Locale; selection?: DiscoverySelection; articleId: number; cursor?: string; minimumId: number | null; id: string; top: number; fallbackY: number; focus: boolean };
+export type FeedReturn = { locale: Locale; selection?: DiscoverySelection; articleId: number; cursor?: string; boundary: FeedPosition | null; id: string; top: number; fallbackY: number; focus: boolean };
 type FeedNavigation = { read: (locale: Locale, selection?: DiscoverySelection) => FeedReturn | null; returnTo: (locale: Locale, articleId: number) => string; save: (value: FeedReturn) => void; clear: () => void };
 const ReadingPreferences = createContext<{ choices: Choices; choose: (id: number, value?: ArticleChoice) => void; feedNavigation: FeedNavigation } | null>(null);
 

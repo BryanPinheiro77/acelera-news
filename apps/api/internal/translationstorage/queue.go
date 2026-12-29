@@ -77,7 +77,7 @@ func (s *Store) claimNext(ctx context.Context, after QueuePosition) (queuedClaim
 			WHERE ($1::timestamptz IS NULL OR (j.enqueued_at,t.id)>($1,$2))
 			AND a.publication_status='published' AND a.evidence_status='passed'
 			AND (t.content_version,t.content_hash,t.original_language)=(a.content_version,a.content_hash,a.original_language)
-			AND NOT EXISTS (SELECT 1 FROM translation_attempts x WHERE x.translation_id=t.id)
+			AND (NOT EXISTS (SELECT 1 FROM translation_attempts x WHERE x.translation_id=t.id) OR `+retryableSQL("t")+`)
 			AND NOT EXISTS (SELECT 1 FROM translation_job_leases l WHERE l.translation_id=t.id AND l.expires_at>clock_timestamp())
 			ORDER BY j.enqueued_at,t.id LIMIT 1 FOR UPDATE OF a SKIP LOCKED`, since, after.translationID).
 			Scan(&candidate.position.enqueuedAt, &candidate.position.translationID, &key.ArticleID, &key.ContentVersion,

@@ -52,11 +52,17 @@ func (s *Store) publishPrimary(ctx context.Context, tx pgx.Tx, articleID int64, 
 	if !sources.IsPrimary(a.source) || a.version != version || !bytes.Equal(a.hash, hash) || a.status != "withheld" || a.evidence != "not_checked" {
 		return Result{}, ErrConflict
 	}
-	if _, err := tx.Exec(ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason='primary_source',
-		publication_action_key=$2,display_summary=COALESCE(display_summary,summary) WHERE id=$1`, a.id, key); err != nil {
+	return s.publishAsCollected(ctx, tx, a, key, "primary_source")
+}
+
+// publishAsCollected publishes the locked article's collected text under key,
+// recording reason, and enqueues its translation.
+func (s *Store) publishAsCollected(ctx context.Context, tx pgx.Tx, a article, key, reason string) (Result, error) {
+	if _, err := tx.Exec(ctx, `UPDATE articles SET publication_status='published',evidence_status='passed',withheld_reason=$3,
+		publication_action_key=$2,display_summary=COALESCE(display_summary,summary) WHERE id=$1`, a.id, key, reason); err != nil {
 		return Result{}, ErrUnavailable
 	}
-	result, err = recorded(ctx, tx, key)
+	result, err := recorded(ctx, tx, key)
 	if err != nil {
 		return Result{}, err
 	}

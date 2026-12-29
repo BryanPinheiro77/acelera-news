@@ -28,6 +28,28 @@ type Source struct {
 	// DefaultTopics classify a story until verification classifies it
 	// (issue: feed classification). IDs from the articles topic catalog.
 	DefaultTopics []string
+	// ContentType is "paper" for sources that only publish papers; empty
+	// means news, classified further by verification.
+	ContentType string
+	// PeerReviewed marks sources whose papers passed peer review before
+	// publication (conference proceedings), unlike preprints.
+	PeerReviewed bool
+	// MaxItemAge drops feed items published longer ago (or undated), for
+	// feeds that keep their whole archive; 0 keeps every item.
+	MaxItemAge time.Duration
+	// Official marks a company's own announcement feed (ADR 0059): its page
+	// is the primary source for the story, so an unconfirmed announcement is
+	// published credited as an official announcement.
+	Official bool
+	// RedirectHosts are other hosts of the same publisher that its story
+	// pages redirect to (ADR 0058), for example Google DeepMind posts moving
+	// to blog.google. Reading a story may follow redirects to these hosts and
+	// to ArticleHosts only.
+	RedirectHosts []string
+	// NoArticleBody opts a source out of AI-written bodies (ADR 0058) or
+	// explanations (ADR 0064), for example after a publisher or arXiv
+	// objects. Stored texts stop showing too.
+	NoArticleBody bool
 }
 
 // sponsoredAuthors marks paid posts that publishers place in ordinary news
@@ -77,7 +99,23 @@ var registry = []Source{
 	{ID: "neofeed", PermissionURL: "https://neofeed.com.br/termos-de-uso/", Name: "NeoFeed", FeedURL: "https://neofeed.com.br/feed/",
 		WebsiteURL: "https://neofeed.com.br/", Language: "pt-BR", ArticleHosts: []string{"neofeed.com.br", "www.neofeed.com.br"},
 		ExcludePaths: []string{"/brand-stories/"}, ExcludeCategories: []string{"branded content", "apresentado por"}},
+	// Official AI lab announcements (ADR 0059): primary sources for model
+	// releases, research and policy. Their feeds keep the whole archive.
+	{ID: "openai", DefaultTopics: []string{"ai"}, PermissionURL: "https://openai.com/policies/row-terms-of-use/", Name: "OpenAI",
+		FeedURL: "https://openai.com/news/rss.xml", WebsiteURL: "https://openai.com/news/", Language: "en",
+		ArticleHosts: []string{"openai.com"}, IncludePaths: []string{"/index/"}, ExcludeCategories: []string{"startup", "guides"},
+		MaxItemAge: officialFeedAge, Official: true},
+	{ID: "google-deepmind", DefaultTopics: []string{"ai"}, PermissionURL: "https://policies.google.com/terms", Name: "Google DeepMind",
+		FeedURL: "https://deepmind.google/blog/rss.xml", WebsiteURL: "https://deepmind.google/blog/", Language: "en",
+		ArticleHosts: []string{"deepmind.google"}, IncludePaths: []string{"/blog/"}, MaxItemAge: officialFeedAge, Official: true,
+		RedirectHosts: []string{"blog.google"}},
+	{ID: "meta-newsroom", PermissionURL: "https://about.meta.com/legal/", Name: "Meta",
+		FeedURL: "https://about.fb.com/feed/", WebsiteURL: "https://about.fb.com/news/", Language: "en",
+		ArticleHosts: []string{"about.fb.com"}, IncludePaths: []string{"/news/"}, MaxItemAge: officialFeedAge, Official: true},
 }
+
+// officialFeedAge bounds the first collection of archive-sized feeds.
+const officialFeedAge = 14 * 24 * time.Hour
 
 // AdmittedIDs lists every admitted news source, for queries that must stay
 // within the registry.
@@ -87,6 +125,31 @@ func AdmittedIDs() []string {
 		ids = append(ids, source.ID)
 	}
 	return ids
+}
+
+// ArticleBodyIDs lists the sources whose items get AI-written text: news
+// sources get bodies (ADR 0058), primary sources explanations (ADR 0064).
+func ArticleBodyIDs() []string {
+	ids := []string{}
+	for _, source := range append(append([]Source{}, registry...), primary...) {
+		if !source.NoArticleBody {
+			ids = append(ids, source.ID)
+		}
+	}
+	return ids
+}
+
+// AllowsArticleBody reports whether an item's AI-written text may be shown:
+// an admitted news or primary source that has not opted out.
+func AllowsArticleBody(id string) bool {
+	source, err := Find(id)
+	return err == nil && !source.NoArticleBody
+}
+
+// IsOfficial reports whether id is an admitted official announcement feed.
+func IsOfficial(id string) bool {
+	source, err := Find(id)
+	return err == nil && source.Official
 }
 
 func Find(id string) (Source, error) {
@@ -160,4 +223,20 @@ func (s Source) ArticleURL(raw string) (string, error) {
 		}
 	}
 	return "", errors.New("article host is not admitted")
+}
+
+// StoryHosts lists the hosts a story page at host may redirect to: the host
+// itself and, for the source whose article hosts include it, those article
+// hosts and its declared redirect hosts.
+func StoryHosts(host string) []string {
+	hosts := []string{host}
+	for _, source := range registry {
+		for _, article := range source.ArticleHosts {
+			if article == host {
+				hosts = append(hosts, source.ArticleHosts...)
+				return append(hosts, source.RedirectHosts...)
+			}
+		}
+	}
+	return hosts
 }

@@ -8,9 +8,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// RunWeekly is a single bounded scheduling pass, not an enabled timer. A future
-// worker may invoke it at Monday 09:00, with at most 24 hours of catch-up. The
-// stored cutoff and per-recipient reservations survive process restarts.
+// RunWeekly is a single bounded scheduling pass; the worker's newsletter stage
+// calls it every 15 minutes (ADR 0053), and it acts within 24 hours of Monday
+// 09:00. The stored ranking, edition and per-recipient reservations survive
+// process restarts.
 func (s *Service) RunWeekly(ctx context.Context, now time.Time, assessor newsletter.Assessor) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
@@ -30,7 +31,7 @@ func (s *Service) RunWeekly(ctx context.Context, now time.Time, assessor newslet
 	var id string
 	err = s.store.pool.QueryRow(ctx, `SELECT id FROM newsletter_editions WHERE cutoff=$1`, cutoff).Scan(&id)
 	if err == pgx.ErrNoRows {
-		selection, err := newsletter.PrepareRanking(ctx, s.store.pool, cutoff, assessor)
+		selection, err := s.selection(ctx, cutoff, assessor)
 		if err != nil {
 			return 0, err
 		}

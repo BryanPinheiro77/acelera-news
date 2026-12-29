@@ -56,7 +56,8 @@ func (s *Store) claimLocked(ctx context.Context, tx pgx.Tx, key readinglanguage.
 	}
 	var id int64
 	var attempted bool
-	err := tx.QueryRow(ctx, `SELECT t.id,EXISTS(SELECT 1 FROM translation_attempts a WHERE a.translation_id=t.id)
+	// A translation with history can be claimed again only under the retry policy.
+	err := tx.QueryRow(ctx, `SELECT t.id,EXISTS(SELECT 1 FROM translation_attempts a WHERE a.translation_id=t.id) AND NOT `+retryableSQL("t")+`
 		FROM translations t JOIN translation_jobs j ON j.translation_id=t.id
 		WHERE t.article_id=$1 AND t.content_version=$2 AND t.content_hash=$3 AND t.original_language=$4
 		AND t.content_scope=$5 AND t.target_language=$6`,

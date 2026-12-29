@@ -12,7 +12,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 )
 
-type articleDiscovery func(context.Context, int, int64, articles.Filter) ([]articles.Article, error)
+type articleDiscovery func(context.Context, int, articles.Position, articles.Filter) ([]articles.Article, error)
 
 func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale, slots readSlots, values url.Values) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -39,7 +39,7 @@ func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale, slot
 		var next *string
 		if len(items) > query.limit {
 			items = items[:query.limit]
-			cursor := articles.EncodeCursor(query.filter, items[len(items)-1].ID)
+			cursor := articles.EncodeCursor(query.filter, position(items[len(items)-1]))
 			next = &cursor
 		}
 		if items == nil {
@@ -48,7 +48,7 @@ func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale, slot
 		// Every retained row can continue a trimmed refresh window without the
 		// browser synthesizing opaque cursors or skipping unread older rows.
 		for i := range items {
-			items[i].CursorAfter = articles.EncodeCursor(query.filter, items[i].ID)
+			items[i].CursorAfter = articles.EncodeCursor(query.filter, position(items[i]))
 		}
 		w.Header().Set("Content-Type", "application/json")
 		w.Header().Set("Cache-Control", "no-store")
@@ -61,9 +61,16 @@ func discoveryHandler(list articleDiscovery, locale readinglanguage.Locale, slot
 	}
 }
 
+func position(item articles.Article) articles.Position {
+	if item.FeedAt == nil {
+		return articles.Position{ID: item.ID}
+	}
+	return articles.Position{ID: item.ID, At: *item.FeedAt}
+}
+
 type discoveryQuery struct {
 	limit  int
-	before int64
+	before articles.Position
 	filter articles.Filter
 }
 
@@ -71,7 +78,7 @@ func parseDiscoveryQuery(values url.Values) (discoveryQuery, string) {
 	result := discoveryQuery{limit: 20}
 	var err error
 	for key, entries := range values {
-		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" && key != "q" {
+		if key != "topic" && key != "area" && key != "cursor" && key != "limit" && key != "language" && key != "q" && key != "order" {
 			return result, "invalid_query"
 		}
 		if key != "topic" && (len(entries) != 1 || entries[0] == "") {
@@ -93,6 +100,13 @@ func parseDiscoveryQuery(values url.Values) (discoveryQuery, string) {
 		if result.filter, err = result.filter.WithSearch(values.Get("q")); err != nil {
 			return result, "invalid_search"
 		}
+	}
+	switch values.Get("order") {
+	case "":
+	case "date":
+		result.filter = result.filter.ByDate()
+	default:
+		return result, "invalid_order"
 	}
 	result.before, err = articles.DecodeCursor(result.filter, values.Get("cursor"))
 	if err != nil {

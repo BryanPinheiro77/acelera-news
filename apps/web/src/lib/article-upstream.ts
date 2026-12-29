@@ -1,5 +1,6 @@
 import { parseReading } from "./reading-contract.ts";
 import { parseArticlePage } from "./article-contract.ts";
+import { plainMath } from "./tex.ts";
 import type { Locale } from "./i18n/locales.ts";
 
 const headers = { "Cache-Control": "no-store" };
@@ -21,7 +22,7 @@ async function upstreamUnavailable(response: Response, error: string): Promise<R
 // The reader's address for Go's per-client limit (issue #56). Caddy, the only
 // published entry point, replaces X-Forwarded-For with the peer address; the
 // last entry is the one it added. Anything that is not a plain IP is dropped.
-export function clientAddress(request: Request): string | null {
+export function clientAddress(request: { headers: Pick<Headers, "get"> }): string | null {
   const forwarded = request.headers.get("x-forwarded-for");
   const last = forwarded?.split(",").at(-1)?.trim() ?? "";
   if (last.length < 2 || last.length > 45) return null;
@@ -29,7 +30,7 @@ export function clientAddress(request: Request): string | null {
   return null;
 }
 
-function upstreamHeaders(request: Request): HeadersInit {
+function upstreamHeaders(request: { headers: Pick<Headers, "get"> }): HeadersInit {
   const client = clientAddress(request);
   return client ? { Accept: "application/json", "X-Acelera-Client": client } : { Accept: "application/json" };
 }
@@ -68,7 +69,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
     }
     const target = new URL("/v1/articles", base);
     const input = new URL(request.url).searchParams;
-    for (const key of ["limit", "before", "area", "topic", "cursor", "q"]) {
+    for (const key of ["limit", "before", "area", "topic", "cursor", "q", "order"]) {
       for (const value of input.getAll(key)) target.searchParams.append(key, value);
     }
     if (locale) target.searchParams.set("language", locale);
@@ -85,7 +86,7 @@ export async function forwardArticles(request: Request, origin: string, locale?:
     if (!response.ok) {
       return await upstreamUnavailable(response, "articles_unavailable");
     }
-    const discovery = ["area", "topic", "cursor"].some((key) => input.has(key));
+    const discovery = ["area", "topic", "cursor", "order"].some((key) => input.has(key));
     const maxBytes = locale ? MAX_LOCALIZED_FEED_BYTES : MAX_RESPONSE_BYTES;
     const page = parseArticlePage(await boundedJSON(response, maxBytes), discovery, locale);
     return Response.json(page, { headers });
@@ -117,5 +118,46 @@ export async function forwardReading(request: Request, origin: string, id: strin
     return Response.json(document, { headers });
   } catch {
     return Response.json({ error: "reading_unavailable" }, { status: 503, headers });
+  }
+}
+
+/** A publication's own title and description for its page metadata. */
+export type ReadingMetadata = { title: string; description: string };
+
+// maxDescription keeps a description within what search and sharing previews show.
+const maxDescription = 160;
+
+function describe(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= maxDescription) return flat;
+  const cut = flat.slice(0, maxDescription - 1);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > maxDescription / 2 ? cut.slice(0, space) : cut).replace(/[\s.,;:]+$/, "")}…`;
+}
+
+/**
+ * The title and description a reading page shows to tabs, search and link
+ * previews: the displayed title, else the admitted original title, and the
+ * summary or abstract, else the AI text's first paragraph. Go applies the
+ * same publication visibility as the page; any failure returns null so the
+ * page keeps its generic metadata.
+ */
+export async function readingMetadata(origin: string, id: string, locale: string, request: { headers: Pick<Headers, "get"> }): Promise<ReadingMetadata | null> {
+  try {
+    if (!/^[1-9]\d{0,15}$/.test(id) || !Number.isSafeInteger(Number(id))) return null;
+    const base = new URL(origin);
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password || base.pathname !== "/" || base.search || base.hash) return null;
+    const target = new URL(`/v1/articles/${id}/reading`, base);
+    target.searchParams.set("language", locale);
+    const response = await fetch(target, { cache: "no-store", redirect: "error", headers: upstreamHeaders(request), signal: AbortSignal.timeout(3000) });
+    if (!response.ok) { await response.body?.cancel(); return null; }
+    const document = parseReading(await boundedJSON(response));
+    if (document.id !== Number(id)) return null;
+    const title = plainMath(document.content?.title || document.original_title).trim();
+    if (!title) return null;
+    const summary = document.research?.abstract || document.content?.summary || document.body?.paragraphs[0] || "";
+    return { title, description: describe(plainMath(summary)) };
+  } catch {
+    return null;
   }
 }

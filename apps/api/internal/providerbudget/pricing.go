@@ -9,7 +9,7 @@ import (
 // the reviewed official table are conservative estimates, never invoice claims.
 const (
 	RunUSDNanos        int64 = 250_000_000
-	DayUSDNanos        int64 = 2_000_000_000
+	DayUSDNanos        int64 = 6_000_000_000
 	MonthUSDNanos      int64 = 30_000_000_000
 	ExperimentUSDNanos int64 = 5_000_000_000
 	PriceVersion             = "deepseek-flash-2026-12-14-peak-v1"
@@ -27,6 +27,11 @@ var (
 	ErrPricing = errors.New("provider pricing unconfirmed or expired")
 	ErrDollars = errors.New("provider dollar allowance exhausted")
 	ErrHalted  = errors.New("provider accounting discrepancy requires resolution")
+	// ErrAccount marks a provider refusal of the account itself, such as an
+	// exhausted balance or a rejected key. Like a budget refusal, it says
+	// nothing about the request being made, so callers do not charge it to
+	// the article or translation (issue #224).
+	ErrAccount = errors.New("provider account refused the request")
 )
 
 // PriceBook must be explicitly supplied after reviewing the official prices.
@@ -63,7 +68,7 @@ func (b PriceBook) Quote(operation, model string, input, output int64) (Quote, e
 			return Quote{}, ErrInvalid
 		}
 		q.fixed = 750_000 // $0.75 per 1,000 requests, conservatively reserved for failures too.
-	case "extract", "assess", "translate":
+	case "extract", "assess", "translate", "write":
 		if model != "deepseek-flash" || input <= 0 || input > MaxInputTokens || output <= 0 || output > MaxOutputTokens {
 			return Quote{}, ErrInvalid
 		}

@@ -161,3 +161,41 @@ func TestHealthHandlerSeparatesProcessAndDatabase(t *testing.T) {
 		t.Fatal(recorder.Code, recorder.Body.String())
 	}
 }
+
+func TestRunDelaysAnOffsetStageAndRejectsOffsetsOutsideTheInterval(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	started := time.Now()
+	var first atomic.Int64
+	offset := Stage{Name: "article_body", LockKey: 2, Interval: time.Hour, Offset: 50 * time.Millisecond, Pass: func(context.Context) error {
+		first.Store(int64(time.Since(started)))
+		cancel()
+		return nil
+	}}
+	done := make(chan struct{})
+	go func() {
+		_ = Runner{Stages: []Stage{offset}, Lock: &fakeLocker{}}.Run(ctx)
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatal("offset stage never ran")
+	}
+	if time.Duration(first.Load()) < 50*time.Millisecond {
+		t.Fatal("offset stage ran early", time.Duration(first.Load()))
+	}
+	// Cancellation during the offset returns without a pass.
+	ctx, cancel = context.WithCancel(context.Background())
+	cancel()
+	var passes atomic.Int32
+	waiting := Stage{Name: "article_body", LockKey: 2, Interval: time.Hour, Offset: time.Minute, Pass: func(context.Context) error { passes.Add(1); return nil }}
+	if err := (Runner{Stages: []Stage{waiting}, Lock: &fakeLocker{}}).Run(ctx); err != nil || passes.Load() != 0 {
+		t.Fatal("canceled offset stage ran", err, passes.Load())
+	}
+	for _, bad := range []time.Duration{-time.Second, time.Hour} {
+		stage := Stage{Name: "x", LockKey: 3, Interval: time.Hour, Offset: bad, Pass: func(context.Context) error { return nil }}
+		if err := (Runner{Stages: []Stage{stage}, Lock: &fakeLocker{}}).Run(context.Background()); !errors.Is(err, ErrInvalidStage) {
+			t.Fatal("accepted offset", bad)
+		}
+	}
+}

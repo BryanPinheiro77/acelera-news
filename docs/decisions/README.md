@@ -67,6 +67,22 @@
 | [0049 — Weekly newsletter ranking](0049-newsletter-weekly-ranking.md) | AI editorial rubric; Go selects up to five current weekly highlights; offline ranking only, no email/provider activation |
 | [0050 — Newsletter consent and delivery](0050-newsletter-consent-and-delivery.md) | Account-free opt-in/confirmation, Monday 09:00 São Paulo, Resend, single-attempt delivery and 7/90-day retention; simulated only |
 | [0051 — Automatic deploy with approval](0051-automatic-deploy-with-approval.md) | Release after CI passes on main; deployment waits for approval in `production`; stale requests skip; `AUTO_DEPLOY` switch; supersedes manual-only releases |
+| [0052 — SBC OpenLib proceedings](0052-sbc-proceedings.md) | SBSeg, SBBD, SBES, BRACIS and ENIAC papers over OAI-PMH, published as peer-reviewed primary sources; last 180 days, 20/day in turn across events |
+| [0053 — Newsletter activation](0053-newsletter-activation.md) | `NEWSLETTER_ENABLED` plus secret, sender, Resend key and https `SITE_URL` turn mail on; worker stage every 15 minutes for cleanup and the Monday edition; 100 subscribers and 100 sends/day |
+| [0054 — Technology scope and company newsrooms](0054-technology-scope-and-company-newsrooms.md) | `extraction-v5` technology flag withholds non-technology stories as `out_of_scope` before retrieval; registry v5 adds reachable company newsrooms |
+| [0057 — Unconfirmed news credited to its trusted outlet](0057-source-attributed-news.md) | Unconfirmed technology stories from registry-trusted outlets publish labeled "Reportada por"; others say "Confirmada por outras fontes"; checks every 5 minutes |
+| [0058 — AI-written article bodies](0058-ai-written-article-bodies.md) | Published news gets an AI retelling in pt-BR, en and es from the story page or its confirmed pages; only the prose and URLs are stored; copy guard, 60% budget yield, per-source opt-out |
+| [0059 — Official AI lab sources](0059-official-ai-lab-sources.md) | OpenAI, Google DeepMind and Meta newsroom feeds with a 14-day age bound; Anthropic and DeepSeek have no feed |
+| [0061 — 4,000 provider calls and USD 3 per day](0061-daily-limit-4000.md) | Daily limits 2,000 → 4,000 calls and USD 2 → USD 3 for the initial backlog; monthly USD 30 unchanged |
+| [0062 — Retrying failed translations](0062-translation-retry-policy.md) | Failed translations retry after an hour: budget denials up to 48 times, charged failures up to 3 attempts; uncertain sends never |
+| [0063 — Feed order by the date cards show](0063-feed-order-by-card-date.md) | The reader opts in to ordering by the source date cards show, capped by collection time; date cursors keep the emitted position |
+| [0064 — AI explanations of papers and security advisories](0064-paper-and-advisory-explanations.md) | Papers and KEV advisories get four-part AI explanations from their record and, for arXiv, the paper's HTML text, read transiently every 15 seconds at most |
+| [0065 — Isolated PDF reading for paper explanations](0065-isolated-pdf-paper-reading.md) | SBC and HTML-less arXiv papers are explained from their PDF text, read by PDFium in WebAssembly inside a child process with no environment, filesystem or network beyond its stdin, and bounded time, memory and output |
+| [0066 — USD 6 per day and news bodies before papers](0066-daily-usd-6-news-bodies-first.md) | Daily dollar limit USD 3 → USD 6; story and advisory bodies before papers; monthly USD 30 unchanged |
+| [0067 — Group duplicate stories by text similarity (stage 1)](0067-story-groups-title-similarity.md) | Worker stage groups near-identical reports from other sources within 48 h; one card lists the others as "Também em" |
+| [0060 — Single-operator admin panel](0060-admin-panel.md) | One admin password hashed in `ADMIN_PASSWORD_HASH`; opaque PostgreSQL sessions; read-only `/admin` with subscribers, pipeline and spend |
+| [0056 — 2,000 provider calls per day](0056-daily-attempt-limit.md) | Daily attempt limit 512 → 2,000; dollar limits unchanged |
+| [0055 — One trusted outlet confirms a story](0055-one-outlet-confirmation.md) | `broad-tech-evidence-v2`: one independent trusted outlet suffices; share markers dropped from URLs; BBC, Eurostar and Cloudflare changelog added; 6 checks per round |
 
 | [0040 — News source admission](0040-news-source-admission.md) | Twelve more sources (security, business, dev, Brazil) with per-source editorial filters; summaries only |
 

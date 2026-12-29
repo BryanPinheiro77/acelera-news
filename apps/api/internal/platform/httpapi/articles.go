@@ -13,7 +13,7 @@ import (
 )
 
 type articleList func(context.Context, int, int64) ([]articles.Article, error)
-type articleLocalization func(context.Context, int, int64, articles.Filter, readinglanguage.Locale) ([]articles.Article, error)
+type articleLocalization func(context.Context, int, articles.Position, articles.Filter, readinglanguage.Locale) ([]articles.Article, error)
 
 func articleHandler(list articleList, locale readinglanguage.Locale, slots readSlots, query url.Values) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

@@ -63,7 +63,7 @@ func TestLoadConfigEnablesCollectionOnlyWithAdmittedSources(t *testing.T) {
 
 func TestLoadConfigRejectsAmbiguousOrUnavailableGates(t *testing.T) {
 	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example"}
-	for _, name := range []string{"WORKER_COLLECTION_ENABLED", "WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED", "WORKER_DISCOVERY_ENABLED"} {
+	for _, name := range []string{"WORKER_COLLECTION_ENABLED", "WORKER_VERIFICATION_ENABLED", "WORKER_TRANSLATION_ENABLED", "WORKER_ARTICLE_BODY_ENABLED", "WORKER_DISCOVERY_ENABLED"} {
 		for _, raw := range []string{"1", "TRUE", "on", "yes"} {
 			if _, err := LoadConfig(env(withValues(base, name, raw))); err == nil {
 				t.Fatalf("accepted %s=%q", name, raw)
@@ -142,5 +142,41 @@ func TestLoadConfigTranslationGenerationNeedsAPriceReview(t *testing.T) {
 	}
 	if cfg, err := LoadConfig(env(withValues(base, "DEEPSEEK_PRICES_REVIEWED_AT", "soon"))); err != nil || !cfg.PricesReviewedAt.IsZero() || len(cfg.Warnings) != 1 {
 		t.Fatal("malformed review must disable generation with a warning", cfg, err)
+	}
+}
+
+// ADR 0053: the newsletter ranking needs the provider settings even when
+// verification and translation stay off, and it never turns them on.
+func TestLoadConfigNewsletterAloneLoadsTheProviderSettings(t *testing.T) {
+	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Second)
+	cfg, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "NEWSLETTER_ENABLED": "true",
+		"DEEPSEEK_API_KEY": "synthetic-key", "DEEPSEEK_PRICES_REVIEWED_AT": at.Format(time.RFC3339)}))
+	if err != nil || cfg.ProviderKey != "synthetic-key" || !cfg.PricesReviewedAt.Equal(at) || cfg.Verification.Enabled || cfg.Translation.Enabled || len(cfg.Warnings) != 0 {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+	cfg, err = LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "NEWSLETTER_ENABLED": "true"}))
+	if err != nil || cfg.ProviderKey != "" || !cfg.PricesReviewedAt.IsZero() {
+		t.Fatalf("%+v %v", cfg, err)
+	}
+}
+
+// ADR 0058: article bodies are paid and need the key and a price review; any
+// gap turns only them off, with a warning.
+func TestLoadConfigArticleBodiesNeedAKeyAndPriceReview(t *testing.T) {
+	base := map[string]string{"DATABASE_URL": "postgres://example.invalid/example", "WORKER_ARTICLE_BODY_ENABLED": "true"}
+	if cfg, err := LoadConfig(env(base)); err != nil || cfg.ArticleBody.Enabled || len(cfg.Warnings) != 1 {
+		t.Fatalf("without a key: %+v %v", cfg, err)
+	}
+	keyed := withValues(base, "DEEPSEEK_API_KEY", "synthetic-key")
+	if cfg, err := LoadConfig(env(keyed)); err != nil || cfg.ArticleBody.Enabled || len(cfg.Warnings) != 1 {
+		t.Fatalf("without a price review: %+v %v", cfg, err)
+	}
+	reviewed := withValues(keyed, "DEEPSEEK_PRICES_REVIEWED_AT", time.Now().UTC().Add(-time.Hour).Format(time.RFC3339))
+	cfg, err := LoadConfig(env(reviewed))
+	if err != nil || !cfg.ArticleBody.Enabled || cfg.Verification.Enabled || cfg.Translation.Enabled || len(cfg.Warnings) != 0 {
+		t.Fatalf("reviewed: %+v %v", cfg, err)
+	}
+	if cfg, err := LoadConfig(env(map[string]string{"DATABASE_URL": "postgres://example.invalid/example"})); err != nil || cfg.ArticleBody.Enabled {
+		t.Fatal("article bodies must default to off")
 	}
 }

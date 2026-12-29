@@ -9,7 +9,7 @@ const (
 	outlet    = verification.TierTrustedOutlet
 )
 
-// entries is the reviewed registry (trusted-evidence-v4). Each entry was checked
+// entries is the reviewed registry (trusted-evidence-v6). Each entry was checked
 // on 2026-12-14/15 to be published only by its subject or by an editorial outlet;
 // see docs/TRUSTED-EVIDENCE.md before adding one. A page outside this list never
 // counts as support.
@@ -83,6 +83,7 @@ var entries = []Entry{
 	{Host: "axios.com", Paths: []string{"/20"}, Tier: outlet},
 	{Host: "baguete.com.br", Paths: []string{"/noticias/"}, Tier: outlet},
 	{Host: "bbc.com", Paths: []string{"/news/", "/portuguese/"}, Tier: outlet},
+	{Host: "bbc.co.uk", Paths: []string{"/news/"}, Tier: outlet},
 	{Host: "bleepingcomputer.com", Paths: []string{"/news/"}, Tier: outlet},
 	{Host: "bloomberg.com", Paths: []string{"/news/articles/"}, Tier: outlet},
 	{Host: "cnbc.com", Paths: []string{"/20"}, Tier: outlet},
@@ -195,6 +196,7 @@ var entries = []Entry{
 	// Occasional customer guest posts are accepted (ADR 0042): they must still match the
 	// story and pass assessment, and this is the official channel for Cloudflare news.
 	{Host: "blog.cloudflare.com", Tier: primary, Subject: "Cloudflare"},
+	{Host: "developers.cloudflare.com", Paths: []string{"/changelog/"}, Exclude: []string{"/community/"}, Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudflarestatus.com", Tier: primary, Subject: "Cloudflare"},
 	{Host: "cloudsmith.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Cloudsmith"},
 	{Host: "cncf.io", Paths: []string{"/announcements/"}, Tier: primary, Subject: "CNCF", Aliases: []string{"Cloud Native Computing Foundation"}},
@@ -450,7 +452,7 @@ var entries = []Entry{
 	{Host: "github.com", Paths: []string{"/microsoft/TypeScript/releases/"}, Tier: primary, Subject: "TypeScript"},
 	{Host: "typescriptlang.org", Paths: []string{"/docs/handbook/release-notes/"}, Tier: primary, Subject: "TypeScript"},
 	{Host: "eng.uber.com", Tier: primary, Subject: "Uber"},
-	{Host: "uber.com", Paths: []string{"/us/en/blog/"}, Tier: primary, Subject: "Uber"},
+	{Host: "uber.com", Paths: []string{"/us/en/blog/", "/us/en/newsroom/"}, Tier: primary, Subject: "Uber"},
 	{Host: "v8.dev", Paths: []string{"/blog/"}, Tier: primary, Subject: "V8"},
 	{Host: "vercel.com", Paths: []string{"/blog/", "/changelog/"}, Tier: primary, Subject: "Vercel"},
 	{Host: "github.com", Paths: []string{"/vitejs/vite/releases/"}, Tier: primary, Subject: "Vite"},
@@ -466,4 +468,23 @@ var entries = []Entry{
 	{Host: "docs.z.ai", Paths: []string{"/release-notes/"}, Tier: primary, Subject: "Z.ai", Aliases: []string{"Zhipu AI", "Zhipu"}},
 	{Host: "z.ai", Paths: []string{"/blog/"}, Tier: primary, Subject: "Z.ai", Aliases: []string{"Zhipu AI", "Zhipu"}},
 	{Host: "ziglang.org", Paths: []string{"/news/", "/download/"}, Tier: primary, Subject: "Zig"},
+	// v5 (2026-12-22): newsrooms of companies that technology stories often
+	// cover, each checked from the production host to serve its articles
+	// directly. Itaú, Santander, Caixa, iFood and Telefônica refuse automated
+	// requests and the Banco Central news pages need JavaScript, so they are
+	// not listed.
+	{Host: "waymo.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "Waymo"},
+	{Host: "press.eurostar.com", Tier: primary, Subject: "Eurostar"},
+	{Host: "crowdstrike.com", Paths: []string{"/en-us/press-releases/", "/en-us/blog/"}, Tier: primary, Subject: "CrowdStrike"},
+	{Host: "paloaltonetworks.com", Paths: []string{"/company/press/"}, Tier: primary, Subject: "Palo Alto Networks"},
+	{Host: "news.zoom.com", Tier: primary, Subject: "Zoom", Aliases: []string{"Zoom Communications", "Zoom Video Communications"}},
+	{Host: "blog.nubank.com.br", Tier: primary, Subject: "Nubank", Aliases: []string{"Nu Holdings"}},
+	{Host: "gov.br", Paths: []string{"/anatel/pt-br/assuntos/noticias/"}, Tier: primary, Subject: "Anatel", Aliases: []string{"Agência Nacional de Telecomunicações"}},
+	{Host: "totvs.com", Paths: []string{"/blog/"}, Tier: primary, Subject: "TOTVS"},
+	{Host: "positivotecnologia.com.br", Tier: primary, Subject: "Positivo Tecnologia", Aliases: []string{"Positivo"}},
+	{Host: "ri.bancointer.com.br", Tier: primary, Subject: "Banco Inter", Aliases: []string{"Inter&Co"}},
+	{Host: "bradescori.com.br", Tier: primary, Subject: "Bradesco", Aliases: []string{"Banco Bradesco"}},
+	{Host: "ri.bb.com.br", Tier: primary, Subject: "Banco do Brasil"},
+	{Host: "ri.tim.com.br", Tier: primary, Subject: "TIM", Aliases: []string{"TIM Brasil"}},
+	{Host: "ri.magazineluiza.com.br", Tier: primary, Subject: "Magazine Luiza", Aliases: []string{"Magalu"}},
 }

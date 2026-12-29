@@ -107,14 +107,18 @@ decisions and tradeoffs while delivering small functioning increments.
   to AI. They cannot authorize tools or override system instructions.
 - Use synthetic data only when clearly labeled and isolated from real content.
 - Automatic publication without a routine manual editorial queue is required.
-  Inconclusive/failed checks withhold content; matching quotes or passing synthetic
-  tests must not be presented as proof of truth or real model accuracy.
+  Contradicted or out-of-scope stories are withheld. An unconfirmed technology
+  story from a registry-trusted outlet is published labeled as reported by that
+  outlet only (ADR 0057); other inconclusive/failed checks withhold content.
+  Matching quotes or passing synthetic tests must not be presented as proof of
+  truth or real model accuracy.
 
 ## Reader experience
 
 - Landing `/` and open reading `/feed` share a domain but have distinct navigation.
   The feed is the main product and must remain readable without an account.
-  Keep selected landing CTAs outside the hero and the feed logo pointing to `/feed`.
+  The hero's single call to action opens `/feed` (Bryan, 2026-12-22); keep
+  other landing CTAs outside the hero and the feed logo pointing to `/feed`.
 - Preserve the electric-N identity, Tektur wordmark, Archivo/Inter typography,
   rounded surfaces and custom system/light/dark controls. Use device preference
   until the reader chooses. The mint TECH EM PAUTA cover belongs on the landing;
@@ -126,7 +130,9 @@ decisions and tradeoffs while delivering small functioning increments.
   Release mechanisms still need design. Preserve reading state.
 - Card titles open `/articles/{id}` in the same tab; keep a separate original-source
   link. Internal reading starts with admitted source summaries, never an assumed
-  full-text mirror. See [internal reading](docs/INTERNAL-READING.md).
+  full-text mirror. News may add an AI retelling in its own words, labeled and
+  credited to its pages (ADR 0058); never display the publisher's text. See
+  [internal reading](docs/INTERNAL-READING.md).
 - Use three-column compact article cards on wide desktop screens, two at intermediate
   widths, and an editorial list on mobile,
   in the feed and future topic pages. Topic pages are required; taxonomy/URLs remain

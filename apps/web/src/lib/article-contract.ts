@@ -1,3 +1,4 @@
+import { isCalendarDay, isConfirmation, parseAlsoIn, type AlsoIn, type Confirmation } from "./reading-contract.ts";
 import { isTopic, type TopicID } from "./discovery.ts";
 import { isLocale, type Locale } from "./i18n/locales.ts";
 
@@ -20,7 +21,29 @@ export type Article = {
   cursor_after?: string;
   reading?: FeedReading;
   partial_summary?: boolean;
+  peer_reviewed?: boolean;
+  confirmation?: Confirmation;
+  catalog_added_at?: string;
+  /** When arXiv announced a paper; not a publication date. */
+  announced_at?: string;
+  /** The date the feed orders by (ADR 0063); absent from older API responses. */
+  feed_at?: string;
+  /** Other sources' reports grouped under this story (ADR 0067). */
+  also_in?: AlsoIn[];
 };
+
+export type FeedPosition = { id: number; feed_at?: string };
+
+/**
+ * Negative when `a` is listed before `b`. Date-ordered responses (ADR 0063)
+ * carry `feed_at`, newest first with ID tie-breaks; ID-ordered ones do not.
+ * Positions from different orders are never compared.
+ */
+export function compareFeed(a: FeedPosition, b: FeedPosition): number {
+  if ((a.feed_at === undefined) !== (b.feed_at === undefined)) throw new Error("Feed order changed");
+  const byDate = a.feed_at && b.feed_at ? Date.parse(b.feed_at) - Date.parse(a.feed_at) : 0;
+  return byDate || b.id - a.id;
+}
 
 export type ArticlePage = { items: Article[]; next_before: string | null; next_cursor?: string | null; reading_language?: Locale };
 
@@ -70,7 +93,7 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
     throw new Error("Invalid article cursor");
   }
   const ids = new Set<number>();
-  let previousID = Infinity;
+  let previous: FeedPosition | null = null;
   const items = page.items.map((value: unknown): Article => {
     if (!value || typeof value !== "object") throw new Error("Invalid article");
     const item = value as Record<string, unknown>;
@@ -90,8 +113,11 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       throw new Error("Invalid article identity");
     }
     ids.add(item.id);
-    if (item.id >= previousID) throw new Error("Invalid article order");
-    previousID = item.id;
+    const feedAt = item.feed_at === undefined ? undefined : date(item.feed_at);
+    const position: FeedPosition = feedAt ? { id: item.id, feed_at: feedAt } : { id: item.id };
+    if (previous && compareFeed(previous, position) >= 0) throw new Error("Invalid article order");
+    previous = position;
+    const alsoIn = parseAlsoIn(item.also_in);
     const original = new URL(text(item.original_url));
     if (!["https:", "http:"].includes(original.protocol) || original.username || original.password) {
       throw new Error("Invalid article link");
@@ -108,6 +134,12 @@ export function parseArticlePage(value: unknown, discovery = false, expectedLoca
       published_at: date(item.published_at),
       source_updated_at: date(item.source_updated_at),
       ...(item.partial_summary === true ? { partial_summary: true } : {}),
+      ...(item.peer_reviewed === true ? { peer_reviewed: true } : {}),
+      ...(isConfirmation(item.confirmation) ? { confirmation: item.confirmation } : {}),
+      ...(isCalendarDay(item.catalog_added_at) ? { catalog_added_at: item.catalog_added_at } : {}),
+      ...(typeof item.announced_at === "string" && Number.isFinite(Date.parse(item.announced_at)) ? { announced_at: item.announced_at } : {}),
+      ...(feedAt ? { feed_at: feedAt } : {}),
+      ...(alsoIn ? { also_in: alsoIn } : {}),
     };
   });
   if (discovery && page.next_cursor !== null && (items.length === 0 || page.next_cursor !== items.at(-1)?.cursor_after)) throw new Error("Invalid continuation boundary");

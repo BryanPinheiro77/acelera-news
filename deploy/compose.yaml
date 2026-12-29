@@ -2,17 +2,34 @@
 # API, worker and database stay on the internal network.
 name: acelera-news
 
+# Logs go to the host journal, which keeps them on disk across deploys
+# (Docker's default json-file logs are deleted with the container). Retention
+# is the host's journald setting, shared with the whole machine (now up to 7
+# days within 1 GB); Compose does not set it. `docker compose logs` still
+# works. One-off `docker compose run api` containers inherit this, so commands
+# that print secrets use `docker run --log-driver=none` instead (DEPLOY.md).
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
 # Each service receives only the settings it uses: the provider key and worker
 # gates reach the worker alone.
 x-api-image: &api-image
   image: ghcr.io/bryanpinheiro77/acelera-news-api:${RELEASE:?set RELEASE to an image tag (rollout.sh does)}
   restart: unless-stopped
   networks: [internal]
+  logging: *logging
+  # The Go commands write nothing to disk and need no privileges (ADR 0065).
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
@@ -43,6 +60,19 @@ services:
     environment:
       API_ADDR: 0.0.0.0:8080
       DATABASE_URL: ${DATABASE_URL:?}
+      # Newsletter signup checks the request origin and sends confirmations.
+      SITE_URL: ${SITE_URL:?}
+      NEWSLETTER_ENABLED: ${NEWSLETTER_ENABLED:-false}
+      NEWSLETTER_SECRET: ${NEWSLETTER_SECRET:-}
+      NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Admin panel (ADR 0060); empty keeps /admin disabled.
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      # Per-container use sampled by the host's acelera-metrics timer (#205);
+      # the API gets no Docker socket.
+      HOST_METRICS_DIR: /host-metrics
+    volumes:
+      - ./metrics:/host-metrics:ro
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -50,6 +80,9 @@ services:
     <<: *api-image
     entrypoint: ["/usr/local/bin/worker"]
     env_file: .env
+    # Shared by the worker and its PDF reader child (340–430 MB measured).
+    mem_limit: 1g
+    pids_limit: 256
     environment:
       WORKER_ADDR: 0.0.0.0:8081
     depends_on:
@@ -58,6 +91,7 @@ services:
   web:
     image: ghcr.io/bryanpinheiro77/acelera-news-web:${RELEASE:?}
     restart: unless-stopped
+    logging: *logging
     environment:
       API_ORIGIN: http://api:8080
       SITE_URL: ${SITE_URL:?}
@@ -67,6 +101,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports: ["80:80", "443:443", "443:443/udp"]
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?}
@@ -83,6 +118,7 @@ services:
   backup:
     image: postgres:18-alpine
     restart: unless-stopped
+    logging: *logging
     # Runs as the deploy user so it can read and prune its own dumps.
     user: "${BACKUP_UID:-1000}:${BACKUP_UID:-1000}"
     environment:

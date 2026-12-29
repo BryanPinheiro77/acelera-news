@@ -129,15 +129,21 @@ func SaveInTransaction(ctx context.Context, tx pgx.Tx, sourceID string, items []
 		if err != nil {
 			return Counts{}, errors.New("candidate persistence failed")
 		}
-		// A new or changed story starts as news with its source's default
-		// topics; verification refines it for this exact version.
+		// A new or changed story starts with its source's content type and
+		// default topics; verification refines news for this exact version.
+		// Papers from a paper-only source (SBC proceedings) carry their
+		// language in the record's metadata.
 		if item.Research == nil && (len(matches) == 0 || !bytes.Equal(matches[0].hash, hash[:])) {
+			contentType, languageEvidence := defaultClassification(sourceID)
 			_, err = tx.Exec(ctx, `INSERT INTO article_discovery(article_id,content_version,content_hash,content_type,topics)
-			SELECT id,content_version,content_hash,'news',$2::text[] FROM articles WHERE id=$1
+			SELECT id,content_version,content_hash,$3,$2::text[] FROM articles WHERE id=$1
 			ON CONFLICT(article_id) DO UPDATE SET content_version=EXCLUDED.content_version,content_hash=EXCLUDED.content_hash,content_type=EXCLUDED.content_type,topics=EXCLUDED.topics`,
-				articleID, defaultTopics(sourceID))
+				articleID, defaultTopics(sourceID), contentType)
 			if err != nil {
 				return Counts{}, errors.New("candidate classification failed")
+			}
+			if _, err := tx.Exec(ctx, `UPDATE articles SET language_evidence=$2 WHERE id=$1`, articleID, languageEvidence); err != nil {
+				return Counts{}, errors.New("candidate language evidence unavailable")
 			}
 		}
 		if item.Research != nil {
@@ -181,11 +187,26 @@ func (s Store) RecordFailure(ctx context.Context, sourceID string, at time.Time)
 	return nil
 }
 
+// confirmation labels a published news story from its publication reason.
+func confirmation(sourceID, reason string) string {
+	switch {
+	case sources.IsPrimary(sourceID):
+		return ""
+	case reason == "source_attributed" && sources.IsOfficial(sourceID):
+		// The company's own page is the only source (ADR 0059).
+		return "official"
+	case reason == "source_attributed":
+		return "reported"
+	default:
+		return "confirmed"
+	}
+}
+
 // ListPublished intentionally excludes technically valid but unverified candidates.
 func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Article, error) {
-	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary
+	rows, err := s.Pool.Query(ctx, `SELECT a.id,a.source_entry_id,a.original_url,a.title,a.display_summary,a.author,a.original_language,a.published_at,a.source_updated_at,a.source_id,s.name,a.collected_at,a.language_evidence,a.technical_validation,a.evidence_status,a.display_summary<>a.summary,a.withheld_reason
 	FROM articles a JOIN sources s ON s.id=a.source_id
-	WHERE a.publication_status='published' AND a.evidence_status='passed' AND ($2::bigint=0 OR a.id<$2)
+	WHERE a.publication_status='published' AND a.evidence_status='passed' AND `+notGrouped+` AND ($2::bigint=0 OR a.id<$2)
 	ORDER BY a.id DESC LIMIT $1`, limit, before)
 	if err != nil {
 		return nil, errors.New("articles unavailable")
@@ -194,9 +215,12 @@ func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Ar
 	items := make([]Article, 0)
 	for rows.Next() {
 		var item Article
-		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary); err != nil {
+		var reason string
+		if err := rows.Scan(&item.ID, &item.ExternalID, &item.URL, &item.Title, &item.Summary, &item.Author, &item.Language, &item.Published, &item.Updated, &item.SourceID, &item.SourceName, &item.CollectedAt, &item.LanguageEvidence, &item.Validation, &item.EvidenceStatus, &item.PartialSummary, &reason); err != nil {
 			return nil, errors.New("articles unavailable")
 		}
+		item.PeerReviewed = sources.PeerReviewed(item.SourceID)
+		item.Confirmation = confirmation(item.SourceID, reason)
 		items = append(items, item)
 	}
 	if rows.Err() != nil {
@@ -206,6 +230,13 @@ func (s Store) ListPublished(ctx context.Context, limit int, before int64) ([]Ar
 }
 
 // defaultTopics are the admitted source's catalog topics, or none.
+func defaultClassification(sourceID string) (ContentType, string) {
+	if source, err := sources.Find(sourceID); err == nil && source.ContentType == string(ContentPaper) {
+		return ContentPaper, "record_metadata"
+	}
+	return ContentNews, "source_default"
+}
+
 func defaultTopics(sourceID string) []string {
 	source, err := sources.Find(sourceID)
 	if err != nil {

@@ -41,6 +41,14 @@ Readers can enter the product directly without revisiting institutional content.
 Shared components need explicit surface differences. Theme initialization and
 hydration must be verified. Static pages do not yet demonstrate a populated feed.
 
+## Amendment — feed button in the hero (2026-12-22)
+
+Bryan reversed the "no feed button in the landing hero" request: the hero's
+only action is now "Ver as notícias de hoje", a primary button to `/feed`,
+replacing the "Conhecer o projeto" anchor. The header still links the
+project and reading sections, and the other landing CTAs stay outside the
+hero.
+
 ## Revisit when
 
 Brand review selects a final logo, real articles expose density/readability issues,

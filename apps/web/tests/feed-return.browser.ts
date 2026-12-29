@@ -113,7 +113,7 @@ try {
     seed(); select("papers", true); openLoaded(); mode("initial");
     activate("header .wordmark"); wait("#article-80");
     assert.deepEqual(ids(), [90, 80]);
-    assert.deepEqual(evaluate("window.__returnFixture.calls"), ["/api/articles?area=news"]);
+    assert.deepEqual(evaluate("window.__returnFixture.calls"), ["/api/articles?area=news&order=date"]);
     browser("goto", "--url", new URL("/articles/60", origin).href);
     wait(".reading-back");
     assert.equal(evaluate("document.querySelector('.reading-back').getAttribute('href')"), "/feed");

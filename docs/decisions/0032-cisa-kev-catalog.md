@@ -116,6 +116,22 @@ sources. Source data and assessments remain authored fixtures. These are not liv
 coverage, vulnerability truth, remediation efficacy or production performance tests.
 See the [collector guide](../CISA-KEV.md) for operational bounds and limitations.
 
+## Amendment — catalog record in the reader (2026-12-22)
+
+Bryan asked for the advisory content, not only its summary. The stored record
+is CISA's public catalog data, so the reader now shows it in full under
+"Registro no catálogo da CISA":
+- vendor and product, and the vulnerability name;
+- catalog entry date, required action and due date (labelled as the deadline
+  for US federal agencies);
+- ransomware use, CWE references and the reference URLs from `notes`;
+- a link to the CVE's NVD page.
+
+The values stay in English and are labelled as catalog text; only the title
+and summary are translated. Cards and the reader show "Adicionado ao catálogo
+da CISA em" with `dateAdded` where an article has no publication date.
+`published_at` itself stays null, as decided above.
+
 ## Revisit when
 
 - Approving source/reading admission, publication policy or a real collection run.

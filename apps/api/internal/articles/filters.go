@@ -45,7 +45,17 @@ type Filter struct {
 	topics []Topic
 	types  []ContentType
 	terms  []string // Folded search words (issue #110).
+	byDate bool     // Order by the date cards show (ADR 0063) instead of ID.
 }
+
+// ByDate selects the order by the date cards show. Clients ask for it
+// explicitly, so clients that expect descending IDs keep receiving them.
+func (f Filter) ByDate() Filter {
+	f.byDate = true
+	return f
+}
+
+func (f Filter) OrderedByDate() bool { return f.byDate }
 
 func knownTopic(topic Topic) bool {
 	return slices.Contains(topicCatalog[:], topic)

@@ -22,6 +22,31 @@ test("projects display fields, preserves missing dates and rejects unsafe links/
   assert.throws(() => parseArticlePage({ items: [], next_before: "../../private" }));
 });
 
+test("keeps a paper's arXiv announcement only when it is a real date", () => {
+  const announced = "2026-12-22T05:00:00Z";
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: announced }], next_before: null }).items[0].announced_at, announced);
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: "soon" }], next_before: null }).items[0].announced_at, undefined);
+  assert.equal(parseArticlePage({ items: [{ ...article, announced_at: 7 }], next_before: null }).items[0].announced_at, undefined);
+});
+
+test("keeps only known confirmation labels", () => {
+  for (const confirmation of ["confirmed", "reported", "official"] as const) {
+    assert.equal(parseArticlePage({ items: [{ ...article, confirmation }], next_before: null }).items[0].confirmation, confirmation);
+  }
+  assert.equal(parseArticlePage({ items: [{ ...article, confirmation: "verified" }], next_before: null }).items[0].confirmation, undefined);
+});
+
+test("keeps well-formed grouped reports from other sources, at most five", () => {
+  const good = { id: 9, source_name: "Synthetic outlet B" };
+  const page = parseArticlePage({ items: [{ ...article, also_in: [good, { ...good, id: 0 }, { ...good, id: "10" },
+    { ...good, id: 12, source_name: " " }, { id: 13, source_name: "N".repeat(200) }] }], next_before: null });
+  assert.deepEqual(page.items[0].also_in, [good, { id: 13, source_name: "N".repeat(80) }]);
+  const many = Array.from({ length: 7 }, (_, i) => ({ ...good, id: i + 1 }));
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: many }], next_before: null }).items[0].also_in?.length, 5);
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: [] }], next_before: null }).items[0].also_in, undefined);
+  assert.equal(parseArticlePage({ items: [{ ...article, also_in: "x" }], next_before: null }).items[0].also_in, undefined);
+});
+
 test("projects stored translations and keeps original fields for each fallback state", () => {
   const projection = {
     status: "translated", display_language: "pt-BR", translation_kind: "machine",

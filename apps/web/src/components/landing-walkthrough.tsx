@@ -3,6 +3,7 @@ import "@fontsource/libre-caslon-text/400.css";
 import "@fontsource/libre-caslon-text/400-italic.css";
 import "@fontsource/libre-caslon-text/700.css";
 import type { Messages } from "@/lib/i18n/messages";
+import { LandingWalkthroughFlip } from "./landing-walkthrough-flip";
 import { LandingWalkthroughMotion } from "./landing-walkthrough-motion";
 import marks from "@/lib/brand-marks.json";
 
@@ -11,14 +12,15 @@ const steps = ["Choose", "Read", "Context"] as const;
 // An open newspaper. DOM order is the reading order: each step's story (left
 // page) beside its interface printed as a photograph (right page). Without
 // motion the spreads lie flat; with motion, each middle sheet turns on the
-// fold: its front is a right-hand page, its back the next story.
+// fold: its front is a right-hand page, its back the next story. Phones show
+// one page at a time instead, each turning over its left edge as they scroll.
 // Contains no publication data.
 // Screenshots of the development preview feed (fictional, labeled content),
 // cropped to the one element each step is about.
 const prints = [
-  { src: "/landing/step-choose.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-choose-mobile.jpg", width: 1170, height: 2070 } },
+  { src: "/landing/step-choose.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-choose-mobile.jpg", width: 1170, height: 1480 } },
   { src: "/landing/step-read.jpg", width: 1440, height: 1252, mobile: { src: "/landing/step-read-mobile.jpg", width: 1170, height: 1896 } },
-  { src: "/landing/step-context.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-context-mobile.jpg", width: 1170, height: 1830 } },
+  { src: "/landing/step-context.jpg", width: 1640, height: 1426, mobile: { src: "/landing/step-context-mobile.jpg", width: 1170, height: 1770 } },
 ];
 // Below a large desktop the page is too narrow for a desktop screenshot to be
 // legible, so phones, tablets and small laptops get the phone layout instead.
@@ -85,6 +87,7 @@ export function LandingWalkthrough({ messages: m }: { messages: Messages }) {
   return (
     <section id="reading" className="landing-walkthrough" aria-labelledby="walkthrough-title">
       <LandingWalkthroughMotion />
+      <LandingWalkthroughFlip />
       <div className="paper-track">
         <div className="paper-stage">
         {/* The heading is pinned with the paper so the section keeps its title while the pages turn. */}

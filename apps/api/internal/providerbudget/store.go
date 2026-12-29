@@ -17,7 +17,7 @@ import (
 )
 
 const PerRun = 32
-const PerDay = 512
+const PerDay = 4000
 
 var (
 	ErrInvalid     = errors.New("invalid provider budget input")
@@ -120,7 +120,7 @@ func (s Store) Reserve(ctx context.Context, runID, id, operation string, quotes 
 		return Reservation{}, ErrInvalid
 	}
 	switch operation {
-	case "search", "fetch", "extract", "assess", "translate":
+	case "search", "fetch", "extract", "assess", "translate", "write":
 	default:
 		return Reservation{}, ErrInvalid
 	}

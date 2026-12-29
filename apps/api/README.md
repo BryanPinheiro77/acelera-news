@@ -1,5 +1,14 @@
 # Acelera News API
 
+## Admin panel — issue #138
+
+`internal/admin` and migration 030 implement the single-operator panel of
+[ADR 0060](../../docs/decisions/0060-admin-panel.md): a PBKDF2 password hash
+from `ADMIN_PASSWORD_HASH` (generate it with `go run ./cmd/admin-hash`, which
+reads standard input), opaque sessions stored as SHA-256 digests, PostgreSQL
+login throttling and a read-only `GET /v1/admin/overview`. An empty hash
+returns 404 for every `/v1/admin/` route.
+
 ## Offline newsletter delivery — issue #117
 
 Migration 024 and `internal/newsletterdelivery` implement explicit consent,
@@ -114,6 +123,10 @@ WORKER_COLLECTION_ENABLED=true WORKER_COLLECTION_SOURCES=infoq make dev-worker
 Collection checks admitted sources every minute and each source keeps its
 15-minute due time. Collected candidates stay withheld.
 
+Story grouping (`story_groups`, [ADR 0067](../../docs/decisions/0067-story-groups-title-similarity.md))
+runs every 5 minutes without a gate: it reads published news, calls no provider
+and groups near-identical reports from other sources so the feed shows one card.
+
 `WORKER_VERIFICATION_ENABLED=true` (with `DEEPSEEK_API_KEY`) adds checking
 rounds every 15 minutes: up to 3 withheld candidates collected in the last 7 days,
 newest first, at most 3 attempts per content version, with web evidence from the
@@ -128,6 +141,13 @@ round: a publication-to-enqueue reconciliation batch from a durable cursor,
 recovery of expired translation attempts, and queue consumption once the
 provider gate opens (#82). Add `-once` to run one pass of each enabled stage and exit. See
 [ADR 0031](../../docs/decisions/0031-gated-runtime-worker.md).
+
+Paper explanations read PDFs (SBC papers and arXiv papers without HTML)
+through `cmd/pdftext`, which the worker runs as a separate process per file
+from the directory of its own executable. Build it beside the worker
+(`go build -o <dir>/pdftext ./cmd/pdftext`); without it, those papers are
+explained from their record alone. See
+[ADR 0065](../../docs/decisions/0065-isolated-pdf-paper-reading.md).
 
 ## Public read capacity
 
@@ -216,10 +236,10 @@ Request snapshots, completion/usage bounds and negative assessments are tested
 against local TLS fixtures; live model quality, orchestration and publication
 remain pending. Supplying a key does not activate provider execution.
 
-The PostgreSQL provider budget ledger supports 32 attempts per run and 512 per UTC
-day, with durable reservation/dispatch/outcome records. Apply additive migration
+The PostgreSQL provider budget ledger supports 32 attempts per run and 4,000 per UTC
+day (ADR 0056), with durable reservation/dispatch/outcome records. Apply additive migration
 002 plus recovery/currency migrations 003/004 explicitly. Dollar reservations
-enforce USD 0.25/run, USD 2/day, USD 20/month and USD 5 for the first experiment.
+enforce USD 0.25/run, USD 6/day (ADR 0066), USD 30/month (ADR 0037) and USD 5 for the first experiment.
 Five-minute recovery refunds only unsent attempts, retires uncertainty without
 replay, and fences late results. `make check-api-db` exercises this ledger and the article store in
 isolated schemas. See [provider budget](../../docs/PROVIDER-BUDGET.md) for the

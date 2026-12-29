@@ -1,7 +1,8 @@
 # Persistent provider attempt budget
 
 The PostgreSQL ledger in `internal/providerbudget` implements the accepted limits:
-32 attempts per backend-owned run and 512 attempts per application-wide UTC day.
+32 attempts per backend-owned run and 4,000 attempts per application-wide UTC day ([ADR 0061](decisions/0061-daily-limit-4000.md))
+([ADR 0056](decisions/0056-daily-attempt-limit.md); 512 before).
 Migration 002 adds the gate, run/day counters and attempt history; 003 adds recovery
 and ownership; 004 adds currency accounting. Apply these additive migrations through
 the existing explicit migration command. Previously applied files remain immutable.
@@ -11,6 +12,8 @@ Search, Fetch, Extract, Assess and Translate share one allowance; RSS is outside
 this budget. Migration 009 adds translate to the operation constraint without
 resetting historical attempts or counters. Translation uses the same offline
 model/token-bound pricing contract; no separate allowance or paid activation is added.
+Migration 029 adds write (AI-written article bodies, ADR 0058) the same way. Its
+worker stage yields once the day has used 60% of its attempts or dollars.
 An hourly cadence does not guarantee capacity for 32 attempts every hour.
 
 ## Reservation protocol
@@ -18,6 +21,19 @@ An hourly cadence does not guarantee capacity for 32 attempts every hour.
 1. `Reserve` locks the shared gate in a short read-committed transaction. It checks
    the unique operation ID, pricing, unresolved work and all limits before committing
    the reservation. Rejected transactions leave no partial counter increments.
+   Only one attempt may be unresolved at a time. Verification, translation and
+   article writing share a five-minute tick in separate phases (0, 2 and 3.5
+   minutes; ADR 0058), and a long round can still overlap the next phase, so
+   the DeepSeek adapter retries a
+   reservation refused only for unresolved work every 500 ms for up to 20
+   seconds before reporting `budget_unresolved`. It stops earlier when the
+   caller's deadline would no longer cover the 15-second transport timeout plus
+   a 5-second persistence margin (translation's 30-second call leaves about 10
+   seconds), so a late valid response is never cut off into an unknown attempt.
+   The bound applies between attempts; a running `Reserve` keeps its own store
+   deadline, so a reservation that succeeds after waiting is checked again and,
+   if the time left no longer covers transport plus margin, cancelled unsent.
+   Every other refusal returns immediately.
 2. `Dispatch` commits a single-use transition before a network attempt. A duplicate
    operation ID or repeated dispatch never authorizes another send. No network
    operation belongs inside the database transaction.
@@ -61,9 +77,25 @@ credentials or response bodies. Search/Fetch may
 not supply token usage, and failures can consume provider resources without usable
 accounting metadata.
 
+A DeepSeek 401 (rejected key) or 402 (exhausted balance) wraps
+`providerbudget.ErrAccount`. Like a ledger refusal, it says nothing about the
+story or translation being processed (issue #224): verification records
+`budget_exhausted` and stops the round without spending one of the article's
+three attempts; translation records `budget_denied`; article-body writing
+records a `deferred` try, except during a rewrite, which still counts as
+`rewrite_refused` because the first write was charged; newsletter ranking
+returns its attempt only when the refused call was its only one. Without this,
+an empty balance withheld every collected story for good.
+
+This preserves per-item attempts only. The call was dispatched, so the ledger
+keeps its run/day counts and, without reported usage, the maximum dollar
+reservation: repeated account refusals still consume local limits even though
+the provider charges nothing. The reused reason does not mean a local limit
+was reached or that nothing was sent.
+
 ## Dollar reservations
 
-Accepted application limits ([ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md)) are USD 0.25/run, USD 2/UTC day, USD 30/UTC calendar
+Accepted application limits ([ADR 0037](decisions/0037-provider-terms-budget-and-cadence.md)) are USD 0.25/run, USD 6/UTC day (ADR 0066), USD 30/UTC calendar
 month and USD 5 cumulatively for the first experiment. All four limits and the
 attempt counters are reserved atomically. The experiment row never resets when
 a run, day, month, process or deployment changes. Whichever limit is hit first
@@ -107,7 +139,7 @@ make check-api-db
 ```
 
 Tests create/drop random isolated schemas and use no paid service. Coverage includes
-the exact 32/512 boundaries, concurrent final-slot reservations, unresolved-work
+the exact 32/4,000 boundaries, concurrent final-slot reservations, unresolved-work
 exclusion, repeated dispatch/finish/cancel, cancellation while awaiting a lock,
 database UTC dates, original-day refunds, nullable usage and reconnecting all
 application connections to persisted state.

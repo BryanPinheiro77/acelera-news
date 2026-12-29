@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
+	"time"
 )
 
 var ErrCursor = errors.New("invalid discovery cursor")
@@ -42,9 +43,19 @@ func NormalizeClassification(value Classification) (Classification, error) {
 	return Classification{Type: value.Type, Topics: filter.Topics()}, nil
 }
 
+// Position is where a page ends. At is the feed date the API emitted for that
+// row when the filter orders by date (ADR 0063); the cursor keeps it, so a later
+// edit or withdrawal of the boundary article cannot move the next page.
+type Position struct {
+	ID int64
+	At time.Time
+}
+
+// Version 1 continues the ID order; version 2 the date order, with its date.
 type continuation struct {
 	Version   int    `json:"v"`
 	Before    int64  `json:"before"`
+	At        int64  `json:"at,omitempty"`
 	Selection string `json:"selection"`
 }
 
@@ -61,25 +72,42 @@ func filterBinding(filter Filter) string {
 
 // Cursors bind public filters, not authorization or a historical snapshot. They
 // are intentionally unsigned; forging a boundary cannot bypass public visibility.
-func EncodeCursor(filter Filter, before int64) string {
-	body, _ := json.Marshal(continuation{Version: 1, Before: before, Selection: filterBinding(filter)})
+func EncodeCursor(filter Filter, before Position) string {
+	value := continuation{Version: 1, Before: before.ID, Selection: filterBinding(filter)}
+	if filter.byDate {
+		value.Version, value.At = 2, before.At.Unix()
+	}
+	body, _ := json.Marshal(value)
 	return base64.RawURLEncoding.EncodeToString(body)
 }
 
-func DecodeCursor(filter Filter, token string) (int64, error) {
+// DecodeCursor rejects a cursor from the other order, so a client never mixes
+// ID and date positions.
+func DecodeCursor(filter Filter, token string) (Position, error) {
 	if token == "" {
-		return 0, nil
+		return Position{}, nil
 	}
 	if len(token) > 256 {
-		return 0, ErrCursor
+		return Position{}, ErrCursor
 	}
 	body, err := base64.RawURLEncoding.DecodeString(token)
 	if err != nil {
-		return 0, ErrCursor
+		return Position{}, ErrCursor
 	}
 	var value continuation
-	if json.Unmarshal(body, &value) != nil || value.Version != 1 || value.Before < 1 || value.Selection != filterBinding(filter) || EncodeCursor(filter, value.Before) != token {
-		return 0, ErrCursor
+	version := 1
+	if filter.byDate {
+		version = 2
 	}
-	return value.Before, nil
+	if json.Unmarshal(body, &value) != nil || value.Version != version || value.Before < 1 || value.Selection != filterBinding(filter) {
+		return Position{}, ErrCursor
+	}
+	position := Position{ID: value.Before}
+	if filter.byDate {
+		position.At = time.Unix(value.At, 0).UTC()
+	}
+	if EncodeCursor(filter, position) != token {
+		return Position{}, ErrCursor
+	}
+	return position, nil
 }

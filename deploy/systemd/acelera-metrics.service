@@ -1,0 +1,13 @@
+# Samples per-container CPU and memory for the admin panel (#205), so the API
+# needs no Docker socket. Installed by hand once; see docs/DEPLOY.md.
+[Unit]
+Description=Acelera News container resource sample
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/acelera-news/metrics
+# Write a temporary file and rename it, so the API never reads half a sample.
+ExecStart=/bin/sh -c 'docker stats --no-stream --format "{{json .}}" > containers.json.tmp && chmod 644 containers.json.tmp && mv containers.json.tmp containers.json'
+Nice=10

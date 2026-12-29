@@ -99,6 +99,11 @@ func TestAdmitsItemAppliesEditorialFilters(t *testing.T) {
 		{"lwn", "https://lwn.net/Articles/1002/", "Security updates for Monday", nil, false, ""},
 		{"convergenciadigital", "https://convergenciadigital.com.br/opiniao/x/", "Coluna", []string{"Opinião"}, false, ""},
 		{"convergenciadigital", "https://convergenciadigital.com.br/governo/x/", "Notícia", []string{"Governo"}, true, ""},
+		{"openai", "https://openai.com/index/new-model/", "Introducing a model", []string{"Release"}, true, ""},
+		{"openai", "https://openai.com/index/customer-story/", "How a startup uses ChatGPT", []string{"Startup"}, false, ""},
+		{"openai", "https://openai.com/business/guides-and-resources/x/", "Guide", nil, false, ""},
+		{"google-deepmind", "https://deepmind.google/blog/x/", "Research", nil, true, ""},
+		{"meta-newsroom", "https://about.fb.com/news/2026/12/x/", "Announcement", []string{"AI"}, true, ""},
 	}
 	for _, tc := range cases {
 		source, err := Find(tc.source)
@@ -118,6 +123,55 @@ func TestDefaultTopicsUseTheCatalog(t *testing.T) {
 			if !catalog[topic] {
 				t.Fatalf("%s: unknown default topic %q", s.ID, topic)
 			}
+		}
+	}
+}
+
+// News sources get bodies (ADR 0058) and primary sources explanations
+// (ADR 0064), unless they opt out.
+func TestArticleBodiesCoverSourcesThatHaveNotOptedOut(t *testing.T) {
+	ids := ArticleBodyIDs()
+	if len(ids) != len(AdmittedIDs())+len(PrimaryIDs()) {
+		t.Fatal("a source is unexpectedly opted out")
+	}
+	for _, id := range []string{ids[0], ArxivSourceID, KEVSourceID, "sbc-sbseg"} {
+		if !AllowsArticleBody(id) {
+			t.Fatalf("%s refused", id)
+		}
+	}
+	if AllowsArticleBody("unknown") {
+		t.Fatal("unknown source allowed")
+	}
+	saved, savedPrimary := registry[0], primary[0]
+	t.Cleanup(func() { registry[0], primary[0] = saved, savedPrimary })
+	registry[0].NoArticleBody, primary[0].NoArticleBody = true, true
+	if AllowsArticleBody(saved.ID) || AllowsArticleBody(savedPrimary.ID) || len(ArticleBodyIDs()) != len(ids)-2 {
+		t.Fatal("opt-out ignored")
+	}
+}
+
+func TestOfficialFeedsAreTheLabAnnouncementSources(t *testing.T) {
+	for id, want := range map[string]bool{"openai": true, "google-deepmind": true, "meta-newsroom": true,
+		"infoq": false, "unknown-source": false} {
+		if got := IsOfficial(id); got != want {
+			t.Errorf("%s: %v", id, got)
+		}
+	}
+	for _, source := range registry {
+		if source.Official && IsPrimary(source.ID) {
+			t.Errorf("%s is both official and primary", source.ID)
+		}
+	}
+}
+
+func TestStoryHostsStayWithThePublisher(t *testing.T) {
+	for host, want := range map[string]string{
+		"deepmind.google": "deepmind.google,deepmind.google,blog.google",
+		"openai.com":      "openai.com,openai.com",
+		"unknown.example": "unknown.example",
+	} {
+		if got := strings.Join(StoryHosts(host), ","); got != want {
+			t.Errorf("%s: %s", host, got)
 		}
 	}
 }

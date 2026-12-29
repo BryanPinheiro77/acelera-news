@@ -9,6 +9,7 @@ import { LandingRecentNews } from "@/components/landing-recent-news";
 import { LandingMotion } from "@/components/landing-motion";
 import { LandingSmoothScroll } from "@/components/landing-smooth-scroll";
 import { LandingWalkthrough } from "@/components/landing-walkthrough";
+import { NewsletterForm } from "@/components/newsletter-form";
 
 const coverage = [
   { name: "coverageAI", detail: "coverageAIDetail" },
@@ -34,7 +35,7 @@ export default async function Home() {
               {m.heroDescription}
             </p>
             <div data-hero-reveal className="hero-actions">
-              <a className="text-link" href="#project">{m.discoverProject}</a>
+              <Link className="button-primary" href="/feed">{m.heroFeed} <Arrow /></Link>
             </div>
             <p data-hero-reveal className="availability">{m.construction}</p>
           </div>
@@ -128,6 +129,11 @@ export default async function Home() {
               <p>{m[`landingAnswer${question}`]}</p>
             </details>)}
           </div>
+        </section>
+
+        <section id="newsletter" className="landing-newsletter" aria-labelledby="landing-newsletter-title">
+          <div data-landing-reveal><h2 id="landing-newsletter-title">{m.newsletterTitle}</h2><p>{m.newsletterSchedule}</p></div>
+          <div data-landing-reveal><NewsletterForm layout="pill" /></div>
         </section>
 
         <section data-landing-reveal data-reveal="zoom" className="closing-section" aria-labelledby="closing-title">

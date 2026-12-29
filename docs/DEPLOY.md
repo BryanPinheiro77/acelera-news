@@ -85,7 +85,7 @@ default. The two paid stages also need two values:
   you did, for example `2026-12-15T18:00:00Z`.
 
 Without them, the worker logs a warning and collects only. Spending stops at
-USD 0.25 per round, USD 2 per day and USD 30 per month, shared by verification
+USD 0.25 per round, USD 6 and 4,000 calls per day, and USD 30 per month, shared by verification
 and translation. After 30 days the review expires and the paid work stops by
 itself. To resume, review the prices again, update the time and run
 `docker compose up -d worker`. To narrow collection, list source IDs in
@@ -101,6 +101,42 @@ docker compose run --rm --entrypoint /usr/local/bin/withdraw worker \
 The reasons are `source_withdrawn`, `correction_pending` and
 `source_not_admitted`. The reader's article URL shows the article ID, and the
 database shows the content version.
+
+The read-only admin panel at `/admin`
+([ADR 0060](decisions/0060-admin-panel.md)) stays off until
+`ADMIN_PASSWORD_HASH` is set. Generate it on the VPS without echoing the
+password (16 or more characters), put the printed value in `.env`, then run
+`docker compose up -d api`:
+
+```sh
+read -rs PASS; printf '%s\n' "$PASS" | docker run --rm -i --log-driver=none \
+  --network=none --entrypoint /usr/local/bin/admin-hash \
+  "ghcr.io/bryanpinheiro77/acelera-news-api:$(cat RELEASE)"; unset PASS
+```
+
+Run it from `/opt/acelera-news`. `--log-driver=none` keeps the printed hash
+out of the host journal, where Compose services log (issue #202); the value
+reaches only your terminal.
+
+A new hash ends every admin session. After repeated wrong passwords, logins
+pause for 15 minutes.
+
+The panel's **Servidor** section (issue #205) shows host CPU, memory, disk and
+load, read by the API from `/proc` and its own root filesystem. Per-container
+use needs Docker, which the API never gets: a host timer writes
+`docker stats --no-stream` to `/opt/acelera-news/metrics/containers.json`
+every minute, mounted read-only into the API. Releases copy its units to
+`/opt/acelera-news/systemd/`; install them as root after the first release
+that has them, and again only when they change:
+
+```sh
+cd /opt/acelera-news
+install -m 644 systemd/acelera-metrics.service systemd/acelera-metrics.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now acelera-metrics.timer
+```
+
+Without the timer, or with a sample older than three minutes, the panel says
+container figures are unavailable; host figures still show.
 
 ## 4. Release
 
@@ -127,9 +163,26 @@ request approved by mistake skips the rollout with a notice instead of taking
 the site back. Reject the others or let them expire. Remove the
 variable to go back to manual releases.
 
+**Versions (#206):** releases batch several merges and carry a semantic
+version, starting at `v1.0.0` for the public launch (2026-12-24). Bump the
+minor version for new features, the patch version for fixes only and the
+major version for a change that breaks what readers or links rely on. Run the
+workflow on `main` with **deploy** checked and **version** set, such as
+`gh workflow run release.yml --ref main -f deploy=true -f version=v1.1.0`. An
+invalid or existing version fails before the build and again before the
+rollout. Once the VPS reports that commit as live, the `publish` job creates
+the tag for exactly that commit, refusing a tag that points elsewhere, and
+then a GitHub Release with notes generated from the merged pull requests. A
+failed or skipped rollout publishes nothing. Images and `RELEASE` stay
+addressed by commit SHA; the version only labels the deployed commit. If
+publishing fails after a live rollout, rerun the failed `publish` job: it
+resumes when the tag already points to the deployed commit and succeeds if
+the Release was already published; a draft Release is left for you to
+publish or delete (`.github/scripts/release-version.sh`).
+
 **Rollback:** run the workflow on `main` with **deploy** checked and **release**
 set to the full SHA of an earlier release; it redeploys those images without
-building. Migrations are forward-only and follow expand/contract
+building. A rollback takes no version. Migrations are forward-only and follow expand/contract
 ([ADR 0046](decisions/0046-safe-releases-for-open-tabs.md)), so the previous
 release always works with the newer schema.
 
@@ -138,13 +191,28 @@ requests while Next.js restarts, and earlier releases' assets stay in
 `/opt/acelera-news/static` for 14 days. A hidden tab moves to the new release
 by itself and returns to the same reading position.
 
-## 5. Domain (later)
+## 5. Domain
 
-Point an `A` record at the VPS IP, then set `SITE_ADDRESS=noticias.example.com`
-and `SITE_URL=https://noticias.example.com` in `.env` and run a release. Caddy
-obtains and renews the certificate automatically. Search engines may index the
-site only from then on: `robots.txt` disallows everything while `SITE_URL` is an
-IP or plain HTTP.
+Production serves `https://aceleranews.com.br` since 2026-12-22 (#130). The
+domain is registered at Registro.br, whose DNS zone holds:
+- the `A` records for the bare domain and `www`;
+- the Resend records under `news`;
+- a `p=none` DMARC record.
+
+For a domain, point `A` records for it and its `www` name at the VPS IP, then
+set these lines in `.env` and run a release:
+
+```sh
+SITE_ADDRESS="noticias.example.com, www.noticias.example.com"
+SITE_URL=https://noticias.example.com
+```
+
+Quote `SITE_ADDRESS`: its space would break the shell that loads `.env` for a
+restore (section 6), and Compose strips the quotes. Caddy obtains and renews
+both certificates automatically and sends the `www` name to the bare domain.
+The site no longer answers by IP. Search engines may index the site only from
+then on: `robots.txt` disallows everything while `SITE_URL` is an IP or plain
+HTTP.
 
 ## 6. Backups and restore (#21)
 

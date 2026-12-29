@@ -7,6 +7,22 @@ Never paste `.env` contents, keys or passwords into issues, chats or logs.
 
 ## First look
 
+The admin panel (`/admin`) shows the same host and per-container figures
+(issue #205); `systemctl status acelera-metrics.timer` checks the sampler.
+
+`status.sh` prints a one-screen summary. It is read-only and shows no
+addresses or secrets. It covers:
+- release and host load, memory and disk;
+- per-container CPU and memory;
+- published content by type;
+- estimated DeepSeek spend today and this month;
+- newsletter subscribers;
+- the last pass of each worker stage.
+
+Releases install it with the stack files. From a Mac with the `vps` SSH alias,
+add `alias vps-status='ssh vps sh /opt/acelera-news/status.sh'` to the shell
+profile. Then dig in:
+
 ```sh
 cd /opt/acelera-news
 docker compose ps                                  # anything restarting or unhealthy?
@@ -15,6 +31,22 @@ cat RELEASE GENERATION                             # live release and its positi
 df -h / && docker system df                        # disk
 free -m                                            # memory
 ```
+
+Logs go to the host journal (issue #202), so they survive deploys that
+recreate containers. `docker compose logs` shows the current container; the
+journal also has earlier ones. Retention follows the host's journald
+settings (now at most 7 days within 1 GB, shared with every host service and
+subject to rotation), not a guarantee. Reading the system journal needs root
+or membership in `systemd-journal`/`adm`; the docker group alone is not
+enough. `ssh vps` logs in as root:
+
+```sh
+journalctl -t acelera-news-worker-1 --since "2 days ago" -o cat | grep '"level":"WARN"'
+journalctl -t acelera-news-api-1 --since today -o cat
+```
+
+One-off `docker compose run` containers have their own names. Never print a
+secret from one: it would stay in the journal.
 
 Probe the services from inside the network (the Go images have no shell):
 
@@ -56,10 +88,13 @@ GitHub Actions and `docker compose logs --tail=200 migrate web api worker`.
   **release** set to the SHA in `/opt/acelera-news/RELEASE` (or an earlier
   good one), then approve it. Later normal releases still cannot go below the
   live position in `GENERATION`.
-- **SSH timed out before the rollout:** the runner never reached the VPS, so
-  nothing changed. Check that the VPS answers (`ssh deploy@VPS_IP`), then
-  re-run the failed job in GitHub Actions and approve it again. The first
-  production deploy hit one such transient timeout.
+- **SSH "Connection timed out" before the rollout:** the runner could not
+  reach the VPS after three attempts (up to about a minute) and nothing
+  changed. Check that the VPS answers (`ssh deploy@VPS_IP`), then re-run the
+  failed job and approve it again; a re-run gets another runner. Add the log's
+  "Runner address" line to
+  [#125](https://github.com/BryanPinheiro77/acelera-news/issues/125), where
+  the first two deploys hit this before the cause was known.
 - **A deploy waits for the lock:** another rollout is running; the second one
   waits up to ten minutes and then fails without changing anything.
 
@@ -80,7 +115,7 @@ is off).
 
 ## Unexpected AI spending
 
-The worker stops itself at USD 0.25 per round, USD 2 per day and USD 30 per
+The worker stops itself at USD 0.25 per round, USD 6 per day (ADR 0066) and USD 30 per
 month ([provider budget](PROVIDER-BUDGET.md)). Estimated charges are not the
 provider's invoice; compare with the DeepSeek console.
 

@@ -263,7 +263,8 @@ func Parse(body []byte, source sources.Source, now time.Time) (Batch, error) {
 			batch.Rejected++
 			continue
 		}
-		if !source.AdmitsItem(canonical, item.Title, item.Author, parsed.categories) {
+		stale := source.MaxItemAge > 0 && (item.Published == nil || now.Sub(*item.Published) > source.MaxItemAge)
+		if stale || !source.AdmitsItem(canonical, item.Title, item.Author, parsed.categories) {
 			batch.Filtered++
 			continue
 		}

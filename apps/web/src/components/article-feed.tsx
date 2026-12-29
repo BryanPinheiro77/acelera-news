@@ -1,20 +1,34 @@
 "use client";
 
+import { plainMath } from "@/lib/tex";
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "./i18n-provider";
+import { AlsoInSources } from "./also-in";
+import { languageName } from "@/lib/i18n/language-names";
 import { ArrowTopRightIcon } from "@radix-ui/react-icons";
-import { parseArticlePage, type Article, type ArticlePage, type ContentType } from "@/lib/article-contract";
+import { compareFeed, parseArticlePage, type Article, type ArticlePage, type ContentType, type FeedPosition } from "@/lib/article-contract";
 import { articleURL, discoveryHref, topicCatalog, type DiscoverySelection, type Area } from "@/lib/discovery";
 import { fetchArticleWindow, sameArticles } from "@/lib/feed-refresh";
 import { useReadingPreferences } from "./reading-preferences";
 import { markUnsafeToReload } from "@/lib/release-watch";
 
-function ArticleDate({ value, label }: { value: string | null; label: string }) {
+// Real feed rows render only in the browser, after the API request, so a time
+// can use the reader's own time zone without a hydration mismatch; synthetic
+// demonstration rows are prerendered and keep the date only. Catalog and
+// arXiv days, and source dates given without a time (stored at 00:00 UTC),
+// stay calendar dates: converting them would show the previous day west of UTC.
+function ArticleDate({ value, label, withTime = false }: { value: string | null; label: string; withTime?: boolean }) {
   const { locale } = useI18n();
   if (!value) return null;
-  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value))}</time></span>;
+  const date = new Date(value);
+  const dateOnly = !withTime || date.getTime() % 86_400_000 === 0;
+  const format: Intl.DateTimeFormatOptions = dateOnly ? { dateStyle: "medium", timeZone: "UTC" } : { dateStyle: "medium", timeStyle: "short" };
+  return <span>{label} <time dateTime={value}>{new Intl.DateTimeFormat(locale, format).format(date)}</time></span>;
 }
+
+function positionOf({ id, feed_at }: FeedPosition): FeedPosition { return feed_at ? { id, feed_at } : { id }; }
+function boundaryOf(article: Article) { return { ...positionOf(article), cursor: article.cursor_after }; }
 
 export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const { locale, messages: m } = useI18n();
@@ -27,7 +41,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
   const [update, setUpdate] = useState<ArticlePage | null>(null);
   const [refreshFailed, setRefreshFailed] = useState(false);
   const pending = useRef<AbortController | null>(null);
-  const loadedBoundary = useRef<{ id: number; cursor?: string } | null>(null);
+  const loadedBoundary = useRef<(FeedPosition & { cursor?: string }) | null>(null);
   const scrollAnchor = useRef<{ id: string; top: number; fallbackY: number; focus: boolean } | null>(null);
 
   useEffect(() => {
@@ -37,10 +51,10 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const saved = feedNavigation.read(locale, selection);
       try {
         // Saved geometry never bypasses fresh Go publication/admission checks.
-        const result = await fetchArticleWindow(saved?.minimumId ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor, locale);
+        const result = await fetchArticleWindow(saved?.boundary ?? null, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]), selection, saved?.cursor, locale);
         if (!controller.signal.aborted) {
           const last = result.items.at(-1);
-          loadedBoundary.current = saved?.minimumId != null ? { id: saved.minimumId, cursor: saved.cursor } : last ? { id: last.id, cursor: last.cursor_after } : null;
+          loadedBoundary.current = saved?.boundary ? { ...saved.boundary, cursor: saved.cursor } : last ? boundaryOf(last) : null;
           if (saved) { scrollAnchor.current = saved; feedNavigation.clear(); }
           setCanStartLatest(false);
           setPage(result); setFailed(false);
@@ -67,7 +81,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       pending.current = active;
       try {
         const boundary = loadedBoundary.current;
-        const result = await fetchArticleWindow(boundary?.id ?? null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor, locale);
+        const result = await fetchArticleWindow(boundary ? positionOf(boundary) : null, AbortSignal.any([active.signal, AbortSignal.timeout(8000)]), selection, boundary?.cursor, locale);
         if (!active.signal.aborted) {
           setRefreshFailed(false);
           setUpdate(sameArticles(page!, result) ? null : result);
@@ -116,7 +130,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
     rememberPosition(retained, true);
     if (!loadedBoundary.current) {
       const last = update.items.at(-1);
-      if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+      if (last) loadedBoundary.current = boundaryOf(last);
     }
     setPage(update);
     setUpdate(null);
@@ -140,11 +154,11 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
       const result = parseArticlePage(await response.json(), Boolean(selection), locale);
       if (result.reading_language !== page.reading_language) throw new Error("Feed locale changed");
       markUnsafeToReload(); // Older pages cannot be rebuilt by a reload (ADR 0046).
-      const boundary = page.items.at(-1)?.id;
-      if (boundary !== undefined && result.items.some((item) => item.id >= boundary)) throw new Error("Invalid continuation order");
+      const boundary = page.items.at(-1);
+      if (boundary && result.items[0] && compareFeed(boundary, result.items[0]) >= 0) throw new Error("Invalid continuation order");
       if (!controller.signal.aborted) {
         const last = result.items.at(-1);
-        if (last) loadedBoundary.current = { id: last.id, cursor: last.cursor_after };
+        if (last) loadedBoundary.current = boundaryOf(last);
       }
       if (!controller.signal.aborted) setPage((current) => {
         const existing = new Set(current?.items.map((item) => item.id));
@@ -194,7 +208,7 @@ export function ArticleFeed({ selection }: { selection?: DiscoverySelection }) {
           {page.items.map((article) => <ArticleRow key={article.id} article={article} area={selection?.area} onOpen={() => {
             const row = document.getElementById(`article-${article.id}`);
             const boundary = loadedBoundary.current;
-            feedNavigation.save({ locale, selection, articleId: article.id, minimumId: boundary?.id ?? null, cursor: boundary?.cursor, id: row?.id ?? "", top: row?.getBoundingClientRect().top ?? 0, fallbackY: window.scrollY, focus: true });
+            feedNavigation.save({ locale, selection, articleId: article.id, boundary: boundary ? positionOf(boundary) : null, cursor: boundary?.cursor, id: row?.id ?? "", top: row?.getBoundingClientRect().top ?? 0, fallbackY: window.scrollY, focus: true });
           }} />)}
         </ul>
       ) : null}
@@ -223,11 +237,10 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   const { locale, messages: m } = useI18n();
   // React renders source text as text, never as publisher-supplied HTML.
   let language: string | undefined;
-  let languageName: string | undefined;
   try {
     language = Intl.getCanonicalLocales(article.original_language)[0];
-    languageName = new Intl.DisplayNames([locale], { type: "language" }).of(language);
   } catch { language = undefined; }
+  const originalName = language ? languageName(locale, language) : undefined;
   const Heading = headingLevel === 3 ? "h3" : "h2";
   const reading = article.reading;
   const shown = display ?? (reading?.status === "translated" ? { ...reading.content, language: reading.display_language } : undefined);
@@ -244,15 +257,16 @@ export function ArticleRow({ article, topics, contentType = article.content_type
   return (
     <li data-landing-reveal={revealOnScroll ? "" : undefined} className="article-row" id={`article-${article.id}`}>
       <article>
-        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} />{!article.published_at ? <span>{m.missingDate}</span> : null}</div>
+        <div className="article-meta">{contentType === "paper" ? <span>{demonstration ? m.paperExample : m.papers}</span> : contentType === "security-advisory" ? <span>{m.securityAdvisory}</span> : null}<span className="article-source-name">{article.source_name}</span><ArticleDate value={article.published_at} label={m.published} withTime={!demonstration} />{!article.published_at ? article.catalog_added_at ? <ArticleDate value={article.catalog_added_at} label={m.catalogAdded} /> : article.announced_at ? <ArticleDate value={article.announced_at} label={m.announcedOnArxiv} /> : <span>{m.missingDate}</span> : null}</div>
         <Heading lang={shown?.language ?? language}><Link href={href ?? `/articles/${article.id}`} onClick={(event) => {
           if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onOpen?.();
-        }}>{shown?.title ?? article.title}</Link></Heading>
-        {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{shown?.summary ?? article.summary}</p> : null}
+        }}>{plainMath(shown?.title ?? article.title)}</Link></Heading>
+        {(shown?.summary ?? article.summary) ? <p className="article-summary" lang={shown?.language ?? language}>{plainMath(shown?.summary ?? article.summary)}</p> : null}
         {article.partial_summary ? <p className="article-partial-note">{m.partialSummary}</p> : null}
         {topics && topics.length > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{topics.map((topic) => <li key={topic}>{topic}</li>)}</ul> : null}
         {!topics && (article.topics?.length ?? 0) > 0 ? <ul className="article-topics" aria-label={m.articleTopics}>{article.topics!.map((id) => <li key={id}><Link href={discoveryHref(area,[id])}>{m[topicCatalog.find((topic) => topic.id === id)!.message]}</Link></li>)}</ul> : null}
-        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {languageName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{m.peerReviewUnknown}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} /></div>
+        <div className="article-meta">{!children ? <span>{m.originalLanguage}: {originalName ?? m.unknown}</span> : null}{translation ? <span>{translation}</span> : null}{contentType === "paper" && !demonstration ? <span>{article.peer_reviewed ? m.peerReviewed : m.peerReviewUnknown}</span> : null}{article.confirmation ? <span>{article.confirmation === "confirmed" ? m.newsConfirmed : `${article.confirmation === "official" ? m.newsOfficial : m.newsReportedBy} ${article.source_name}`}</span> : null}<ArticleDate value={article.source_updated_at} label={m.updated} withTime={!demonstration} /></div>
+        <AlsoInSources reports={article.also_in} />
         <a className="article-source-link" href={article.original_url} target="_blank" rel="noopener noreferrer">{m.readSource}<ArrowTopRightIcon aria-hidden="true" /><span className="sr-only"> ({m.sourceNewTab})</span></a>
         {children}
       </article>

@@ -203,3 +203,155 @@ func TestBudgetFailuresKeepTheirControlledCause(t *testing.T) {
 		}
 	}
 }
+
+func shortBusyWait(t *testing.T, wait, poll time.Duration) {
+	t.Helper()
+	oldWait, oldPoll := busyWait, busyPoll
+	busyWait, busyPoll = wait, poll
+	t.Cleanup(func() { busyWait, busyPoll = oldWait, oldPoll })
+}
+
+const syntheticSearch = `{"results":[{"title":"Synthetic","url":"https://vendor.invalid/release","snippet":"Synthetic."}]}`
+
+func TestBusyLedgerWaitsForTheInFlightCall(t *testing.T) {
+	shortBusyWait(t, time.Second, 5*time.Millisecond)
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		_, _ = w.Write([]byte(syntheticSearch))
+	})
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	f.onReserve = func() {
+		if len(f.operations) == 3 {
+			f.reserveErr = nil // The other stage's call finished.
+		}
+	}
+	c.budget = f
+	if _, err := c.Search(context.Background(), "synthetic", 1); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.operations) != 3 || f.dispatched != 1 || calls.Load() != 1 {
+		t.Fatalf("reserves=%d dispatched=%d calls=%d", len(f.operations), f.dispatched, calls.Load())
+	}
+}
+
+func TestBusyLedgerGivesUpAfterTheBoundedWait(t *testing.T) {
+	shortBusyWait(t, 50*time.Millisecond, 10*time.Millisecond)
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	c.budget = f
+	started := time.Now()
+	_, err := c.Search(context.Background(), "synthetic", 1)
+	var failure *Failure
+	if !errors.As(err, &failure) || failure.Code != "budget_unresolved" || !errors.Is(err, providerbudget.ErrBusy) {
+		t.Fatalf("got %v", err)
+	}
+	if elapsed := time.Since(started); elapsed > time.Second || len(f.operations) < 2 || calls.Load() != 0 || f.dispatched != 0 {
+		t.Fatalf("elapsed=%s reserves=%d calls=%d", elapsed, len(f.operations), calls.Load())
+	}
+}
+
+func TestBusyWaitStopsOnCancellation(t *testing.T) {
+	shortBusyWait(t, time.Minute, 50*time.Millisecond)
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) { calls.Add(1) })
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	c.budget = f
+	ctx, cancel := context.WithCancel(context.Background())
+	f.onReserve = func() { time.AfterFunc(10*time.Millisecond, cancel) } // While the poll timer is pending.
+	started := time.Now()
+	if _, err := c.Search(ctx, "synthetic", 1); err == nil {
+		t.Fatal("busy ledger allowed a request")
+	}
+	if ctx.Err() == nil || time.Since(started) > time.Second || len(f.operations) != 1 || f.dispatched != 0 || calls.Load() != 0 {
+		t.Fatalf("ctx=%v reserves=%d dispatched=%d calls=%d", ctx.Err(), len(f.operations), f.dispatched, calls.Load())
+	}
+}
+
+// A slot freed too late must not be taken: the caller's deadline would cut
+// off a valid response and leave an unknown attempt holding the slot.
+func TestBusyWaitLeavesTheCallerDeadlineForTransport(t *testing.T) {
+	shortBusyWait(t, time.Minute, 20*time.Millisecond)
+	transport, margin := transportTimeout, busyMargin
+	transportTimeout, busyMargin = 400*time.Millisecond, 100*time.Millisecond
+	t.Cleanup(func() { transportTimeout, busyMargin = transport, margin })
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		time.Sleep(350 * time.Millisecond) // Valid, within the transport timeout.
+		_, _ = w.Write([]byte(syntheticSearch))
+	})
+	started := time.Now()
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	f.onReserve = func() {
+		if time.Since(started) > 700*time.Millisecond {
+			f.reserveErr = nil
+		}
+	}
+	c.budget = f
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err := c.Search(ctx, "synthetic", 1)
+	if !errors.Is(err, providerbudget.ErrBusy) || ctx.Err() != nil {
+		t.Fatalf("got %v ctx=%v", err, ctx.Err())
+	}
+	if f.dispatched != 0 || calls.Load() != 0 || len(f.outcomes) != 0 {
+		t.Fatalf("dispatched=%d calls=%d outcomes=%v", f.dispatched, calls.Load(), f.outcomes)
+	}
+
+	// With room left, the same late response completes once the slot frees.
+	f.reserveErr, started = providerbudget.ErrBusy, time.Now()
+	f.onReserve = func() {
+		if time.Since(started) > 200*time.Millisecond {
+			f.reserveErr = nil
+		}
+	}
+	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if _, err := c.Search(ctx, "synthetic", 1); err != nil || f.dispatched != 1 || len(f.outcomes) != 1 || f.outcomes[0] != "succeeded" {
+		t.Fatalf("got %v dispatched=%d outcomes=%v", err, f.dispatched, f.outcomes)
+	}
+}
+
+// A Reserve that starts in time but succeeds too late is released unsent.
+func TestSlowReserveAfterWaitingIsCanceledUnsent(t *testing.T) {
+	shortBusyWait(t, time.Minute, 20*time.Millisecond)
+	transport, margin := transportTimeout, busyMargin
+	transportTimeout, busyMargin = 400*time.Millisecond, 100*time.Millisecond
+	t.Cleanup(func() { transportTimeout, busyMargin = transport, margin })
+	var calls atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		_, _ = w.Write([]byte(syntheticSearch))
+	})
+	started := time.Now()
+	f := &fakeLedger{reserveErr: providerbudget.ErrBusy}
+	f.onReserve = func() {
+		if time.Since(started) > 440*time.Millisecond {
+			time.Sleep(220 * time.Millisecond) // Slow commit, then success.
+			f.reserveErr = nil
+		}
+	}
+	c.budget = f
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	_, err := c.Search(ctx, "synthetic", 1)
+	var failure *Failure
+	if !errors.As(err, &failure) || failure.Code != "budget_unresolved" || ctx.Err() != nil {
+		t.Fatalf("got %v ctx=%v", err, ctx.Err())
+	}
+	if f.canceled != 1 || f.dispatched != 0 || calls.Load() != 0 || len(f.outcomes) != 0 {
+		t.Fatalf("canceled=%d dispatched=%d calls=%d outcomes=%v", f.canceled, f.dispatched, calls.Load(), f.outcomes)
+	}
+}
+
+func TestOtherRefusalsAreNotRetried(t *testing.T) {
+	shortBusyWait(t, time.Second, time.Millisecond)
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {})
+	f := &fakeLedger{reserveErr: providerbudget.ErrDayLimit}
+	c.budget = f
+	if _, err := c.Search(context.Background(), "synthetic", 1); !errors.Is(err, providerbudget.ErrDayLimit) || len(f.operations) != 1 {
+		t.Fatalf("got %v after %d reserves", err, len(f.operations))
+	}
+}

@@ -1,5 +1,5 @@
-// Package resend implements a dormant, single-attempt mail transport. No public
-// constructor enables sending; local TLS tests alone exercise the wire contract.
+// Package resend implements a single-attempt mail transport. New stays
+// disabled; NewProduction enables it for a configured newsletter (ADR 0053).
 package resend
 
 import (
@@ -29,6 +29,14 @@ type Client struct {
 
 func New(key, from string) *Client {
 	return &Client{key: key, from: from, endpoint: "https://api.resend.com/emails", http: &http.Client{Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+}
+
+// NewProduction returns an enabled client. Only the API and the worker call it,
+// after newsletterdelivery.LoadConfig accepted the configuration.
+func NewProduction(key, from string) *Client {
+	c := New(key, from)
+	c.enabled = true
+	return c
 }
 
 func (c *Client) Send(ctx context.Context, m newsletterdelivery.Message) (newsletterdelivery.Receipt, error) {

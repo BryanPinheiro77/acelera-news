@@ -17,7 +17,9 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/paperlanguage"
 )
 
-const MaxFeedBytes = 2 << 20
+// A combined feed holds at most 2,000 entries (arXiv's ceiling) of about
+// 2.2 KB each; a full announcement reached 4.3 MB on 2026-12-22 (#134).
+const MaxFeedBytes = 8 << 20
 const MaxEntries = 2000
 
 var categories = []string{"cs.AI", "cs.LG", "cs.CL", "cs.CR", "cs.DB", "cs.DC", "cs.SE"}

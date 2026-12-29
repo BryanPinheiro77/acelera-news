@@ -56,6 +56,13 @@ remain unknown instead of being fabricated.
   aggregated across our machines. The [RSS guide](https://info.arxiv.org/help/rss.html)
   documents category/combined feeds and daily updates. Follow the applicable
   acknowledgement and brand guidance before public use.
+- **SBC OpenLib:** the [SOL FAQ](https://sol.sbc.org.br/index.php/indice/faq)
+  says its documents are CC BY 4.0, while the authorization authors sign says
+  CC BY-NC 4.0; records carry no per-paper license. We keep the title, an
+  abstract excerpt of at most 1,000 characters, the authors and a link to the
+  article page, with credit and no commercial use. Five events are harvested
+  over OAI-PMH as peer-reviewed primary sources
+  ([ADR 0052](decisions/0052-sbc-proceedings.md)).
 - **Agência FAPESP:** the [RSS announcement](https://agencia.fapesp.br/agencia-fapesp-em-rss/3438)
   describes title/excerpt/link syndication. The current
   [republication policy](https://agencia.fapesp.br/politica-de-republicacao-da-agencia-fapesp/30159)

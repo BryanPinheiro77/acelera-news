@@ -53,6 +53,19 @@ func TestTranslationQuoteUsesModelBoundsAndSameRates(t *testing.T) {
 	}
 }
 
+// ADR 0058: article writing is priced like the other model calls.
+func TestWriteQuoteUsesModelBoundsAndSameRates(t *testing.T) {
+	now := time.Now()
+	b := PriceBook{Version: PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
+	q, err := b.Quote("write", "deepseek-flash", 1000, 4096)
+	if err != nil || q.maximum != 5_215_200 || !q.valid("write", now) || q.valid("translate", now) {
+		t.Fatal("write quote not operation-bound", err)
+	}
+	if _, err := b.Quote("write", "", 0, 0); err == nil {
+		t.Fatal("write priced without model bounds")
+	}
+}
+
 func TestProductionPriceReviewLastsThirtyDays(t *testing.T) {
 	reviewed := time.Now().UTC()
 	month := PriceBook{Version: PriceVersion, ReviewedAt: reviewed, ValidUntil: reviewed.Add(ProductionPriceValidity)}

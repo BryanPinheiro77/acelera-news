@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./fixtures";
 import AxeBuilder from "@axe-core/playwright";
 
 test("disabled newsletter explains availability and cannot collect addresses", async ({ page }) => {
@@ -23,8 +23,29 @@ test("synthetic subscription requires explicit consent and explains confirmation
   expect(calls).toBe(0);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Receber por e-mail" }).click();
-  await expect(page.getByRole("status")).toContainText("link para confirmar");
+  await expect(page.getByRole("status")).toContainText("Confira seu e-mail.");
+  await expect(page.getByRole("status")).toContainText("Se a solicitação puder ser concluída");
+  await expect(page.getByRole("status")).toContainText("clique em Confirmar inscrição");
   expect(calls).toBe(1);
+});
+
+test("landing offers the newsletter signup and explains the confirmation email", async ({ page }) => {
+  await page.route("**/api/newsletter/status", route => route.fulfill({ json: { enabled: true } }));
+  await page.route("**/api/newsletter/subscribe", route => route.fulfill({ status: 202, json: { status: "accepted" } }));
+  await page.goto("/");
+  const section = page.locator("#newsletter");
+  await expect(section.getByRole("heading", { name: "A semana tech, no seu e-mail." })).toBeVisible();
+  // The example address uses the muted text token, not the browser's gray.
+  const input = section.getByLabel("Seu e-mail");
+  await expect(input).toBeEnabled();
+  const [placeholder, muted] = await input.evaluate((node) => [getComputedStyle(node, "::placeholder").color,
+    getComputedStyle(document.querySelector(".newsletter-privacy")!).color]);
+  expect(placeholder).toBe(muted);
+  await section.getByLabel("Seu e-mail").fill("synthetic@fixture.invalid");
+  await section.getByRole("checkbox").check();
+  await section.getByRole("button", { name: "Receber por e-mail" }).click();
+  await expect(section.getByRole("status")).toContainText("Confira seu e-mail.");
+  await expect(section.getByRole("button", { name: "Receber por e-mail" })).toBeDisabled();
 });
 
 for (const action of ["confirm", "unsubscribe"] as const) {

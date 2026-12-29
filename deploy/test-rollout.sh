@@ -42,8 +42,11 @@ expect() {
   echo "ok $4"
 }
 
-stage 1-1 "$c"; sh incoming/1-1/rollout.sh "$c" 7 >/dev/null
+stage 1-1 "$c"; echo unit > incoming/1-1/acelera-metrics.service; echo unit > incoming/1-1/acelera-metrics.timer
+sh incoming/1-1/rollout.sh "$c" 7 >/dev/null
 expect "$c" 7 "$c" "deploys and installs staged files"
+[ -d metrics ] && [ -f systemd/acelera-metrics.service ] && [ -f systemd/acelera-metrics.timer ] ||
+  { echo "FAIL metrics directory or timer units missing" >&2; exit 1; }
 [ -z "$(ls incoming)" ] || { echo "FAIL staged files left" >&2; exit 1; }
 
 stage 2-1 "$a"; sh incoming/2-1/rollout.sh "$a" 5 >/dev/null

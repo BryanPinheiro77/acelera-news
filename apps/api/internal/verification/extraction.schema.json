@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": ["contract_version", "content_snapshot", "claims", "classification"],
   "properties": {
-    "contract_version": {"const": "extraction-v4"},
+    "contract_version": {"const": "extraction-v5"},
     "content_snapshot": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "claims": {
       "type": "array", "minItems": 1, "maxItems": 12,
@@ -23,9 +23,10 @@
     },
     "classification": {
       "type": "object", "additionalProperties": false,
-      "required": ["type", "topics"],
+      "required": ["type", "topics", "technology"],
       "properties": {
         "type": {"enum": ["news", "security-advisory"]},
+        "technology": {"type": "boolean"},
         "topics": {
           "type": "array", "maxItems": 3, "uniqueItems": true,
           "items": {"enum": ["ai", "security", "development", "science", "open-source", "web"]}

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("landing advertises a fetchable newspaper sharing image and descriptive alt text", async ({ page, request }) => {
   await page.goto("/");

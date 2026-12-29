@@ -1,7 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
-test("touch tablets keep the paper curve with six decorative strips per sheet", async ({ browser, baseURL }, testInfo) => {
-  const context = await browser.newContext({ viewport: { width: 1024, height: 1100 }, hasTouch: true, reducedMotion: "no-preference" });
+test("touch tablets keep the paper curve with six decorative strips per sheet", async ({ browser, baseURL, clientAddress }, testInfo) => {
+  const context = await browser.newContext({ extraHTTPHeaders: { "X-Forwarded-For": clientAddress }, viewport: { width: 1024, height: 1100 }, hasTouch: true, reducedMotion: "no-preference" });
   try {
     const page = await context.newPage();
     await page.goto(baseURL!);

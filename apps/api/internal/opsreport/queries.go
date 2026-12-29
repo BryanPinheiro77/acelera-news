@@ -23,6 +23,7 @@ SELECT
     'withheld', count(*) FILTER (WHERE r.policy_outcome='withheld'),
     'failed', count(*) FILTER (WHERE r.policy_outcome='failed'),
     'budget_denied', count(*) FILTER (WHERE r.reason='budget_exhausted'),
+    'out_of_scope', count(*) FILTER (WHERE r.reason='out_of_scope'),
     'incomplete', count(*) FILTER (WHERE r.attempt_id IS NULL))
    FROM verification_attempts a LEFT JOIN verification_results r ON r.attempt_id=a.id
    WHERE a.captured_at >= $1 AND a.captured_at < $2),

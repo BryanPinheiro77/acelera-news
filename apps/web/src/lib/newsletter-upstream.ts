@@ -3,7 +3,9 @@ const actions = new Set(["subscribe", "confirm", "unsubscribe"]);
 
 // Fixed paths, bounded bodies and controlled responses: no token, mailbox or
 // provider error is reflected to the browser or placed in an upstream URL.
-export async function forwardNewsletter(request: Request, action: string, apiOrigin: string, siteOrigin: string): Promise<Response> {
+export async function forwardNewsletter(request: Request, action: string, apiOrigin: string, siteURL: string): Promise<Response> {
+  // Browsers send the bare origin; SITE_URL may carry a trailing slash or path.
+  const siteOrigin = URL.canParse(siteURL) ? new URL(siteURL).origin : siteURL;
   const status = action === "status" && request.method === "GET";
   if (!status && (!actions.has(action) || request.method !== "POST")) return Response.json({ error: "invalid_request" }, { status: 400, headers });
   if (!status && request.headers.get("origin") !== siteOrigin) return Response.json({ error: "invalid_origin" }, { status: 403, headers });

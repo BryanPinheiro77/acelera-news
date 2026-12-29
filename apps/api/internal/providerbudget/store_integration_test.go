@@ -102,7 +102,11 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 		// are stored in PostgreSQL, not attached to a client or a local clock.
 		fresh := providerbudget.Store{Pool: s.Pool}
 		run, id := fmt.Sprintf("run-%d", i/providerbudget.PerRun), fmt.Sprintf("op-%d", i)
-		r, err := fresh.Reserve(ctx, run, id, []string{"search", "fetch", "extract", "assess"}[i%4], fixtureQuote(t, []string{"search", "fetch", "extract", "assess"}[i%4]))
+		// Only fixed-price calls: 4,000 at the conservative USD 0.00075 cost
+		// USD 3, below the USD 6 day limit (ADR 0066), so the attempt limit
+		// is what stops them.
+		operation := []string{"search", "fetch"}[i%2]
+		r, err := fresh.Reserve(ctx, run, id, operation, fixtureQuote(t, operation))
 		must(t, err)
 		if !r.Day.Equal(utcDay) {
 			t.Fatal("reservation did not use database UTC day")
@@ -127,7 +131,7 @@ func TestPostgresRunAndDayLimitsSurviveNewStores(t *testing.T) {
 	_, err := s.Reserve(ctx, "new-run", "day-exhausted", "search", fixtureQuote(t, "search"))
 	want(t, err, providerbudget.ErrDayLimit)
 	runs, days, attempts := counts(t, s, ctx)
-	if runs != 512 || days != 512 || attempts != 512 {
+	if runs != providerbudget.PerDay || days != providerbudget.PerDay || attempts != providerbudget.PerDay {
 		t.Fatalf("partial or excess charges: %d %d %d", runs, days, attempts)
 	}
 	var leaked bool
@@ -281,7 +285,7 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			s, ctx := isolatedStore(t)
 			_, err := s.Pool.Exec(ctx, `INSERT INTO provider_budget_runs(id,used) VALUES('run',$1)`, map[string]int{"run": 31, "day": 0}[scope])
 			must(t, err)
-			_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used) VALUES((clock_timestamp() AT TIME ZONE 'UTC')::date,$1)`, map[string]int{"run": 31, "day": 511}[scope])
+			_, err = s.Pool.Exec(ctx, `INSERT INTO provider_budget_days(day,used) VALUES((clock_timestamp() AT TIME ZONE 'UTC')::date,$1)`, map[string]int{"run": 31, "day": providerbudget.PerDay - 1}[scope])
 			must(t, err)
 			results := make(chan error, 16)
 			var wg sync.WaitGroup
@@ -318,6 +322,9 @@ func TestConcurrentFinalBudgetSlot(t *testing.T) {
 			if winners != 1 {
 				t.Fatalf("final slot had %d winners", winners)
 			}
+			limit := map[string]error{"run": providerbudget.ErrRunLimit, "day": providerbudget.ErrDayLimit}[scope]
+			_, err = s.Reserve(ctx, "run", "after-final", "search", fixtureQuote(t, "search"))
+			want(t, err, limit)
 		})
 	}
 }
@@ -335,7 +342,7 @@ func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
 	book := providerbudget.PriceBook{Version: providerbudget.PriceVersion, ReviewedAt: now, ValidUntil: now.Add(time.Hour)}
 	model := ""
 	var input, output int64
-	if operation == "extract" || operation == "assess" || operation == "translate" {
+	if operation == "extract" || operation == "assess" || operation == "translate" || operation == "write" {
 		model = "deepseek-flash"
 		input = 1000
 		output = 4096
@@ -346,4 +353,23 @@ func fixtureQuote(t *testing.T, operation string) providerbudget.Quote {
 	}
 	must(t, err)
 	return q
+}
+
+// ADR 0058: the database admits the write operation, and Today reports the
+// committed day usage optional stages yield to.
+func TestWriteReservationsAndTodayUsage(t *testing.T) {
+	s, ctx := isolatedStore(t)
+	if usage, err := s.Today(ctx); err != nil || usage != (providerbudget.DayUsage{}) {
+		t.Fatal("empty day", usage, err)
+	}
+	r, err := s.Reserve(ctx, "body-run", "body-op", "write", fixtureQuote(t, "write"))
+	must(t, err)
+	usage, err := s.Today(ctx)
+	if err != nil || usage.Attempts != 1 || usage.USDNanos != 5_215_200 {
+		t.Fatal("reserved write", usage, err)
+	}
+	must(t, s.Cancel(ctx, r.ID, r.Owner))
+	if usage, err := s.Today(ctx); err != nil || usage.USDNanos != 0 {
+		t.Fatal("cancelled write still charged", usage, err)
+	}
 }

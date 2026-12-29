@@ -8,17 +8,18 @@ const STRIPS_FINE = 10;
 const STRIPS_TOUCH = 6;
 // Underdamped spring: a released sheet falls past the fold on its own and
 // lands with a small bounce instead of tracking the scrollbar rigidly.
-const STIFFNESS = 55;
-const DAMPING = 8.5;
-const BOUNCE = 0.28;
+export const STIFFNESS = 55;
+export const DAMPING = 8.5;
+export const BOUNCE = 0.28;
 const MAX_CURL = 65;
-const SPRING_STEP_SECONDS = 1 / 60;
-const MAX_SPRING_STEPS = 15;
+export const SPRING_STEP_SECONDS = 1 / 60;
+export const MAX_SPRING_STEPS = 15;
 
 // Book mode: the newspaper stays pinned while its track scrolls past. Scroll
 // progress sets each sheet's target; a spring moves the sheet, and while it
 // moves a sliced copy bends along its width (more when turned faster).
-// Narrow or short viewports and reduced motion keep the flat pages.
+// Narrow or short viewports and reduced motion keep the flat pages; phones
+// turn single pages instead (landing-walkthrough-flip).
 export function LandingWalkthroughMotion() {
   const { locale } = useI18n();
   useEffect(() => {

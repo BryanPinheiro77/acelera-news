@@ -15,6 +15,10 @@ import (
 // Handler exposes only consent actions, never edition preparation or sending.
 // The global limiter is bounded memory and complements durable address/day caps.
 func Handler(s *Service, origin string) http.Handler {
+	// Browsers send the bare origin; SITE_URL may end in a slash.
+	if canonical, err := siteOrigin(origin); err == nil {
+		origin = canonical
+	}
 	var mu sync.Mutex
 	window := time.Now()
 	requests := 0

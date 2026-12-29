@@ -79,11 +79,36 @@ func TestLookupClassifiesByMostSpecificEntry(t *testing.T) {
 		{"https://devblogs.microsoft.com/visualstudio/release/", primary, "microsoft.com", "Microsoft"},
 		{"https://www.gov.br/anpd/pt-br/assuntos/noticias/x", primary, "www.gov.br", "ANPD"},
 		{"https://apnews.com/article/tech-x", outlet, "apnews.com", ""},
+		// v5 newsrooms, on article URLs rather than their listings.
+		{"https://www.positivotecnologia.com.br/positivo-tecnologia-apresenta-linha-de-notebooks-pensados-para-simplificar-a-rotina-dos-usuarios-mexicanos/", primary, "positivotecnologia.com.br", "Positivo Tecnologia"},
+		{"https://www.uber.com/us/en/newsroom/youber-2026/", primary, "uber.com", "Uber"},
+		{"https://waymo.com/blog/2026/12/2026-year-in-review/", primary, "waymo.com", "Waymo"},
+		{"https://www.crowdstrike.com/en-us/press-releases/crowdstrike-named-market-shaper-gartner-emerging-market-quadrant-ai-trism-services", primary, "crowdstrike.com", "CrowdStrike"},
+		{"https://www.paloaltonetworks.com/company/press/2026/palo-alto-networks-to-acquire-clutch-security", primary, "paloaltonetworks.com", "Palo Alto Networks"},
+		{"https://www.gov.br/anatel/pt-br/assuntos/noticias/x", primary, "www.gov.br", "Anatel"},
 	}
 	for _, tc := range cases {
 		got, ok := Lookup(tc.url)
 		if !ok || got.Tier != tc.tier || got.Domain != tc.domain || got.Subject != tc.subject {
 			t.Fatalf("%s: got %+v ok=%v", tc.url, got, ok)
+		}
+	}
+}
+
+// v5 entries stay scoped: other paths and subdomains of these sites do not
+// speak for the company.
+func TestCompanyNewsroomsStayScoped(t *testing.T) {
+	for _, url := range []string{
+		"https://www.uber.com/us/en/ride/",
+		"https://www.crowdstrike.com/en-us/platform/",
+		"https://www.paloaltonetworks.com/cyberpedia/what-is-a-firewall",
+		"https://www.totvs.com/produtos/",
+		"https://loja.positivotecnologia.com.br/notebook",
+		"https://www.gov.br/anatel/pt-br/regulado/",
+		"https://waymo.com/careers/",
+	} {
+		if got, ok := Lookup(url); ok {
+			t.Fatalf("%s admitted as %+v", url, got)
 		}
 	}
 }

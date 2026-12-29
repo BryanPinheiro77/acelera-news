@@ -45,13 +45,15 @@ type Client struct {
 	// Newsletter ranking remains a separate private offline gate. Existing
 	// qualification/production constructors do not activate this new use.
 	newsletterRanking bool
-	apiKey            string
-	endpoint          string
-	http              http.Client
-	fetchTarget       func(string) bool
-	prices            *providerbudget.PriceBook
-	budget            attemptLedger
-	runID             string
+	// Article writing (ADR 0058) is likewise a separate gate.
+	articleWriting bool
+	apiKey         string
+	endpoint       string
+	http           http.Client
+	fetchTarget    func(string) bool
+	prices         *providerbudget.PriceBook
+	budget         attemptLedger
+	runID          string
 }
 
 // New returns a disabled client. Supplying a key does not authorize spending.
@@ -96,21 +98,34 @@ func (c *Client) Search(ctx context.Context, query string, count int) ([]Result,
 	if err := c.post(ctx, "search", "/v1/tools/search", request, &response); err != nil {
 		return nil, err
 	}
-	if response.Results == nil || len(*response.Results) > count {
+	if response.Results == nil {
 		return nil, &Failure{Code: "invalid_response"}
 	}
-	results := make([]Result, 0, len(*response.Results))
+	// Results are untrusted web listings. One unusable entry (a plain-HTTP or
+	// non-ASCII address, a missing title, an oversized snippet) is skipped
+	// while others are usable, rather than failing the search: rejecting the whole response failed the
+	// same query identically on every retry (issue #194). Only the first count
+	// results are considered, whatever the provider returns.
+	listed := *response.Results
+	if len(listed) > count {
+		listed = listed[:count]
+	}
+	results := make([]Result, 0, len(listed))
 	seen := map[string]bool{}
-	for _, result := range *response.Results {
+	for _, result := range listed {
 		canonical, ok := candidateURL(result.URL)
-		if !ok || !bounded(result.Title, 500, true) || !bounded(result.Snippet, 2000, false) {
-			return nil, &Failure{Code: "invalid_response"}
+		if !ok || !bounded(result.Title, 500, true) || !bounded(result.Snippet, 2000, false) || seen[canonical] {
+			continue
 		}
 		result.URL = canonical
-		if !seen[canonical] {
-			results = append(results, result)
-			seen[canonical] = true
-		}
+		results = append(results, result)
+		seen[canonical] = true
+	}
+	// Results that are all unusable are a broken response, not an empty
+	// search: treating them as "nothing found" would let a story be credited
+	// to its outlet while the search service misbehaves (ADR 0057).
+	if len(listed) > 0 && len(results) == 0 {
+		return nil, &Failure{Code: "invalid_response"}
 	}
 	return results, nil
 }
@@ -208,7 +223,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	defer dispatchCancel()
 	req = req.WithContext(dispatchContext)
 	client := c.http
-	client.Timeout = 15 * time.Second
+	client.Timeout = transportTimeout
 	// Never forward authentication across a provider redirect, even same-origin.
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	response, err := client.Do(req)
@@ -222,11 +237,12 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 	if response.StatusCode != http.StatusOK {
 		outcome = "failed"
 		code := "provider_error"
+		var cause error
 		switch response.StatusCode {
 		case 401:
-			code = "authentication"
+			code, cause = "authentication", providerbudget.ErrAccount
 		case 402:
-			code = "balance"
+			code, cause = "balance", providerbudget.ErrAccount
 		case 403:
 			code = "access_denied"
 		case 404:
@@ -234,7 +250,7 @@ func (c *Client) post(ctx context.Context, operation, path string, input, output
 		case 429:
 			code = "rate_limited"
 		}
-		return &Failure{Code: code, Retryable: response.StatusCode == 408 || response.StatusCode == 429 || response.StatusCode >= 500 && response.StatusCode <= 599}
+		return &Failure{Code: code, cause: cause, Retryable: response.StatusCode == 408 || response.StatusCode == 429 || response.StatusCode >= 500 && response.StatusCode <= 599}
 	}
 	payload, err := io.ReadAll(io.LimitReader(response.Body, maxBodyBytes+1))
 	if err != nil {

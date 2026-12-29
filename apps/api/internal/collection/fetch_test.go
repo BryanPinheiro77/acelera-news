@@ -241,3 +241,27 @@ func TestTrailingBylineKeepsOrdinaryText(t *testing.T) {
 		}
 	}
 }
+
+// Archive-sized official feeds keep only recent, dated items (ADR 0059).
+func TestParseDropsItemsOlderThanTheSourceAge(t *testing.T) {
+	now := time.Date(2026, 12, 23, 0, 0, 0, 0, time.UTC)
+	rss := `<rss version="2.0"><channel>
+<item><guid>new</guid><title>Recent announcement</title><link>https://openai.com/index/recent/</link><pubDate>Mon, 21 Dec 2026 12:00:00 GMT</pubDate></item>
+<item><guid>old</guid><title>Archive post</title><link>https://openai.com/index/archive/</link><pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate></item>
+<item><guid>undated</guid><title>Undated post</title><link>https://openai.com/index/undated/</link></item>
+</channel></rss>`
+	openai, err := sources.Find("openai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch, err := Parse([]byte(rss), openai, now)
+	if err != nil || len(batch.Items) != 1 || batch.Items[0].Title != "Recent announcement" || batch.Filtered != 2 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+	// Sources without an age bound keep undated and old items.
+	tecnoblog, _ := sources.Find("tecnoblog")
+	rss = `<rss version="2.0"><channel><item><guid>o</guid><title>Old</title><link>https://tecnoblog.net/noticias/old/</link><pubDate>Tue, 01 Dec 2020 12:00:00 GMT</pubDate></item></channel></rss>`
+	if batch, err = Parse([]byte(rss), tecnoblog, now); err != nil || len(batch.Items) != 1 {
+		t.Fatalf("batch=%+v err=%v", batch, err)
+	}
+}

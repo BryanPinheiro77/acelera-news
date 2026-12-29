@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
@@ -14,15 +15,15 @@ import (
 
 func TestDiscoveryQueryCursorAndLegacyBoundary(t *testing.T) {
 	called := 0
-	find := func(ctx context.Context, limit int, before int64, filter articles.Filter) ([]articles.Article, error) {
+	find := func(ctx context.Context, limit int, before articles.Position, filter articles.Filter) ([]articles.Article, error) {
 		called++
 		if limit != 3 || !filter.Matches(articles.Classification{Type: articles.ContentPaper, Topics: []articles.Topic{articles.TopicSecurity}}) {
 			t.Fatal("incorrect query")
 		}
-		if before == 0 {
+		if before.ID == 0 {
 			return []articles.Article{{ID: 9, ContentType: articles.ContentPaper}, {ID: 7, ContentType: articles.ContentPaper}, {ID: 6, ContentType: articles.ContentPaper}}, nil
 		}
-		if before != 7 {
+		if before.ID != 7 {
 			t.Fatal("wrong boundary", before)
 		}
 		return nil, nil
@@ -57,17 +58,62 @@ func TestDiscoveryQueryCursorAndLegacyBoundary(t *testing.T) {
 	}
 }
 
+// Clients opt in to the date order (ADR 0063); its cursors carry the emitted
+// date and are not interchangeable with ID-order cursors.
+func TestDiscoveryDateOrderIsNegotiated(t *testing.T) {
+	at := time.Date(2026, 12, 22, 10, 0, 0, 0, time.UTC)
+	var seen []articles.Position
+	find := func(_ context.Context, _ int, before articles.Position, filter articles.Filter) ([]articles.Article, error) {
+		seen = append(seen, before)
+		item := articles.Article{ID: 9, ContentType: articles.ContentNews}
+		if filter.OrderedByDate() {
+			item.FeedAt = &at
+		}
+		return []articles.Article{item, item}, nil
+	}
+	handler := NewHandler(nil, nil, nil, find)
+	get := func(query string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		handler.ServeHTTP(response, httptest.NewRequest("GET", "/v1/articles?"+query, nil))
+		return response
+	}
+	var page struct {
+		Items []map[string]any `json:"items"`
+		Next  string           `json:"next_cursor"`
+	}
+	dated := get("area=news&order=date&limit=1")
+	if dated.Code != 200 || json.Unmarshal(dated.Body.Bytes(), &page) != nil || page.Items[0]["feed_at"] != "2026-12-22T10:00:00Z" {
+		t.Fatal("date order response", dated.Code, dated.Body.String())
+	}
+	if response := get("area=news&order=date&limit=1&cursor=" + page.Next); response.Code != 200 || !seen[1].At.Equal(at) || seen[1].ID != 9 {
+		t.Fatal("date cursor", response.Code, seen)
+	}
+	for _, query := range []string{"area=news&limit=1&cursor=" + page.Next, "area=news&order=id", "area=news&order=date&order=date", "area=news&order="} {
+		if response := get(query); response.Code != 400 {
+			t.Fatal("bad order query accepted", query, response.Code)
+		}
+	}
+	page.Items = nil
+	plain := get("area=news&limit=1")
+	if plain.Code != 200 || json.Unmarshal(plain.Body.Bytes(), &page) != nil || page.Items[0]["feed_at"] != nil {
+		t.Fatal("ID order leaked feed_at", plain.Body.String())
+	}
+	if response := get("area=news&order=date&cursor=" + page.Next); response.Code != 400 {
+		t.Fatal("ID cursor accepted in date order", response.Code)
+	}
+}
+
 func TestFeedLanguageIsOptInAndIndependentOfDiscoveryCursor(t *testing.T) {
 	filter, err := articles.AreaFilter("papers", []string{"security"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	cursor := articles.EncodeCursor(filter, 7)
+	cursor := articles.EncodeCursor(filter, articles.Position{ID: 7})
 	calls := 0
-	localized := func(_ context.Context, limit int, before int64, got articles.Filter, locale readinglanguage.Locale) ([]articles.Article, error) {
+	localized := func(_ context.Context, limit int, before articles.Position, got articles.Filter, locale readinglanguage.Locale) ([]articles.Article, error) {
 		calls++
-		if limit != 21 || before != 7 || articles.EncodeCursor(got, before) != cursor || locale != "es" {
-			t.Fatalf("unexpected localized query: %d, %d, %v, %s", limit, before, got, locale)
+		if limit != 21 || before.ID != 7 || articles.EncodeCursor(got, before) != cursor || locale != "es" {
+			t.Fatalf("unexpected localized query: %d, %+v, %v, %s", limit, before, got, locale)
 		}
 		return []articles.Article{}, nil
 	}
@@ -101,7 +147,7 @@ func TestFeedLanguageIsOptInAndIndependentOfDiscoveryCursor(t *testing.T) {
 // Issue #110: q narrows discovery, binds the cursor and is validated in Go.
 func TestSearchQueryRoutesToDiscoveryAndIsBounded(t *testing.T) {
 	var got []articles.Filter
-	find := func(_ context.Context, _ int, _ int64, filter articles.Filter) ([]articles.Article, error) {
+	find := func(_ context.Context, _ int, _ articles.Position, filter articles.Filter) ([]articles.Article, error) {
 		got = append(got, filter)
 		return []articles.Article{{ID: 9}}, nil
 	}
@@ -116,7 +162,7 @@ func TestSearchQueryRoutesToDiscoveryAndIsBounded(t *testing.T) {
 		t.Fatal("search not applied", response.Code, response.Body.String(), got)
 	}
 	plain, _ := articles.AreaFilter("news", nil)
-	if strings.Contains(response.Body.String(), articles.EncodeCursor(plain, 9)) {
+	if strings.Contains(response.Body.String(), articles.EncodeCursor(plain, articles.Position{ID: 9})) {
 		t.Fatal("search cursor not bound to the query")
 	}
 	for _, query := range []string{"?q=a", "?q=%2B%2B", "?q=" + strings.Repeat("x", 101), "?q=um+dois+tres+quatro+cinco+seis+sete", "?q=go&q=pg"} {

@@ -3,6 +3,7 @@
 import { useLayoutEffect, useRef, useState, type Ref } from "react";
 import { ArticleRow } from "@/components/article-feed";
 import { useI18n } from "./i18n-provider";
+import { languageName } from "@/lib/i18n/language-names";
 import { SiteHeader } from "@/components/site-header";
 import { selectPreviewText, type PreviewArticle, type PreviewChoice } from "@/lib/preview-reading";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
@@ -66,7 +67,7 @@ function PreviewPublications({ items, listRef, topicLabel }: {
 }) {
   const { locale, messages: m } = useI18n();
   const [choices, setChoices] = useState<Record<number, PreviewChoice>>({});
-  const names = new Intl.DisplayNames([locale], { type: "language" });
+  const name = (code: string) => languageName(locale, code) ?? m.unknown;
   const autonyms = { "pt-BR": "Português (Brasil)", en: "English", es: "Español" };
 
   return <ul ref={listRef} className="article-list">{items.map((article) => {
@@ -80,14 +81,14 @@ function PreviewPublications({ items, listRef, topicLabel }: {
           event.currentTarget.open = false;
           event.currentTarget.querySelector("summary")?.focus();
         }}>
-          <summary aria-label={`${m.readingLanguage}: ${names.of(display.language)}`}>{m.readingLanguage}: {names.of(display.language)}<ChevronDownIcon aria-hidden="true" /></summary>
+          <summary aria-label={`${m.readingLanguage}: ${name(display.language)}`}>{m.readingLanguage}: {name(display.language)}<ChevronDownIcon aria-hidden="true" /></summary>
           <div className="article-language-options" role="group" aria-label={m.readingLanguage}>
-            <p className="article-meta">{m.originalLanguage}: {names.of(article.original_language)}</p>
+            <p className="article-meta">{m.originalLanguage}: {name(article.original_language)}</p>
             {(["platform", "original", ...locales] as const).map((option) => <button key={option} type="button" aria-pressed={choice === option} lang={option === "platform" || option === "original" ? locale : option} onClick={(event) => {
               setChoices((current) => ({ ...current, [article.id]: option }));
               const details = event.currentTarget.closest("details");
               if (details) { details.open = false; details.querySelector("summary")?.focus(); }
-            }}>{option === "platform" ? `${m.usePlatformLanguage} (${names.of(locale)})` : option === "original" ? m.viewOriginal : autonyms[option]}</button>)}
+            }}>{option === "platform" ? `${m.usePlatformLanguage} (${name(locale)})` : option === "original" ? m.viewOriginal : autonyms[option]}</button>)}
           </div>
         </details>
         <p className="article-reading-status">{display.demonstrationTranslation ? m.demoTranslation : m.originalReading}</p>

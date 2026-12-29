@@ -1,6 +1,7 @@
 package evidenceretrieval
 
 import (
+	"context"
 	"errors"
 	"net/url"
 	"path"
@@ -47,7 +48,11 @@ func targetFor(project, raw string) (sources.EvidenceTarget, error) {
 // trackingParams are query parameters that only record how a reader arrived;
 // they never select a different document.
 var trackingParams = map[string]bool{"ref": true, "source": true, "src": true, "fbclid": true, "gclid": true,
-	"mc_cid": true, "mc_eid": true, "topicpagesponsorship": true, "nav": true, "cmpid": true, "sc_channel": true}
+	"mc_cid": true, "mc_eid": true, "topicpagesponsorship": true, "nav": true, "cmpid": true, "sc_channel": true,
+	// Seen on registry pages returned by search (2026-12-22): share and
+	// campaign markers, and Cloudflare challenge tokens.
+	"status": true, "link_source": true, "taid": true, "ref_src": true, "smid": true, "ocid": true, "guccounter": true,
+	"__cf_chl_tk": true, "__cf_chl_rt_tk": true, "__cf_chl_f_tk": true}
 
 // canonicalWebURL applies the same strict shape as release documents: HTTPS,
 // no credentials, port or percent-encoded path, and an unambiguous path.
@@ -86,4 +91,66 @@ func canonicalWebURL(raw string) (string, error) {
 	u.Host = strings.ToLower(u.Host)
 	u.Fragment, u.RawFragment = "", ""
 	return u.String(), nil
+}
+
+// maxStoryRedirects bounds the redirects one story read may follow.
+const maxStoryRedirects = 2
+
+// fetchStory reads a story page (ADR 0058). It follows at most two redirects,
+// only to the story's own host and the hosts its source declares, each
+// fetched under the same rules; Location is never followed anywhere else.
+// After a redirect the page must carry the story's title, so a redirect to
+// another article or an index page is refused.
+func fetchStory(ctx context.Context, f directFetcher, rawURL, title string) (directDocument, error) {
+	current, err := canonicalWebURL(rawURL)
+	if err != nil {
+		return directDocument{}, ErrLocation
+	}
+	start, err := url.Parse(current)
+	if err != nil {
+		return directDocument{}, ErrLocation
+	}
+	allowed := sources.StoryHosts(start.Hostname())
+	for hop := 0; ; hop++ {
+		doc, err := f.fetch(ctx, StoryProject, current)
+		var redirect redirectError
+		if !errors.As(err, &redirect) {
+			if err == nil && hop > 0 && !carriesTitle(doc, title) {
+				return directDocument{}, errResponse
+			}
+			return doc, err
+		}
+		next, ok := storyRedirect(current, redirect.location, allowed)
+		if !ok || hop == maxStoryRedirects {
+			return directDocument{}, err
+		}
+		current = next
+	}
+}
+
+// storyRedirect resolves location against current and accepts it only on an
+// allowed host, in canonical form.
+func storyRedirect(current, location string, allowed []string) (string, bool) {
+	base, err := url.Parse(current)
+	if err != nil || location == "" {
+		return "", false
+	}
+	next, err := base.Parse(location)
+	if err != nil {
+		return "", false
+	}
+	resolved, err := canonicalWebURL(next.String())
+	if err != nil {
+		return "", false
+	}
+	u, err := url.Parse(resolved)
+	if err != nil || resolved == current {
+		return "", false
+	}
+	for _, host := range allowed {
+		if u.Hostname() == host {
+			return resolved, true
+		}
+	}
+	return "", false
 }

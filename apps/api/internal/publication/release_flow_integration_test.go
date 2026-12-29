@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -37,6 +38,7 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		name, verdict, status, reason, excerpt string
 		calls                                  int
 		blockBudget, denyArticle, expired      bool
+		accountRefused                         bool
 		expiresDuringRights                    bool
 		changeAfterAssessment                  string
 		applyErr                               error
@@ -47,6 +49,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 		{name: "insufficient", verdict: "insufficient", status: "published", reason: "partial_summary", excerpt: releaseTitle, calls: 2},
 		{name: "contradicted", verdict: "contradicted", status: "withheld", reason: "contradictory_evidence", excerpt: releaseTitle + " " + conflictingSummary, calls: 2},
 		{name: "budget denied", blockBudget: true, status: "withheld", reason: "budget_exhausted"},
+		// An exhausted provider balance or rejected key is not the article's
+		// fault: it stops the round without spending an attempt (issue #224).
+		{name: "provider account refused", accountRefused: true, status: "withheld", reason: "budget_exhausted"},
 		{name: "source denied", denyArticle: true, status: "withheld", reason: "retrieval_failure"},
 		{name: "expired evidence", expired: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
 		{name: "expires during rights check", expiresDuringRights: true, status: "withheld", reason: "retrieval_failure", excerpt: releaseTitle, calls: 1},
@@ -113,6 +118,9 @@ func TestSyntheticOfficialReleaseFlow(t *testing.T) {
 						capture.Input.Title == candidate.Title && capture.Input.Summary == candidate.Summary
 				},
 				Extract: func(ctx context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+					if test.accountRefused {
+						return verification.Extraction{}, fmt.Errorf("synthetic balance refusal: %w", providerbudget.ErrAccount)
+					}
 					snapshot, err := input.SnapshotID()
 					must(t, err)
 					body, err := call(ctx, "extract", func() any {
@@ -380,5 +388,44 @@ func assertReleaseFeed(t *testing.T, handler http.Handler, expected ...int64) {
 	}
 	if !slices.Equal(ids, expected) {
 		t.Fatalf("feed articles = %v, want %v", ids, expected)
+	}
+}
+
+// extraction-v5: a story the model says is not mainly about technology is
+// withheld for good as out_of_scope, without retrieval or assessment.
+func TestObservedCheckWithholdsStoriesOutsideTechnology(t *testing.T) {
+	s, ctx, id, _ := fixture(t)
+	const attempt = "out-of-scope-check"
+	policy := evidenceretrieval.Policy{RunID: "synthetic-scope-run", MaxAge: time.Minute,
+		AllowsExcerpt: func(sources.EvidenceTarget, string) bool { return true }}
+	versions := verificationhistory.Versions{ExtractionPrompt: "synthetic-extract", AssessmentPrompt: "synthetic-assess", Model: "synthetic-model"}
+	services := CheckServices{
+		AllowsArticle: func(verificationhistory.Capture) bool { return true },
+		Extract: func(_ context.Context, input verification.ExtractionInput) (verification.Extraction, error) {
+			snapshot, err := input.SnapshotID()
+			must(t, err)
+			encoded, err := verification.EncodeExtraction(verification.Extraction{ContractVersion: verification.ExtractionVersion, ContentSnapshot: snapshot,
+				Claims: []verification.Claim{{ID: "title", Field: "title", End: len(input.Title), Kind: verification.KindGeneralFact},
+					{ID: "summary", Field: "summary", End: len(input.Summary), Kind: verification.KindGeneralFact}},
+				Classification: verification.Classification{Type: "news", Topics: []string{}, Technology: false}}, input)
+			must(t, err)
+			return verification.DecodeExtraction(bytes.NewReader(encoded), input)
+		},
+		Retrieve: func(context.Context, verificationhistory.Capture, []verification.Claim) ([]CheckEvidence, error) {
+			t.Error("out-of-scope story reached retrieval")
+			return nil, ErrInvalid
+		},
+		Assess: func(context.Context, verification.Request) (verification.Assessment, error) {
+			t.Error("out-of-scope story reached assessment")
+			return verification.Assessment{}, ErrInvalid
+		},
+	}
+	_, err := s.RunObservedCheck(ctx, attempt, id, versions, policy, services)
+	must(t, err)
+	var outcome, reason, status string
+	must(t, s.pool.QueryRow(ctx, "SELECT policy_outcome,reason FROM verification_results WHERE attempt_id=$1", attempt).Scan(&outcome, &reason))
+	must(t, s.pool.QueryRow(ctx, "SELECT publication_status FROM articles WHERE id=$1", id).Scan(&status))
+	if outcome != "withheld" || reason != "out_of_scope" || status != "withheld" {
+		t.Fatalf("got %s/%s, article %s", outcome, reason, status)
 	}
 }

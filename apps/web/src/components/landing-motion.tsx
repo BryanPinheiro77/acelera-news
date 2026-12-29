@@ -22,6 +22,10 @@ const lightVariant: Partial<Record<Variant, Variant>> = { wipe: "fade", "wipe-x"
 
 function variantOf(element: HTMLElement, light: boolean): Variant {
   const chosen = pickVariant(element);
+  // A block that would slide in past the right edge of the page (a full-width
+  // block on phones) widens the page while it moves, so the page can be
+  // dragged sideways; it slides in from the left instead.
+  if (chosen === "slide-right" && element.getBoundingClientRect().right + 56 > document.documentElement.clientWidth) return "slide-left";
   return light ? lightVariant[chosen] ?? chosen : chosen;
 }
 
@@ -47,7 +51,8 @@ export function LandingMotion() {
     const motions = new Map<HTMLElement, { animation: Animation; target: "shown" | "hidden" }>();
     const oneShots = new Set<Animation>();
     const observed = new Set<HTMLElement>();
-    // Blocks already on screen at load still play their entrance once.
+    // Blocks the reader has seen; text already on screen at load never hides
+    // to replay an entrance, which read as a flash after hydration.
     const seen = new WeakSet<HTMLElement>();
     // Blocks currently above the fold. A jump (anchor link, fast fling) can move
     // one straight below without an intersection change, so scroll rechecks them.
@@ -95,7 +100,7 @@ export function LandingMotion() {
       animation.onfinish = () => {
         if (motions.get(element) !== motion) return;
         motions.delete(element);
-        if (motion.target === "hidden") element.setAttribute("data-reveal-pending", "");
+        if (motion.target === "hidden" && scrolling && armable(element.getBoundingClientRect().top)) element.setAttribute("data-reveal-pending", "");
         animation.cancel();
       };
     }
@@ -135,29 +140,74 @@ export function LandingMotion() {
           if (first) compose(element);
           continue;
         }
-        if (first && !element.hasAttribute("data-reveal-pending") && motionAllowed()) element.setAttribute("data-reveal-pending", "");
         if (entry.isIntersecting) above.delete(element);
         if (entry.isIntersecting) drive(element, true, element.matches(cascade) ? Math.min(order++, 5) * milliseconds("--dur-stagger") : 0);
         // Only a block that sinks back below the fold rewinds; one scrolled past upwards stays.
-        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) { above.delete(element); drive(element, false); }
+        // Below the trigger band. A seen block rewinds only once it is entirely
+        // below the viewport; while part of it still shows, scrolling rechecks
+        // it. Text painted on screen at load and not yet seen stays as it is.
+        else if (entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? window.innerHeight - inset)) {
+          if (entry.boundingClientRect.top >= window.innerHeight) { above.delete(element); if (seen.has(element)) drive(element, false); }
+          else if (seen.has(element)) above.add(element);
+        }
         // Scrolled past without being seen (a jump downwards): never leave it hidden above.
         else { above.add(element); if (element.hasAttribute("data-reveal-pending")) showNow(element); }
       }
     }, { threshold: 0, rootMargin: `-${inset}px 0px -${inset}px 0px` }); }
     let observer = createObserver();
+    // A block waits hidden only while the reader is scrolling and it is close
+    // below the screen (within half a viewport). At rest nothing off screen is
+    // hidden, so print, full-page captures and tools that jump instead of
+    // scrolling never see blank sections. Scroll events run before the frame
+    // paints, so a block is hidden before it can show; when scrolling stops, a
+    // block still below the screen is shown again and one peeking into the
+    // bottom edge plays its entrance.
+    const reach = new Set<HTMLElement>();
+    let scrolling = false;
+    let idleTimer = 0;
+    function armable(top: number) { return top >= window.innerHeight && top < window.innerHeight * 1.5; }
+    function canWait(element: HTMLElement) {
+      return element.hasAttribute("data-landing-reveal") && !preference.matches && !motions.has(element) && !element.contains(document.activeElement);
+    }
+    const reaching = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!(entry.target instanceof HTMLElement)) continue;
+        if (!entry.isIntersecting) { reach.delete(entry.target); continue; }
+        reach.add(entry.target);
+        // Reached during a scroll: it is still below the screen, so waiting now cannot flash.
+        if (scrolling && motionAllowed() && canWait(entry.target) && armable(entry.target.getBoundingClientRect().top)) entry.target.setAttribute("data-reveal-pending", "");
+      }
+    }, { threshold: 0, rootMargin: "0px 0px 50% 0px" });
+    function arm() {
+      if (!motionAllowed()) return;
+      for (const element of reach) if (canWait(element) && armable(element.getBoundingClientRect().top)) element.setAttribute("data-reveal-pending", "");
+    }
+    function settle() {
+      idleTimer = 0; scrolling = false;
+      for (const element of observed) {
+        if (!element.hasAttribute("data-reveal-pending") || motions.has(element)) continue;
+        if (element.getBoundingClientRect().top >= window.innerHeight) element.removeAttribute("data-reveal-pending");
+        else drive(element, true);
+      }
+    }
     function recheckAbove() {
       aboveFrame = 0;
-      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight - inset) { above.delete(element); drive(element, false); }
+      // Rewind only text that is no longer visible at all.
+      for (const element of above) if (element.getBoundingClientRect().top >= window.innerHeight) { above.delete(element); drive(element, false); }
     }
-    function scrolled() { if (above.size && !aboveFrame) aboveFrame = requestAnimationFrame(recheckAbove); }
+    function scrolled() {
+      scrolling = true;
+      arm();
+      clearTimeout(idleTimer); idleTimer = window.setTimeout(settle, 200);
+      if (above.size && !aboveFrame) aboveFrame = requestAnimationFrame(recheckAbove);
+    }
     const selector = "[data-landing-reveal], [data-landing-watch]";
     function register(element: HTMLElement) {
       if (observed.has(element)) return;
       observed.add(element);
-      // Only below-fold blocks wait. Initially visible content never depends on
-      // an observer callback, and reduced motion always keeps content visible.
-      if (element.hasAttribute("data-landing-reveal") && element.getBoundingClientRect().top >= window.innerHeight - inset && !preference.matches) element.setAttribute("data-reveal-pending", "");
+      // Nothing waits at load: blocks wait only while the reader scrolls.
       observer.observe(element);
+      reaching.observe(element);
     }
     function visit(node: HTMLElement, action: (element: HTMLElement) => void) {
       if (node.matches(selector)) action(node);
@@ -170,7 +220,7 @@ export function LandingMotion() {
     const additions = new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.removedNodes) if (node instanceof HTMLElement) visit(node, (element) => {
-          observer.unobserve(element); observed.delete(element);
+          observer.unobserve(element); reaching.unobserve(element); reach.delete(element); observed.delete(element);
           stop(element);
           element.removeAttribute("data-reveal-pending"); element.removeAttribute("data-landing-visible");
         });
@@ -222,7 +272,8 @@ export function LandingMotion() {
     return () => {
       cancelAnimationFrame(aboveFrame);
       window.removeEventListener("scroll", scrolled);
-      additions.disconnect(); observer.disconnect(); showPending();
+      clearTimeout(idleTimer);
+      additions.disconnect(); observer.disconnect(); reaching.disconnect(); showPending();
       root.removeAttribute("data-page-hidden"); root.removeAttribute("data-landing-motion");
       for (const element of observed) element.removeAttribute("data-landing-visible");
       preference.removeEventListener("change", preferenceChanged);

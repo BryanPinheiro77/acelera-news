@@ -12,7 +12,7 @@ import (
 	"unicode/utf8"
 )
 
-const ExtractionVersion = "extraction-v4"
+const ExtractionVersion = "extraction-v5"
 
 //go:embed extraction.schema.json
 var ExtractionSchema string
@@ -35,10 +35,13 @@ type Extraction struct {
 
 // Classification is the model's reading of what the story is and which topics
 // it covers. Go checks only its shape here; the articles package validates the
-// vocabulary before storing it. It never affects verification or publication.
+// vocabulary before storing it. Technology false withholds the story as out of
+// scope before any evidence is retrieved (extraction-v5); type and topics never
+// affect verification or publication.
 type Classification struct {
-	Type   string   `json:"type"`
-	Topics []string `json:"topics"`
+	Type       string   `json:"type"`
+	Topics     []string `json:"topics"`
+	Technology bool     `json:"technology"`
 }
 
 const maxClassificationTopics = 3
@@ -89,7 +92,7 @@ func DecodeExtraction(reader io.Reader, input ExtractionInput) (Extraction, erro
 	if err := json.Unmarshal(body, &wire); err != nil || wire.Version != ExtractionVersion || wire.Snapshot != snapshot || len(wire.Claims) < 1 || len(wire.Claims) > 12 {
 		return Extraction{}, errors.New("invalid extraction version, snapshot or claims")
 	}
-	if err := exactKeys(wire.Classification, "type", "topics"); err != nil {
+	if err := exactKeys(wire.Classification, "type", "topics", "technology"); err != nil {
 		return Extraction{}, errors.New("invalid extraction classification")
 	}
 	var classification Classification
@@ -175,10 +178,12 @@ func EncodeExtraction(e Extraction, input ExtractionInput) ([]byte, error) {
 		}
 		claims = append(claims, wireClaim{c.ID, c.Field, text[c.Start:c.End], c.Kind, c.Subject})
 	}
-	// Test fixtures that predate classification encode a plain news story.
+	// Test fixtures that predate classification encode a plain technology
+	// news story.
 	classification := e.Classification
 	if classification.Type == "" {
 		classification.Type = "news"
+		classification.Technology = true
 	}
 	if classification.Topics == nil {
 		classification.Topics = []string{}

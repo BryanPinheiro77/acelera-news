@@ -44,7 +44,9 @@ func TestOfflinePolicyCases(t *testing.T) {
 	}
 }
 
-func TestUnadmittedSecondaryAndRepeatedEvidenceDoNotQualify(t *testing.T) {
+func TestUnadmittedOtherSubjectAndOneOutletEvidence(t *testing.T) {
+	// broad-tech-evidence-v2 (ADR 0055): one trusted outlet is enough, repeated
+	// citations of it still count once.
 	for _, mode := range []string{"unadmitted", "secondary", "repeated-secondary", "other-subject"} {
 		t.Run(mode, func(t *testing.T) {
 			r, a := fixture(t)
@@ -60,7 +62,14 @@ func TestUnadmittedSecondaryAndRepeatedEvidenceDoNotQualify(t *testing.T) {
 				a.Claims[0].Citations = append(a.Claims[0].Citations, a.Claims[0].Citations[0])
 			}
 			a.SnapshotID, _ = SnapshotID(r)
-			if got := Evaluate(r, a); got.Outcome != "withheld" || got.Reason != "insufficient_evidence" {
+			got := Evaluate(r, a)
+			if mode == "secondary" || mode == "repeated-secondary" {
+				if got.Outcome != "eligible" {
+					t.Fatalf("one trusted outlet: got %+v", got)
+				}
+				return
+			}
+			if got.Outcome != "withheld" || got.Reason != "insufficient_evidence" {
 				t.Fatalf("got %+v", got)
 			}
 		})
@@ -78,11 +87,11 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 	}{
 		{"subject fact from its primary source", KindSubjectFact, "synthetic  VENDOR", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"subject fact from two independent outlets", KindSubjectFact, "Synthetic vendor", "", twoOutlets, true},
-		{"subject fact from one outlet", KindSubjectFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"subject fact from one outlet", KindSubjectFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, true},
 		{"attributed statement from the party", KindAttributed, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"attributed statement from outlets", KindAttributed, "Synthetic vendor", "", twoOutlets, false},
 		{"security advisory", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{tier(e, TierSecurityAuthority, "advisories.invalid")} }, true},
-		{"security from one outlet", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"security from one outlet", KindSecurity, "", "Synthetic vendor fixes a vulnerability in version 2.", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, true},
 		{"security incident from two outlets", KindSecurity, "", "Synthetic vendor confirms a breach of customer data.", twoOutlets, true},
 		{"security incident from two outlets without a security term", KindSecurity, "", "", twoOutlets, false},
 		{"security from the vendor", KindSecurity, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
@@ -98,26 +107,26 @@ func TestEvidenceRulesByClaimKind(t *testing.T) {
 			second := outlet(e, "outlet.invalid")
 			second.ID, second.Text, second.URL = "second", e.Text+" Independent wording.", "https://news.outlet.invalid/document"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
-		}, false},
+		}, true},
 		{"general fact from one syndicated text", KindGeneralFact, "", "", func(e Evidence) []Evidence {
 			second := outlet(e, "second-outlet.invalid")
 			second.ID = "second"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
-		}, false},
+		}, true},
 		{"research from a vendor", KindResearch, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, false},
 		{"general fact from two outlets", KindGeneralFact, "", "", twoOutlets, true},
-		{"general fact from one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, false},
+		{"general fact from one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence { return []Evidence{outlet(e, "outlet.invalid")} }, true},
 		{"general fact from two pages of one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence {
 			second := outlet(e, "outlet.invalid")
 			second.ID, second.URL = "copy", "https://outlet.invalid/copy"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
-		}, false},
+		}, true},
 		{"general fact from the subject", KindGeneralFact, "Synthetic vendor", "", func(e Evidence) []Evidence { return []Evidence{e} }, true},
 		{"general fact from an unadmitted page and one outlet", KindGeneralFact, "", "", func(e Evidence) []Evidence {
 			second := unadmitted(e)
 			second.ID, second.URL = "copy", "https://unlisted.invalid/copy"
 			return []Evidence{outlet(e, "outlet.invalid"), second}
-		}, false},
+		}, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

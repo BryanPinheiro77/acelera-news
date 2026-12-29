@@ -1,6 +1,7 @@
 package arxiv
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -108,6 +109,26 @@ func TestRejectMalformedOrUnselectedEntries(t *testing.T) {
 		if _, err := Parse(body, fixtureNow); err == nil {
 			t.Fatal("invalid feed accepted")
 		}
+	}
+}
+
+// A full announcement (arXiv's 2,000-entry ceiling with real-sized
+// abstracts) is larger than 2 MiB and must still be accepted (#134).
+func TestParseAcceptsAFullAnnouncement(t *testing.T) {
+	var entries strings.Builder
+	abstract := "Abstract: " + strings.Repeat("A fictional abstract for isolated tests. ", 45)
+	for n := range MaxEntries {
+		id := fmt.Sprintf("2612.%05d", n+1)
+		entry := strings.ReplaceAll(fixtureEntry, "2612.00001", id)
+		entries.WriteString(strings.Replace(entry, "Abstract: A fictional abstract for isolated tests.", abstract, 1))
+	}
+	body := fixtureFeed(entries.String())
+	if len(body) <= 4<<20 {
+		t.Fatalf("fixture is only %d bytes", len(body))
+	}
+	batch, err := Parse(body, fixtureNow)
+	if err != nil || len(batch.Items) != MaxEntries || batch.Rejected != 0 {
+		t.Fatalf("%d items, %d rejected, %v", len(batch.Items), batch.Rejected, err)
 	}
 }
 

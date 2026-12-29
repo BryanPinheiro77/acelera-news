@@ -5,12 +5,15 @@ package reading
 import (
 	"context"
 	"errors"
+	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
 )
 
 var ErrPreference = errors.New("invalid reading preference")
@@ -32,6 +35,31 @@ type Service struct {
 	Load              func(context.Context, int64) (articles.PublishedReading, error)
 	Admit             func(string, string, readinglanguage.Scope) readinglanguage.Permissions
 	LookupTranslation func(context.Context, readinglanguage.TranslationKey) (*TranslationRecord, error)
+	// LoadBody reads a stored AI-written body (ADR 0058) for an exact story
+	// version and language. Optional: without it, or on failure, the page
+	// shows the summary.
+	LoadBody func(ctx context.Context, articleID int64, version int, language string) (*articlebody.Body, error)
+	// BodyPending reports whether a body in language is still expected
+	// (articlebody.Store.Pending); nil means never.
+	BodyPending func(ctx context.Context, articleID int64, language string) (bool, error)
+}
+
+// Body is the AI-written retelling of a news story, in DisplayLanguage's
+// locale. Sources are the pages it was written from, the story first.
+// Body is an AI-written text: a news retelling (ADR 0058) or, for papers and
+// advisories, an explanation whose paragraphs carry their part (ADR 0064).
+type Body struct {
+	Kind       string       `json:"kind"`
+	Language   string       `json:"language"`
+	Paragraphs []string     `json:"paragraphs"`
+	Sections   []int        `json:"sections,omitempty"`
+	Sources    []BodySource `json:"sources"`
+}
+
+type BodySource struct {
+	URL  string `json:"url"`
+	Name string `json:"name"`
+	Role string `json:"role"`
 }
 
 type Document struct {
@@ -57,6 +85,40 @@ type Document struct {
 	Content           *Text                           `json:"content"`
 	// PartialSummary: the summary holds only verified sentences (ADR 0042).
 	PartialSummary bool `json:"partial_summary,omitempty"`
+	// PeerReviewed: the paper's source publishes only peer-reviewed papers.
+	PeerReviewed bool `json:"peer_reviewed,omitempty"`
+	// Confirmation: "confirmed", "reported" or "official" for news (ADR 0057, 0059).
+	Confirmation string `json:"confirmation,omitempty"`
+	// Advisory is CISA's public catalog record for a KEV entry, in English.
+	Advisory *Advisory `json:"advisory,omitempty"`
+	// Body is present for news with a stored body in the displayed language.
+	Body *Body `json:"body,omitempty"`
+	// BodyPending names the kind of body ("news", "paper" or "advisory")
+	// still expected in that language when none exists yet.
+	BodyPending string `json:"body_pending,omitempty"`
+	// AlsoIn lists other sources' reports of the same story (ADR 0067).
+	AlsoIn []articles.AlsoIn `json:"also_in,omitempty"`
+	// ContentType and Topics are the current classification, which the
+	// reader uses to list related publications (issue #215).
+	ContentType articles.ContentType `json:"content_type,omitempty"`
+	Topics      []articles.Topic     `json:"topics,omitempty"`
+}
+
+// Advisory shows a KEV record in full; NVDURL links the CVE's own page.
+type Advisory struct {
+	CVEID          string   `json:"cve_id"`
+	Vendor         string   `json:"vendor"`
+	Product        string   `json:"product"`
+	Name           string   `json:"name"`
+	DateAdded      string   `json:"date_added"`
+	Description    string   `json:"description"`
+	ForensicTriage string   `json:"forensic_triage"`
+	RequiredAction string   `json:"required_action"`
+	DueDate        string   `json:"due_date"`
+	RansomwareUse  string   `json:"ransomware_use"`
+	Notes          string   `json:"notes"`
+	CWEs           []string `json:"cwes"`
+	NVDURL         string   `json:"nvd_url"`
 }
 
 type Research struct {
@@ -120,11 +182,23 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 			}
 		}
 	}
-	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL,
+	document := Document{ID: item.ID, SourceName: item.SourceName, OriginalURL: item.URL, PeerReviewed: sources.PeerReviewed(item.SourceID), Confirmation: item.Confirmation, AlsoIn: item.AlsoIn,
+		ContentType: item.ContentType, Topics: item.Topics,
 		OriginalLanguage: item.Language, Author: item.Author, Published: item.Published, Updated: item.Updated,
 		ContentVersion: item.Snapshot.ContentVersion, Scope: item.Snapshot.Scope, Status: plan.Status, Reason: plan.Reason,
 		TargetLanguage: plan.TargetLanguage, DisplayLanguage: plan.DisplayLanguage, OriginalAvailable: plan.OriginalAvailable, PartialSummary: item.PartialSummary,
 		TranslationKind: plan.TranslationKind}
+	// The catalog record follows the same read permission as the summary: a
+	// revoked source exposes none of it.
+	if a := item.Advisory; a != nil && permissions.ReadOriginal {
+		cwes := a.CWEs
+		if cwes == nil {
+			cwes = []string{}
+		}
+		document.Advisory = &Advisory{CVEID: a.CVEID, Vendor: a.Vendor, Product: a.Product, Name: a.Name, DateAdded: a.DateAdded,
+			Description: a.Description, ForensicTriage: a.ForensicTriage, RequiredAction: a.RequiredAction, DueDate: a.DueDate, RansomwareUse: a.RansomwareUse, Notes: a.Notes, CWEs: cwes,
+			NVDURL: "https://nvd.nist.gov/vuln/detail/" + a.CVEID}
+	}
 	if plan.OriginalAvailable {
 		document.OriginalTitle = item.Title
 	}
@@ -145,8 +219,85 @@ func (s Service) Read(ctx context.Context, id int64, platform, choice string) (D
 		copy := *record.Text
 		document.Content = &copy
 	}
+	if permissions.ReadOriginal && s.LoadBody != nil && sources.AllowsArticleBody(item.SourceID) {
+		language := ""
+		switch {
+		case document.Content != nil:
+			language = bodyLanguage(plan.DisplayLanguage)
+		case plan.OriginalAvailable && plan.TargetLanguage != "":
+			// The body is written in the target language, not translated, so
+			// it reads before the title/summary translation is ready; the
+			// title stays in the original language.
+			language = bodyLanguage(plan.TargetLanguage)
+		}
+		document.Body = s.body(ctx, item, language)
+		if document.Body == nil && language != "" && s.BodyPending != nil {
+			// A failed lookup only omits the notice.
+			if pending, err := s.BodyPending(ctx, item.ID, language); err == nil && pending {
+				document.BodyPending = bodyKind(item)
+			}
+		}
+	}
 
 	return document, nil
+}
+
+// bodyLanguage maps a display language to the locale bodies are written in.
+func bodyLanguage(display string) string {
+	switch lower := strings.ToLower(display); {
+	case strings.HasPrefix(lower, "pt"):
+		return "pt-BR"
+	case lower == "en" || strings.HasPrefix(lower, "en-"):
+		return "en"
+	case lower == "es" || strings.HasPrefix(lower, "es-"):
+		return "es"
+	}
+	return ""
+}
+
+// body degrades to none on any failure: the summary still reads correctly.
+func (s Service) body(ctx context.Context, item articles.PublishedReading, language string) *Body {
+	if language == "" {
+		return nil
+	}
+	stored, err := s.LoadBody(ctx, item.ID, int(item.Snapshot.ContentVersion), language)
+	if err != nil || stored == nil || len(stored.Paragraphs) == 0 || len(stored.Sources) == 0 || stored.Kind != bodyKind(item) ||
+		(stored.Kind != articlebody.KindNews && len(stored.Sections) != len(stored.Paragraphs)) {
+		return nil
+	}
+	body := &Body{Kind: stored.Kind, Language: language, Paragraphs: append([]string(nil), stored.Paragraphs...),
+		Sections: append([]int(nil), stored.Sections...)}
+	credited := map[string]bool{}
+	for _, source := range stored.Sources {
+		u, err := url.Parse(source.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			return nil
+		}
+		// An SBC paper is read from its record page's PDF, so the record and
+		// the paper share a URL: credit it once, under its first role.
+		if credited[source.URL] {
+			continue
+		}
+		credited[source.URL] = true
+		name := strings.TrimPrefix(u.Hostname(), "www.")
+		if source.Role == articlebody.RoleOriginal || source.Role == articlebody.RoleRecord || source.Role == articlebody.RolePaper {
+			name = item.SourceName
+		}
+		body.Sources = append(body.Sources, BodySource{URL: source.URL, Name: name, Role: source.Role})
+	}
+	return body
+}
+
+// bodyKind is the text an item gets: an explanation for papers and KEV
+// advisories, a retelling for news.
+func bodyKind(item articles.PublishedReading) string {
+	switch {
+	case item.Advisory != nil:
+		return articlebody.KindAdvisory
+	case item.Research != nil || sources.IsSBC(item.SourceID):
+		return articlebody.KindPaper
+	}
+	return articlebody.KindNews
 }
 
 func validText(text *Text) bool {

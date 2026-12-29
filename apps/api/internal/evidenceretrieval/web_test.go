@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -29,7 +30,7 @@ func webFixture(t *testing.T, pages map[string]string, search func(string) []Sea
 
 func webFixtureWithDNS(t *testing.T, pages map[string]string, search func(string) []SearchResult, address string) (WebRetriever, *[]string) {
 	t.Helper()
-	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid", "www.infoq.com"}
+	hosts := []string{"go.dev", "arstechnica.com", "bleepingcomputer.com", "unlisted.invalid", "www.infoq.com", "deepmind.google", "blog.google"}
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -149,6 +150,54 @@ func TestWebRetrieverRefusesPrivateDestinationsAndReportsNoEvidence(t *testing.T
 	}
 }
 
+func TestWebRetrieverBoundsFetchAttemptsNotDocuments(t *testing.T) {
+	// Twenty admitted links: the first pages carry no passage about the story
+	// and the rest are missing. Neither kind may extend the fetch bound.
+	var story strings.Builder
+	pages := map[string]string{}
+	story.WriteString("<html><body><article>")
+	for i := range 20 {
+		link := "https://go.dev/doc/note" + strconv.Itoa(i)
+		if i < 3 {
+			pages[link] = "<html><body><p>Unrelated gardening advice.</p></body></html>"
+		}
+		story.WriteString(`<a href="` + link + `">note</a>`)
+	}
+	story.WriteString("</article></body></html>")
+	pages["https://www.infoq.com/news/go127/"] = story.String()
+	r, fetched := webFixture(t, pages, func(string) []SearchResult { return nil })
+	if _, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims); !errors.Is(err, ErrNoEvidence) {
+		t.Fatal(err)
+	}
+	if len(*fetched) != 1+maxWebFetches {
+		t.Fatalf("fetched %d pages, want the story and %d candidates: %v", len(*fetched), maxWebFetches, *fetched)
+	}
+}
+
+func TestWebRetrieverRanksSearchHitsAfterDroppedListingLinks(t *testing.T) {
+	// The story links only section listings, which are dropped; the search
+	// hits must still be ranked so the best slug comes before the bound.
+	var story strings.Builder
+	story.WriteString("<html><body><article>")
+	for i := range 20 {
+		story.WriteString(`<a href="https://go.dev/doc/section` + strconv.Itoa(i) + `/">section</a>`)
+	}
+	story.WriteString("</article></body></html>")
+	var hits []SearchResult
+	for i := range 14 {
+		hits = append(hits, SearchResult{URL: "https://go.dev/doc/note" + strconv.Itoa(i)})
+	}
+	hits = append(hits, SearchResult{URL: "https://go.dev/doc/go1.27"})
+	r, _ := webFixture(t, map[string]string{
+		"https://www.infoq.com/news/go127/": story.String(),
+		"https://go.dev/doc/go1.27":         releasePage,
+	}, func(string) []SearchResult { return hits })
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://www.infoq.com/news/go127/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+}
+
 func TestWebRetrieverPropagatesSearchFailureAndCancellation(t *testing.T) {
 	failure := errors.New("synthetic search failure")
 	r := NewWebRetriever(func(context.Context, string, int) ([]SearchResult, error) { return nil, failure })
@@ -247,7 +296,15 @@ func TestTrackingParametersAreDroppedButContentQueriesRefused(t *testing.T) {
 	if err != nil || got != "https://docs.gitlab.com/releases/19/gitlab-19-6-released/" {
 		t.Fatal(got, err)
 	}
-	for _, raw := range []string{"https://www.cve.org/CVERecord?id=CVE-2026-1", "https://go.dev/doc/?utm_source=x&page=2", "https://go.dev/doc/%2e%2e/"} {
+	// Share markers and Cloudflare challenge tokens seen on AP News results.
+	for _, raw := range []string{"https://apnews.com/article/chips-export-controls-c9e2?status=none",
+		"https://apnews.com/article/nadella-ai-44c3?link_source=ta_thread_link&taid=6b28&utm_medium=social",
+		"https://apnews.com/article/chips-export-controls-c9e2?__cf_chl_tk=CpxNVJa6pg1nw"} {
+		if got, err := canonicalWebURL(raw); err != nil || strings.Contains(got, "?") {
+			t.Fatalf("%s: %q %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{"https://www.cve.org/CVERecord?id=CVE-2026-1", "https://go.dev/doc/?utm_source=x&page=2", "https://go.dev/doc/%2e%2e/", "https://apnews.com/article/x?status=none&p=2"} {
 		if _, err := canonicalWebURL(raw); err == nil {
 			t.Fatalf("accepted %s", raw)
 		}
@@ -329,5 +386,32 @@ func TestPageTextSurvivesHiddenVoidElements(t *testing.T) {
 	got := pageText("text/html", `<p>Before</p><img aria-hidden="true" src="x"><input hidden><p>The release shipped.</p>`)
 	if got != "Before The release shipped." {
 		t.Fatalf("%q", got)
+	}
+}
+
+// A story's publisher includes the hosts its pages redirect to: a DeepMind
+// story cannot be confirmed by blog.google, from links or search, while an
+// independent page still counts.
+func TestWebRetrieverExcludesThePublishersRedirectDomains(t *testing.T) {
+	story := `<html><body><article><p>The Golang team shipped Go 1.27,
+<a href="https://blog.google/models/go127/">as announced</a>.</p></article></body></html>`
+	r, fetched := webFixture(t, map[string]string{
+		"https://deepmind.google/blog/go127/": story,
+		"https://blog.google/models/go127/":   releasePage,
+		"https://go.dev/doc/go1.27":           releasePage,
+	}, func(string) []SearchResult {
+		return []SearchResult{{URL: "https://blog.google/models/go127/"}, {URL: "https://go.dev/doc/go1.27"}}
+	})
+	docs, err := r.Retrieve(t.Context(), webPolicy(), "Golang releases Go 1.27", "", "https://deepmind.google/blog/go127/", webClaims)
+	if err != nil || len(docs) != 1 || docs[0].Domain != "go.dev" {
+		t.Fatalf("docs=%+v err=%v", docs, err)
+	}
+	for _, url := range *fetched {
+		if strings.Contains(url, "blog.google") {
+			t.Fatal("fetched the publisher's own redirect domain as evidence")
+		}
+	}
+	if got := publisherDomains("https://deepmind.google/blog/x/"); !got["deepmind.google"] || !got["blog.google"] || len(got) != 2 {
+		t.Fatalf("publisher domains %v", got)
 	}
 }

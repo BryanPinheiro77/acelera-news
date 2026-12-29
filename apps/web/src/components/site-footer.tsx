@@ -15,7 +15,7 @@ export async function SiteFooter({ surface = "project" }: { surface?: "project" 
       { label: m.news, href: "/feed" },
       { label: m.papers, href: "/papers" },
       { label: m.newsletter, href: "/newsletter" },
-      ...(surface === "feed" ? [{ label: m.about, href: "/" }] : []),
+      { label: m.about, href: "/about" },
     ] },
     { title: m.footerProject, links: [
       { label: "GitHub", href: repository, external: true },
