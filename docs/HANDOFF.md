@@ -43,9 +43,9 @@ OpenReview stay in #132 for later.
 
 ## Accounts, first two slices — issue #17 / PR #69
 
-ADR 0023 records the agreed design. Migration 025 and the private Go accounts
+ADR 0023 records the agreed design. Migration 036 and the private Go accounts
 API implement email-first registration, verification, Argon2id credentials and
-opaque PostgreSQL sessions. Migration 026 adds single-use password recovery
+opaque PostgreSQL sessions. Migration 037 adds single-use password recovery
 codes. A reset revokes all sessions, while a signed-in change requires the
 current password and rotates the current session without extending its absolute
 deadline. Both operations invalidate previous recovery codes. Login issuance
