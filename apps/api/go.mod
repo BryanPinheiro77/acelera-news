@@ -6,6 +6,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/klippa-app/go-pdfium v1.22.0
 	github.com/tetratelabs/wazero v1.12.0
+	golang.org/x/crypto v0.61.0
 	golang.org/x/net v0.65.0
 	golang.org/x/text v0.45.0
 )

@@ -17,6 +17,10 @@ type store struct {
 
 // Policy transactions serialize consent, reservations and erasure, never network
 // calls. A reservation is already unknown before crossing the mail boundary.
+// storeLock serializes every newsletter write, including erasures that run in
+// an account-deletion transaction.
+const storeLock = `SELECT pg_advisory_xact_lock(7192046170)`
+
 func (s *store) transaction(ctx context.Context, fn func(context.Context, pgx.Tx) error) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -32,7 +36,7 @@ func (s *store) transaction(ctx context.Context, fn func(context.Context, pgx.Tx
 		defer cancel()
 		_ = tx.Rollback(cleanup)
 	}()
-	if _, err = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(7192046170)`); err != nil {
+	if _, err = tx.Exec(ctx, storeLock); err != nil {
 		return database.WithContextCause(ctx, ErrUnavailable)
 	}
 	if err = fn(ctx, tx); err != nil {
@@ -177,6 +181,33 @@ func (s *store) unsubscribe(ctx context.Context, token string) error {
 		}
 		return nil
 	})
+}
+
+// erase cancels the subscription of an address, pending or active, and erases its
+// mailbox and confirmation credential. It runs in the same serialized transaction
+// as every other consent change. An address that never subscribed is not an error.
+func (s *store) erase(ctx context.Context, raw string) error {
+	if s == nil || s.pool == nil || len(s.secret) < 32 {
+		return ErrDisabled
+	}
+	email, err := NormalizeEmail(raw)
+	if err != nil {
+		// An address that cannot pass subscription validation never subscribed.
+		return nil
+	}
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		return s.eraseIn(ctx, tx, email)
+	})
+}
+
+// eraseIn cancels the subscription for a normalized address inside tx. A
+// caller's transaction must take the store lock first, as transaction does.
+func (s *store) eraseIn(ctx context.Context, tx pgx.Tx, email string) error {
+	_, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions SET email=NULL,state='canceled',generation=generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() WHERE recipient_key=$1 AND state IN ('pending','active')`, recipientKey(s.secret, email))
+	if err != nil {
+		return ErrUnavailable
+	}
+	return nil
 }
 
 // complete is compare-and-set and deliberately cannot requeue uncertain sends.

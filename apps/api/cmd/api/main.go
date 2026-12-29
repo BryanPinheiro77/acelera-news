@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/accounts"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/admin"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articlebody"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
@@ -77,6 +78,8 @@ func run() error {
 		return err
 	}
 	mux := http.NewServeMux()
+	// Erasure stays unavailable (fail closed) until the newsletter secret is configured.
+	mux.Handle("/v1/accounts/", accounts.New(pool, nil).WithNewsletter(newsletter).Handler())
 	metricsSources := hostmetrics.Sources{Proc: "/proc", Disk: "/", ContainersDir: os.Getenv("HOST_METRICS_DIR")}
 	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
 		view, err := admin.ReadOverview(ctx, pool)

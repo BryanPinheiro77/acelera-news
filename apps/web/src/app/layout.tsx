@@ -2,6 +2,8 @@ import { ReadingPreferencesProvider } from "@/components/reading-preferences";
 import { ReleaseWatcher } from "@/components/release-watcher";
 import type { Metadata } from "next";
 import { getI18n } from "@/lib/i18n/server";
+import { accountOrigin } from "@/lib/account-origin";
+import { AccountAccessProvider } from "@/components/account-menu";
 import { I18nProvider } from "@/components/i18n-provider";
 import "@fontsource/archivo/500.css";
 import "@fontsource/archivo/600.css";
@@ -33,7 +35,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <I18nProvider locale={locale} messages={messages}>
           <a className="skip-link" href="#main-content">{messages.skip}</a>
-          <ReadingPreferencesProvider>{children}</ReadingPreferencesProvider>
+          <AccountAccessProvider enabled={Boolean(accountOrigin())}>
+            <ReadingPreferencesProvider>{children}</ReadingPreferencesProvider>
+          </AccountAccessProvider>
           <ReleaseWatcher />
         </I18nProvider>
       </body>

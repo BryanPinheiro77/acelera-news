@@ -1,0 +1,71 @@
+.main {
+  width: min(100%, 30rem);
+  margin: 3rem auto 4rem;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 0;
+}
+
+.form + .form {
+  border-top: 1px solid var(--line);
+}
+
+.form label {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.form input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.form button {
+  justify-self: start;
+}
+
+.recovery {
+  border-block: 1px solid var(--line);
+}
+
+.recovery summary {
+  padding-block: 1rem;
+  cursor: pointer;
+}
+
+.choice {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  margin-bottom: 0.4rem;
+}
+
+.form .choice label,
+.form .confirm {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.form .choice input,
+.form .confirm input {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
