@@ -135,16 +135,24 @@ services:
         # Dumps hold subscriber emails and account password hashes: owner only.
         umask 077
         chmod 600 /backups/acelera-*.dump 2>/dev/null || true
+        # Dump at start and then daily (hourly retries after a failure). Prune
+        # every hour, whether or not the dump worked, so no dump outlives 7
+        # days (10019 minutes plus at most one hour) while this service runs.
+        next=0
         while true; do
-          file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump
-          if pg_dump --format=custom --file="$$file"; then
-            find /backups -name 'acelera-*.dump' -mtime +6 -delete
-            sleep 86400
-          else
-            echo "backup failed; retrying in one hour" >&2
-            rm -f "$$file"
-            sleep 3600
+          find /backups -name 'acelera-*.dump' -mmin +10019 -delete
+          now=$$(date +%s)
+          if [ "$$now" -ge "$$next" ]; then
+            file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump
+            if pg_dump --format=custom --file="$$file"; then
+              next=$$((now + 86400))
+            else
+              echo "backup failed; retrying in one hour" >&2
+              rm -f "$$file"
+              next=$$((now + 3600))
+            fi
           fi
+          sleep 3600
         done
     depends_on:
       postgres: { condition: service_healthy }
