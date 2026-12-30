@@ -38,7 +38,7 @@ jobs:
           fi
       - name: Install Go and workflow analyzers
         run: |
-          go install honnef.co/go/tools/cmd/staticcheck@v0.7.0
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
           go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
           go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
           go env GOPATH | sed 's|$|/bin|' >> "$GITHUB_PATH"
@@ -57,7 +57,15 @@ jobs:
       - run: go mod verify
       - run: go vet ./...
       - run: staticcheck -checks 'SA*,U1000' ./...
-      - run: govulncheck ./...
+      # govulncheck v1.11.0 cannot type-check Go 1.27 sources (generic
+      # methods), so scan the built commands instead; binary mode still
+      # reports only vulnerable symbols present in each binary.
+      - name: Scan built commands for known vulnerabilities
+        run: |
+          go build -o "$RUNNER_TEMP/bin/" ./cmd/...
+          for binary in "$RUNNER_TEMP"/bin/*; do
+            govulncheck -mode binary "$binary"
+          done
       - name: Race tests and Go coverage
         run: |
           go test -race -coverprofile="$RUNNER_TEMP/go-coverage.out" ./...
