@@ -411,8 +411,10 @@ Accepted with Bryan on 2026-12-30.
   restarts, and a shared address (NAT) shares a bucket.
 - New passwords (registration, reset and change) are checked against Have I Been
   Pwned's range API with k-anonymity: only the first five hex characters of the
-  SHA-1 leave the server, with response padding. A match answers 422 and the
-  interface asks for another password. The check has a 2-second timeout and
+  SHA-1 leave the server, with response padding. The check runs only after the
+  session and current password, or the code, have been validated, so a request
+  that fails authentication answers 401 and never calls it. A match answers 422
+  and the interface asks for another password. The check has a 2-second timeout and
   fails open, so an outage of the service never blocks an account; the length
   rule still applies. Sign-in does not call it.
 - The API deletes, once an hour, expired verification and reset codes, account
@@ -422,8 +424,13 @@ Accepted with Bryan on 2026-12-30.
 - Argon2id uses 64 MiB, 2 iterations and parallelism 1. Measured on the
   production VPS: 19 MiB/t=2 26 ms, 46 MiB/t=1 37 ms, 64 MiB/t=2 81 ms,
   64 MiB/t=3 118 ms, 128 MiB/t=2 185 ms per hash. Earlier hashes upgrade at the
-  next sign-in. The existing four hashing slots bound concurrent memory to about
-  256 MiB.
+  next sign-in. The four hashing slots allow four derivations at once: about
+  256 MiB at the current cost, and up to about 512 MiB if four stored hashes use
+  the largest accepted cost (128 MiB). These figures are arithmetic from the
+  parameters, not a measured or enforced limit on process memory.
+- The interface does not state how long to wait after a 429: the email routes
+  refill one request every 10 minutes, so it asks the reader to wait a few
+  minutes.
 - Alternatives considered: limits in PostgreSQL (survive restarts and replicas,
   but add writes per attempt and store addresses) and limits at the proxy (Caddy
   has no built-in rate limiter). For breached passwords, a local list (no network
