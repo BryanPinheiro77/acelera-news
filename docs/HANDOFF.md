@@ -1,3 +1,15 @@
+## Account safeguards — #235 (2026-12-30)
+
+Per-client limits now run in Go memory (`internal/platform/clientlimit`, shared
+with the public API): registration and reset requests allow 3, then one every
+10 minutes; sign-in, code redemption, password changes and deletion allow 10 a
+minute. New passwords are checked against HIBP's range API and refused with 422
+on a match; the check fails open after 2 s. The API purges expired codes,
+outbox rows and sessions hourly. Argon2id moved to 64 MiB, t=2 (81 ms on the
+VPS); older hashes upgrade at sign-in. ADR 0023 records the measurements and
+alternatives. Still before registration opens: #229, the privacy policy for
+accounts and HIBP, and a production test that Bryan approves.
+
 ## Account email outbox — #234 (2026-12-30)
 
 Bryan chose asynchronous delivery from PostgreSQL (ADR 0069), a check against
