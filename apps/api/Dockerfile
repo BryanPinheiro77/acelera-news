@@ -1,6 +1,6 @@
 # Builds the API, worker, migration, withdrawal and read-only pipeline report
 # commands, and the worker's isolated PDF reader (ADR 0065), into one small image. The command is chosen by the Compose service, so all share one release.
-FROM golang:1.26-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download

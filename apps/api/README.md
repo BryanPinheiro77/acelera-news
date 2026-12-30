@@ -74,7 +74,7 @@ original. Go applies current source rights and exact translation identity in
 a read-only snapshot. GET never starts translation work. See
 [ADR 0024](../../docs/decisions/0024-translated-feed-projection.md) for details.
 
-Go modular monolith. Requires Go 1.26+ and the dedicated PostgreSQL database.
+Go modular monolith. Requires Go 1.27+ and the dedicated PostgreSQL database.
 Business behavior lives in sources, collection and articles; command packages
 compose those modules. No scheduler, AI calls, translation or login is enabled.
 

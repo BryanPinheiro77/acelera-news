@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://github.com/BryanPinheiro77/acelera-news/actions/workflows/ci.yml"><img src="https://github.com/BryanPinheiro77/acelera-news/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI on main"></a>
-  <a href="apps/api/go.mod"><img src="https://img.shields.io/badge/Go-1.26-00ADD8?logo=go&logoColor=white" alt="Go 1.26"></a>
+  <a href="apps/api/go.mod"><img src="https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white" alt="Go 1.27"></a>
   <a href="apps/web/package.json"><img src="https://img.shields.io/badge/Next.js-16-111111?logo=nextdotjs&logoColor=white" alt="Next.js 16"></a>
   <a href="compose.yaml"><img src="https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white" alt="PostgreSQL 18"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-65d8c6" alt="MIT license"></a>
@@ -78,7 +78,7 @@ The browser never receives database or provider credentials. Original source lin
 
 ## Run locally
 
-Use Go 1.26.12 or later, Node.js 24 LTS, npm, Make and Docker with Compose. If Docker runs through Colima on macOS, start Colima first. Use a dedicated database for this project.
+Use Go 1.27.5 or later, Node.js 26 LTS, npm, Make and Docker with Compose. If Docker runs through Colima on macOS, start Colima first. Use a dedicated database for this project.
 
 ### 1. Prepare the environment
 
