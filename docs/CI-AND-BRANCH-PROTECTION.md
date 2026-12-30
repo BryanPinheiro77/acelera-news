@@ -29,7 +29,7 @@ test, separate from validation in Safari on a physical device.
 
 ### Run the browser suite locally
 
-Use Node.js 24 and the Go version from `apps/api/go.mod`. Start Docker or Colima
+Use Node.js 26 and the Go version from `apps/api/go.mod`. Start Docker or Colima
 and run from the repository root:
 
 ```sh
