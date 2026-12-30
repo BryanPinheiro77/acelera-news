@@ -19,7 +19,8 @@ type passwordCost struct {
 	threads    uint8
 }
 
-var currentPasswordCost = passwordCost{memory: 19 * 1024, iterations: 2, threads: 1}
+// 64 MiB and two passes: 81 ms per hash on the VPS (1 vCPU), measured 2026-12-30 (#235).
+var currentPasswordCost = passwordCost{memory: 64 * 1024, iterations: 2, threads: 1}
 
 func (cost passwordCost) String() string {
 	return fmt.Sprintf("m=%d,t=%d,p=%d", cost.memory, cost.iterations, cost.threads)
@@ -58,7 +59,7 @@ func parsePasswordHash(encoded string) (passwordCost, []byte, []byte, bool) {
 	// Bound stored parameters before allocating memory or running Argon2id.
 	n, err := fmt.Sscanf(params, "m=%d,t=%d,p=%d", &cost.memory, &cost.iterations, &cost.threads)
 	if err != nil || n != 3 || params != cost.String() ||
-		cost.memory < 19*1024 || cost.memory > 32*1024 ||
+		cost.memory < 19*1024 || cost.memory > 128*1024 ||
 		cost.iterations < 2 || cost.iterations > 4 ||
 		cost.threads < 1 || cost.threads > 2 {
 		return cost, nil, nil, false

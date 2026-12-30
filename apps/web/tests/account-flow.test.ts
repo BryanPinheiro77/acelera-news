@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AccountRequest, type CookieJar, changePassword, deleteAccount, login, logout, refresh, register, requestReset } from "../src/lib/account-flow.ts";
+import { type AccountRequest, type CookieJar, changePassword, deleteAccount, login, logout, refresh, register, requestReset, reset, verify } from "../src/lib/account-flow.ts";
 import { languageCookie } from "../src/lib/i18n/locales.ts";
 import { sessionCookie, type AccountCall } from "../src/lib/account-api.ts";
 
@@ -153,4 +153,14 @@ test("email requests carry the interface language", async () => {
     assert.equal(await requestReset(request, form({ email: "reader@example.test" })), "reset-sent");
     assert.deepEqual(calls.map((call) => call.data?.locale), [expected, expected]);
   }
+});
+
+// #235: Go answers 422 for a password found in known breaches.
+test("a breached password is reported as such", async () => {
+  const refused = { verify: new Response(null, { status: 422 }), "password/reset": new Response(null, { status: 422 }), "password/change": new Response(null, { status: 422 }) };
+  const { request } = harness({ origin }, refused, token);
+  const input = form({ token, password: "a long enough password", currentPassword: "current password" });
+  assert.equal(await verify(request, input), "breached");
+  assert.equal(await reset(request, input), "breached");
+  assert.equal(await changePassword(request, input), "breached");
 });

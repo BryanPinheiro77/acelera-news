@@ -5,7 +5,7 @@ import { languageCookie, resolveLocale } from "./i18n/locales.ts";
 // Account Server Action logic without Next.js request APIs, so tests can drive it
 // with plain headers, a cookie jar and a fake Go API. actions.ts supplies the real ones.
 
-export type Result = "ready" | "sent" | "verified" | "reset-sent" | "reset" | "changed" | "invalid" | "limited" | "unavailable";
+export type Result = "ready" | "sent" | "verified" | "reset-sent" | "reset" | "changed" | "invalid" | "breached" | "limited" | "unavailable";
 
 export type CookieJar = {
   get(name: string): { value: string } | undefined;
@@ -28,6 +28,7 @@ export function field(data: FormData, name: string): string {
 
 function failure(response: Response | null): Result {
   if (response?.status === 400 || response?.status === 401) return "invalid";
+  if (response?.status === 422) return "breached";
   if (response?.status === 429) return "limited";
   return "unavailable";
 }

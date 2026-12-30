@@ -3,12 +3,14 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { accountOrigin } from "@/lib/account-origin";
-import { accountAPI } from "@/lib/account-api";
+import { accountAPIFor } from "@/lib/account-api";
+import { clientAddress } from "@/lib/article-upstream";
 import * as flow from "@/lib/account-flow";
 import type { Result } from "@/lib/account-flow";
 
 async function request(): Promise<flow.AccountRequest> {
-  return { headers: await headers(), origin: accountOrigin(), cookies: await cookies(), api: accountAPI };
+  const incoming = await headers();
+  return { headers: incoming, origin: accountOrigin(), cookies: await cookies(), api: accountAPIFor(clientAddress({ headers: incoming })) };
 }
 
 export async function registerAccount(_previous: Result, data: FormData): Promise<Result> {

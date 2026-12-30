@@ -97,8 +97,7 @@ Agreed with Bryan in the discussion on #17. See implementation status below.
 - Revocation: logout deletes or revokes the server record. Password change after
   sign-in revokes the other sessions. A password reset revokes all of the user's
   sessions. A "sign out everywhere" action does the same.
-- Cleanup: no scheduler exists (#9). Purge expired sessions through an explicit
-  command or lazily on access, following the existing explicit-command pattern.
+- Cleanup: the API purges expired records once an hour (see "Launch safeguards").
 
 ### Cookie and trust boundary
 
@@ -174,9 +173,9 @@ hosting is chosen.
 ### Password handling
 
 - Argon2id through `golang.org/x/crypto` (approved as a new dependency), with a
-  unique salt for each password. Start with 19 MiB of memory, 2 iterations and
-  parallelism of 1, then benchmark on the intended hardware and follow current OWASP
-  guidance before settling the parameters.
+  unique salt for each password. The first slices used 19 MiB of memory, 2
+  iterations and parallelism of 1 (the OWASP minimum); "Launch safeguards" records
+  the measured parameters now in use.
 - Store the encoded hash with its parameters and per-password salt, so parameters
   can be raised and hashes upgraded at the next login. Validate stored cost
   parameters against bounded ranges before hashing. Upgrade a verified hash
@@ -281,7 +280,7 @@ Implementation would add numbered migrations and never edit applied ones.
 | Session fixation | Server-generated tokens, new token on login and password change |
 | CSRF | SameSite, explicit origin check in Next.js before any mutation, no cookie handling in Go, no state change on GET |
 | Access to another account's data | Owner always derived from the session in Go, ownership checks, uniform responses |
-| Credential stuffing and brute force | Throttling, uniform errors, breached-password handling to be decided |
+| Credential stuffing and brute force | Global and per-client throttling, uniform errors, breached passwords refused |
 | Account enumeration | Uniform responses (including registration and reset) and equivalent timing |
 | Email abuse (spam, sending quota) | Rate limits on every email-sending request, identical public responses |
 | Database leak | Hashed passwords, hashed session tokens |
@@ -372,9 +371,9 @@ Cross-account access (authorization):
   Go uses per-operation global minute budgets and a recipient cooldown for
   verification email. These are provisional beta limits, not a public abuse
   policy.
-- Before public registration, finalize per-client limits and expired-record
-  cleanup, verify the private API and HTTPS cookie in the deployment, and replay
-  erasures after a restore (#229). Email goes through the outbox of ADR 0069, so
+- Before public registration, verify the private API and HTTPS cookie in the
+  deployment and replay erasures after a restore (#229). Per-client limits and
+  expired-record cleanup are in place (see "Launch safeguards"). Email goes through the outbox of ADR 0069, so
   requests answer the same way and never wait on Resend, whether or not an
   email is queued.
 
@@ -393,6 +392,49 @@ Cross-account access (authorization):
   after revocation.
 - Both email flows use the same test-only sender boundary. The runtime leaves
   recovery and public registration disabled pending delivery and launch safeguards.
+
+## Launch safeguards (#235)
+
+Accepted with Bryan on 2026-12-30.
+
+- Per-client limits in Go process memory, on top of the global per-operation
+  budgets. Registration and reset requests allow a burst of 3 per client, then
+  one every 10 minutes. Sign-in, code redemption, password reset and change, and
+  deletion allow 10 a minute. An empty bucket answers 429 with `Retry-After`.
+  The client is the address Next.js forwards in `X-Acelera-Client` (taken from
+  Caddy's `X-Forwarded-For`, ADR 0038), or the TCP peer without it; IPv6 is
+  grouped by /64. The limiter is shared with the public API (#56) and tracks at
+  most 100,000 clients per bucket, so no address is stored in PostgreSQL. This
+  replaces the earlier plan of per-account and per-source throttling state in
+  PostgreSQL: one API replica runs (ADR 0038), and limits keyed by client never
+  let an attacker slow down a victim's own sign-in. Limits reset when the API
+  restarts, and a shared address (NAT) shares a bucket.
+- New passwords (registration, reset and change) are checked against Have I Been
+  Pwned's range API with k-anonymity: only the first five hex characters of the
+  SHA-1 leave the server, with response padding. The check runs only after the
+  session and current password, or the code, have been validated, so a request
+  that fails authentication answers 401 and never calls it. A match answers 422
+  and the interface asks for another password. The check has a 2-second timeout and
+  fails open, so an outage of the service never blocks an account; the length
+  rule still applies. Sign-in does not call it.
+- The API deletes, once an hour, expired verification and reset codes, account
+  email whose code expired, and sessions past their absolute expiry or 24 hours
+  idle. Every removed row had already stopped working; this bounds how long it is
+  stored, including when account email is off and no mailer runs.
+- Argon2id uses 64 MiB, 2 iterations and parallelism 1. Measured on the
+  production VPS: 19 MiB/t=2 26 ms, 46 MiB/t=1 37 ms, 64 MiB/t=2 81 ms,
+  64 MiB/t=3 118 ms, 128 MiB/t=2 185 ms per hash. Earlier hashes upgrade at the
+  next sign-in. The four hashing slots allow four derivations at once: about
+  256 MiB at the current cost, and up to about 512 MiB if four stored hashes use
+  the largest accepted cost (128 MiB). These figures are arithmetic from the
+  parameters, not a measured or enforced limit on process memory.
+- The interface does not state how long to wait after a 429: the email routes
+  refill one request every 10 minutes, so it asks the reader to wait a few
+  minutes.
+- Alternatives considered: limits in PostgreSQL (survive restarts and replicas,
+  but add writes per attempt and store addresses) and limits at the proxy (Caddy
+  has no built-in rate limiter). For breached passwords, a local list (no network
+  call, but a multi-gigabyte download to maintain) or no check.
 
 ## Consequences
 
@@ -429,7 +471,6 @@ Still open:
 
 - Replaying account erasures after a database restore (#229), before public
   registration opens. Retention itself is settled in ADR 0068.
-- Final Argon2id parameters, after benchmarking.
 - A pepper rotation plan, if a pepper is wanted later.
-- Where rate limits are enforced (#20).
-- Whether to check new passwords against known breached passwords.
+- Whether limits move out of the application if the API ever runs as more than
+  one replica.

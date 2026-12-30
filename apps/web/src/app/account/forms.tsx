@@ -41,14 +41,14 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
     input.form?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
   }, [canLogOut, canUseEmailFlows]);
 
-  const errors = { invalid: m.accountInvalid, limited: m.accountLimited, unavailable: m.accountUnavailable };
+  const errors = { invalid: m.accountInvalid, breached: m.accountPasswordBreached, limited: m.accountLimited, unavailable: m.accountUnavailable };
   const successes = {
     sent: m.accountEmailSent, verified: m.accountVerified, "reset-sent": m.accountResetEmailSent,
     reset: m.accountPasswordReset, changed: m.accountPasswordChanged,
   };
   const feedback = (state: keyof typeof errors | keyof typeof successes | "ready") => {
     if (state === "ready") return null;
-    if (state === "invalid" || state === "limited" || state === "unavailable") return <p role="alert">{errors[state]}</p>;
+    if (state === "invalid" || state === "breached" || state === "limited" || state === "unavailable") return <p role="alert">{errors[state]}</p>;
     return <p role="status">{successes[state]}</p>;
   };
 

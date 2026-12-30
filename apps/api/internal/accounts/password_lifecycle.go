@@ -64,6 +64,9 @@ func (s *Service) resetPassword(ctx context.Context, token, next string) error {
 		WHERE token_hash = $1 AND expires_at > statement_timestamp()`, hash).Scan(&id); err != nil {
 		return denyMissing(err)
 	}
+	if err := s.checkNewPassword(ctx, next); err != nil {
+		return err
+	}
 	encoded := hashPassword(next)
 	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		var accountID int64
@@ -105,6 +108,9 @@ func (s *Service) changePassword(ctx context.Context, token, current, next strin
 	}
 	if _, valid := verifyPassword(current, encoded); !valid {
 		return "", errDenied
+	}
+	if err := s.checkNewPassword(ctx, next); err != nil {
+		return "", err
 	}
 	updated := hashPassword(next)
 	replacement, replacementHash := newToken()

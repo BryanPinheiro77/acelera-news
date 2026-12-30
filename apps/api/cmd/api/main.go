@@ -89,8 +89,10 @@ func run() error {
 	if mailConfig.Enabled {
 		accountMailer = accounts.NewMailer(resend.NewProduction(mailConfig.Key, mailConfig.From), mailConfig.Secret, mailConfig.Site)
 	}
-	accountService := accounts.New(pool, accountMailer).WithNewsletter(newsletter)
+	// New passwords are checked against known breaches with k-anonymity (#235).
+	accountService := accounts.New(pool, accountMailer).WithNewsletter(newsletter).WithBreachCheck(accounts.NewPwnedPasswords())
 	go accountService.RunMailer(ctx)
+	go accountService.RunCleanup(ctx)
 	mux.Handle("/v1/accounts/", accountService.Handler())
 	metricsSources := hostmetrics.Sources{Proc: "/proc", Disk: "/", ContainersDir: os.Getenv("HOST_METRICS_DIR")}
 	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
