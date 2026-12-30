@@ -263,6 +263,25 @@ docker compose config | grep NEWSLETTER_ENABLED   # now true
 docker compose up -d api worker
 ```
 
+## 7. Account email (#234, ADR 0069)
+
+Verification and password reset email use the Resend key that the newsletter
+already uses, from an address on the verified `news` domain. On the VPS, as
+`deploy`, append the two settings without printing the secret:
+
+```sh
+cd /opt/acelera-news
+printf 'ACCOUNT_EMAIL_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+echo 'ACCOUNT_EMAIL_FROM="Acelera News <contas@news.aceleranews.com.br>"' >> .env
+docker compose up -d api
+docker compose logs --since=2m api | grep -i "account email" || echo "no warning"
+```
+
+Keep the secret stable. Changing it voids every code still waiting in the
+outbox. This alone does not open registration: the account page also needs
+`ACCOUNT_WEB_ORIGIN` on the web service, which is the separate launch step
+(ADR 0023).
+
 ## Useful commands
 
 ```sh
