@@ -45,10 +45,12 @@ Bryan chose option 1 on 2026-12-30.
 - **Objectives:** lose at most 24 hours of data (RPO); be back within one hour
   (RTO, a target that has not been measured end to end). Restoring the
   2026-12-30 dump (15 MB, from an 83 MB database) took 2 seconds.
-- **Retention:** dumps for at most 7 days and journald for 7 days. The
-  `backup` service prunes every hour, whether or not the last dump worked, and
-  deletes dumps older than 6 days and 23 hours. The limit holds while the
-  service runs; if it is stopped, pruning stops too. Hostinger snapshots are
+- **Retention:** dumps for at most 7 days and journald for 7 days. A loop
+  in the `backup` service, separate from the dump loop, deletes dumps from
+  10020 minutes old (7 days minus one hour) every 10 minutes, so neither a
+  slow nor a failing dump delays it. `pg_dump` is also cut off after 50
+  minutes. The limit holds while the service runs; if it is stopped, pruning
+  stops too. Hostinger snapshots are
   outside this limit. They are kept for whatever the plan allows, which still
   has to be confirmed in the panel. The privacy policy says that erased data
   can remain in the daily copies for up to 7 days, and names the host's

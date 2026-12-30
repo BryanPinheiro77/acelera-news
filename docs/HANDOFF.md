@@ -6,7 +6,7 @@ restore took 2 s, `migrate` from release `eab139f` accepted all 35 checksums,
 and there were no invalid constraints or indexes. The script printed only row
 counts and removed everything it created. That run used the first version of
 the script; the merged one also fails on invalid constraints or indexes, and
-CI tests it against synthetic dumps. Dumps are now owner-only and pruned hourly,
+CI tests it against synthetic dumps. Dumps are now owner-only and pruned every 10 minutes,
 so none is older than 7 days. The restore runbook turns the newsletter off and
 restores in one transaction. Synthetic tests cover a failing migration, a
 modified applied migration and a rerun. The privacy policy now says that erased

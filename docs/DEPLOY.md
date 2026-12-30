@@ -218,9 +218,10 @@ HTTP.
 
 - Hostinger snapshots cover the whole machine.
 - The `backup` service writes `backups/acelera-<UTC time>.dump` when it starts
-  (every release) and then daily, retrying hourly after a failure. Each hour it
-  deletes dumps older than 6 days and 23 hours, so none is older than 7 days
-  while the service runs. Only `deploy` can read the files.
+  (every release) and then daily, retrying hourly after a failure or a dump
+  that runs past 50 minutes. A separate loop in the same service deletes dumps
+  older than 6 days and 23 hours every 10 minutes, so none is older than 7
+  days while the service runs. Only `deploy` can read the files.
 
 Check that the newest dump restores (monthly, after a PostgreSQL major upgrade
 and after a release with a large migration). Production is not touched; the
@@ -232,17 +233,19 @@ cd /opt/acelera-news
 ./restore-check.sh                       # or ./restore-check.sh backups/<file>.dump
 ```
 
-Restore a dump (stops the app, replaces the database):
+Restore a dump (stops the app, replaces the database). Do not load `.env`
+into the shell first: an exported `NEWSLETTER_ENABLED` would override the file.
 
 ```sh
 cd /opt/acelera-news
-set -a; . ./.env; set +a
 docker compose stop web api worker
 # The dump brings back subscriptions erased after it was taken: send no email
 # (API confirmations or worker editions) until those erasures are redone.
 sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=false/' .env
-docker compose exec -T postgres pg_restore --exit-on-error --single-transaction \
-  --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+unset NEWSLETTER_ENABLED
+docker compose config | grep NEWSLETTER_ENABLED   # every line must say false
+docker compose exec -T postgres sh -c 'pg_restore --exit-on-error \
+  --single-transaction --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < backups/acelera-YYYYMMDDTHHMMSSZ.dump && docker compose up -d
 ```
 
@@ -251,8 +254,14 @@ error before retrying. After a successful restore the site is back with the
 newsletter off. Erasures done through account deletion or unsubscribe links
 after the dump's time are not recorded anywhere outside the database
 ([#229](https://github.com/BryanPinheiro77/acelera-news/issues/229)). Decide
-with Bryan before setting `NEWSLETTER_ENABLED=true` again and running
-`docker compose up -d api worker`.
+with Bryan before turning it back on, the same way:
+
+```sh
+sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=true/' .env
+unset NEWSLETTER_ENABLED
+docker compose config | grep NEWSLETTER_ENABLED   # now true
+docker compose up -d api worker
+```
 
 ## Useful commands
 
