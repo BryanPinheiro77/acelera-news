@@ -78,8 +78,20 @@ func run() error {
 		return err
 	}
 	mux := http.NewServeMux()
-	// Erasure stays unavailable (fail closed) until the newsletter secret is configured.
-	mux.Handle("/v1/accounts/", accounts.New(pool, nil).WithNewsletter(newsletter).Handler())
+	// Registration and password recovery need account email (#234); without a
+	// complete configuration they stay unavailable. Erasure of the newsletter
+	// stays unavailable (fail closed) until the newsletter secret is configured.
+	mailConfig := accounts.LoadMailConfig(os.LookupEnv)
+	if mailConfig.Warning != "" {
+		slog.Error(mailConfig.Warning)
+	}
+	var accountMailer *accounts.Mailer
+	if mailConfig.Enabled {
+		accountMailer = accounts.NewMailer(resend.NewProduction(mailConfig.Key, mailConfig.From), mailConfig.Secret, mailConfig.Site)
+	}
+	accountService := accounts.New(pool, accountMailer).WithNewsletter(newsletter)
+	go accountService.RunMailer(ctx)
+	mux.Handle("/v1/accounts/", accountService.Handler())
 	metricsSources := hostmetrics.Sources{Proc: "/proc", Disk: "/", ContainersDir: os.Getenv("HOST_METRICS_DIR")}
 	mux.Handle("/v1/admin/", admin.Handler(adminAuth, func(ctx context.Context) (admin.Overview, error) {
 		view, err := admin.ReadOverview(ctx, pool)

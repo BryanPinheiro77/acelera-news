@@ -6,10 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
-	"log/slog"
 	"net/mail"
 	"strings"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -22,21 +20,17 @@ var (
 	errDisabled = errors.New("account email delivery unavailable")
 )
 
-type Sender interface {
-	SendVerification(ctx context.Context, email, token string) error
-	SendPasswordReset(ctx context.Context, email, token string) error
-}
-
 type Service struct {
 	pool       *pgxpool.Pool
-	sender     Sender
+	mailer     *Mailer
 	newsletter NewsletterEraser
 	work       chan struct{}
 }
 
-// A nil sender disables the account email flows. The runtime has no delivery adapter.
-func New(pool *pgxpool.Pool, sender Sender) *Service {
-	return &Service{pool: pool, sender: sender, work: make(chan struct{}, 4)}
+// A nil mailer disables registration and password recovery; sign-in, password
+// change and deletion work without it.
+func New(pool *pgxpool.Pool, mailer *Mailer) *Service {
+	return &Service{pool: pool, mailer: mailer, work: make(chan struct{}, 4)}
 }
 
 func normalizedEmail(email string) (string, bool) {
@@ -95,8 +89,11 @@ func (s *Service) takeRequest(ctx context.Context, operation string, limit int) 
 	return err
 }
 
-func (s *Service) register(ctx context.Context, email string) error {
-	if s.sender == nil {
+// register queues a verification code. Whether or not the address already
+// has an account, the request does the same work and answers the same way;
+// delivery happens later, from the outbox (#234).
+func (s *Service) register(ctx context.Context, email, locale string) error {
+	if s.mailer == nil {
 		return errDisabled
 	}
 	email, ok := normalizedEmail(email)
@@ -107,29 +104,38 @@ func (s *Service) register(ctx context.Context, email string) error {
 		return err
 	}
 
-	token, hash := newToken()
+	nonce := newNonce()
+	_, hash := s.mailer.code(nonce)
 	result, err := s.pool.Exec(ctx, `
-		INSERT INTO account_email_verifications (email, token_hash, requested_at, expires_at)
-		SELECT $1, $2, statement_timestamp(), statement_timestamp() + interval '30 minutes'
-		WHERE NOT EXISTS (SELECT FROM accounts WHERE email = $1)
-		ON CONFLICT (email) DO UPDATE
-		SET token_hash = EXCLUDED.token_hash, requested_at = EXCLUDED.requested_at, expires_at = EXCLUDED.expires_at
-		WHERE account_email_verifications.requested_at <= statement_timestamp() - interval '5 minutes'`, email, hash)
+		WITH code AS (
+			INSERT INTO account_email_verifications (email, token_hash, requested_at, expires_at)
+			SELECT $1, $2, statement_timestamp(), statement_timestamp() + interval '30 minutes'
+			WHERE NOT EXISTS (SELECT FROM accounts WHERE email = $1)
+			ON CONFLICT (email) DO UPDATE
+			SET token_hash = EXCLUDED.token_hash, requested_at = EXCLUDED.requested_at, expires_at = EXCLUDED.expires_at
+			WHERE account_email_verifications.requested_at <= statement_timestamp() - interval '5 minutes'
+			RETURNING email, expires_at
+		)
+		`+queueMail, email, hash, mailVerification, mailLocale(locale), nonce)
 	if err != nil {
 		return err
 	}
 	if result.RowsAffected() == 1 {
-		sendCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		defer cancel()
-		if err := s.sender.SendVerification(sendCtx, email, token); err != nil {
-			slog.Warn("account verification delivery failed")
-		}
+		s.mailer.wake()
 	}
 	return nil
 }
 
+// queueMail follows a CTE named code that returns (email, expires_at). A
+// newer code replaces a message still waiting for the same kind and address.
+const queueMail = `INSERT INTO account_email_outbox (kind, email, locale, nonce, expires_at)
+		SELECT $3, email, $4, $5, expires_at FROM code
+		ON CONFLICT (kind, email) DO UPDATE
+		SET locale = EXCLUDED.locale, nonce = EXCLUDED.nonce, expires_at = EXCLUDED.expires_at,
+			attempts = 0, next_attempt_at = statement_timestamp(), claimed_until = NULL`
+
 func (s *Service) verifyEmail(ctx context.Context, token, password string) error {
-	if s.sender == nil {
+	if s.mailer == nil {
 		return errDisabled
 	}
 	hash, ok := tokenHash(token)
@@ -147,6 +153,9 @@ func (s *Service) verifyEmail(ctx context.Context, token, password string) error
 		), created AS (
 			INSERT INTO accounts (email) SELECT email FROM redeemed
 			ON CONFLICT (email) DO NOTHING RETURNING id
+		), unsent AS (
+			DELETE FROM account_email_outbox o USING redeemed r
+			WHERE o.kind = 'verification' AND o.email = r.email
 		)
 		INSERT INTO account_passwords (account_id, password_hash)
 		SELECT id, $2 FROM created`, hash, hashPassword(password))

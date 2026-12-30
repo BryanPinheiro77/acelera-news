@@ -44,7 +44,7 @@ func TestPasswordResetRevokesSessionsAndConsumesToken(t *testing.T) {
 	const otherEmail = "other@example.test"
 	seedAccount(t, ctx, pool, otherEmail)
 	sender := &fakeSender{}
-	s := New(pool, sender)
+	s := New(pool, mailerFor(sender))
 	handler := s.Handler()
 	signIn := func(address string) string {
 		t.Helper()
@@ -64,7 +64,11 @@ func TestPasswordResetRevokesSessionsAndConsumesToken(t *testing.T) {
 		return response.Code
 	}
 	if request(" Reader@Example.TEST ") != 202 || request("missing@example.test") != 202 ||
-		request(email) != 202 || sender.resetCalls != 1 {
+		request(email) != 202 {
+		t.Fatal("unexpected response")
+	}
+	flush(t, ctx, s)
+	if sender.resetCalls != 1 {
 		t.Fatal("unexpected response, duplicate delivery or delivery to unknown address")
 	}
 	token := sender.resetToken
@@ -136,9 +140,13 @@ func TestPasswordResetExpiryResendAndQuota(t *testing.T) {
 	pool, ctx := isolatedPool(t)
 	seedAccount(t, ctx, pool, email)
 	sender := &fakeSender{err: errors.New("synthetic sender failure")}
-	s := New(pool, sender)
-	if err := s.requestPasswordReset(ctx, email); err != nil || sender.resetCalls != 1 {
-		t.Fatal("sender failure did not preserve generic acceptance:", err)
+	s := New(pool, mailerFor(sender))
+	if err := s.requestPasswordReset(ctx, email, ""); err != nil {
+		t.Fatal(err)
+	}
+	flush(t, ctx, s)
+	if sender.resetCalls != 1 {
+		t.Fatal("sender failure did not preserve generic acceptance")
 	}
 	expired := sender.resetToken
 	if _, err := pool.Exec(ctx, `UPDATE account_password_resets
@@ -149,16 +157,24 @@ func TestPasswordResetExpiryResendAndQuota(t *testing.T) {
 	if err := s.resetPassword(ctx, expired, changedPassword); !errors.Is(err, errDenied) {
 		t.Fatal("expired code was not rejected:", err)
 	}
-	if err := s.requestPasswordReset(ctx, email); err != nil || sender.resetCalls != 2 || sender.resetToken == expired {
-		t.Fatal("reset request was not retryable:", err)
+	if err := s.requestPasswordReset(ctx, email, ""); err != nil {
+		t.Fatal(err)
+	}
+	flush(t, ctx, s)
+	if sender.resetCalls != 2 || sender.resetToken == expired {
+		t.Fatal("reset request was not retryable")
 	}
 	if _, err := pool.Exec(ctx, `UPDATE account_password_resets
 		SET requested_at = statement_timestamp() - interval '6 minutes'`); err != nil {
 		t.Fatal(err)
 	}
 	replaced := sender.resetToken
-	if err := s.requestPasswordReset(ctx, email); err != nil || sender.resetCalls != 3 {
-		t.Fatal("reset code was not replaced:", err)
+	if err := s.requestPasswordReset(ctx, email, ""); err != nil {
+		t.Fatal(err)
+	}
+	flush(t, ctx, s)
+	if sender.resetCalls != 3 {
+		t.Fatal("reset code was not replaced")
 	}
 	if err := s.resetPassword(ctx, replaced, changedPassword); !errors.Is(err, errDenied) {
 		t.Fatal("superseded code was not rejected:", err)
@@ -169,7 +185,7 @@ func TestPasswordResetExpiryResendAndQuota(t *testing.T) {
 		WHERE operation = 'password-reset-request'`); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.requestPasswordReset(ctx, email); !errors.Is(err, errLimited) || sender.resetCalls != 3 {
+	if err := s.requestPasswordReset(ctx, email, ""); !errors.Is(err, errLimited) || sender.resetCalls != 3 {
 		t.Fatal("request quota did not prevent email work:", err)
 	}
 }
@@ -178,7 +194,7 @@ func TestPasswordChangeRotatesCurrentSessionAndInvalidatesReset(t *testing.T) {
 	pool, ctx := isolatedPool(t)
 	seedAccount(t, ctx, pool, email)
 	sender := &fakeSender{}
-	s := New(pool, sender)
+	s := New(pool, mailerFor(sender))
 	current, err := s.login(ctx, email, password)
 	if err != nil {
 		t.Fatal(err)
@@ -193,9 +209,10 @@ func TestPasswordChangeRotatesCurrentSessionAndInvalidatesReset(t *testing.T) {
 		WHERE token_hash = $1 RETURNING expires_at`, tokenDigest).Scan(&expiry); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.requestPasswordReset(ctx, email); err != nil {
+	if err := s.requestPasswordReset(ctx, email, ""); err != nil {
 		t.Fatal(err)
 	}
+	flush(t, ctx, s)
 
 	// The runtime can change a password even without the email sender.
 	handler := New(pool, nil).Handler()

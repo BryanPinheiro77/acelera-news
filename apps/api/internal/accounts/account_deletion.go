@@ -89,6 +89,10 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 		if _, err := tx.Exec(ctx, `DELETE FROM account_email_verifications WHERE email = $1`, email); err != nil {
 			return err
 		}
+		// So is any account email still waiting to be sent to it.
+		if _, err := tx.Exec(ctx, `DELETE FROM account_email_outbox WHERE email = $1`, email); err != nil {
+			return err
+		}
 		result, err := tx.Exec(ctx, `DELETE FROM accounts WHERE id = $1`, accountID)
 		if err != nil {
 			return err
