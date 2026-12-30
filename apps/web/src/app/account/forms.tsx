@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { changePassword, deleteAccount, loginAccount, logoutAccount, refreshAccountSession, registerAccount, requestPasswordReset, resetPassword, verifyAccount } from "./actions";
 import styles from "./account.module.css";
@@ -22,6 +22,22 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
   useEffect(() => {
     if (email) void refreshAccountSession().catch(() => {});
   }, [email]);
+
+  // Email links carry the code in the fragment (#verify=… or #reset=…), which
+  // never reaches the server. Fill the matching field, then drop the fragment.
+  const verifyCode = useRef<HTMLInputElement>(null);
+  const resetCode = useRef<HTMLInputElement>(null);
+  const recovery = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const match = /^#(verify|reset)=([A-Za-z0-9_-]{43})$/.exec(window.location.hash);
+    if (!match) return;
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+    const input = match[1] === "reset" ? resetCode.current : verifyCode.current;
+    if (match[1] === "reset" && recovery.current) recovery.current.open = true;
+    if (!input) return;
+    input.value = match[2];
+    input.form?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
+  }, []);
 
   const errors = { invalid: m.accountInvalid, limited: m.accountLimited, unavailable: m.accountUnavailable };
   const successes = {
@@ -72,7 +88,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
       {feedback(login)}
     </form>
     {canUseEmailFlows && <>
-      <details className={styles.recovery}>
+      <details ref={recovery} className={styles.recovery}>
         <summary>{m.accountForgotPassword}</summary>
         <form className={styles.form} action={requestReset}>
           <label>{m.accountEmail}<input name="email" type="email" autoComplete="email" required maxLength={254} /></label>
@@ -80,7 +96,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
           {feedback(resetRequest)}
         </form>
         <form className={styles.form} action={completeReset}>
-          <label>{m.accountCode}<input name="token" autoComplete="one-time-code" required maxLength={43} /></label>
+          <label>{m.accountCode}<input ref={resetCode} name="token" autoComplete="one-time-code" required maxLength={43} /></label>
           <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} /></label>
           <button className="feed-button" disabled={resetting}>{m.accountResetPassword}</button>
           {feedback(reset)}
@@ -94,7 +110,7 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
       </form>
       <form className={styles.form} action={verify}>
         <h2>{m.accountVerify}</h2>
-        <label>{m.accountCode}<input name="token" autoComplete="one-time-code" required maxLength={43} /></label>
+        <label>{m.accountCode}<input ref={verifyCode} name="token" autoComplete="one-time-code" required maxLength={43} /></label>
         <label>{m.accountNewPassword}<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={1024} /></label>
         <button className="feed-button" disabled={verifying}>{m.accountVerify}</button>
         {feedback(verification)}
