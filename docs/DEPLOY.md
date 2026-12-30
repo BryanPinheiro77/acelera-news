@@ -214,11 +214,21 @@ The site no longer answers by IP. Search engines may index the site only from
 then on: `robots.txt` disallows everything while `SITE_URL` is an IP or plain
 HTTP.
 
-## 6. Backups and restore (#21)
+## 6. Backups and restore (#21, ADR 0068)
 
 - Hostinger snapshots cover the whole machine.
-- The `backup` service writes `backups/acelera-<UTC time>.dump` daily and keeps
-  seven days.
+- The `backup` service writes `backups/acelera-<UTC time>.dump` daily and on
+  each restart (every release). It keeps seven days, in files only `deploy`
+  can read.
+
+Check that the newest dump restores (monthly, after a PostgreSQL major upgrade
+and after a release with a large migration). Production is not touched; the
+script prints counts only and removes its throwaway database:
+
+```sh
+cd /opt/acelera-news
+./restore-check.sh                       # or ./restore-check.sh backups/<file>.dump
+```
 
 Restore a dump (stops the app, replaces the database):
 
@@ -228,10 +238,13 @@ set -a; . ./.env; set +a
 docker compose stop web api worker
 docker compose exec -T postgres pg_restore --clean --if-exists \
   -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backups/acelera-YYYYMMDDTHHMMSSZ.dump
-docker compose up -d
+docker compose up -d postgres caddy web api backup
 ```
 
-Test a restore once before real data matters, and after major upgrades.
+The worker stays stopped: the dump brings back newsletter subscriptions and
+accounts erased after it was taken, and the worker sends the newsletter. Redo
+those erasures first (unsubscribe requests and deletion emails received since
+the dump's time; #229 tracks automating this), then `docker compose up -d worker`.
 
 ## Useful commands
 

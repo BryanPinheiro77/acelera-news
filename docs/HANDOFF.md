@@ -1,3 +1,19 @@
+## Backup retention and restore check — #21 (2026-12-30)
+
+Bryan kept the 7-day retention (ADR 0068). `deploy/restore-check.sh` restored
+the production dump of 2026-12-30 00:08 UTC into a throwaway container. The
+restore took 2 s, `migrate` from release `eab139f` accepted all 35 checksums,
+and there were no invalid constraints or indexes. The script printed only row
+counts and removed everything it created. Dumps are now owner-only. Synthetic
+tests cover a failing migration, a modified applied migration and a rerun. The
+privacy policy now says that erased data can remain in backups for up to 7
+days.
+
+Pending:
+- #229: after a restore, redo the erasures made since the dump. Until then
+  the runbook keeps the worker stopped.
+- Confirm the Hostinger snapshot retention in the panel.
+
 ## Domain live — #130 (2026-12-22)
 
 `https://aceleranews.com.br` serves production (release `36ffc99`, which also
