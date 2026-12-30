@@ -15,6 +15,8 @@ dump=${1:-$(ls -1 backups/acelera-*.dump 2>/dev/null | tail -n 1)}
 [ -n "$dump" ] && [ -r "$dump" ] || { echo "no readable dump found" >&2; exit 1; }
 release=$(cat RELEASE)
 [ -n "$release" ] || { echo "RELEASE is empty" >&2; exit 1; }
+# Tests substitute a stub; production uses the live release's image.
+image=${RESTORE_CHECK_IMAGE:-ghcr.io/bryanpinheiro77/acelera-news-api:$release}
 
 name=acelera-restore-check-$$
 cleanup() {
@@ -54,19 +56,22 @@ before=$(psql -c 'SELECT count(*) FROM schema_migrations')
 # any that are newer than the dump, as a real restore followed by a deploy would.
 docker run --rm --network "$name" --log-driver=none \
   -e DATABASE_URL="postgres://check@$name:5432/restore?sslmode=disable" \
-  --entrypoint /usr/local/bin/migrate \
-  "ghcr.io/bryanpinheiro77/acelera-news-api:$release" >/dev/null
+  --entrypoint /usr/local/bin/migrate "$image" >/dev/null
 after=$(psql -c 'SELECT count(*) FROM schema_migrations')
 echo "migrations: $before in dump, $after after migrate ($release)"
 
-psql <<'SQL'
-SELECT 'invalid constraints: ' || count(*) FROM pg_constraint
-  WHERE connamespace = 'public'::regnamespace AND NOT convalidated;
-SELECT 'invalid indexes: ' || count(*) FROM pg_index i
-  JOIN pg_class c ON c.oid = i.indexrelid
-  WHERE c.relnamespace = 'public'::regnamespace AND NOT i.indisvalid;
-SELECT 'tables: ' || count(*) FROM pg_tables WHERE schemaname = 'public';
+invalid=$(psql <<'SQL'
+SELECT (SELECT count(*) FROM pg_constraint
+          WHERE connamespace = 'public'::regnamespace AND NOT convalidated)
+     + (SELECT count(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
+          WHERE c.relnamespace = 'public'::regnamespace AND NOT i.indisvalid);
 SQL
+)
+echo "invalid constraints and indexes: $invalid"
+# Migrations create none; a NOT VALID constraint or a failed index build means the
+# copy is not the database it claims to be.
+[ "$invalid" = 0 ] || { echo "restore check failed: invalid constraints or indexes" >&2; exit 1; }
+echo "tables: $(psql -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")"
 
 # Row counts only. The query text is built inside PostgreSQL from table names.
 psql <<'SQL'
