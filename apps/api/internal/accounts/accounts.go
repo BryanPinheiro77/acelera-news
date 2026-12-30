@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net/mail"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,13 +25,15 @@ type Service struct {
 	pool       *pgxpool.Pool
 	mailer     *Mailer
 	newsletter NewsletterEraser
+	breach     BreachChecker
+	clients    *clientLimits
 	work       chan struct{}
 }
 
 // A nil mailer disables registration and password recovery; sign-in, password
 // change and deletion work without it.
 func New(pool *pgxpool.Pool, mailer *Mailer) *Service {
-	return &Service{pool: pool, mailer: mailer, work: make(chan struct{}, 4)}
+	return &Service{pool: pool, mailer: mailer, clients: newClientLimits(time.Now), work: make(chan struct{}, 4)}
 }
 
 func normalizedEmail(email string) (string, bool) {
@@ -145,6 +148,9 @@ func (s *Service) verifyEmail(ctx context.Context, token, password string) error
 		return errInvalid
 	}
 	if err := s.takeRequest(ctx, "verify", 30); err != nil {
+		return err
+	}
+	if err := s.checkNewPassword(ctx, password); err != nil {
 		return err
 	}
 	result, err := s.pool.Exec(ctx, `

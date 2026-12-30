@@ -58,6 +58,9 @@ func (s *Service) resetPassword(ctx context.Context, token, next string) error {
 	if err := s.takeRequest(ctx, "password-reset", 30); err != nil {
 		return err
 	}
+	if err := s.checkNewPassword(ctx, next); err != nil {
+		return err
+	}
 
 	var id int64
 	if err := s.pool.QueryRow(ctx, `SELECT account_id FROM account_password_resets
@@ -90,6 +93,9 @@ func (s *Service) changePassword(ctx context.Context, token, current, next strin
 		return "", errInvalid
 	}
 	if err := s.takeRequest(ctx, "password-change", 30); err != nil {
+		return "", err
+	}
+	if err := s.checkNewPassword(ctx, next); err != nil {
 		return "", err
 	}
 

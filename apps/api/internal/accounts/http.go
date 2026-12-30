@@ -32,6 +32,9 @@ func (s *Service) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/accounts/session", s.refreshHTTP)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
+		if !s.clients.allow(w, r) {
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		select {
@@ -63,6 +66,8 @@ func writeStatus(w http.ResponseWriter, err error, success int) {
 		w.WriteHeader(http.StatusBadRequest)
 	case errors.Is(err, errDenied):
 		w.WriteHeader(http.StatusUnauthorized)
+	case errors.Is(err, errBreached):
+		w.WriteHeader(http.StatusUnprocessableEntity)
 	case errors.Is(err, errLimited):
 		w.Header().Set("Retry-After", "60")
 		w.WriteHeader(http.StatusTooManyRequests)
