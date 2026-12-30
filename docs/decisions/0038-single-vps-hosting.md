@@ -45,6 +45,8 @@ Bryan chose a Hostinger VPS (KVM 1: 1 vCPU, 4 GB) running Docker Compose.
 - **Backups:** Hostinger snapshots of the whole VPS, plus a daily `pg_dump`
   kept for seven days on the VPS for database-only restores. Both live with the
   same provider; an off-site copy was declined for the beta.
+  [ADR 0068](0068-backup-retention-and-restore-checks.md) records the
+  objectives, retention and restore check.
 
 ## Consequences
 

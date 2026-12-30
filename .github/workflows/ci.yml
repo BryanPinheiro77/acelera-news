@@ -48,6 +48,9 @@ jobs:
       - name: Check rollout ordering
         working-directory: .
         run: sh deploy/test-rollout.sh
+      - name: Check the restore check
+        working-directory: .
+        run: sh deploy/test-restore-check.sh
       - name: Check release versioning
         working-directory: .
         run: bash .github/scripts/test-release-version.sh

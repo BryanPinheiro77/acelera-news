@@ -132,10 +132,21 @@ services:
       - /bin/sh
       - -c
       - |
+        # Dumps hold subscriber emails and account password hashes: owner only.
+        umask 077
+        chmod 600 /backups/acelera-*.dump 2>/dev/null || true
+        # Prune in its own loop, every 10 minutes, so a slow or failing dump
+        # never delays it. find -mmin +10019 matches from 10020 minutes (7
+        # days minus one hour), so no dump outlives 7 days while this runs.
+        while true; do
+          find /backups -name 'acelera-*.dump' -mmin +10019 -delete
+          sleep 600
+        done &
+        # Dump at start and then daily; retry hourly after a failure or a dump
+        # that takes more than 50 minutes.
         while true; do
           file=/backups/acelera-$$(date -u +%Y%m%dT%H%M%SZ).dump
-          if pg_dump --format=custom --file="$$file"; then
-            find /backups -name 'acelera-*.dump' -mtime +6 -delete
+          if timeout 3000 pg_dump --format=custom --file="$$file"; then
             sleep 86400
           else
             echo "backup failed; retrying in one hour" >&2

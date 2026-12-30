@@ -232,8 +232,11 @@ hosting is chosen.
   with 503 without deleting anything.
 - Never log passwords, tokens or reset secrets. Treat email addresses as personal
   data in logs.
-- Log and backup retention for deleted accounts is tracked in #19 and #21 and must
-  be defined before public registration opens.
+- Log and backup retention for deleted accounts follows ADR 0068: journald logs
+  and the daily database dumps are kept for at most 7 days, so a deleted account
+  leaves the dumps within 7 days. Hostinger snapshots follow the plan's own
+  retention. Restoring a dump brings back accounts deleted after it until #229
+  replays those erasures.
 - Brazilian data-protection rules (LGPD) apply to account data. Retention and
   deletion obligations should be reviewed. This record is not legal advice.
 
@@ -371,8 +374,8 @@ Cross-account access (authorization):
   policy.
 - Before public registration, add the approved email adapter,
   finalize per-client limits and expired-record cleanup, verify the
-  private API and HTTPS cookie in the deployment, and finish retention policy
-  under #19 and #21. The synchronous test sender shares response status and body
+  private API and HTTPS cookie in the deployment, and replay erasures after a
+  restore (#229). The synchronous test sender shares response status and body
   for existing and new addresses. Real delivery needs a design that also avoids
   revealing the difference through request timing.
 
@@ -425,8 +428,8 @@ Resolved in the discussion on #17:
 
 Still open:
 
-- Log and backup retention for deleted accounts (#19, #21), before public
-  registration opens.
+- Replaying account erasures after a database restore (#229), before public
+  registration opens. Retention itself is settled in ADR 0068.
 - Final Argon2id parameters, after benchmarking.
 - A pepper rotation plan, if a pepper is wanted later.
 - Where rate limits are enforced (#20).

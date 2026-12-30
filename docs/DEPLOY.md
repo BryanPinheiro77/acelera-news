@@ -214,24 +214,54 @@ The site no longer answers by IP. Search engines may index the site only from
 then on: `robots.txt` disallows everything while `SITE_URL` is an IP or plain
 HTTP.
 
-## 6. Backups and restore (#21)
+## 6. Backups and restore (#21, ADR 0068)
 
 - Hostinger snapshots cover the whole machine.
-- The `backup` service writes `backups/acelera-<UTC time>.dump` daily and keeps
-  seven days.
+- The `backup` service writes `backups/acelera-<UTC time>.dump` when it starts
+  (every release) and then daily, retrying hourly after a failure or a dump
+  that runs past 50 minutes. A separate loop in the same service deletes dumps
+  older than 6 days and 23 hours every 10 minutes, so none is older than 7
+  days while the service runs. Only `deploy` can read the files.
 
-Restore a dump (stops the app, replaces the database):
+Check that the newest dump restores (monthly, after a PostgreSQL major upgrade
+and after a release with a large migration). Production is not touched; the
+script prints counts only, fails on invalid constraints or indexes, and
+removes its throwaway database:
 
 ```sh
 cd /opt/acelera-news
-set -a; . ./.env; set +a
-docker compose stop web api worker
-docker compose exec -T postgres pg_restore --clean --if-exists \
-  -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backups/acelera-YYYYMMDDTHHMMSSZ.dump
-docker compose up -d
+./restore-check.sh                       # or ./restore-check.sh backups/<file>.dump
 ```
 
-Test a restore once before real data matters, and after major upgrades.
+Restore a dump (stops the app, replaces the database). Do not load `.env`
+into the shell first: an exported `NEWSLETTER_ENABLED` would override the file.
+
+```sh
+cd /opt/acelera-news
+docker compose stop web api worker
+# The dump brings back subscriptions erased after it was taken: send no email
+# (API confirmations or worker editions) until those erasures are redone.
+sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=false/' .env
+unset NEWSLETTER_ENABLED
+docker compose config | grep NEWSLETTER_ENABLED   # every line must say false
+docker compose exec -T postgres sh -c 'pg_restore --exit-on-error \
+  --single-transaction --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
+  < backups/acelera-YYYYMMDDTHHMMSSZ.dump && docker compose up -d
+```
+
+If `pg_restore` fails, nothing changed and the app stays stopped: read the
+error before retrying. After a successful restore the site is back with the
+newsletter off. Erasures done through account deletion or unsubscribe links
+after the dump's time are not recorded anywhere outside the database
+([#229](https://github.com/BryanPinheiro77/acelera-news/issues/229)). Decide
+with Bryan before turning it back on, the same way:
+
+```sh
+sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=true/' .env
+unset NEWSLETTER_ENABLED
+docker compose config | grep NEWSLETTER_ENABLED   # now true
+docker compose up -d api worker
+```
 
 ## Useful commands
 
