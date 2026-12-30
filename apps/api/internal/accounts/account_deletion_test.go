@@ -110,7 +110,7 @@ func TestAccountDeletionRequiresSessionPasswordAndConfirmation(t *testing.T) {
 func TestAccountDeletionErasesOnlyTheSignedInAccount(t *testing.T) {
 	pool, ctx := isolatedPool(t)
 	sender := &fakeSender{}
-	s := New(pool, sender)
+	s := New(pool, mailerFor(sender))
 	id, _ := seedAccount(t, ctx, pool, email)
 	otherID, _ := seedAccount(t, ctx, pool, otherEmail)
 	first, err := s.login(ctx, email, password)
@@ -125,7 +125,7 @@ func TestAccountDeletionErasesOnlyTheSignedInAccount(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.requestPasswordReset(ctx, email); err != nil {
+	if err := s.requestPasswordReset(ctx, email, ""); err != nil {
 		t.Fatal(err)
 	}
 	_, pendingHash := newToken()
@@ -167,9 +167,10 @@ func TestAccountDeletionErasesOnlyTheSignedInAccount(t *testing.T) {
 	}
 
 	// The same address can register again, as a new account that owns none of the old state.
-	if err := s.register(ctx, email); err != nil {
+	if err := s.register(ctx, email, ""); err != nil {
 		t.Fatal(err)
 	}
+	flush(t, ctx, s)
 	if err := s.verifyEmail(ctx, sender.token, password); err != nil {
 		t.Fatal(err)
 	}

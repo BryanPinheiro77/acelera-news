@@ -1,6 +1,6 @@
 # 0023 — Account authentication and cookie sessions
 
-- Status: Accepted; registration, sessions, password lifecycle and the account deletion API implemented with test delivery
+- Status: Accepted; registration, sessions, password lifecycle and the account deletion API implemented; email delivery through the outbox of ADR 0069
 - Date: 2026-12-13
 
 ## Context and constraints
@@ -30,7 +30,7 @@ This record keeps the alternatives that were compared.
 
 Current state: the first slice implements email-first registration, verification,
 sign-in and sign-out with PostgreSQL and a test sender. The second slice adds
-password reset and signed-in password change. The runtime has no sender.
+password reset and signed-in password change. ADR 0069 adds real delivery.
 Resend is the agreed provider, and real delivery awaits verified-domain setup and
 approval. Saved interests and notification preferences belong to #18, and topic
 surfaces to #11.
@@ -372,12 +372,11 @@ Cross-account access (authorization):
   Go uses per-operation global minute budgets and a recipient cooldown for
   verification email. These are provisional beta limits, not a public abuse
   policy.
-- Before public registration, add the approved email adapter,
-  finalize per-client limits and expired-record cleanup, verify the
-  private API and HTTPS cookie in the deployment, and replay erasures after a
-  restore (#229). The synchronous test sender shares response status and body
-  for existing and new addresses. Real delivery needs a design that also avoids
-  revealing the difference through request timing.
+- Before public registration, finalize per-client limits and expired-record
+  cleanup, verify the private API and HTTPS cookie in the deployment, and replay
+  erasures after a restore (#229). Email goes through the outbox of ADR 0069, so
+  requests answer the same way and never wait on Resend, whether or not an
+  email is queued.
 
 ## Second implementation slice
 

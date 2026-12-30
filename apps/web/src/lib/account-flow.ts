@@ -1,5 +1,6 @@
 import { allowsAccountMutation } from "./account-origin.ts";
 import { sessionCookie, sessionCookieOptions, type AccountCall } from "./account-api.ts";
+import { languageCookie, resolveLocale } from "./i18n/locales.ts";
 
 // Account Server Action logic without Next.js request APIs, so tests can drive it
 // with plain headers, a cookie jar and a fake Go API. actions.ts supplies the real ones.
@@ -43,6 +44,11 @@ async function storeSession(cookies: CookieJar, response: Response | null): Prom
   return null;
 }
 
+/** The email goes out in the interface language the reader chose (#234). */
+function emailLocale(request: AccountRequest) {
+  return resolveLocale(request.cookies.get(languageCookie)?.value);
+}
+
 /** Every mutation first checks the request origin; a rejected one never calls Go. */
 function allowed(request: AccountRequest) {
   return allowsAccountMutation(request.headers, request.origin);
@@ -50,7 +56,7 @@ function allowed(request: AccountRequest) {
 
 export async function register(request: AccountRequest, data: FormData): Promise<Result> {
   if (!allowed(request)) return "unavailable";
-  const response = await request.api("register", "POST", { email: field(data, "email") });
+  const response = await request.api("register", "POST", { email: field(data, "email"), locale: emailLocale(request) });
   return response?.status === 202 ? "sent" : failure(response);
 }
 
@@ -69,7 +75,7 @@ export async function login(request: AccountRequest, data: FormData): Promise<Re
 
 export async function requestReset(request: AccountRequest, data: FormData): Promise<Result> {
   if (!allowed(request)) return "unavailable";
-  const response = await request.api("password/request-reset", "POST", { email: field(data, "email") });
+  const response = await request.api("password/request-reset", "POST", { email: field(data, "email"), locale: emailLocale(request) });
   return response?.status === 202 ? "reset-sent" : failure(response);
 }
 

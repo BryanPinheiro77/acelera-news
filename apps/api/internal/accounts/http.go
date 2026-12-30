@@ -14,7 +14,7 @@ import (
 func (s *Service) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/accounts/register", func(w http.ResponseWriter, r *http.Request) {
-		if s.sender == nil {
+		if s.mailer == nil {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
@@ -88,10 +88,11 @@ func bearer(r *http.Request) string {
 
 func (s *Service) registerHTTP(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Email string `json:"email"`
+		Email  string `json:"email"`
+		Locale string `json:"locale"`
 	}
 	if decode(w, r, &input) {
-		writeStatus(w, s.register(r.Context(), input.Email), http.StatusAccepted)
+		writeStatus(w, s.register(r.Context(), input.Email, input.Locale), http.StatusAccepted)
 	}
 }
 
@@ -145,10 +146,11 @@ func (s *Service) logoutHTTP(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) requestResetHTTP(w http.ResponseWriter, r *http.Request) {
 	var input struct {
-		Email string `json:"email"`
+		Email  string `json:"email"`
+		Locale string `json:"locale"`
 	}
 	if decode(w, r, &input) {
-		writeStatus(w, s.requestPasswordReset(r.Context(), input.Email), http.StatusAccepted)
+		writeStatus(w, s.requestPasswordReset(r.Context(), input.Email, input.Locale), http.StatusAccepted)
 	}
 }
 

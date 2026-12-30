@@ -88,7 +88,7 @@ func TestLoginAndVerificationLimitsReturn429(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := New(pool, &fakeSender{}).Handler()
+	h := New(pool, mailerFor(&fakeSender{})).Handler()
 	token, _ := newToken()
 	checkAccountLimited(t, accountRequest(h, "POST", "login", map[string]string{"email": email, "password": password}, ""))
 	checkAccountLimited(t, accountRequest(h, "POST", "verify", map[string]string{"token": token, "password": password}, ""))

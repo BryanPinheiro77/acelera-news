@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type AccountRequest, type CookieJar, changePassword, deleteAccount, login, logout, refresh } from "../src/lib/account-flow.ts";
+import { type AccountRequest, type CookieJar, changePassword, deleteAccount, login, logout, refresh, register, requestReset } from "../src/lib/account-flow.ts";
+import { languageCookie } from "../src/lib/i18n/locales.ts";
 import { sessionCookie, type AccountCall } from "../src/lib/account-api.ts";
 
 // PR Reviewer (#69): the Server Action logic, with real headers and cookie
@@ -11,9 +12,9 @@ const rotated = "B".repeat(43);
 
 type Call = { operation: string; method: string; data?: Record<string, string | boolean>; token?: string };
 
-function harness(headers: Record<string, string>, responses: Record<string, Response>, session?: string) {
+function harness(headers: Record<string, string>, responses: Record<string, Response>, session?: string, extra: Record<string, string> = {}) {
   const calls: Call[] = [];
-  const store = new Map<string, string>(session ? [[sessionCookie, session]] : []);
+  const store = new Map<string, string>([...(session ? [[sessionCookie, session] as [string, string]] : []), ...Object.entries(extra)]);
   const sets: { value: string; maxAge: number; httpOnly: boolean; sameSite: string; path: string }[] = [];
   const cookies: CookieJar = {
     get: (name) => store.has(name) ? { value: store.get(name)! } : undefined,
@@ -140,4 +141,16 @@ test("a refresh Go rejects clears the cookie; a live one keeps it", async () => 
   const outage = harness({ origin }, { session: new Response(null, { status: 503 }) }, token);
   await refresh(outage.request);
   assert.equal(outage.store.get(sessionCookie), token);
+});
+
+// #234: Go writes the email in the reader's interface language, and falls back
+// to pt-BR for a missing or unknown cookie.
+test("email requests carry the interface language", async () => {
+  const accepted = { register: new Response(null, { status: 202 }), "password/request-reset": new Response(null, { status: 202 }) };
+  for (const [cookie, expected] of [["en", "en"], ["es", "es"], ["fr", "pt-BR"], [undefined, "pt-BR"]] as const) {
+    const { request, calls } = harness({ origin }, accepted, undefined, cookie ? { [languageCookie]: cookie } : {});
+    assert.equal(await register(request, form({ email: "reader@example.test" })), "sent");
+    assert.equal(await requestReset(request, form({ email: "reader@example.test" })), "reset-sent");
+    assert.deepEqual(calls.map((call) => call.data?.locale), [expected, expected]);
+  }
 });

@@ -66,6 +66,10 @@ services:
       NEWSLETTER_SECRET: ${NEWSLETTER_SECRET:-}
       NEWSLETTER_FROM: ${NEWSLETTER_FROM:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
+      # Account verification and reset email (#234); both empty keeps
+      # registration and password recovery off.
+      ACCOUNT_EMAIL_SECRET: ${ACCOUNT_EMAIL_SECRET:-}
+      ACCOUNT_EMAIL_FROM: ${ACCOUNT_EMAIL_FROM:-}
       # Admin panel (ADR 0060); empty keeps /admin disabled.
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       # Per-container use sampled by the host's acelera-metrics timer (#205);

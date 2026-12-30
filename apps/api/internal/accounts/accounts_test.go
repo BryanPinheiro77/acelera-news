@@ -24,24 +24,42 @@ const (
 	password = "synthetic password for tests"
 )
 
+// fakeSender is the synthetic transport: it records the code each email
+// carries, as the reader would read it from the link.
 type fakeSender struct {
 	token      string
 	calls      int
 	err        error
+	rejected   bool
 	resetToken string
 	resetCalls int
+	mails      []Mail
 }
 
-func (f *fakeSender) SendVerification(_ context.Context, _, token string) error {
-	f.token = token
-	f.calls++
-	return f.err
+func (f *fakeSender) SendAccountMail(_ context.Context, m Mail) (bool, error) {
+	f.mails = append(f.mails, m)
+	if _, code, ok := strings.Cut(m.Text, "/account#reset="); ok {
+		f.resetToken, _, _ = strings.Cut(code, "\n")
+		f.resetCalls++
+	} else if _, code, ok := strings.Cut(m.Text, "/account#verify="); ok {
+		f.token, _, _ = strings.Cut(code, "\n")
+		f.calls++
+	}
+	return f.rejected, f.err
 }
 
-func (f *fakeSender) SendPasswordReset(_ context.Context, _, token string) error {
-	f.resetToken = token
-	f.resetCalls++
-	return f.err
+var testMailSecret = []byte(strings.Repeat("synthetic-mail-secret", 2))
+
+func mailerFor(f *fakeSender) *Mailer {
+	return NewMailer(f, testMailSecret, "https://site.example.test")
+}
+
+// flush runs one delivery pass, as the background mailer would.
+func flush(t *testing.T, ctx context.Context, s *Service) {
+	t.Helper()
+	if _, err := s.deliverDue(ctx); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func isolatedPool(t *testing.T) (*pgxpool.Pool, context.Context) {
@@ -113,7 +131,8 @@ func TestAccountFlow(t *testing.T) {
 	const flowPassword = "long-enough!"
 	pool, ctx := isolatedPool(t)
 	sender := &fakeSender{}
-	handler := New(pool, sender).Handler()
+	service := New(pool, mailerFor(sender))
+	handler := service.Handler()
 	run := func(method, path string, input map[string]string, token string, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		response := accountRequest(handler, method, path, input, token)
@@ -127,6 +146,7 @@ func TestAccountFlow(t *testing.T) {
 	accepted := run("POST", "register", registration, "", 202)
 	run("POST", "login", credentials, "", 401)
 	run("POST", "register", registration, "", 202)
+	flush(t, ctx, service)
 	if sender.calls != 1 || strings.Contains(accepted.Body.String(), sender.token) {
 		t.Fatal("duplicate delivery or verification token returned in HTTP response")
 	}
@@ -159,6 +179,7 @@ func TestAccountFlow(t *testing.T) {
 		t.Fatalf("concurrent verification statuses %d and %d", first, second)
 	}
 	repeated := run("POST", "register", registration, "", 202)
+	flush(t, ctx, service)
 	if sender.calls != 1 || repeated.Body.String() != accepted.Body.String() {
 		t.Fatal("existing account returned a different registration response or sent email")
 	}
@@ -250,10 +271,11 @@ func TestAccountFlow(t *testing.T) {
 func TestVerificationExpiryAndDeliveryLimit(t *testing.T) {
 	pool, ctx := isolatedPool(t)
 	sender := &fakeSender{err: errors.New("synthetic delivery error")}
-	service := New(pool, sender)
-	if err := service.register(ctx, email); err != nil {
+	service := New(pool, mailerFor(sender))
+	if err := service.register(ctx, email, ""); err != nil {
 		t.Fatal("delivery errors must preserve the generic registration response")
 	}
+	flush(t, ctx, service)
 	if _, err := pool.Exec(ctx, `UPDATE account_email_verifications
 		SET requested_at = statement_timestamp() - interval '31 minutes',
 		expires_at = statement_timestamp() - interval '1 minute'`); err != nil {
@@ -262,7 +284,11 @@ func TestVerificationExpiryAndDeliveryLimit(t *testing.T) {
 	if err := service.verifyEmail(ctx, sender.token, password); !errors.Is(err, errDenied) {
 		t.Fatal("expired verification token was not rejected")
 	}
-	if err := service.register(ctx, email); err != nil || sender.calls != 2 {
+	if err := service.register(ctx, email, ""); err != nil {
+		t.Fatal(err)
+	}
+	flush(t, ctx, service)
+	if sender.calls != 2 {
 		t.Fatal("verification must be retryable after the cooldown")
 	}
 	if _, err := pool.Exec(ctx, `UPDATE account_request_limits SET attempts = 20
@@ -270,6 +296,7 @@ func TestVerificationExpiryAndDeliveryLimit(t *testing.T) {
 		t.Fatal(err)
 	}
 	response := accountRequest(service.Handler(), "POST", "register", map[string]string{"email": "other@example.test"}, "")
+	flush(t, ctx, service)
 	if response.Code != 429 || sender.calls != 2 {
 		t.Fatal("request beyond the email budget must have no delivery")
 	}

@@ -1,3 +1,16 @@
+## Account email outbox — #234 (2026-12-30)
+
+Bryan chose asynchronous delivery from PostgreSQL (ADR 0069), a check against
+leaked passwords through HIBP k-anonymity (next increment) and per-IP limits
+in Go memory (next increment). The order after this: limits, cleanup and the
+Argon2 benchmark; then #229; then a production test with accounts on, which
+Bryan approves before registration opens; then #54, #55, #98 and #18.
+
+Migration 038 adds `account_email_outbox`. The API runs the mailer, with
+templates in pt-BR, en and es, and the account page fills the code from the
+link fragment. Production stays off until `ACCOUNT_EMAIL_SECRET` and
+`ACCOUNT_EMAIL_FROM` are set (DEPLOY.md section 7).
+
 ## Backup retention and restore check — #21 (2026-12-30)
 
 Bryan kept the 7-day retention (ADR 0068). `deploy/restore-check.sh` restored

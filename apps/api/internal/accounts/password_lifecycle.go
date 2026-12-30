@@ -3,14 +3,13 @@ package accounts
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
-func (s *Service) requestPasswordReset(ctx context.Context, email string) error {
-	if s.sender == nil {
+func (s *Service) requestPasswordReset(ctx context.Context, email, locale string) error {
+	if s.mailer == nil {
 		return errDisabled
 	}
 	email, ok := normalizedEmail(email)
@@ -21,33 +20,35 @@ func (s *Service) requestPasswordReset(ctx context.Context, email string) error 
 		return err
 	}
 
-	token, hash := newToken()
+	nonce := newNonce()
+	_, hash := s.mailer.code(nonce)
 	result, err := s.pool.Exec(ctx, `
 		WITH credential AS (
-			SELECT p.account_id FROM accounts a JOIN account_passwords p ON p.account_id = a.id
+			SELECT p.account_id, a.email FROM accounts a JOIN account_passwords p ON p.account_id = a.id
 			WHERE a.email = $1 FOR UPDATE OF p
+		), stored AS (
+			INSERT INTO account_password_resets (account_id, token_hash, requested_at, expires_at)
+			SELECT account_id, $2, statement_timestamp(), statement_timestamp() + interval '15 minutes'
+			FROM credential
+			ON CONFLICT (account_id) DO UPDATE
+			SET token_hash = EXCLUDED.token_hash, requested_at = EXCLUDED.requested_at, expires_at = EXCLUDED.expires_at
+			WHERE account_password_resets.requested_at <= statement_timestamp() - interval '5 minutes'
+			RETURNING account_id, expires_at
+		), code AS (
+			SELECT c.email, stored.expires_at FROM stored JOIN credential c USING (account_id)
 		)
-		INSERT INTO account_password_resets (account_id, token_hash, requested_at, expires_at)
-		SELECT account_id, $2, statement_timestamp(), statement_timestamp() + interval '15 minutes'
-		FROM credential
-		ON CONFLICT (account_id) DO UPDATE
-		SET token_hash = EXCLUDED.token_hash, requested_at = EXCLUDED.requested_at, expires_at = EXCLUDED.expires_at
-		WHERE account_password_resets.requested_at <= statement_timestamp() - interval '5 minutes'`, email, hash)
+		`+queueMail, email, hash, mailPasswordReset, mailLocale(locale), nonce)
 	if err != nil {
 		return err
 	}
 	if result.RowsAffected() == 1 {
-		sendCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
-		defer cancel()
-		if err := s.sender.SendPasswordReset(sendCtx, email, token); err != nil {
-			slog.Warn("account password reset delivery failed")
-		}
+		s.mailer.wake()
 	}
 	return nil
 }
 
 func (s *Service) resetPassword(ctx context.Context, token, next string) error {
-	if s.sender == nil {
+	if s.mailer == nil {
 		return errDisabled
 	}
 	hash, ok := tokenHash(token)
@@ -147,7 +148,12 @@ func replacePassword(ctx context.Context, tx pgx.Tx, accountID int64, encoded st
 	if _, err := tx.Exec(ctx, "DELETE FROM account_sessions WHERE account_id = $1", accountID); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, "DELETE FROM account_password_resets WHERE account_id = $1", accountID)
+	if _, err := tx.Exec(ctx, "DELETE FROM account_password_resets WHERE account_id = $1", accountID); err != nil {
+		return err
+	}
+	// A reset email still waiting would carry a code that no longer exists.
+	_, err := tx.Exec(ctx, `DELETE FROM account_email_outbox
+		WHERE kind = 'password_reset' AND email = (SELECT email FROM accounts WHERE id = $1)`, accountID)
 	return err
 }
 

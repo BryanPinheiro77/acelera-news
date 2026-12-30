@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/accounts"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 )
 
@@ -94,4 +95,14 @@ func (c *Client) Send(ctx context.Context, m newsletterdelivery.Message) (newsle
 		return newsletterdelivery.Receipt{}, ErrTransport
 	}
 	return newsletterdelivery.Receipt{ID: receipt.ID}, nil
+}
+
+// SendAccountMail makes the client an accounts.Transport (#234). A message the
+// client itself refuses as invalid is final, like a provider rejection.
+func (c *Client) SendAccountMail(ctx context.Context, m accounts.Mail) (bool, error) {
+	receipt, err := c.Send(ctx, newsletterdelivery.Message{Key: m.Key, To: m.To, Subject: m.Subject, HTML: m.HTML, Text: m.Text})
+	if errors.Is(err, newsletterdelivery.ErrInvalid) {
+		return true, nil
+	}
+	return receipt.Rejected, err
 }
