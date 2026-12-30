@@ -324,6 +324,31 @@ func TestDisabledServiceNeverCollectsOrSends(t *testing.T) {
 	}
 }
 
+// After a restore the dump can hold subscriptions erased since it was taken.
+// The runbook sets NEWSLETTER_ENABLED=false for the API and worker until those
+// erasures are redone (ADR 0068); then nothing may reach the transport.
+func TestDisabledServiceSendsNothingForRestoredSubscriptions(t *testing.T) {
+	s, ctx := isolated(t)
+	if _, err := s.store.subscribe(ctx, "pending@fixture.invalid", true); err != nil {
+		t.Fatal(err)
+	}
+	sent := 0
+	s.sender = sendFunc(func(context.Context, Message) (Receipt, error) {
+		sent++
+		return Receipt{ID: "00000000-0000-4000-8000-000000000002"}, nil
+	})
+	s.enabled = false
+	if !errors.Is(s.Subscribe(ctx, "pending@fixture.invalid", true), ErrDisabled) {
+		t.Fatal("restored pending subscription got a new confirmation")
+	}
+	if _, err := s.DeliverPass(ctx, "00000000-0000-4000-8000-000000000003", time.Now()); !errors.Is(err, ErrDisabled) {
+		t.Fatal("disabled service ran a delivery pass", err)
+	}
+	if sent != 0 {
+		t.Fatalf("disabled service sent %d messages", sent)
+	}
+}
+
 func TestAcknowledgementAfterCancellationIsRecordedWithoutRetry(t *testing.T) {
 	s, ctx := isolated(t)
 	d, err := s.store.subscribe(ctx, "reader@fixture.invalid", true)

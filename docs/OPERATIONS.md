@@ -163,8 +163,9 @@ ports 80/443 blocked by `ufw`. After fixing, `docker compose restart caddy`.
 
 ## Database lost or corrupted
 
-Restore the newest dump (deploy runbook, section 6), keeping the worker
-stopped until erasures made after the dump are redone (ADR 0068, #229). If the
+Restore the newest dump (deploy runbook, section 6). The runbook turns the
+newsletter off until erasures made after the dump are dealt with (ADR 0068,
+#229). If the
 whole VPS is lost, restore a Hostinger snapshot; dumps live on the same machine
 and provider (ADR 0038).
 

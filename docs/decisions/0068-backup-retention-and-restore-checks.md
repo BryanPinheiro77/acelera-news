@@ -17,8 +17,9 @@ logs and backups.
 What already existed:
 
 - **Database dumps:** one daily, and one more each time the `backup` container
-  restarts, which happens on every release. Dumps older than six days are
-  deleted. Before this ADR they were readable by any user (mode 644) inside the
+  restarts, which happens on every release. Pruning ran only after a successful
+  dump and then slept a day, so a dump could live about 8 days, and longer if
+  dumps kept failing. The files were readable by any user (mode 644) inside the
   `deploy` directory (mode 750).
 - **Logs:** journald, kept up to 7 days within 1 GB (host setting). Caddy
   writes no access logs. The account and newsletter code logs no email
@@ -44,10 +45,14 @@ Bryan chose option 1 on 2026-12-30.
 - **Objectives:** lose at most 24 hours of data (RPO); be back within one hour
   (RTO, a target that has not been measured end to end). Restoring the
   2026-12-30 dump (15 MB, from an 83 MB database) took 2 seconds.
-- **Retention:** dumps for 7 days and journald for 7 days. Hostinger snapshots
-  are kept for whatever the plan allows. The privacy policy states that erased
-  data can remain in backups for up to 7 days, and the account deletion flow
-  inherits the same limit.
+- **Retention:** dumps for at most 7 days and journald for 7 days. The
+  `backup` service prunes every hour, whether or not the last dump worked, and
+  deletes dumps older than 6 days and 23 hours. The limit holds while the
+  service runs; if it is stopped, pruning stops too. Hostinger snapshots are
+  outside this limit. They are kept for whatever the plan allows, which still
+  has to be confirmed in the panel. The privacy policy says that erased data
+  can remain in the daily copies for up to 7 days, and names the host's
+  copies separately.
 - **Access:** dumps are now written with mode 600, and the `backup` service
   tightens the older ones when it starts. They are read only for a restore or
   a restore check.
@@ -55,9 +60,11 @@ Bryan chose option 1 on 2026-12-30.
   throwaway PostgreSQL container. That container shares no network or volume
   with production. The script then runs the live release's `migrate` against
   it, which checks every applied migration's checksum and applies any newer
-  ones. It confirms there are no invalid constraints or indexes and prints row
-  counts per table, but never row contents. Everything it created is removed
-  at the end. Run it monthly, after a PostgreSQL major upgrade, and after any
+  ones. It fails if any constraint or index is invalid, and prints row counts
+  per table but never row contents. Everything it created is removed at the
+  end, including when it fails. `deploy/test-restore-check.sh` runs it in CI
+  against synthetic dumps: a healthy one, one with a `NOT VALID` constraint,
+  a corrupt one and a failing migrate. Run it monthly, after a PostgreSQL major upgrade, and after any
   release with a large migration.
 - **Failed migration:** the schema and the `schema_migrations` registry stay
   as they were, so the previous release keeps running. Fix forward with a new
@@ -72,8 +79,11 @@ Bryan chose option 1 on 2026-12-30.
   restores the subscriptions and accounts erased after it was taken, and
   nothing outside the database records those erasures. Until
   [#229](https://github.com/BryanPinheiro77/acelera-news/issues/229) is done,
-  the runbook stops the worker, so no newsletter goes out, and asks for a
-  manual check before restarting it.
+  the runbook restores with `NEWSLETTER_ENABLED=false`. That flag stops both
+  the API's confirmation emails and the worker's editions, and a test covers a
+  restored pending subscription. Turning the newsletter back on is Bryan's
+  call. The real restore also runs in a single transaction and only restarts
+  the app after it succeeds.
 - One provider still holds every copy (ADR 0038).
 
 ## Revisit when

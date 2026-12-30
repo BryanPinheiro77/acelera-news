@@ -233,8 +233,9 @@ hosting is chosen.
 - Never log passwords, tokens or reset secrets. Treat email addresses as personal
   data in logs.
 - Log and backup retention for deleted accounts follows ADR 0068: journald logs
-  and database dumps are kept for 7 days, so a deleted account leaves the backups
-  within 7 days. Restoring a dump brings back accounts deleted after it until #229
+  and the daily database dumps are kept for at most 7 days, so a deleted account
+  leaves the dumps within 7 days. Hostinger snapshots follow the plan's own
+  retention. Restoring a dump brings back accounts deleted after it until #229
   replays those erasures.
 - Brazilian data-protection rules (LGPD) apply to account data. Retention and
   deletion obligations should be reviewed. This record is not legal advice.

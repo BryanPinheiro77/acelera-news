@@ -217,13 +217,15 @@ HTTP.
 ## 6. Backups and restore (#21, ADR 0068)
 
 - Hostinger snapshots cover the whole machine.
-- The `backup` service writes `backups/acelera-<UTC time>.dump` daily and on
-  each restart (every release). It keeps seven days, in files only `deploy`
-  can read.
+- The `backup` service writes `backups/acelera-<UTC time>.dump` when it starts
+  (every release) and then daily, retrying hourly after a failure. Each hour it
+  deletes dumps older than 6 days and 23 hours, so none is older than 7 days
+  while the service runs. Only `deploy` can read the files.
 
 Check that the newest dump restores (monthly, after a PostgreSQL major upgrade
 and after a release with a large migration). Production is not touched; the
-script prints counts only and removes its throwaway database:
+script prints counts only, fails on invalid constraints or indexes, and
+removes its throwaway database:
 
 ```sh
 cd /opt/acelera-news
@@ -236,15 +238,21 @@ Restore a dump (stops the app, replaces the database):
 cd /opt/acelera-news
 set -a; . ./.env; set +a
 docker compose stop web api worker
-docker compose exec -T postgres pg_restore --clean --if-exists \
-  -U "$POSTGRES_USER" -d "$POSTGRES_DB" < backups/acelera-YYYYMMDDTHHMMSSZ.dump
-docker compose up -d postgres caddy web api backup
+# The dump brings back subscriptions erased after it was taken: send no email
+# (API confirmations or worker editions) until those erasures are redone.
+sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=false/' .env
+docker compose exec -T postgres pg_restore --exit-on-error --single-transaction \
+  --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  < backups/acelera-YYYYMMDDTHHMMSSZ.dump && docker compose up -d
 ```
 
-The worker stays stopped: the dump brings back newsletter subscriptions and
-accounts erased after it was taken, and the worker sends the newsletter. Redo
-those erasures first (unsubscribe requests and deletion emails received since
-the dump's time; #229 tracks automating this), then `docker compose up -d worker`.
+If `pg_restore` fails, nothing changed and the app stays stopped: read the
+error before retrying. After a successful restore the site is back with the
+newsletter off. Erasures done through account deletion or unsubscribe links
+after the dump's time are not recorded anywhere outside the database
+([#229](https://github.com/BryanPinheiro77/acelera-news/issues/229)). Decide
+with Bryan before setting `NEWSLETTER_ENABLED=true` again and running
+`docker compose up -d api worker`.
 
 ## Useful commands
 
