@@ -219,3 +219,60 @@ func TestEarlierPasswordCostUpgradesOnSignIn(t *testing.T) {
 		t.Fatalf("stored cost after sign-in: %v", cost)
 	}
 }
+
+// Requests that fail authentication never reach the breach checker and change
+// nothing (#235 review).
+func TestUnauthorizedRequestsSkipTheBreachCheck(t *testing.T) {
+	pool, ctx := isolatedPool(t)
+	id, stored := seedAccount(t, ctx, pool, email)
+	checker := &fixedBreach{breached: true}
+	s := New(pool, mailerFor(&fakeSender{})).WithBreachCheck(checker)
+	handler := s.Handler()
+	session, err := s.login(ctx, email, password)
+	if err != nil {
+		t.Fatal(err)
+	}
+	revoked, revokedHash := newToken()
+	expired, expiredHash := newToken()
+	missing, _ := newToken()
+	for _, query := range []struct {
+		sql  string
+		hash []byte
+	}{
+		{`INSERT INTO account_sessions VALUES ($1, $2, statement_timestamp(), statement_timestamp() + interval '7 days')`, revokedHash},
+		{`INSERT INTO account_sessions VALUES ($1, $2, statement_timestamp() - interval '8 days', statement_timestamp() - interval '1 day')`, expiredHash},
+	} {
+		if _, err := pool.Exec(ctx, query.sql, query.hash, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `DELETE FROM account_sessions WHERE token_hash = $1`, revokedHash); err != nil {
+		t.Fatal(err)
+	}
+	sessionsBefore := countRows(t, ctx, pool, `SELECT count(*) FROM account_sessions`)
+	for name, request := range map[string]struct {
+		path, token string
+		input       map[string]string
+	}{
+		"verify with an unknown code":    {"verify", "", map[string]string{"token": missing, "password": changedPassword}},
+		"reset with an unknown code":     {"password/reset", "", map[string]string{"token": missing, "password": changedPassword}},
+		"change without a session":       {"password/change", missing, map[string]string{"currentPassword": password, "password": changedPassword}},
+		"change with a revoked session":  {"password/change", revoked, map[string]string{"currentPassword": password, "password": changedPassword}},
+		"change with an expired session": {"password/change", expired, map[string]string{"currentPassword": password, "password": changedPassword}},
+		"change with a wrong password":   {"password/change", session, map[string]string{"currentPassword": "wrong password!", "password": changedPassword}},
+	} {
+		if code := accountRequest(handler, "POST", request.path, request.input, request.token).Code; code != http.StatusUnauthorized {
+			t.Errorf("%s: %d, want 401", name, code)
+		}
+	}
+	if len(checker.seen) != 0 {
+		t.Fatalf("breach checker called %d times before authentication", len(checker.seen))
+	}
+	var hash string
+	if err := pool.QueryRow(ctx, `SELECT password_hash FROM account_passwords WHERE account_id = $1`, id).Scan(&hash); err != nil || hash != stored {
+		t.Fatalf("credential changed: %v", err)
+	}
+	if got := countRows(t, ctx, pool, `SELECT count(*) FROM account_sessions`); got != sessionsBefore {
+		t.Fatalf("sessions changed: %d, want %d", got, sessionsBefore)
+	}
+}

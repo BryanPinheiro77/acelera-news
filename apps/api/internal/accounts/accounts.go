@@ -150,6 +150,16 @@ func (s *Service) verifyEmail(ctx context.Context, token, password string) error
 	if err := s.takeRequest(ctx, "verify", 30); err != nil {
 		return err
 	}
+	// Only a live code reaches the breach check; the redemption below
+	// rechecks it atomically.
+	var live bool
+	if err := s.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM account_email_verifications
+		WHERE token_hash = $1 AND expires_at > statement_timestamp())`, hash).Scan(&live); err != nil {
+		return err
+	}
+	if !live {
+		return errDenied
+	}
 	if err := s.checkNewPassword(ctx, password); err != nil {
 		return err
 	}
