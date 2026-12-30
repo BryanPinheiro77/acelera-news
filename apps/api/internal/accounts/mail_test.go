@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -132,12 +133,12 @@ func TestRejectedExpiredAndExhaustedMessagesAreDropped(t *testing.T) {
 	}
 }
 
-// A newer code queued while an older one is being sent must stay queued.
+// A newer code queued while an older one is being sent must not be deleted
+// with the older one; the same pass then sends it.
 func TestNewerCodeQueuedDuringDeliveryIsKept(t *testing.T) {
 	pool, ctx := isolatedPool(t)
-	var s *Service
 	sender := &requeueSender{}
-	s = New(pool, NewMailer(sender, testMailSecret, "https://site.example.test"))
+	s := New(pool, NewMailer(sender, testMailSecret, "https://site.example.test"))
 	sender.during = func() {
 		if _, err := pool.Exec(ctx, `UPDATE account_email_verifications
 			SET requested_at = statement_timestamp() - interval '6 minutes'`); err != nil {
@@ -151,18 +152,20 @@ func TestNewerCodeQueuedDuringDeliveryIsKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	flush(t, ctx, s)
-	if sender.sent != 1 || outboxRows(t, ctx, s) != 1 {
-		t.Fatalf("sent %d, outbox %d: the newer code was lost", sender.sent, outboxRows(t, ctx, s))
+	if sender.sent != 2 || outboxRows(t, ctx, s) != 0 || sender.keys[0] == sender.keys[1] {
+		t.Fatalf("sent %d, outbox %d: the newer code was lost or resent as the old one", sender.sent, outboxRows(t, ctx, s))
 	}
 }
 
 type requeueSender struct {
 	sent   int
+	keys   []string
 	during func()
 }
 
-func (r *requeueSender) SendAccountMail(context.Context, Mail) (bool, error) {
+func (r *requeueSender) SendAccountMail(_ context.Context, m Mail) (bool, error) {
 	r.sent++
+	r.keys = append(r.keys, m.Key)
 	if r.sent == 1 && r.during != nil {
 		r.during()
 	}
@@ -244,5 +247,140 @@ func TestMailConfigurationIsAllOrNothing(t *testing.T) {
 	}
 	if NewMailer(&fakeSender{}, []byte("short"), "https://site.example.test") != nil || NewMailer(nil, []byte(secret), "https://site.example.test") != nil {
 		t.Fatal("incomplete mailer was created")
+	}
+}
+
+// hookSender runs during(n) inside its n-th send, then records the message.
+type hookSender struct {
+	mails  []Mail
+	during func(n int)
+}
+
+func (h *hookSender) SendAccountMail(_ context.Context, m Mail) (bool, error) {
+	h.mails = append(h.mails, m)
+	if h.during != nil {
+		h.during(len(h.mails))
+	}
+	return false, nil
+}
+
+// Changes made while an earlier message of the same pass is sending apply to
+// the later ones: they are claimed only right before their own send.
+func TestBatchHonoursDeletionReplacementAndExpiryDuringAPass(t *testing.T) {
+	pool, ctx := isolatedPool(t)
+	seedAccount(t, ctx, pool, otherEmail)
+	sender := &hookSender{}
+	s := New(pool, NewMailer(sender, testMailSecret, "https://site.example.test"))
+	for _, address := range []string{"first@example.test", "replaced@example.test", "expiring@example.test"} {
+		if err := s.register(ctx, address, ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.requestPasswordReset(ctx, otherEmail, ""); err != nil {
+		t.Fatal(err)
+	}
+	sender.during = func(n int) {
+		if n != 1 {
+			return
+		}
+		token, err := s.login(ctx, otherEmail, password)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		if err := s.deleteAccount(ctx, token, password, true, false); err != nil {
+			t.Error(err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE account_email_verifications SET requested_at = statement_timestamp() - interval '6 minutes'
+			WHERE email = 'replaced@example.test'`); err != nil {
+			t.Error(err)
+		}
+		if err := s.register(ctx, "replaced@example.test", "en"); err != nil {
+			t.Error(err)
+		}
+		if _, err := pool.Exec(ctx, `UPDATE account_email_outbox SET expires_at = statement_timestamp() - interval '1 second'
+			WHERE email = 'expiring@example.test'`); err != nil {
+			t.Error(err)
+		}
+	}
+	flush(t, ctx, s)
+	recipients := map[string]Mail{}
+	for _, m := range sender.mails {
+		recipients[m.To] = m
+	}
+	if len(sender.mails) != 2 || recipients[otherEmail].To != "" || recipients["expiring@example.test"].To != "" {
+		t.Fatalf("sent to %v: deleted or expired mail went out", recipients)
+	}
+	replaced, ok := recipients["replaced@example.test"]
+	if !ok || !strings.HasPrefix(replaced.Subject, "Confirm") {
+		t.Fatal("the replacement code was not the one sent")
+	}
+	_, code, _ := strings.Cut(replaced.Text, "/account#verify=")
+	code, _, _ = strings.Cut(code, "\n")
+	if err := s.verifyEmail(ctx, code, password); err != nil {
+		t.Fatal("the sent replacement code does not redeem:", err)
+	}
+	// The expired message is purged at the start of the next pass.
+	flush(t, ctx, s)
+	if len(sender.mails) != 2 || outboxRows(t, ctx, s) != 0 {
+		t.Fatal("expired mail was sent or kept")
+	}
+}
+
+// A message claimed by one replica is not sent by another until the claim
+// lapses, which only happens if the first replica stopped before finishing.
+func TestTwoReplicasSendEachMessageOnce(t *testing.T) {
+	pool, ctx := isolatedPool(t)
+	first, second := &hookSender{}, &hookSender{}
+	a := New(pool, NewMailer(first, testMailSecret, "https://site.example.test"))
+	b := New(pool, NewMailer(second, testMailSecret, "https://site.example.test"))
+	for i := range 6 {
+		if err := a.register(ctx, fmt.Sprintf("reader%d@example.test", i), ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	errs := make(chan error, 2)
+	for _, s := range []*Service{a, b} {
+		go func() {
+			_, err := s.deliverDue(ctx)
+			errs <- err
+		}()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatal(err)
+		}
+	}
+	seen := map[string]int{}
+	for _, m := range append(first.mails, second.mails...) {
+		seen[m.To]++
+	}
+	if len(seen) != 6 {
+		t.Fatalf("delivered to %d of 6 addresses", len(seen))
+	}
+	for address, n := range seen {
+		if n != 1 {
+			t.Fatalf("%s received %d messages", address, n)
+		}
+	}
+
+	// A live claim blocks the other replica; a lapsed one hands the message over.
+	if err := a.register(ctx, "stalled@example.test", ""); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok, err := a.claimMail(ctx); !ok || err != nil {
+		t.Fatal("claim failed:", err)
+	}
+	before := len(second.mails)
+	flush(t, ctx, b)
+	if len(second.mails) != before {
+		t.Fatal("another replica sent a message under a live claim")
+	}
+	if _, err := pool.Exec(ctx, `UPDATE account_email_outbox SET claimed_until = statement_timestamp() - interval '1 second'`); err != nil {
+		t.Fatal(err)
+	}
+	flush(t, ctx, b)
+	if len(second.mails) != before+1 {
+		t.Fatal("a lapsed claim was not taken over")
 	}
 }

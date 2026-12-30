@@ -89,9 +89,11 @@ func (s *Service) takeRequest(ctx context.Context, operation string, limit int) 
 	return err
 }
 
-// register queues a verification code. Whether or not the address already
-// has an account, the request does the same work and answers the same way;
-// delivery happens later, from the outbox (#234).
+// register queues a verification code for an address without an account and
+// does nothing for one that has an account. Both answer the same way and
+// neither waits on the mail provider; delivery happens later, from the outbox
+// (#234). The database work still differs slightly, so equal timing is not
+// guaranteed.
 func (s *Service) register(ctx context.Context, email, locale string) error {
 	if s.mailer == nil {
 		return errDisabled

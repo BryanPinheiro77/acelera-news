@@ -34,12 +34,19 @@ Bryan chose option 3 on 2026-12-30.
   code is `HMAC-SHA256(ACCOUNT_EMAIL_SECRET, nonce)`, and the code tables keep
   only `sha256(code)`, as before. A database copy without the secret cannot
   redeem anything, and changing the secret voids pending email.
-- Registration and reset requests do the same work for every address and
-  answer 202 without touching the transport.
+- Registration and reset requests answer 202 the same way for every address
+  and never touch the transport. The database work still differs: a new
+  address gets a code and a message, while an existing one (registration) or
+  an unknown one (reset) gets neither. Taking Resend out of the request removes
+  the large, network-bound difference, but it does not prove equal timing.
 - The API process runs the mailer. It wakes when a message is queued and every
-  15 seconds otherwise, and claims up to 10 messages with
-  `FOR UPDATE SKIP LOCKED` and a one-minute claim, so several replicas can
-  run it.
+  15 seconds otherwise, and sends up to 10 messages per pass. Each message is
+  claimed with `FOR UPDATE SKIP LOCKED` just before its own send, never ahead
+  of it. A message that is deleted, replaced or expired while an earlier one is
+  sending is therefore simply not claimed. The one-minute claim outlasts the
+  10-second send, so another replica cannot take a message being sent; a claim
+  lapses only if the process stopped. A send already handed to Resend is not
+  cancelled.
   - A sent message is deleted only if its nonce is unchanged, so a newer code
     queued meanwhile is kept.
   - A message whose outcome is unknown is retried after 30 s, 1, 2 and 4
@@ -48,7 +55,9 @@ Bryan chose option 3 on 2026-12-30.
 - Templates exist in pt-BR, en and es, in the interface language the reader
   chose. They show the code and a link to `/account#verify=…` or
   `/account#reset=…`. Browsers never send the fragment to the server. The
-  account page fills the matching field and removes the fragment.
+  account page fills the matching field and removes the fragment. When the
+  form is not shown, because the reader is signed in or email flows are off,
+  it keeps the fragment.
 - Account email is on only when `ACCOUNT_EMAIL_SECRET` (at least 32
   characters), `ACCOUNT_EMAIL_FROM`, `RESEND_API_KEY` and an https `SITE_URL`
   are all set. A partial configuration stays off and logs a warning without
@@ -62,8 +71,10 @@ Bryan chose option 3 on 2026-12-30.
   its code's lifetime.
 - A reader waits up to about 15 seconds when the wake signal is missed, for
   example when another replica claimed the message.
-- The outbox holds addresses for at most the code lifetime (30 minutes for
-  verification, 15 for reset); dumps can keep them for up to 7 days
+- A message stops being sendable when its code expires (30 minutes for
+  verification, 15 for reset). It is physically deleted on the next mailer
+  pass, so with account email off or the API down it can stay longer, until
+  the cleanup of #235 or the next pass. Dumps can keep it for up to 7 days
   (ADR 0068).
 - Turning account email on in production does not open registration by
   itself. The account page also needs `ACCOUNT_WEB_ORIGIN`, which is a

@@ -13,6 +13,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // MinMailSecretBytes is the shortest accepted ACCOUNT_EMAIL_SECRET. It turns
@@ -24,7 +26,8 @@ const (
 	mailPasswordReset = "password_reset"
 	// A message is tried at most this many times before it is dropped.
 	maxMailAttempts = 5
-	mailBatch       = 10
+	// One pass sends at most this many messages.
+	mailBatch = 10
 )
 
 // Mail is one rendered account email. Key is stable across retries of the
@@ -175,45 +178,26 @@ type pendingMail struct {
 	attempts            int
 }
 
-// deliverDue drops expired or exhausted messages, then claims and sends up to
-// one batch. It returns how many messages reached a final state.
+// deliverDue drops expired or exhausted messages, then sends up to one batch.
+// Each message is claimed just before its own send, never ahead of it: a
+// message deleted, replaced or expired while an earlier one was sending is
+// simply not claimed. The one-minute claim outlasts the 10-second send, so no
+// other replica can take a message this one is sending. It returns how many
+// messages reached a final state.
 func (s *Service) deliverDue(ctx context.Context) (int, error) {
 	if _, err := s.pool.Exec(ctx, `DELETE FROM account_email_outbox
 		WHERE expires_at <= statement_timestamp()
 			OR (attempts >= $1 AND (claimed_until IS NULL OR claimed_until <= statement_timestamp()))`, maxMailAttempts); err != nil {
 		return 0, err
 	}
-	rows, err := s.pool.Query(ctx, `
-		UPDATE account_email_outbox o
-		SET claimed_until = statement_timestamp() + interval '1 minute', attempts = o.attempts + 1
-		FROM (
-			SELECT kind, email FROM account_email_outbox
-			WHERE next_attempt_at <= statement_timestamp() AND expires_at > statement_timestamp()
-				AND attempts < $1 AND (claimed_until IS NULL OR claimed_until <= statement_timestamp())
-			ORDER BY next_attempt_at LIMIT $2 FOR UPDATE SKIP LOCKED
-		) due
-		WHERE o.kind = due.kind AND o.email = due.email
-		RETURNING o.kind, o.email, o.locale, o.nonce, o.attempts`, maxMailAttempts, mailBatch)
-	if err != nil {
-		return 0, err
-	}
-	var batch []pendingMail
-	for rows.Next() {
-		var p pendingMail
-		if err := rows.Scan(&p.kind, &p.email, &p.locale, &p.nonce, &p.attempts); err != nil {
-			rows.Close()
-			return 0, err
-		}
-		batch = append(batch, p)
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
-	}
 	done := 0
-	for _, p := range batch {
+	for range mailBatch {
 		if ctx.Err() != nil {
 			return done, ctx.Err()
+		}
+		p, ok, err := s.claimMail(ctx)
+		if err != nil || !ok {
+			return done, err
 		}
 		finished, err := s.deliver(ctx, p)
 		if err != nil {
@@ -224,6 +208,26 @@ func (s *Service) deliverDue(ctx context.Context) (int, error) {
 		}
 	}
 	return done, nil
+}
+
+func (s *Service) claimMail(ctx context.Context) (pendingMail, bool, error) {
+	var p pendingMail
+	err := s.pool.QueryRow(ctx, `
+		UPDATE account_email_outbox o
+		SET claimed_until = statement_timestamp() + interval '1 minute', attempts = o.attempts + 1
+		FROM (
+			SELECT kind, email FROM account_email_outbox
+			WHERE next_attempt_at <= statement_timestamp() AND expires_at > statement_timestamp()
+				AND attempts < $1 AND (claimed_until IS NULL OR claimed_until <= statement_timestamp())
+			ORDER BY next_attempt_at LIMIT 1 FOR UPDATE SKIP LOCKED
+		) due
+		WHERE o.kind = due.kind AND o.email = due.email
+		RETURNING o.kind, o.email, o.locale, o.nonce, o.attempts`, maxMailAttempts).
+		Scan(&p.kind, &p.email, &p.locale, &p.nonce, &p.attempts)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, false, nil
+	}
+	return p, err == nil, err
 }
 
 func (s *Service) deliver(ctx context.Context, p pendingMail) (bool, error) {

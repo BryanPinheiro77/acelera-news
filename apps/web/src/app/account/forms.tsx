@@ -25,19 +25,21 @@ export function AccountForms({ email, canUseEmailFlows, canLogOut, newsletterEra
 
   // Email links carry the code in the fragment (#verify=… or #reset=…), which
   // never reaches the server. Fill the matching field, then drop the fragment.
+  // The effect runs again when the signed-in state changes.
   const verifyCode = useRef<HTMLInputElement>(null);
   const resetCode = useRef<HTMLInputElement>(null);
   const recovery = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const match = /^#(verify|reset)=([A-Za-z0-9_-]{43})$/.exec(window.location.hash);
-    if (!match) return;
+    const input = match?.[1] === "reset" ? resetCode.current : verifyCode.current;
+    // Signed in, or with email flows unavailable, the form is not rendered:
+    // keep the fragment so the code is still there after signing out.
+    if (!match || !input) return;
     history.replaceState(null, "", window.location.pathname + window.location.search);
-    const input = match[1] === "reset" ? resetCode.current : verifyCode.current;
     if (match[1] === "reset" && recovery.current) recovery.current.open = true;
-    if (!input) return;
     input.value = match[2];
     input.form?.querySelector<HTMLInputElement>('input[name="password"]')?.focus();
-  }, []);
+  }, [canLogOut, canUseEmailFlows]);
 
   const errors = { invalid: m.accountInvalid, limited: m.accountLimited, unavailable: m.accountUnavailable };
   const successes = {
