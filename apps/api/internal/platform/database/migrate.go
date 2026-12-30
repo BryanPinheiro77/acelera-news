@@ -15,6 +15,12 @@ var migrations embed.FS
 
 // Migrate applies immutable numbered migrations transactionally under one lock.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
+	return migrate(ctx, pool, migrations)
+}
+
+// migrate runs every pending file of files in one transaction, so a failure
+// leaves the schema and the registry exactly as they were.
+func migrate(ctx context.Context, pool *pgxpool.Pool, files fs.FS) error {
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return errors.New("migration transaction could not start")
@@ -26,12 +32,12 @@ func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	if _, err := tx.Exec(ctx, `CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, checksum bytea NOT NULL, applied_at timestamptz NOT NULL DEFAULT now())`); err != nil {
 		return errors.New("migration registry unavailable")
 	}
-	names, err := fs.Glob(migrations, "migrations/*.sql")
+	names, err := fs.Glob(files, "migrations/*.sql")
 	if err != nil {
 		return errors.New("migration files unavailable")
 	}
 	for _, name := range names {
-		body, err := migrations.ReadFile(name)
+		body, err := fs.ReadFile(files, name)
 		if err != nil {
 			return errors.New("migration could not be read")
 		}
