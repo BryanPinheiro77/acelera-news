@@ -1,9 +1,9 @@
 ## Account launch preparation — #238 (2027-01-02)
 
 The privacy policy gains an "Optional account" section in the three languages,
-shown only while `ACCOUNT_WEB_ORIGIN` is set; without it the policy is
-unchanged. Compose now passes `ACCOUNT_WEB_ORIGIN` to the web service, empty by
-default. DEPLOY.md section 7 has the launch and browser checks. Opening
+shown while `ACCOUNT_WEB_ORIGIN` is set or `ACCOUNT_DATA_RETAINED=1` (page
+closed, accounts still stored, with a closed note); before any launch the
+policy is unchanged. Compose passes both to the web service, empty by default. DEPLOY.md section 7 has the launch and browser checks. Opening
 accounts in production still needs Bryan's approval.
 
 ## Erasure replay after a restore — #229 (2027-01-02)

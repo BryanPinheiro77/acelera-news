@@ -312,16 +312,24 @@ the account page and the account section of the privacy policy appear with it:
 ```sh
 cd /opt/acelera-news
 echo 'ACCOUNT_WEB_ORIGIN=https://aceleranews.com.br' >> .env
+echo 'ACCOUNT_DATA_RETAINED=1' >> .env
 docker compose up -d web
 ```
 
+`ACCOUNT_DATA_RETAINED=1` keeps the account section of the privacy policy, with
+a note that sign-up is closed and how to ask for deletion, whenever the page is
+off but accounts are still stored. Remove it only once no account remains.
+
 Check in a browser: register with a real address, open the link, sign in, and
 confirm that the `__Host-acelera-session` cookie is `Secure`, `HttpOnly` and
-`SameSite=Lax`; then change the password, sign out and delete the test account.
-`curl -s -o /dev/null -w '%{http_code}\n' https://aceleranews.com.br/v1/accounts/session`
+`SameSite=Lax`; then change the password and delete the test account (which
+also signs you out). `curl -s -o /dev/null -w '%{http_code}\n' https://aceleranews.com.br/v1/accounts/session`
 must print 404: Caddy sends every path to the web service, which has no `/v1`
-routes, so the API stays private (checked 2027-01-02). To close accounts again, remove the line and run
-`docker compose up -d web`; existing accounts stay in the database.
+routes (checked 2027-01-02). This is a smoke test only; the API stays private
+because Compose publishes no port for it and Caddy is the only public entry
+(ADR 0038). To close the page again, remove the `ACCOUNT_WEB_ORIGIN` line, keep
+`ACCOUNT_DATA_RETAINED=1`, and run `docker compose up -d web`; existing
+accounts stay in the database.
 
 ## Useful commands
 
