@@ -26,11 +26,10 @@ var mailTexts = map[string]map[string]mailCopy{
 // code in the fragment, which browsers never send to the server.
 func renderMail(kind, locale, to, code, site string) Mail {
 	c := mailTexts[kind][mailLocale(locale)]
-	field := "verify"
+	link := site + "/account/confirm#verify=" + code
 	if kind == mailPasswordReset {
-		field = "reset"
+		link = site + "/account/reset-password#reset=" + code
 	}
-	link := site + "/account#" + field + "=" + code
 	text := fmt.Sprintf("%s\n\n%s: %s\n\n%s: %s\n\n%s\n%s\n\nAcelera News\n", c.intro, c.codeLabel, code, c.linkLabel, link, c.validity, c.ignore)
 	e := html.EscapeString
 	body := fmt.Sprintf(`<!doctype html><html lang="%s"><body style="font-family:Inter,Arial,sans-serif;color:#111;line-height:1.5">`+

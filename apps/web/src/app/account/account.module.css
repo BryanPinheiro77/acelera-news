@@ -19,6 +19,10 @@
   gap: 0.4rem;
 }
 
+.form [hidden] {
+  display: none;
+}
+
 .form input {
   width: 100%;
   min-height: 44px;
@@ -68,4 +72,25 @@
   min-height: 1.25rem;
   margin: 0;
   accent-color: var(--accent);
+}
+
+.aside {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+a.aside:hover {
+  color: var(--accent);
+}
+
+.switch {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.switch a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

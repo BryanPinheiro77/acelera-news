@@ -38,10 +38,10 @@ type fakeSender struct {
 
 func (f *fakeSender) SendAccountMail(_ context.Context, m Mail) (bool, error) {
 	f.mails = append(f.mails, m)
-	if _, code, ok := strings.Cut(m.Text, "/account#reset="); ok {
+	if _, code, ok := strings.Cut(m.Text, "/account/reset-password#reset="); ok {
 		f.resetToken, _, _ = strings.Cut(code, "\n")
 		f.resetCalls++
-	} else if _, code, ok := strings.Cut(m.Text, "/account#verify="); ok {
+	} else if _, code, ok := strings.Cut(m.Text, "/account/confirm#verify="); ok {
 		f.token, _, _ = strings.Cut(code, "\n")
 		f.calls++
 	}

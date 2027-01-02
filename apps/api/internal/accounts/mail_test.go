@@ -209,7 +209,7 @@ func TestDeletionAndPasswordChangeDropPendingMail(t *testing.T) {
 func TestRenderedMailKeepsTheCodeOutOfTheRequestURL(t *testing.T) {
 	code := strings.Repeat("A", 43)
 	for _, locale := range []string{"pt-BR", "en", "es", "fr"} {
-		for kind, field := range map[string]string{mailVerification: "#verify=", mailPasswordReset: "#reset="} {
+		for kind, field := range map[string]string{mailVerification: "/confirm#verify=", mailPasswordReset: "/reset-password#reset="} {
 			m := renderMail(kind, locale, email, code, "https://site.example.test")
 			link := "https://site.example.test/account" + field + code
 			if m.To != email || m.Subject == "" || !strings.Contains(m.Text, link) || !strings.Contains(m.HTML, `href="`+link+`"`) {
@@ -315,7 +315,7 @@ func TestBatchHonoursDeletionReplacementAndExpiryDuringAPass(t *testing.T) {
 	if !ok || !strings.HasPrefix(replaced.Subject, "Confirm") {
 		t.Fatal("the replacement code was not the one sent")
 	}
-	_, code, _ := strings.Cut(replaced.Text, "/account#verify=")
+	_, code, _ := strings.Cut(replaced.Text, "/account/confirm#verify=")
 	code, _, _ = strings.Cut(code, "\n")
 	if err := s.verifyEmail(ctx, code, password); err != nil {
 		t.Fatal("the sent replacement code does not redeem:", err)
