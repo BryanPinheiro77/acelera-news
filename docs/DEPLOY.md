@@ -300,8 +300,28 @@ docker compose logs --since=2m api | grep -i "account email" || echo "no warning
 
 Keep the secret stable. Changing it voids every code still waiting in the
 outbox. This alone does not open registration: the account page also needs
-`ACCOUNT_WEB_ORIGIN` on the web service, which is the separate launch step
-(ADR 0023).
+`ACCOUNT_WEB_ORIGIN` on the web service, the launch step below.
+
+### Opening accounts (#238)
+
+Only with Bryan's approval for that launch. Check first that `ERASURE_SECRET`
+(section 6) and the account email settings are in `.env` and that the API logs
+no warning about them. Then set the exact public origin; the account menu,
+the account page and the account section of the privacy policy appear with it:
+
+```sh
+cd /opt/acelera-news
+echo 'ACCOUNT_WEB_ORIGIN=https://aceleranews.com.br' >> .env
+docker compose up -d web
+```
+
+Check in a browser: register with a real address, open the link, sign in, and
+confirm that the `__Host-acelera-session` cookie is `Secure`, `HttpOnly` and
+`SameSite=Lax`; then change the password, sign out and delete the test account.
+`curl -s -o /dev/null -w '%{http_code}\n' https://aceleranews.com.br/v1/accounts/session`
+must print 404: Caddy sends every path to the web service, which has no `/v1`
+routes, so the API stays private (checked 2027-01-02). To close accounts again, remove the line and run
+`docker compose up -d web`; existing accounts stay in the database.
 
 ## Useful commands
 
