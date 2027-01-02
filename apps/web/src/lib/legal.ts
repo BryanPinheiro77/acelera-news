@@ -6,7 +6,8 @@ import type { Locale } from "./i18n/locales";
 // (httpapi/client_limit.go), no analytics and no access logs in Caddy, and the
 // newsletter (newsletterdelivery, ADR 0050/0053; Resend's retention from
 // https://resend.com/security/gdpr, checked 2026-12-22) and the daily database
-// dumps kept for 7 days (deploy/compose.yaml, ADR 0068).
+// dumps kept for 7 days (deploy/compose.yaml, ADR 0068). The account section
+// (ADR 0023, 0069, 0070) appears only while the account page is enabled.
 // Revise these together with any change to data handling.
 
 export const legalUpdated = "2027-01-02";
@@ -110,3 +111,47 @@ export const terms: Record<Locale, LegalPage> = {
     ],
   },
 };
+
+// Shown only while accounts are enabled (ACCOUNT_WEB_ORIGIN): it replaces the
+// "no account" statement and follows the newsletter section (#238).
+const accountPrivacy: Record<Locale, { opening: Section; account: Section }> = {
+  "pt-BR": {
+    opening: { heading: "Leitura aberta e sem rastreadores", body: ["A leitura é aberta e não pede cadastro; a conta é opcional. O site não usa ferramentas de análise, publicidade, pixels nem cookies de rastreamento."] },
+    account: { heading: "Conta opcional", body: [
+      "Para criar uma conta, você informa seu e-mail, confirma pelo link que enviamos e escolhe a senha nesse momento. Guardamos o endereço, a data da confirmação e a senha apenas como hash Argon2id com sal, nunca a senha em si. Não guardamos o endereço IP nem o navegador de quem entra.",
+      "Ao entrar, o navegador recebe o cookie __Host-acelera-session, que só o servidor lê, por até 7 dias. O servidor guarda apenas um hash desse código. A sessão termina quando você sai, após 24 horas sem uso ou 7 dias depois da entrada. Sessões e códigos vencidos são apagados a cada hora.",
+      "Os links de confirmação e de nova senha valem 30 e 15 minutos e são enviados pelo Resend, nas mesmas condições da newsletter.",
+      "Quando você escolhe uma senha, verificamos se ela aparece em vazamentos conhecidos pelo serviço Have I Been Pwned. Só os 5 primeiros caracteres de um hash SHA-1 da senha saem do servidor; a senha, não.",
+      "Você pode excluir a conta na própria página, com a senha atual. A conta, as sessões e os códigos são apagados na hora e, se você quiser, a inscrição na newsletter é cancelada junto.",
+    ] },
+  },
+  en: {
+    opening: { heading: "Open reading and no trackers", body: ["Reading is open and needs no sign-up; an account is optional. The site uses no analytics, advertising, pixels or tracking cookies."] },
+    account: { heading: "Optional account", body: [
+      "To create an account, you give your email address, confirm through the link we send and choose your password at that point. We keep the address, the confirmation date and the password only as a salted Argon2id hash, never the password itself. We do not keep the IP address or browser of whoever signs in.",
+      "When you sign in, the browser receives the __Host-acelera-session cookie, which only the server reads, for up to 7 days. The server keeps only a hash of that code. The session ends when you sign out, after 24 hours without use or 7 days after signing in. Expired sessions and codes are erased every hour.",
+      "Confirmation and new-password links last 30 and 15 minutes and are sent through Resend, under the same conditions as the newsletter.",
+      "When you choose a password, we check whether it appears in known breaches through the Have I Been Pwned service. Only the first 5 characters of a SHA-1 hash of the password leave the server; the password does not.",
+      "You can delete the account on its own page, with your current password. The account, sessions and codes are erased at once and, if you wish, the newsletter subscription is canceled with them.",
+    ] },
+  },
+  es: {
+    opening: { heading: "Lectura abierta y sin rastreadores", body: ["La lectura es abierta y no pide registro; la cuenta es opcional. El sitio no usa herramientas de análisis, publicidad, píxeles ni cookies de rastreo."] },
+    account: { heading: "Cuenta opcional", body: [
+      "Para crear una cuenta, indicas tu correo, confirmas con el enlace que enviamos y eliges la contraseña en ese momento. Guardamos la dirección, la fecha de confirmación y la contraseña solo como hash Argon2id con sal, nunca la contraseña en sí. No guardamos la dirección IP ni el navegador de quien entra.",
+      "Al entrar, el navegador recibe la cookie __Host-acelera-session, que solo lee el servidor, durante hasta 7 días. El servidor guarda solo un hash de ese código. La sesión termina cuando sales, tras 24 horas sin uso o 7 días después de entrar. Las sesiones y los códigos vencidos se borran cada hora.",
+      "Los enlaces de confirmación y de nueva contraseña valen 30 y 15 minutos y se envían por Resend, en las mismas condiciones que la newsletter.",
+      "Cuando eliges una contraseña, comprobamos si aparece en filtraciones conocidas mediante el servicio Have I Been Pwned. Solo los 5 primeros caracteres de un hash SHA-1 de la contraseña salen del servidor; la contraseña, no.",
+      "Puedes eliminar la cuenta en su propia página, con tu contraseña actual. La cuenta, las sesiones y los códigos se borran en el momento y, si quieres, la suscripción a la newsletter se cancela con ellos.",
+    ] },
+  },
+};
+
+/** The privacy policy for the current deployment: with or without accounts. */
+export function privacyPolicy(locale: Locale, accounts: boolean): LegalPage {
+  const page = privacy[locale];
+  if (!accounts) return page;
+  const { opening, account } = accountPrivacy[locale];
+  const [, newsletter, ...rest] = page.sections;
+  return { ...page, sections: [opening, newsletter, account, ...rest] };
+}

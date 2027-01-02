@@ -101,6 +101,8 @@ services:
     environment:
       API_ORIGIN: http://api:8080
       SITE_URL: ${SITE_URL:?}
+      # Empty keeps the account page off; opening it is a launch decision (#238).
+      ACCOUNT_WEB_ORIGIN: ${ACCOUNT_WEB_ORIGIN:-}
     depends_on: [api]
     networks: [internal]
 
