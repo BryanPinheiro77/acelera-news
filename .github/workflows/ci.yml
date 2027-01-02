@@ -51,6 +51,9 @@ jobs:
       - name: Check the restore check
         working-directory: .
         run: sh deploy/test-restore-check.sh
+      - name: Check the erasure replay script
+        working-directory: .
+        run: sh deploy/test-erasure-replay.sh
       - name: Check release versioning
         working-directory: .
         run: bash .github/scripts/test-release-version.sh

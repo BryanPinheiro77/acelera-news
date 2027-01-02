@@ -17,6 +17,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/hostmetrics"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletterdelivery"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/config"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/httpapi"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/resend"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
@@ -72,6 +73,13 @@ func run() error {
 	if newsletterConfig.Enabled {
 		newsletter = newsletterdelivery.NewProduction(pool, newsletterConfig, resend.NewProduction(newsletterConfig.ResendKey, newsletterConfig.From))
 	}
+	// Erasures are recorded in the log by pseudonym so a restored dump can have
+	// them redone (#229, ADR 0070).
+	erasures := erasure.NewRecorder(os.Getenv("ERASURE_SECRET"))
+	if erasures == nil {
+		slog.Warn("ERASURE_SECRET is not set: erasures will not be recorded for a restore")
+	}
+	newsletter.WithErasureLog(erasures)
 	// The admin panel exists only with a configured password hash (ADR 0060).
 	adminAuth, err := admin.NewAuth(pool, os.Getenv("ADMIN_PASSWORD_HASH"))
 	if err != nil {
@@ -90,7 +98,7 @@ func run() error {
 		accountMailer = accounts.NewMailer(resend.NewProduction(mailConfig.Key, mailConfig.From), mailConfig.Secret, mailConfig.Site)
 	}
 	// New passwords are checked against known breaches with k-anonymity (#235).
-	accountService := accounts.New(pool, accountMailer).WithNewsletter(newsletter).WithBreachCheck(accounts.NewPwnedPasswords())
+	accountService := accounts.New(pool, accountMailer).WithNewsletter(newsletter).WithBreachCheck(accounts.NewPwnedPasswords()).WithErasureLog(erasures)
 	go accountService.RunMailer(ctx)
 	go accountService.RunCleanup(ctx)
 	mux.Handle("/v1/accounts/", accountService.Handler())

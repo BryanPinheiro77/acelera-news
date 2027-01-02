@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -161,12 +162,15 @@ func (s *store) confirm(ctx context.Context, token string) error {
 	})
 }
 
-func (s *store) unsubscribe(ctx context.Context, token string) error {
+// unsubscribe returns the erasure it committed, or none when the link was
+// valid but the subscription was no longer active.
+func (s *store) unsubscribe(ctx context.Context, token string) ([]erasure.Entry, error) {
 	hash, err := tokenHash(token)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	var erased []erasure.Entry
+	err = s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		// A link from a previous consent generation cannot erase a later opt-in.
 		var exists bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM newsletter_deliveries WHERE unsubscribe_hash=$1 AND created_at>now()-interval '90 days')`, hash[:]).Scan(&exists); err != nil {
@@ -175,39 +179,73 @@ func (s *store) unsubscribe(ctx context.Context, token string) error {
 		if !exists {
 			return ErrToken
 		}
-		_, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions s SET email=NULL,state='canceled',generation=s.generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() FROM newsletter_deliveries d WHERE d.unsubscribe_hash=$1 AND d.created_at>now()-interval '90 days' AND d.subscription_id=s.id AND d.generation=s.generation AND s.state='active'`, hash[:])
+		// The CTE reads the address before the update erases it (#229).
+		entry := erasure.Entry{Kind: erasure.Newsletter}
+		err := tx.QueryRow(ctx, `WITH target AS (SELECT s.id, s.email FROM newsletter_subscriptions s JOIN newsletter_deliveries d ON d.subscription_id=s.id AND d.generation=s.generation WHERE d.unsubscribe_hash=$1 AND d.created_at>now()-interval '90 days' AND s.state='active' LIMIT 1)
+			UPDATE newsletter_subscriptions s SET email=NULL,state='canceled',generation=s.generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() FROM target WHERE s.id=target.id RETURNING COALESCE(target.email, ''), s.id, s.generation`, hash[:]).Scan(&entry.Email, &entry.ID, &entry.Generation)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
 		if err != nil {
 			return ErrUnavailable
 		}
+		erased = append(erased, entry)
 		return nil
 	})
+	return erased, err
 }
 
 // erase cancels the subscription of an address, pending or active, and erases its
 // mailbox and confirmation credential. It runs in the same serialized transaction
 // as every other consent change. An address that never subscribed is not an error.
-func (s *store) erase(ctx context.Context, raw string) error {
+func (s *store) erase(ctx context.Context, raw string) ([]erasure.Entry, error) {
 	if s == nil || s.pool == nil || len(s.secret) < 32 {
-		return ErrDisabled
+		return nil, ErrDisabled
 	}
 	email, err := NormalizeEmail(raw)
 	if err != nil {
 		// An address that cannot pass subscription validation never subscribed.
-		return nil
+		return nil, nil
 	}
-	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
-		return s.eraseIn(ctx, tx, email)
+	var erased []erasure.Entry
+	err = s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		erased, err = s.eraseIn(ctx, tx, email)
+		return err
 	})
+	return erased, err
 }
 
-// eraseIn cancels the subscription for a normalized address inside tx. A
-// caller's transaction must take the store lock first, as transaction does.
-func (s *store) eraseIn(ctx context.Context, tx pgx.Tx, email string) error {
-	_, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions SET email=NULL,state='canceled',generation=generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() WHERE recipient_key=$1 AND state IN ('pending','active')`, recipientKey(s.secret, email))
+// eraseIn cancels the subscription for a normalized address inside tx and
+// returns what it erased. A caller's transaction must take the store lock
+// first, as transaction does.
+func (s *store) eraseIn(ctx context.Context, tx pgx.Tx, email string) ([]erasure.Entry, error) {
+	rows, err := tx.Query(ctx, `UPDATE newsletter_subscriptions SET email=NULL,state='canceled',generation=generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() WHERE recipient_key=$1 AND state IN ('pending','active') RETURNING id, generation`, recipientKey(s.secret, email))
 	if err != nil {
-		return ErrUnavailable
+		return nil, ErrUnavailable
 	}
-	return nil
+	erased, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (erasure.Entry, error) {
+		entry := erasure.Entry{Kind: erasure.Newsletter, Email: email}
+		return entry, row.Scan(&entry.ID, &entry.Generation)
+	})
+	if err != nil {
+		return nil, ErrUnavailable
+	}
+	return erased, nil
+}
+
+// eraseRestored cancels one restored subscription by id, only while it still
+// has the generation the replay saw, and fails if nothing changed (#229).
+func (s *store) eraseRestored(ctx context.Context, id string, generation int64) error {
+	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+		tag, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions SET email=NULL,state='canceled',generation=generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() WHERE id=$1 AND generation=$2 AND state IN ('pending','active')`, id, generation)
+		if err != nil {
+			return ErrUnavailable
+		}
+		if tag.RowsAffected() != 1 {
+			return errors.New("restored subscription changed during the replay")
+		}
+		return nil
+	})
 }
 
 // complete is compare-and-set and deliberately cannot requeue uncertain sends.

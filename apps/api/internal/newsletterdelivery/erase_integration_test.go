@@ -43,14 +43,16 @@ func TestEraseSubscriptionInFollowsTheCallerTransaction(t *testing.T) {
 	}
 	tx, err := s.store.pool.Begin(ctx)
 	check(t, err)
-	check(t, s.EraseSubscriptionIn(ctx, tx, "Reader@Fixture.Invalid"))
+	_, err = s.EraseSubscriptionIn(ctx, tx, "Reader@Fixture.Invalid")
+	check(t, err)
 	check(t, tx.Rollback(ctx))
 	if kept() != 1 {
 		t.Fatal("a rolled-back erasure canceled the subscription")
 	}
 	tx, err = s.store.pool.Begin(ctx)
 	check(t, err)
-	check(t, s.EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid"))
+	_, err = s.EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid")
+	check(t, err)
 	check(t, tx.Commit(ctx))
 	if kept() != 0 {
 		t.Fatal("a committed erasure kept the subscription")
@@ -58,7 +60,7 @@ func TestEraseSubscriptionInFollowsTheCallerTransaction(t *testing.T) {
 	tx, err = s.store.pool.Begin(ctx)
 	check(t, err)
 	defer func() { _ = tx.Rollback(ctx) }()
-	if !errors.Is(New(s.store.pool, nil, "").EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid"), ErrDisabled) {
+	if _, err := New(s.store.pool, nil, "").EraseSubscriptionIn(ctx, tx, "reader@fixture.invalid"); !errors.Is(err, ErrDisabled) {
 		t.Fatal("erasure must fail closed without the recipient secret")
 	}
 }

@@ -233,28 +233,49 @@ cd /opt/acelera-news
 ./restore-check.sh                       # or ./restore-check.sh backups/<file>.dump
 ```
 
+Erasures made after a dump are recorded in the API log (ADR 0070), keyed by
+`ERASURE_SECRET`. Set it once, on the VPS as `deploy`, without printing it,
+and keep it stable (a restore needs the value that wrote the records):
+
+```sh
+cd /opt/acelera-news
+printf 'ERASURE_SECRET=%s\n' "$(openssl rand -hex 32)" >> .env
+docker compose up -d api
+docker compose logs --since=2m api | grep ERASURE_SECRET || echo "no warning"
+```
+
 Restore a dump (stops the app, replaces the database). Do not load `.env`
 into the shell first: an exported `NEWSLETTER_ENABLED` would override the file.
 
 ```sh
 cd /opt/acelera-news
 docker compose stop web api worker
-# The dump brings back subscriptions erased after it was taken: send no email
-# (API confirmations or worker editions) until those erasures are redone.
+# The dump brings back subscriptions and accounts erased after it was taken:
+# send no email (API confirmations or worker editions) until they are redone.
 sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=false/' .env
 unset NEWSLETTER_ENABLED
 docker compose config | grep NEWSLETTER_ENABLED   # every line must say false
+dump=backups/acelera-YYYYMMDDTHHMMSSZ.dump
 docker compose exec -T postgres sh -c 'pg_restore --exit-on-error \
   --single-transaction --clean --if-exists -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
-  < backups/acelera-YYYYMMDDTHHMMSSZ.dump && docker compose up -d
+  < "$dump"
 ```
 
 If `pg_restore` fails, nothing changed and the app stays stopped: read the
-error before retrying. After a successful restore the site is back with the
-newsletter off. Erasures done through account deletion or unsubscribe links
-after the dump's time are not recorded anywhere outside the database
-([#229](https://github.com/BryanPinheiro77/acelera-news/issues/229)). Decide
-with Bryan before turning it back on, the same way:
+error before retrying. After it succeeds, redo the erasures logged since the
+dump, with the app still stopped, and start it only if that succeeds. Reading
+the container journal needs root (`deploy` is not in `systemd-journal`):
+
+```sh
+sudo ./erasure-replay.sh "$dump" && docker compose up -d
+```
+
+The script reads the dump time from its file name, checks that the journal
+reaches back to it and that journald dropped no Docker lines since, then runs
+`erasure-replay` as a dry run and then for real, printing counts only. Any
+failure exits non-zero and leaves the app stopped: tell Bryan before starting
+it. Running it again is harmless. The site is then back with the newsletter
+off. Decide with Bryan before turning it back on:
 
 ```sh
 sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=true/' .env

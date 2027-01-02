@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -27,14 +28,17 @@ type fakeEraser struct {
 
 func (f *fakeEraser) CanErase() bool { return f.available }
 
-func (f *fakeEraser) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, address string) error {
+func (f *fakeEraser) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, address string) ([]erasure.Entry, error) {
 	f.erased = append(f.erased, address)
 	if f.err == nil && f.record {
 		if _, err := tx.Exec(ctx, `INSERT INTO synthetic_erasures(email) VALUES ($1)`, address); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return f.err
+	if f.err != nil {
+		return nil, f.err
+	}
+	return []erasure.Entry{{Kind: erasure.Newsletter, Email: address, ID: "0123456789abcdef0123456789abcdef", Generation: 2}}, nil
 }
 
 // deletion sends a raw JSON body because accountRequest only carries strings.

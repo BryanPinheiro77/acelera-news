@@ -42,6 +42,7 @@ if [ -n "$staged" ]; then
   # Absent from a release staged before status.sh existed.
   [ ! -f "$staged/status.sh" ] || cp "$staged/status.sh" .
   [ ! -f "$staged/restore-check.sh" ] || cp "$staged/restore-check.sh" .
+  [ ! -f "$staged/erasure-replay.sh" ] || cp "$staged/erasure-replay.sh" .
   # Host timer units (#205), kept for the one-time install in DEPLOY.md.
   if [ -f "$staged/acelera-metrics.timer" ]; then
     mkdir -p systemd
