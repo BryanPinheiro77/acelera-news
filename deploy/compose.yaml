@@ -70,6 +70,8 @@ services:
       # registration and password recovery off.
       ACCOUNT_EMAIL_SECRET: ${ACCOUNT_EMAIL_SECRET:-}
       ACCOUNT_EMAIL_FROM: ${ACCOUNT_EMAIL_FROM:-}
+      # Keys the erasure records in the log (#229, DEPLOY.md section 6).
+      ERASURE_SECRET: ${ERASURE_SECRET:-}
       # Admin panel (ADR 0060); empty keeps /admin disabled.
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       # Per-container use sampled by the host's acelera-metrics timer (#205);

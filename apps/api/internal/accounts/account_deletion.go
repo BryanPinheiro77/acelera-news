@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var errNewsletter = errors.New("newsletter subscription erasure unavailable")
@@ -66,7 +68,7 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 		return errNewsletter
 	}
 
-	return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// Lock the credential and the session again so a concurrent password change,
 		// logout or second deletion cannot race this one.
 		var accountID int64
@@ -102,4 +104,64 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 		}
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	// Recorded after the commit, so a restored dump can redo it (#229).
+	s.erasures.Record(erasure.Account, email)
+	if unsubscribe {
+		s.erasures.Record(erasure.Newsletter, email)
+	}
+	return nil
+}
+
+// WithErasureLog records each account deletion in the log (#229).
+func (s *Service) WithErasureLog(recorder *erasure.Recorder) *Service {
+	s.erasures = recorder
+	return s
+}
+
+// ReplayErasures deletes, again, every account, pending registration and
+// queued account email whose address has an account record, after a dump is
+// restored (#229). Without apply it only counts the addresses. The recorder
+// must use the ERASURE_SECRET that wrote the records.
+func ReplayErasures(ctx context.Context, pool *pgxpool.Pool, recorder *erasure.Recorder, records erasure.Records, apply bool) (int, error) {
+	rows, err := pool.Query(ctx, `
+		SELECT email FROM accounts
+		UNION SELECT email FROM account_email_verifications
+		UNION SELECT email FROM account_email_outbox`)
+	if err != nil {
+		return 0, err
+	}
+	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, err
+	}
+	matched := 0
+	for _, email := range emails {
+		if !recorder.Has(records, erasure.Account, email) {
+			continue
+		}
+		matched++
+		if !apply {
+			continue
+		}
+		// Credentials, sessions and reset codes go with the account (ON DELETE CASCADE).
+		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+			for _, statement := range []string{
+				`DELETE FROM account_email_verifications WHERE email = $1`,
+				`DELETE FROM account_email_outbox WHERE email = $1`,
+				`DELETE FROM accounts WHERE email = $1`,
+			} {
+				if _, err := tx.Exec(ctx, statement, email); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return matched, err
+		}
+	}
+	return matched, nil
 }

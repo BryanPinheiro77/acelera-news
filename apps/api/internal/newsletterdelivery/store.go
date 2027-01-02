@@ -161,12 +161,15 @@ func (s *store) confirm(ctx context.Context, token string) error {
 	})
 }
 
-func (s *store) unsubscribe(ctx context.Context, token string) error {
+// unsubscribe returns the erased address, or "" when the link was valid but
+// the subscription was no longer active.
+func (s *store) unsubscribe(ctx context.Context, token string) (string, error) {
 	hash, err := tokenHash(token)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
+	var erased string
+	err = s.transaction(ctx, func(ctx context.Context, tx pgx.Tx) error {
 		// A link from a previous consent generation cannot erase a later opt-in.
 		var exists bool
 		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM newsletter_deliveries WHERE unsubscribe_hash=$1 AND created_at>now()-interval '90 days')`, hash[:]).Scan(&exists); err != nil {
@@ -175,12 +178,18 @@ func (s *store) unsubscribe(ctx context.Context, token string) error {
 		if !exists {
 			return ErrToken
 		}
-		_, err := tx.Exec(ctx, `UPDATE newsletter_subscriptions s SET email=NULL,state='canceled',generation=s.generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() FROM newsletter_deliveries d WHERE d.unsubscribe_hash=$1 AND d.created_at>now()-interval '90 days' AND d.subscription_id=s.id AND d.generation=s.generation AND s.state='active'`, hash[:])
+		// The CTE reads the address before the update erases it (#229).
+		err := tx.QueryRow(ctx, `WITH target AS (SELECT s.id, s.email FROM newsletter_subscriptions s JOIN newsletter_deliveries d ON d.subscription_id=s.id AND d.generation=s.generation WHERE d.unsubscribe_hash=$1 AND d.created_at>now()-interval '90 days' AND s.state='active' LIMIT 1)
+			UPDATE newsletter_subscriptions s SET email=NULL,state='canceled',generation=s.generation+1,confirmation_hash=NULL,confirmation_expires_at=NULL,updated_at=now() FROM target WHERE s.id=target.id RETURNING COALESCE(target.email, '')`, hash[:]).Scan(&erased)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
 		if err != nil {
 			return ErrUnavailable
 		}
 		return nil
 	})
+	return erased, err
 }
 
 // erase cancels the subscription of an address, pending or active, and erases its

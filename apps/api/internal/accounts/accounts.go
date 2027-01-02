@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -26,6 +27,7 @@ type Service struct {
 	mailer     *Mailer
 	newsletter NewsletterEraser
 	breach     BreachChecker
+	erasures   *erasure.Recorder
 	clients    *clientLimits
 	work       chan struct{}
 }

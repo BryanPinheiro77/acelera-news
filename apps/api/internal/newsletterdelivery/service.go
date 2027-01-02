@@ -10,6 +10,7 @@ import (
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/articles"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/newsletter"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/database"
+	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/reading"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/readinglanguage"
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/sources"
@@ -31,10 +32,18 @@ type Transport interface {
 }
 
 type Service struct {
-	store   *store
-	origin  string
-	sender  Transport
-	enabled bool
+	store    *store
+	origin   string
+	sender   Transport
+	enabled  bool
+	erasures *erasure.Recorder
+}
+
+// WithErasureLog records each unsubscribe and erasure in the log, so one made
+// after a dump can be redone once the dump is restored (#229).
+func (s *Service) WithErasureLog(recorder *erasure.Recorder) *Service {
+	s.erasures = recorder
+	return s
 }
 
 // New prepares the domain boundary without mail: opt-out and cleanup work,
@@ -84,7 +93,11 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) error {
 	if s == nil || s.store == nil {
 		return ErrDisabled
 	}
-	return s.store.unsubscribe(ctx, token)
+	email, err := s.store.unsubscribe(ctx, token)
+	if err == nil && email != "" {
+		s.erasures.Record(erasure.Newsletter, email)
+	}
+	return err
 }
 
 // CanErase reports whether a subscription can be found by address. Erasure needs the
@@ -99,7 +112,43 @@ func (s *Service) EraseSubscription(ctx context.Context, email string) error {
 	if !s.CanErase() {
 		return ErrDisabled
 	}
-	return s.store.erase(ctx, email)
+	if err := s.store.erase(ctx, email); err != nil {
+		return err
+	}
+	s.erasures.Record(erasure.Newsletter, email)
+	return nil
+}
+
+// ReplayErasures cancels, again, every pending or active subscription whose
+// address has a newsletter record, after a dump is restored (#229). Without
+// apply it only counts them. The recorder must use the ERASURE_SECRET that
+// wrote the records.
+func (s *Service) ReplayErasures(ctx context.Context, recorder *erasure.Recorder, records erasure.Records, apply bool) (int, error) {
+	if !s.CanErase() {
+		return 0, ErrDisabled
+	}
+	rows, err := s.store.pool.Query(ctx, `SELECT email FROM newsletter_subscriptions WHERE email IS NOT NULL AND state IN ('pending','active')`)
+	if err != nil {
+		return 0, ErrUnavailable
+	}
+	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return 0, ErrUnavailable
+	}
+	matched := 0
+	for _, email := range emails {
+		if !recorder.Has(records, erasure.Newsletter, email) {
+			continue
+		}
+		matched++
+		if !apply {
+			continue
+		}
+		if err := s.store.erase(ctx, email); err != nil {
+			return matched, err
+		}
+	}
+	return matched, nil
 }
 
 // EraseSubscriptionIn cancels the subscription for an address inside the
