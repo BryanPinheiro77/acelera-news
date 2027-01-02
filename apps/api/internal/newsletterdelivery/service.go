@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"time"
 
@@ -93,9 +94,9 @@ func (s *Service) Unsubscribe(ctx context.Context, token string) error {
 	if s == nil || s.store == nil {
 		return ErrDisabled
 	}
-	email, err := s.store.unsubscribe(ctx, token)
-	if err == nil && email != "" {
-		s.erasures.Record(erasure.Newsletter, email)
+	erased, err := s.store.unsubscribe(ctx, token)
+	if err == nil {
+		s.erasures.Record(erased...)
 	}
 	return err
 }
@@ -107,64 +108,75 @@ func (s *Service) CanErase() bool {
 }
 
 // EraseSubscription cancels the subscription for an address and erases its mailbox.
-// Account deletion uses it when the reader chooses to unsubscribe.
 func (s *Service) EraseSubscription(ctx context.Context, email string) error {
 	if !s.CanErase() {
 		return ErrDisabled
 	}
-	if err := s.store.erase(ctx, email); err != nil {
+	erased, err := s.store.erase(ctx, email)
+	if err != nil {
 		return err
 	}
-	s.erasures.Record(erasure.Newsletter, email)
+	s.erasures.Record(erased...)
 	return nil
 }
 
-// ReplayErasures cancels, again, every pending or active subscription whose
-// address has a newsletter record, after a dump is restored (#229). Without
-// apply it only counts them. The recorder must use the ERASURE_SECRET that
-// wrote the records.
+// ReplayErasures cancels, again, each restored subscription that a newsletter
+// record names, after a dump is restored (#229): same address, same row, and a
+// generation older than the one the erasure produced. A newer consent for the
+// address (a later generation or another row) is kept. Without apply it only
+// counts them; with apply each cancellation is confirmed or the replay fails.
+// The recorder must use the ERASURE_SECRET that wrote the records.
 func (s *Service) ReplayErasures(ctx context.Context, recorder *erasure.Recorder, records erasure.Records, apply bool) (int, error) {
-	if !s.CanErase() {
+	if s == nil || s.store == nil || s.store.pool == nil {
 		return 0, ErrDisabled
 	}
-	rows, err := s.store.pool.Query(ctx, `SELECT email FROM newsletter_subscriptions WHERE email IS NOT NULL AND state IN ('pending','active')`)
+	type restored struct {
+		id, email  string
+		generation int64
+	}
+	rows, err := s.store.pool.Query(ctx, `SELECT id, generation, email FROM newsletter_subscriptions WHERE email IS NOT NULL AND state IN ('pending','active')`)
 	if err != nil {
 		return 0, ErrUnavailable
 	}
-	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	subscriptions, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (restored, error) {
+		var r restored
+		return r, row.Scan(&r.id, &r.generation, &r.email)
+	})
 	if err != nil {
 		return 0, ErrUnavailable
 	}
-	matched := 0
-	for _, email := range emails {
-		if !recorder.Has(records, erasure.Newsletter, email) {
+	count := 0
+	for _, subscription := range subscriptions {
+		if !slices.ContainsFunc(recorder.Lookup(records, erasure.Newsletter, subscription.email), func(identity erasure.Identity) bool {
+			return identity.ID == subscription.id && subscription.generation < identity.Generation
+		}) {
 			continue
 		}
-		matched++
-		if !apply {
-			continue
+		if apply {
+			if err := s.store.eraseRestored(ctx, subscription.id, subscription.generation); err != nil {
+				return count, err
+			}
 		}
-		if err := s.store.erase(ctx, email); err != nil {
-			return matched, err
-		}
+		count++
 	}
-	return matched, nil
+	return count, nil
 }
 
 // EraseSubscriptionIn cancels the subscription for an address inside the
 // caller's transaction, so account deletion and the erasure commit or roll
-// back together (PR #69 review). It takes the newsletter lock in tx.
-func (s *Service) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, raw string) error {
+// back together (PR #69 review). It takes the newsletter lock in tx and
+// returns what it erased, for the caller to record after its commit.
+func (s *Service) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, raw string) ([]erasure.Entry, error) {
 	if !s.CanErase() {
-		return ErrDisabled
+		return nil, ErrDisabled
 	}
 	email, err := NormalizeEmail(raw)
 	if err != nil {
 		// An address that cannot pass subscription validation never subscribed.
-		return nil
+		return nil, nil
 	}
 	if _, err := tx.Exec(ctx, storeLock); err != nil {
-		return ErrUnavailable
+		return nil, ErrUnavailable
 	}
 	return s.store.eraseIn(ctx, tx, email)
 }

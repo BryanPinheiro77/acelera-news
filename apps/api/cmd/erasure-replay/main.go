@@ -1,7 +1,9 @@
 // erasure-replay redoes, after a dump is restored, the account deletions and
 // newsletter cancellations recorded in the API log since the dump (#229, ADR
 // 0070). It reads the log on stdin, prints counts only, and changes nothing
-// without ERASURE_REPLAY_APPLY=1. Replaying twice is harmless.
+// without ERASURE_REPLAY_APPLY=1. It fails on an unreadable record or an
+// erasure it cannot confirm. Replaying twice is harmless. deploy/erasure-replay.sh
+// runs it after a restore.
 package main
 
 import (
@@ -23,10 +25,6 @@ func run(ctx context.Context, input io.Reader, output io.Writer) error {
 	if recorder == nil {
 		return fmt.Errorf("ERASURE_SECRET must be the %d+ byte secret that wrote the records", erasure.MinSecretBytes)
 	}
-	secret := []byte(os.Getenv("NEWSLETTER_SECRET"))
-	if len(secret) < newsletterdelivery.MinSecretBytes {
-		return errors.New("NEWSLETTER_SECRET is required to find subscriptions")
-	}
 	if os.Getenv("DATABASE_URL") == "" {
 		return errors.New("DATABASE_URL is required")
 	}
@@ -34,18 +32,18 @@ func run(ctx context.Context, input io.Reader, output io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("reading the log: %w", err)
 	}
-	fmt.Fprintf(output, "Erasure records read: %d accounts, %d newsletter\n", len(records[erasure.Account]), len(records[erasure.Newsletter]))
+	fmt.Fprintf(output, "Erasure records read: %d accounts, %d newsletter\n", records.Count(erasure.Account), records.Count(erasure.Newsletter))
 	pool, err := pgxpool.New(ctx, os.Getenv("DATABASE_URL"))
 	if err != nil {
 		return errors.New("database unavailable")
 	}
 	defer pool.Close()
 	apply := os.Getenv("ERASURE_REPLAY_APPLY") == "1"
-	deleted, err := accounts.ReplayErasures(ctx, pool, recorder, records, apply)
+	deleted, pending, err := accounts.ReplayErasures(ctx, pool, recorder, records, apply)
 	if err != nil {
 		return fmt.Errorf("replaying account erasures: %w", err)
 	}
-	canceled, err := newsletterdelivery.New(pool, secret, "").ReplayErasures(ctx, recorder, records, apply)
+	canceled, err := newsletterdelivery.New(pool, nil, "").ReplayErasures(ctx, recorder, records, apply)
 	if err != nil {
 		return fmt.Errorf("replaying newsletter erasures: %w", err)
 	}
@@ -53,7 +51,8 @@ func run(ctx context.Context, input io.Reader, output io.Writer) error {
 	if apply {
 		verb = "erased again"
 	}
-	fmt.Fprintf(output, "Addresses with an account, registration or account email %s: %d\n", verb, deleted)
+	fmt.Fprintf(output, "Accounts %s: %d\n", verb, deleted)
+	fmt.Fprintf(output, "Addresses with pending account codes %s: %d\n", verb, pending)
 	fmt.Fprintf(output, "Newsletter subscriptions %s: %d\n", verb, canceled)
 	return nil
 }

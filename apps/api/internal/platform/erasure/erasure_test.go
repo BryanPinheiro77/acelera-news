@@ -9,7 +9,7 @@ import (
 
 const secret = "synthetic erasure secret, 32+ bytes long"
 
-func TestRecordsRoundTripThroughBothLogFormats(t *testing.T) {
+func TestRecordsRoundTripThroughEveryLogFormat(t *testing.T) {
 	recorder := NewRecorder(secret)
 	for name, handler := range map[string]func(*bytes.Buffer) slog.Handler{
 		"text": func(b *bytes.Buffer) slog.Handler { return slog.NewTextHandler(b, nil) },
@@ -18,19 +18,24 @@ func TestRecordsRoundTripThroughBothLogFormats(t *testing.T) {
 		var output bytes.Buffer
 		previous := slog.Default()
 		slog.SetDefault(slog.New(handler(&output)))
-		recorder.Record(Account, "Reader@Example.test")
-		recorder.Record(Newsletter, "other@example.test")
+		recorder.Record(Entry{Kind: Account, Email: "Reader@Example.test", ID: "7"},
+			Entry{Kind: Newsletter, Email: "other@example.test", ID: "3f", Generation: 4})
 		slog.SetDefault(previous)
 		if strings.Contains(strings.ToLower(output.String()), "example.test") {
 			t.Fatalf("%s: the address reached the log: %s", name, output.String())
 		}
 		records, err := ReadRecords(&output)
-		if err != nil || records.Count() != 2 {
-			t.Fatalf("%s: read %d records: %v", name, records.Count(), err)
+		if err != nil || records.Count(Account) != 1 || records.Count(Newsletter) != 1 {
+			t.Fatalf("%s: records %v: %v", name, records, err)
 		}
-		if !recorder.Has(records, Account, "reader@example.test") || recorder.Has(records, Newsletter, "reader@example.test") ||
-			!recorder.Has(records, Newsletter, "other@example.test") {
-			t.Fatalf("%s: records %v", name, records)
+		if got := recorder.Lookup(records, Account, "reader@example.test"); len(got) != 1 || got[0] != (Identity{ID: "7"}) {
+			t.Fatalf("%s: account identity %v", name, got)
+		}
+		if got := recorder.Lookup(records, Newsletter, "other@example.test"); len(got) != 1 || got[0] != (Identity{ID: "3f", Generation: 4}) {
+			t.Fatalf("%s: newsletter identity %v", name, got)
+		}
+		if recorder.Lookup(records, Newsletter, "reader@example.test") != nil {
+			t.Fatalf("%s: a kind leaked into another", name)
 		}
 	}
 }
@@ -40,14 +45,29 @@ func TestReadRecordsFromTheDefaultLogger(t *testing.T) {
 	recorder := NewRecorder(secret)
 	key := recorder.Key("reader@example.test")
 	log := "2027/01/02 10:00:00 INFO API listening address=0.0.0.0:8080\n" +
-		"2027/01/02 10:01:00 INFO erasure recorded kind=account key=" + key + "\n" +
-		"2027/01/02 10:02:00 INFO erasure recorded kind=unknown key=" + key + "\n" +
-		"2027/01/02 10:03:00 INFO erasure recorded kind=newsletter key=short\n" +
-		`{"msg":"erasure recorded","kind":"newsletter","key":"` + strings.Repeat("g", 64) + `"}` + "\n" +
-		"2027/01/02 10:04:00 WARN something else kind=account key=" + recorder.Key("other@example.test") + "\n"
+		"2027/01/02 10:01:00 INFO erasure recorded kind=account key=" + key + " id=7 generation=0\n" +
+		"2027/01/02 10:02:00 WARN erasure not recorded: ERASURE_SECRET is not set kind=account\n"
 	records, err := ReadRecords(strings.NewReader(log))
-	if err != nil || records.Count() != 1 || !recorder.Has(records, Account, "reader@example.test") {
+	if err != nil || records.Count(Account) != 1 || len(recorder.Lookup(records, Account, "reader@example.test")) != 1 {
 		t.Fatalf("records %v: %v", records, err)
+	}
+}
+
+// A line that looks like a record but cannot be read stops the replay instead
+// of being skipped (#229 review).
+func TestMalformedRecordsAreErrors(t *testing.T) {
+	key := NewRecorder(secret).Key("reader@example.test")
+	for name, line := range map[string]string{
+		"unknown kind":          "INFO erasure recorded kind=other key=" + key + " id=1 generation=0",
+		"short key":             "INFO erasure recorded kind=account key=abc id=1 generation=0",
+		"missing id":            "INFO erasure recorded kind=account key=" + key + " generation=0",
+		"newsletter generation": "INFO erasure recorded kind=newsletter key=" + key + " id=1 generation=0",
+		"truncated":             "2027/01/02 10:01:00 INFO erasure recorded kind=acc",
+		"bad json":              `{"msg":"erasure recorded","kind":`,
+	} {
+		if _, err := ReadRecords(strings.NewReader("2027/01/02 10:01:00 " + line + "\n")); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }
 
@@ -67,7 +87,7 @@ func TestNilRecorderStillLogsWithoutAKey(t *testing.T) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(&output, nil)))
 	defer slog.SetDefault(previous)
 	var recorder *Recorder
-	recorder.Record(Account, "reader@example.test")
+	recorder.Record(Entry{Kind: Account, Email: "reader@example.test", ID: "1"})
 	if !strings.Contains(output.String(), "erasure not recorded") || strings.Contains(output.String(), "example.test") {
 		t.Fatalf("log: %s", output.String())
 	}

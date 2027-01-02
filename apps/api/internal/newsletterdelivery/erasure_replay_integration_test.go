@@ -11,8 +11,9 @@ import (
 )
 
 // An unsubscribe recorded after a dump is redone once the dump is restored,
-// without the log holding the address (#229).
-func TestReplayCancelsSubscriptionsErasedAfterADump(t *testing.T) {
+// without the log holding the address; a consent the dump already holds from
+// after that erasure is kept (#229).
+func TestReplayCancelsOnlyTheSubscriptionsErasedAfterADump(t *testing.T) {
 	s, ctx := isolated(t)
 	recorder := erasure.NewRecorder("synthetic erasure secret, 32+ bytes long")
 	s.WithErasureLog(recorder)
@@ -23,12 +24,13 @@ func TestReplayCancelsSubscriptionsErasedAfterADump(t *testing.T) {
 
 	active(t, s, ctx, "reader@fixture.invalid")
 	active(t, s, ctx, "kept@fixture.invalid")
+	active(t, s, ctx, "returned@fixture.invalid")
 	edition := syntheticEdition(t, s, ctx)
 	cutoff, _ := ScheduledCutoff(time.Now())
 	_, err := s.store.pool.Exec(ctx, `UPDATE newsletter_subscriptions SET confirmed_at=$1`, cutoff.Add(-time.Second))
 	check(t, err)
 	var token string
-	for range 2 {
+	for range 3 {
 		claim, err := s.claim(ctx, edition)
 		check(t, err)
 		if claim.email == "reader@fixture.invalid" {
@@ -36,21 +38,32 @@ func TestReplayCancelsSubscriptionsErasedAfterADump(t *testing.T) {
 		}
 	}
 	check(t, s.Unsubscribe(ctx, token))
-	check(t, s.EraseSubscription(ctx, "erased@fixture.invalid"))
-	// A link for an already canceled subscription records nothing.
+	check(t, s.EraseSubscription(ctx, "returned@fixture.invalid"))
+	// A link for an already canceled subscription, or an address that never
+	// subscribed, records nothing.
 	check(t, s.Unsubscribe(ctx, token))
+	check(t, s.EraseSubscription(ctx, "never@fixture.invalid"))
 	if strings.Contains(log.String(), "fixture.invalid") {
 		t.Fatal("the log holds an address")
 	}
-
-	// Restoring a dump taken before the unsubscribe brings the subscription back.
-	_, err = s.store.pool.Exec(ctx, `UPDATE newsletter_subscriptions SET email='reader@fixture.invalid', state='active' WHERE recipient_key=$1`, recipientKey(s.store.secret, "reader@fixture.invalid"))
-	check(t, err)
 	records, err := erasure.ReadRecords(&log)
 	check(t, err)
-	if records.Count() != 2 {
-		t.Fatalf("read %d records, want 2", records.Count())
+	if records.Count(erasure.Newsletter) != 2 {
+		t.Fatalf("read %d records, want 2", records.Count(erasure.Newsletter))
 	}
+
+	// The restored dump: "reader" as it was before the unsubscribe, and
+	// "returned" with a fresh consent given after its erasure.
+	restore := func(address string, generationOffset int64) {
+		t.Helper()
+		identity := recorder.Lookup(records, erasure.Newsletter, address)[0]
+		_, err := s.store.pool.Exec(ctx, `UPDATE newsletter_subscriptions SET email=$2, state='active', generation=$3 WHERE id=$1`,
+			identity.ID, address, identity.Generation+generationOffset)
+		check(t, err)
+	}
+	restore("reader@fixture.invalid", -1)
+	restore("returned@fixture.invalid", 1)
+
 	if n, err := s.ReplayErasures(ctx, recorder, records, false); err != nil || n != 1 {
 		t.Fatalf("dry run matched %d: %v", n, err)
 	}
@@ -60,14 +73,33 @@ func TestReplayCancelsSubscriptionsErasedAfterADump(t *testing.T) {
 	if live("reader@fixture.invalid") != 1 {
 		t.Fatal("the dry run changed a subscription")
 	}
-	if n, err := s.ReplayErasures(ctx, recorder, records, true); err != nil || n != 1 {
+	// The replay finds rows by their recorded identity, not by the recipient
+	// key, so a service with another NEWSLETTER_SECRET still erases them.
+	other := New(s.store.pool, []byte(strings.Repeat("o", MinSecretBytes)), "")
+	if n, err := other.ReplayErasures(ctx, recorder, records, true); err != nil || n != 1 {
 		t.Fatalf("replay erased %d: %v", n, err)
 	}
-	if live("reader@fixture.invalid") != 0 || live("kept@fixture.invalid") != 1 {
-		t.Fatal("replay did not cancel only the erased subscription")
+	if live("reader@fixture.invalid") != 0 || live("kept@fixture.invalid") != 1 || live("returned@fixture.invalid") != 1 {
+		t.Fatal("replay did not cancel only the subscription erased after the dump")
 	}
-	// Replaying again is harmless.
 	if n, err := s.ReplayErasures(ctx, recorder, records, true); err != nil || n != 0 {
 		t.Fatalf("second replay matched %d: %v", n, err)
+	}
+}
+
+// A confirmed erasure must change the row it found; a row that changed in
+// between fails the replay instead of being counted (#229 review).
+func TestEraseRestoredFailsWhenNothingChanged(t *testing.T) {
+	s, ctx := isolated(t)
+	active(t, s, ctx, "reader@fixture.invalid")
+	var id string
+	var generation int64
+	check(t, s.store.pool.QueryRow(ctx, `SELECT id, generation FROM newsletter_subscriptions`).Scan(&id, &generation))
+	if err := s.store.eraseRestored(ctx, id, generation+1); err == nil {
+		t.Fatal("a stale generation was reported as erased")
+	}
+	check(t, s.store.eraseRestored(ctx, id, generation))
+	if err := s.store.eraseRestored(ctx, id, generation); err == nil {
+		t.Fatal("an already canceled row was reported as erased")
 	}
 }

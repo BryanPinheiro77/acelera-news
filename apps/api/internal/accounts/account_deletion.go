@@ -3,6 +3,8 @@ package accounts
 import (
 	"context"
 	"errors"
+	"slices"
+	"strconv"
 
 	"github.com/BryanPinheiro77/acelera-news/apps/api/internal/platform/erasure"
 	"github.com/jackc/pgx/v5"
@@ -16,7 +18,7 @@ var errNewsletter = errors.New("newsletter subscription erasure unavailable")
 // so accounts never import that module and its policy stays there.
 type NewsletterEraser interface {
 	CanErase() bool
-	EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, email string) error
+	EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, email string) ([]erasure.Entry, error)
 }
 
 // WithNewsletter lets account deletion also erase the newsletter subscription of
@@ -68,6 +70,7 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 		return errNewsletter
 	}
 
+	var erased []erasure.Entry
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		// Lock the credential and the session again so a concurrent password change,
 		// logout or second deletion cannot race this one.
@@ -83,9 +86,11 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 			return denyMissing(err)
 		}
 		if unsubscribe {
-			if err := s.newsletter.EraseSubscriptionIn(ctx, tx, email); err != nil {
+			subscriptions, err := s.newsletter.EraseSubscriptionIn(ctx, tx, email)
+			if err != nil {
 				return errNewsletter
 			}
+			erased = append(erased, subscriptions...)
 		}
 		// A pending verification is keyed by address, not by account.
 		if _, err := tx.Exec(ctx, `DELETE FROM account_email_verifications WHERE email = $1`, email); err != nil {
@@ -108,10 +113,7 @@ func (s *Service) deleteAccount(ctx context.Context, token, current string, conf
 		return err
 	}
 	// Recorded after the commit, so a restored dump can redo it (#229).
-	s.erasures.Record(erasure.Account, email)
-	if unsubscribe {
-		s.erasures.Record(erasure.Newsletter, email)
-	}
+	s.erasures.Record(append([]erasure.Entry{{Kind: erasure.Account, Email: email, ID: strconv.FormatInt(id, 10)}}, erased...)...)
 	return nil
 }
 
@@ -121,47 +123,73 @@ func (s *Service) WithErasureLog(recorder *erasure.Recorder) *Service {
 	return s
 }
 
-// ReplayErasures deletes, again, every account, pending registration and
-// queued account email whose address has an account record, after a dump is
-// restored (#229). Without apply it only counts the addresses. The recorder
-// must use the ERASURE_SECRET that wrote the records.
-func ReplayErasures(ctx context.Context, pool *pgxpool.Pool, recorder *erasure.Recorder, records erasure.Records, apply bool) (int, error) {
-	rows, err := pool.Query(ctx, `
-		SELECT email FROM accounts
-		UNION SELECT email FROM account_email_verifications
-		UNION SELECT email FROM account_email_outbox`)
-	if err != nil {
-		return 0, err
+// ReplayErasures deletes, again, each restored account that an account record
+// names by id, after a dump is restored (#229). Ids are never reused, so an
+// account created later for the same address is kept. Pending registrations
+// and queued account email for a recorded address are deleted too: they are
+// short-lived codes, and the reader can ask for a new one. Without apply it
+// only counts them; with apply each deletion is confirmed or the replay fails.
+// The recorder must use the ERASURE_SECRET that wrote the records.
+func ReplayErasures(ctx context.Context, pool *pgxpool.Pool, recorder *erasure.Recorder, records erasure.Records, apply bool) (accounts, pending int, err error) {
+	type restored struct {
+		id    int64
+		email string
 	}
-	emails, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	rows, err := pool.Query(ctx, `SELECT id, email FROM accounts`)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	matched := 0
-	for _, email := range emails {
-		if !recorder.Has(records, erasure.Account, email) {
+	stored, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (restored, error) {
+		var r restored
+		return r, row.Scan(&r.id, &r.email)
+	})
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, account := range stored {
+		id := strconv.FormatInt(account.id, 10)
+		if !slices.ContainsFunc(recorder.Lookup(records, erasure.Account, account.email), func(identity erasure.Identity) bool {
+			return identity.ID == id
+		}) {
 			continue
 		}
-		matched++
-		if !apply {
+		if apply {
+			// Credentials, sessions and reset codes go with the account (ON DELETE CASCADE).
+			tag, err := pool.Exec(ctx, `DELETE FROM accounts WHERE id = $1 AND email = $2`, account.id, account.email)
+			if err != nil {
+				return accounts, pending, err
+			}
+			if tag.RowsAffected() != 1 {
+				return accounts, pending, errors.New("restored account changed during the replay")
+			}
+		}
+		accounts++
+	}
+	rows, err = pool.Query(ctx, `SELECT email FROM account_email_verifications UNION SELECT email FROM account_email_outbox`)
+	if err != nil {
+		return accounts, pending, err
+	}
+	addresses, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return accounts, pending, err
+	}
+	for _, email := range addresses {
+		if recorder.Lookup(records, erasure.Account, email) == nil {
 			continue
 		}
-		// Credentials, sessions and reset codes go with the account (ON DELETE CASCADE).
-		err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-			for _, statement := range []string{
-				`DELETE FROM account_email_verifications WHERE email = $1`,
-				`DELETE FROM account_email_outbox WHERE email = $1`,
-				`DELETE FROM accounts WHERE email = $1`,
-			} {
-				if _, err := tx.Exec(ctx, statement, email); err != nil {
+		if apply {
+			err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+				if _, err := tx.Exec(ctx, `DELETE FROM account_email_verifications WHERE email = $1`, email); err != nil {
 					return err
 				}
+				_, err := tx.Exec(ctx, `DELETE FROM account_email_outbox WHERE email = $1`, email)
+				return err
+			})
+			if err != nil {
+				return accounts, pending, err
 			}
-			return nil
-		})
-		if err != nil {
-			return matched, err
 		}
+		pending++
 	}
-	return matched, nil
+	return accounts, pending, nil
 }
