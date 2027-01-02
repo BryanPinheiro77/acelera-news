@@ -160,20 +160,27 @@ func parse(line string) (string, string, Identity, error) {
 		return "", "", Identity{}, fmt.Errorf("malformed erasure key")
 	}
 	id := fields["id"]
-	if !validID(id) {
-		return "", "", Identity{}, fmt.Errorf("malformed erasure id")
-	}
 	generation, err := strconv.ParseInt(fields["generation"], 10, 64)
-	if err != nil || generation < 0 || (kind == Newsletter && generation == 0) {
+	if err != nil {
 		return "", "", Identity{}, fmt.Errorf("malformed erasure generation")
+	}
+	// Accounts: a canonical positive id and generation 0. Subscriptions: the
+	// 32-character hex id newID writes and a positive generation.
+	switch {
+	case kind == Account && (!canonicalPositive(id) || generation != 0),
+		kind == Newsletter && (!subscriptionID(id) || generation <= 0):
+		return "", "", Identity{}, fmt.Errorf("malformed erasure identity")
 	}
 	return kind, key, Identity{ID: id, Generation: generation}, nil
 }
 
-// validID accepts the ids the API writes: account numbers and hex
-// subscription ids.
-func validID(id string) bool {
-	if id == "" || len(id) > 64 {
+func canonicalPositive(id string) bool {
+	n, err := strconv.ParseInt(id, 10, 64)
+	return err == nil && n > 0 && strconv.FormatInt(n, 10) == id
+}
+
+func subscriptionID(id string) bool {
+	if len(id) != 32 {
 		return false
 	}
 	for _, c := range id {

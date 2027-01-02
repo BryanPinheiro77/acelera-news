@@ -38,7 +38,7 @@ func (f *fakeEraser) EraseSubscriptionIn(ctx context.Context, tx pgx.Tx, address
 	if f.err != nil {
 		return nil, f.err
 	}
-	return []erasure.Entry{{Kind: erasure.Newsletter, Email: address, ID: "5ab", Generation: 2}}, nil
+	return []erasure.Entry{{Kind: erasure.Newsletter, Email: address, ID: "0123456789abcdef0123456789abcdef", Generation: 2}}, nil
 }
 
 // deletion sends a raw JSON body because accountRequest only carries strings.

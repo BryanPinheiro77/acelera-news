@@ -19,7 +19,7 @@ func TestRecordsRoundTripThroughEveryLogFormat(t *testing.T) {
 		previous := slog.Default()
 		slog.SetDefault(slog.New(handler(&output)))
 		recorder.Record(Entry{Kind: Account, Email: "Reader@Example.test", ID: "7"},
-			Entry{Kind: Newsletter, Email: "other@example.test", ID: "3f", Generation: 4})
+			Entry{Kind: Newsletter, Email: "other@example.test", ID: "0123456789abcdef0123456789abcdef", Generation: 4})
 		slog.SetDefault(previous)
 		if strings.Contains(strings.ToLower(output.String()), "example.test") {
 			t.Fatalf("%s: the address reached the log: %s", name, output.String())
@@ -31,7 +31,7 @@ func TestRecordsRoundTripThroughEveryLogFormat(t *testing.T) {
 		if got := recorder.Lookup(records, Account, "reader@example.test"); len(got) != 1 || got[0] != (Identity{ID: "7"}) {
 			t.Fatalf("%s: account identity %v", name, got)
 		}
-		if got := recorder.Lookup(records, Newsletter, "other@example.test"); len(got) != 1 || got[0] != (Identity{ID: "3f", Generation: 4}) {
+		if got := recorder.Lookup(records, Newsletter, "other@example.test"); len(got) != 1 || got[0] != (Identity{ID: "0123456789abcdef0123456789abcdef", Generation: 4}) {
 			t.Fatalf("%s: newsletter identity %v", name, got)
 		}
 		if recorder.Lookup(records, Newsletter, "reader@example.test") != nil {
@@ -61,7 +61,12 @@ func TestMalformedRecordsAreErrors(t *testing.T) {
 		"unknown kind":          "INFO erasure recorded kind=other key=" + key + " id=1 generation=0",
 		"short key":             "INFO erasure recorded kind=account key=abc id=1 generation=0",
 		"missing id":            "INFO erasure recorded kind=account key=" + key + " generation=0",
-		"newsletter generation": "INFO erasure recorded kind=newsletter key=" + key + " id=1 generation=0",
+		"newsletter generation": "INFO erasure recorded kind=newsletter key=" + key + " id=0123456789abcdef0123456789abcdef generation=0",
+		"hex account id":        "INFO erasure recorded kind=account key=" + key + " id=deadbeef generation=0",
+		"zero account id":       "INFO erasure recorded kind=account key=" + key + " id=0 generation=9",
+		"account generation":    "INFO erasure recorded kind=account key=" + key + " id=7 generation=1",
+		"padded account id":     "INFO erasure recorded kind=account key=" + key + " id=07 generation=0",
+		"short subscription id": "INFO erasure recorded kind=newsletter key=" + key + " id=f generation=2",
 		"truncated":             "2027/01/02 10:01:00 INFO erasure recorded kind=acc",
 		"bad json":              `{"msg":"erasure recorded","kind":`,
 	} {
