@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useRef } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import type { Result } from "@/lib/account-flow";
+import { emailCode } from "@/lib/account-link";
 import { changePassword, deleteAccount, loginAccount, logoutAccount, refreshAccountSession, registerAccount, requestPasswordReset, resetPassword, verifyAccount } from "./actions";
 import styles from "./account.module.css";
 
@@ -84,10 +85,10 @@ function CodeField({ kind }: { kind: "verify" | "reset" }) {
   const pasted = useRef<HTMLInputElement>(null);
   const note = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    const match = /^#(verify|reset)=([A-Za-z0-9_-]{43})$/.exec(window.location.hash);
-    if (match?.[1] !== kind || !fromLink.current || !pasted.current || !note.current) return;
+    const found = emailCode(window.location.hash);
+    if (found?.kind !== kind || !fromLink.current || !pasted.current || !note.current) return;
     history.replaceState(null, "", window.location.pathname + window.location.search);
-    fromLink.current.value = match[2];
+    fromLink.current.value = found.code;
     fromLink.current.disabled = false;
     pasted.current.disabled = true;
     pasted.current.parentElement!.hidden = true;

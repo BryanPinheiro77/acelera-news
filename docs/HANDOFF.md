@@ -7,11 +7,14 @@
   `ACCOUNT_WEB_ORIGIN` is unset.
 - With the code in the link, only the password is asked; the code sits in a
   hidden input so a failed attempt (for example a breached password) keeps it.
-- Email links changed with the API release. Production had no account and no
-  pending email when this shipped, so old `/account#…` links were not kept.
-- Checked locally with Playwright against a local API: synthetic code, breached
-  password retry, verification, sign-in, redirect of signed-in visitors,
-  deletion. No automated browser test covers these pages yet.
+- Email links changed with the API release. Links sent before it
+  (`/account#verify=…`, `/account#reset=…`) still work: every account page
+  forwards a code fragment to the page that uses it (`src/lib/account-link.ts`,
+  unit tested).
+- Checked locally with Playwright against a local API and synthetic codes: old
+  verification and reset links, breached-password retry keeping the code, a
+  link on the wrong page, sign-in, redirect of signed-in visitors, deletion.
+  No automated browser test covers these pages yet.
 
 ## Account launch preparation — #238 (2027-01-02)
 

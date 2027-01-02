@@ -54,7 +54,8 @@ Bryan chose option 3 on 2026-12-30.
   - Rejected, expired and exhausted messages (5 attempts) are dropped.
 - Templates exist in pt-BR, en and es, in the interface language the reader
   chose. They show the code and a link to `/account/confirm#verify=…` or
-  `/account/reset-password#reset=…` (#241; `/account#…` before that).
+  `/account/reset-password#reset=…` (#241; `/account#…` before that, still
+  forwarded by every account page).
   Browsers never send the fragment to the server. The page puts the code in
   a hidden field, removes the fragment and asks only for the password;
   without a fragment the reader pastes the code.
