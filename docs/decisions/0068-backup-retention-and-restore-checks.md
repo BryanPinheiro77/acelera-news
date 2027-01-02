@@ -79,9 +79,10 @@ Bryan chose option 1 on 2026-12-30.
   repeating the check takes one command.
 - **Erasures after the dump come back on restore.** Restoring a dump also
   restores the subscriptions and accounts erased after it was taken, and
-  nothing outside the database records those erasures. Until
-  [#229](https://github.com/BryanPinheiro77/acelera-news/issues/229) is done,
-  the runbook restores with `NEWSLETTER_ENABLED=false`. That flag stops both
+  nothing outside the database recorded those erasures. ADR 0070 now records
+  them in the API log and redoes them after a restore
+  ([#229](https://github.com/BryanPinheiro77/acelera-news/issues/229)). The
+  runbook still restores with `NEWSLETTER_ENABLED=false` until the replay has run. That flag stops both
   the API's confirmation emails and the worker's editions, and a test covers a
   restored pending subscription. Turning the newsletter back on is Bryan's
   call. The real restore also runs in a single transaction and only restarts

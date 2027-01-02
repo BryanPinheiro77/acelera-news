@@ -1,3 +1,13 @@
+## Erasure replay after a restore — #229 (2027-01-02)
+
+Bryan chose keyed pseudonyms in the API log (ADR 0070). After an unsubscribe,
+newsletter erasure or account deletion commits, the API logs
+`erasure recorded kind=... key=<HMAC>` under `ERASURE_SECRET`. After a dump
+restore, `erasure-replay` reads `sudo journalctl -t acelera-news-api-1` since
+the dump and erases the matches again before the app starts (DEPLOY.md
+section 6). The privacy policy says so in the three languages. Production
+needs `ERASURE_SECRET` in `.env` at the next release.
+
 ## Account safeguards — #235 (2026-12-30)
 
 Per-client limits now run in Go memory (`internal/platform/clientlimit`, shared

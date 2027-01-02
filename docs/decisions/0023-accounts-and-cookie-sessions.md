@@ -234,8 +234,8 @@ hosting is chosen.
 - Log and backup retention for deleted accounts follows ADR 0068: journald logs
   and the daily database dumps are kept for at most 7 days, so a deleted account
   leaves the dumps within 7 days. Hostinger snapshots follow the plan's own
-  retention. Restoring a dump brings back accounts deleted after it until #229
-  replays those erasures.
+  retention. Restoring a dump brings back accounts deleted after it; the
+  restore runbook deletes them again from the API log records (ADR 0070).
 - Brazilian data-protection rules (LGPD) apply to account data. Retention and
   deletion obligations should be reviewed. This record is not legal advice.
 
@@ -372,8 +372,8 @@ Cross-account access (authorization):
   verification email. These are provisional beta limits, not a public abuse
   policy.
 - Before public registration, verify the private API and HTTPS cookie in the
-  deployment and replay erasures after a restore (#229). Per-client limits and
-  expired-record cleanup are in place (see "Launch safeguards"). Email goes through the outbox of ADR 0069, so
+  deployment. Per-client limits, expired-record cleanup (see "Launch
+  safeguards") and erasure replay after a restore (ADR 0070) are in place. Email goes through the outbox of ADR 0069, so
   requests answer the same way and never wait on Resend, whether or not an
   email is queued.
 
@@ -469,8 +469,6 @@ Resolved in the discussion on #17:
 
 Still open:
 
-- Replaying account erasures after a database restore (#229), before public
-  registration opens. Retention itself is settled in ADR 0068.
 - A pepper rotation plan, if a pepper is wanted later.
 - Whether limits move out of the application if the API ever runs as more than
   one replica.
