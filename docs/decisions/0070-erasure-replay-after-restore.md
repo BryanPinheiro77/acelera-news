@@ -23,38 +23,48 @@ hold the erased address, and should not outlive the dumps.
 
 ## Decision
 
-Bryan chose option 1 on 2027-01-02.
+Bryan chose option 1 on 2027-01-02, with its stated limit: it depends on the
+journal being intact and retained. This is best effort, not a guarantee.
 
 - After an erasure commits, the API logs `erasure recorded kind=<account|newsletter>
-  key=<hex>`. The key is HMAC-SHA256 under `ERASURE_SECRET` (32+ bytes, in
-  `.env`, never in a dump) of the lowercased address. It is recorded for a
-  newsletter unsubscribe link, a newsletter erasure, and an account deletion
-  (`account`, plus `newsletter` when the reader also chose to unsubscribe).
+  key=<hex> id=<row id> generation=<n>`. The key is HMAC-SHA256 under
+  `ERASURE_SECRET` (32+ bytes, in `.env`, never in a dump) of the lowercased
+  address. The id and generation name the erased row: the account id, or the
+  subscription id and its generation after the cancellation. It is recorded
+  for a newsletter unsubscribe link, a newsletter erasure, and an account
+  deletion (`account`, plus `newsletter` when the reader also unsubscribed).
   An unsubscribe link for a subscription that is already canceled records
   nothing. Without the secret, erasures still happen and the API logs that
   they were not recorded.
-- `erasure-replay` reads `journalctl -o cat` output on stdin, computes the key
-  of every address in the restored database, and erases again the matches:
-  the account with its credential, sessions and reset codes, any pending
-  registration and queued account email for the address, and pending or active
-  newsletter subscriptions. It prints counts only, changes nothing without
-  `ERASURE_REPLAY_APPLY=1`, and is idempotent.
-- The restore runbook (DEPLOY.md section 6) keeps the web, API and worker
-  stopped and the newsletter off until the replay has run.
+- `erasure-replay` reads `journalctl -o cat` output on stdin. It erases again
+  only the rows a record names: the account with that id (ids are never
+  reused), or the subscription with that id while its generation is older than
+  the recorded one. A newer account or consent for the same address, which the
+  dump already holds, is kept. Pending registration codes and queued account
+  email for a recorded address are deleted too: they are short-lived and the
+  reader can ask again. Each deletion must change exactly the row it found, or
+  the command fails. A line that carries the record marker but cannot be read
+  also fails it. It prints counts only, changes nothing without
+  `ERASURE_REPLAY_APPLY=1`, and is idempotent. It does not use
+  `NEWSLETTER_SECRET`, so a wrong newsletter secret cannot make it report
+  erasures that did not happen.
+- `deploy/erasure-replay.sh` runs it after a restore and fails closed: an
+  unreadable dump time, a running app, a journal that does not reach back to
+  the dump, journald reporting suppressed Docker lines, an unreadable journal
+  or a failed dry run or apply all exit non-zero, and the runbook (DEPLOY.md
+  section 6) starts the app only after it succeeds. The dump file name is set
+  just before `pg_dump` starts, so it is no later than the snapshot.
 
 ## Consequences
 
-- The log holds one pseudonymous line per erasure for up to 7 days. Without
-  the secret it does not reveal the address; with the secret, a known address
-  can be tested against it, the same exposure as the newsletter's existing
-  recipient keys.
-- The journal's 1 GB cap is shared with the whole machine. If it fills, records
-  older than 7 days can go first, and a restore of an older dump would miss
-  them. Current use is about 115 MB.
-- A record is written after the commit. A crash between the two loses that one
-  record. An erasure committed just before a dump but logged just after it is
-  replayed needlessly, which is harmless unless the person subscribed again in
-  between; that window is seconds.
+- The log holds one pseudonymous line per erasure for up to 7 days. The key
+  does not show the address, but whoever holds the secret can check whether a
+  known address appears, the same exposure as the newsletter's recipient keys.
+- Known gaps, all accepted as best effort: a crash between the commit and the
+  log line loses that record; journald can drop lines under its rate limit
+  (the script refuses when journald reports it) or rotate early at its shared
+  1 GB cap (about 115 MB in use); and the coverage check shows the window is
+  covered, not that every line survived.
 - Rotating `ERASURE_SECRET` makes older records unmatchable: keep the old value
   for 7 days after rotating if a restore might be needed.
 - A Hostinger snapshot restores the database and the journal to the same

@@ -263,25 +263,19 @@ docker compose exec -T postgres sh -c 'pg_restore --exit-on-error \
 
 If `pg_restore` fails, nothing changed and the app stays stopped: read the
 error before retrying. After it succeeds, redo the erasures logged since the
-dump's start time (its file name, in UTC), with the app still stopped. The
-first run only counts; the second applies. Both print counts only. Reading the
-container journal needs root (`deploy` is not in `systemd-journal`):
+dump, with the app still stopped, and start it only if that succeeds. Reading
+the container journal needs root (`deploy` is not in `systemd-journal`):
 
 ```sh
-since=$(basename "$dump" .dump | sed -E 's/acelera-(....)(..)(..)T(..)(..)(..)Z/\1-\2-\3 \4:\5:\6 UTC/')
-replay() {
-  sudo journalctl -t acelera-news-api-1 --since "$since" -o cat |
-    docker compose run --rm -T --no-deps "$@" --entrypoint /usr/local/bin/erasure-replay api
-}
-replay                              # dry run
-replay -e ERASURE_REPLAY_APPLY=1 && docker compose up -d
+sudo ./erasure-replay.sh "$dump" && docker compose up -d
 ```
 
-If the journal no longer reaches back to the dump (the oldest line of `sudo
-journalctl -t acelera-news-api-1 -o short-iso | head -1` is later than
-`$since`), the older erasures cannot be redone: tell Bryan before starting the
-app. The site is
-then back with the newsletter off. Decide with Bryan before turning it back on:
+The script reads the dump time from its file name, checks that the journal
+reaches back to it and that journald dropped no Docker lines since, then runs
+`erasure-replay` as a dry run and then for real, printing counts only. Any
+failure exits non-zero and leaves the app stopped: tell Bryan before starting
+it. Running it again is harmless. The site is then back with the newsletter
+off. Decide with Bryan before turning it back on:
 
 ```sh
 sed -i 's/^NEWSLETTER_ENABLED=.*/NEWSLETTER_ENABLED=true/' .env
