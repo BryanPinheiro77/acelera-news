@@ -114,11 +114,12 @@ export const terms: Record<Locale, LegalPage> = {
 
 // Shown only while accounts are enabled (ACCOUNT_WEB_ORIGIN): it replaces the
 // "no account" statement and follows the newsletter section (#238).
-const accountPrivacy: Record<Locale, { opening: Section; account: Section }> = {
+const accountPrivacy: Record<Locale, { opening: Section; account: Section; closed: string }> = {
   "pt-BR": {
     opening: { heading: "Leitura aberta e sem rastreadores", body: ["A leitura é aberta e não pede cadastro; a conta é opcional. O site não usa ferramentas de análise, publicidade, pixels nem cookies de rastreamento."] },
+    closed: `O cadastro e a página da conta estão fechados no momento. As contas já criadas continuam guardadas como descrito aqui, e sessões antigas deixam de valer em até 7 dias. Para excluir uma conta, escreva para ${legalContact}.`,
     account: { heading: "Conta opcional", body: [
-      "Para criar uma conta, você informa seu e-mail, confirma pelo link que enviamos e escolhe a senha nesse momento. Guardamos o endereço, a data da confirmação e a senha apenas como hash Argon2id com sal, nunca a senha em si. Não guardamos o endereço IP nem o navegador de quem entra.",
+      "Para criar uma conta, você informa seu e-mail, confirma pelo link que enviamos e escolhe a senha nesse momento. Guardamos o endereço, a data da confirmação e a senha apenas como hash Argon2id com sal, nunca a senha em si. A conta e as sessões não guardam o endereço IP nem o navegador; o IP só é usado por pouco tempo para limitar abusos, como explicado em “Endereço IP”.",
       "Ao entrar, o navegador recebe o cookie __Host-acelera-session, que só o servidor lê, por até 7 dias. O servidor guarda apenas um hash desse código. A sessão termina quando você sai, após 24 horas sem uso ou 7 dias depois da entrada. Sessões e códigos vencidos são apagados a cada hora.",
       "Os links de confirmação e de nova senha valem 30 e 15 minutos e são enviados pelo Resend, nas mesmas condições da newsletter.",
       "Quando você escolhe uma senha, verificamos se ela aparece em vazamentos conhecidos pelo serviço Have I Been Pwned. Só os 5 primeiros caracteres de um hash SHA-1 da senha saem do servidor; a senha, não.",
@@ -127,8 +128,9 @@ const accountPrivacy: Record<Locale, { opening: Section; account: Section }> = {
   },
   en: {
     opening: { heading: "Open reading and no trackers", body: ["Reading is open and needs no sign-up; an account is optional. The site uses no analytics, advertising, pixels or tracking cookies."] },
+    closed: `Sign-up and the account page are closed at the moment. Accounts already created remain stored as described here, and old sessions stop working within 7 days. To delete an account, write to ${legalContact}.`,
     account: { heading: "Optional account", body: [
-      "To create an account, you give your email address, confirm through the link we send and choose your password at that point. We keep the address, the confirmation date and the password only as a salted Argon2id hash, never the password itself. We do not keep the IP address or browser of whoever signs in.",
+      "To create an account, you give your email address, confirm through the link we send and choose your password at that point. We keep the address, the confirmation date and the password only as a salted Argon2id hash, never the password itself. The account and its sessions do not store the IP address or the browser; the IP is only used briefly to limit abuse, as explained under “IP address”.",
       "When you sign in, the browser receives the __Host-acelera-session cookie, which only the server reads, for up to 7 days. The server keeps only a hash of that code. The session ends when you sign out, after 24 hours without use or 7 days after signing in. Expired sessions and codes are erased every hour.",
       "Confirmation and new-password links last 30 and 15 minutes and are sent through Resend, under the same conditions as the newsletter.",
       "When you choose a password, we check whether it appears in known breaches through the Have I Been Pwned service. Only the first 5 characters of a SHA-1 hash of the password leave the server; the password does not.",
@@ -137,8 +139,9 @@ const accountPrivacy: Record<Locale, { opening: Section; account: Section }> = {
   },
   es: {
     opening: { heading: "Lectura abierta y sin rastreadores", body: ["La lectura es abierta y no pide registro; la cuenta es opcional. El sitio no usa herramientas de análisis, publicidad, píxeles ni cookies de rastreo."] },
+    closed: `El registro y la página de la cuenta están cerrados por ahora. Las cuentas ya creadas siguen guardadas como se describe aquí, y las sesiones antiguas dejan de valer en hasta 7 días. Para eliminar una cuenta, escribe a ${legalContact}.`,
     account: { heading: "Cuenta opcional", body: [
-      "Para crear una cuenta, indicas tu correo, confirmas con el enlace que enviamos y eliges la contraseña en ese momento. Guardamos la dirección, la fecha de confirmación y la contraseña solo como hash Argon2id con sal, nunca la contraseña en sí. No guardamos la dirección IP ni el navegador de quien entra.",
+      "Para crear una cuenta, indicas tu correo, confirmas con el enlace que enviamos y eliges la contraseña en ese momento. Guardamos la dirección, la fecha de confirmación y la contraseña solo como hash Argon2id con sal, nunca la contraseña en sí. La cuenta y las sesiones no guardan la dirección IP ni el navegador; la IP solo se usa por poco tiempo para limitar abusos, como se explica en “Dirección IP”.",
       "Al entrar, el navegador recibe la cookie __Host-acelera-session, que solo lee el servidor, durante hasta 7 días. El servidor guarda solo un hash de ese código. La sesión termina cuando sales, tras 24 horas sin uso o 7 días después de entrar. Las sesiones y los códigos vencidos se borran cada hora.",
       "Los enlaces de confirmación y de nueva contraseña valen 30 y 15 minutos y se envían por Resend, en las mismas condiciones que la newsletter.",
       "Cuando eliges una contraseña, comprobamos si aparece en filtraciones conocidas mediante el servicio Have I Been Pwned. Solo los 5 primeros caracteres de un hash SHA-1 de la contraseña salen del servidor; la contraseña, no.",
@@ -147,11 +150,24 @@ const accountPrivacy: Record<Locale, { opening: Section; account: Section }> = {
   },
 };
 
-/** The privacy policy for the current deployment: with or without accounts. */
-export function privacyPolicy(locale: Locale, accounts: boolean): LegalPage {
+/**
+ * Whether the deployment handles account data: "none" before accounts ever
+ * opened, "open" while the account page is enabled, and "closed" when it was
+ * turned off but accounts are still stored (ACCOUNT_DATA_RETAINED).
+ */
+export type AccountPrivacy = "none" | "open" | "closed";
+
+export function accountPrivacyState(origin: string | null, retained: string | undefined): AccountPrivacy {
+  if (origin) return "open";
+  return retained === "1" ? "closed" : "none";
+}
+
+/** The privacy policy for the current deployment. */
+export function privacyPolicy(locale: Locale, accounts: AccountPrivacy): LegalPage {
   const page = privacy[locale];
-  if (!accounts) return page;
-  const { opening, account } = accountPrivacy[locale];
+  if (accounts === "none") return page;
+  const { opening, account, closed } = accountPrivacy[locale];
+  const section = accounts === "closed" ? { ...account, body: [closed, ...account.body] } : account;
   const [, newsletter, ...rest] = page.sections;
-  return { ...page, sections: [opening, newsletter, account, ...rest] };
+  return { ...page, sections: [opening, newsletter, section, ...rest] };
 }
