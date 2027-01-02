@@ -101,6 +101,11 @@ services:
     environment:
       API_ORIGIN: http://api:8080
       SITE_URL: ${SITE_URL:?}
+      # Empty keeps the account page off; opening it is a launch decision (#238).
+      ACCOUNT_WEB_ORIGIN: ${ACCOUNT_WEB_ORIGIN:-}
+      # 1 keeps the account section of the privacy policy while accounts are
+      # stored, including after the page is closed again.
+      ACCOUNT_DATA_RETAINED: ${ACCOUNT_DATA_RETAINED:-}
     depends_on: [api]
     networks: [internal]
 
