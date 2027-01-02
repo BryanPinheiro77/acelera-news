@@ -16,7 +16,7 @@ export function AccountAccessProvider({ enabled, children }: { enabled: boolean;
 export function AccountMenu() {
   const accountEnabled = useContext(AccountAccessContext);
   const { messages: m } = useI18n();
-  return <HeaderMenu className="account-menu" label={m.accountAccess} summary={<PersonIcon aria-hidden="true" />}>
+  return <HeaderMenu className="account-menu" label={accountEnabled ? m.account : m.accountAccess} summary={<PersonIcon aria-hidden="true" />}>
     <section className="preference-section" aria-label={accountEnabled ? m.account : m.accountAccess}>
       {accountEnabled ? <Link href="/account" className="text-link" prefetch={false}>{m.account}</Link> : <>
         <h2 className="account-menu-heading">{m.account}<span>{m.soon}</span></h2>

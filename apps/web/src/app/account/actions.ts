@@ -18,7 +18,9 @@ export async function registerAccount(_previous: Result, data: FormData): Promis
 }
 
 export async function verifyAccount(_previous: Result, data: FormData): Promise<Result> {
-  return flow.verify(await request(), data);
+  const result = await flow.verify(await request(), data);
+  if (result !== "verified") return result;
+  redirect("/account/sign-in?from=verified");
 }
 
 export async function loginAccount(_previous: Result, data: FormData): Promise<Result> {
@@ -32,7 +34,9 @@ export async function requestPasswordReset(_previous: Result, data: FormData): P
 }
 
 export async function resetPassword(_previous: Result, data: FormData): Promise<Result> {
-  return flow.reset(await request(), data);
+  const result = await flow.reset(await request(), data);
+  if (result !== "reset") return result;
+  redirect("/account/sign-in?from=reset");
 }
 
 export async function changePassword(_previous: Result, data: FormData): Promise<Result> {
@@ -42,13 +46,13 @@ export async function changePassword(_previous: Result, data: FormData): Promise
 export async function logoutAccount(): Promise<Result> {
   const result = await flow.logout(await request());
   if (result) return result;
-  redirect("/account");
+  redirect("/account/sign-in");
 }
 
 export async function deleteAccount(_previous: Result, data: FormData): Promise<Result> {
   const result = await flow.deleteAccount(await request(), data);
   if (result) return result;
-  redirect("/account");
+  redirect("/account/sign-in");
 }
 
 export async function refreshAccountSession() {

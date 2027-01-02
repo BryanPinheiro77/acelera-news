@@ -1,3 +1,21 @@
+## Account screens split — #241 (2027-01-02)
+
+- `/account` now holds only the signed-in settings; signed-out visitors go to
+  `/account/sign-in`. Registration, password recovery and the two pages the
+  email links open (`/account/confirm`, `/account/reset-password`) each have
+  their own route, with cross links. A shared layout returns 404 while
+  `ACCOUNT_WEB_ORIGIN` is unset.
+- With the code in the link, only the password is asked; the code sits in a
+  hidden input so a failed attempt (for example a breached password) keeps it.
+- Email links changed with the API release. Links sent before it
+  (`/account#verify=…`, `/account#reset=…`) still work: every account page
+  forwards a code fragment to the page that uses it (`src/lib/account-link.ts`,
+  unit tested).
+- Checked locally with Playwright against a local API and synthetic codes: old
+  verification and reset links, breached-password retry keeping the code, a
+  link on the wrong page, sign-in, redirect of signed-in visitors, deletion.
+  No automated browser test covers these pages yet.
+
 ## Account launch preparation — #238 (2027-01-02)
 
 The privacy policy gains an "Optional account" section in the three languages,
